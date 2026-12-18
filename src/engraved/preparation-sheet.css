@@ -133,7 +133,7 @@
       filter: none;
     }
     :root.edition-engraved .cabinet .slot b {
-      font: 400 calc(4.6 * var(--pu)) / calc(5.2 * var(--pu)) var(--f-sc);
+      font: 400 calc(5.5 * var(--pu)) / calc(6 * var(--pu)) var(--f-sc);
       letter-spacing: calc(0.3 * var(--pu));
       white-space: nowrap;
       color: var(--print);

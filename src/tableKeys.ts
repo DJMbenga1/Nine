@@ -84,7 +84,7 @@ export function tableControls(root: HTMLElement, cancel: () => void, preview: (p
     focus(cards[slot] ?? at(point));
   }
   function toBoard() {
-    const marked = model.legal.find(pos => root.querySelector(`.seat.lesson-point[data-pos="${pos}"]`));
+    const marked = model.legal.find(pos => root.querySelector(`.point-cues .lesson-point[data-pos="${pos}"]`));
     focus(at(marked ?? (model.legal.includes(point) ? point : model.legal[0] ?? point)));
   }
   function choose(index: number) {

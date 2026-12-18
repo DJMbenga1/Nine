@@ -36,6 +36,14 @@ async function check(browser) {
   assert.equal(await rings.count(), 0);
   await page.keyboard.press('1');
   assert.equal(await rings.count(), 3);
+  // Reselecting the lesson stone returns to a marked point, even when
+  // the cursor is already over another legal destination.
+  const focusedPoint = () => page.locator('.seat:focus').getAttribute('data-pos');
+  assert.equal(await focusedPoint(), '0');
+  await page.keyboard.press('ArrowDown');
+  assert.notEqual(await focusedPoint(), '0');
+  await page.keyboard.press('1');
+  assert.equal(await focusedPoint(), '0');
   await resize(844, 390);
   const tag = await box('.selected .base-value');
   assert.ok(tag.y >= (await box('#hand')).y);

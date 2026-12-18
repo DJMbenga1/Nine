@@ -1,0 +1,60 @@
+// Run against the engraved edition with npm run dev and Playwright available.
+process.env.NINEFOLD_URL ||= 'http://localhost:5173/';
+process.env.NINEFOLD_SCALE ||= '1';
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { open, begin, debug, idle } = require('./press/screens.cjs');
+
+async function check(browser) {
+  const page = await open(browser);
+  await begin(page, 7);
+  await debug(page, false);
+  const foot = page.locator('.table-foot');
+  const pause = page.locator('.table-pause');
+  const press = key => page.keyboard.press(key);
+  if (await page.locator('#hand .selected').count()) await press('Escape');
+  assert.match(await foot.innerText(), /125 points to go/);
+
+  // Form a line one placement short of a mill.
+  await page.evaluate(() => window.__ninefold.adopt(game => {
+    const board = game.board.map(() => null);
+    const [first, second, ...bag] = game.bag;
+    board[0] = { ...first, color: game.hand[0].color };
+    board[1] = { ...second, color: game.hand[0].color };
+    return { ...game, board, bag };
+  }));
+  await page.locator('#hand .card').first().click();
+  assert.match(await foot.innerText(), /1 scoring move/);
+  assert.ok(await foot.locator('.point-key').isHidden());
+  await press('1');
+  assert.ok(await foot.locator('.point-key').isVisible());
+  for (const [width, height] of [[880, 561], [1024, 600], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await press('i');
+    const tip = await page.locator('#tip').boundingBox();
+    const frame = await page.locator('.frame').boundingBox();
+    assert.ok(tip && tip.x + tip.width < frame.x && tip.y >= frame.y - 1, 'Inspect leaves board and score clear');
+    await press('i');
+    const bounds = await foot.boundingBox();
+    assert.ok(bounds && bounds.y > frame.y + frame.height && bounds.y + bounds.height <= height);
+    assert.ok(await foot.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await pause.click();
+    const resume = page.locator('[data-act="menu-resume"]');
+    assert.ok((await resume.boundingBox()).height >= 40);
+    assert.ok(await foot.isHidden());
+    await resume.click();
+    await press('1');
+  }
+  await press('Enter');
+  await idle(page);
+  assert.ok(await page.evaluate(() => window.__ninefold.game().score > 0));
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await pause.isHidden() && await foot.isHidden());
+  assert.deepEqual(page.errors, []);
+  console.log('Engraved desktop hints, point inspection, pause, resume and scoring passed.');
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

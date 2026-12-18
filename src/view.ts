@@ -708,6 +708,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipW = 0;
   let tipH = 0;
   let tipPoint: DOMRect | null = null;
+  let tipFrame: DOMRect | null = null;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -842,7 +843,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
     else if (act === 'menu-resume') hooks.menu(null);
-    else if (act === 'menu-main') hooks.menu('main');
+    else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
     else if (act === 'menu-leave') hooks.menu('leave');
     else if (act === 'menu-leave-confirm') hooks.abandon();
@@ -1764,6 +1765,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const discard = root.querySelector('#discard') as HTMLButtonElement;
     discard.disabled = next.animating || next.phase !== 'playing' || next.selectedHand == null || next.bagCount === 0;
     updateDiscard(next, discard);
+    if (ENGRAVED) updateTableFoot(next, !discard.disabled);
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
     bag.disabled = next.animating || next.phase !== 'playing';
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
@@ -3400,6 +3402,36 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
+  /** The free margin under plate II. Use the engine's existing previews,
+   * including swaps, rather than scoring again when the pointer moves. */
+  function updateTableFoot(next: Model, canDiscard: boolean) {
+    const pauseKey = root.querySelector<HTMLButtonElement>('.table-pause')!;
+    pauseKey.disabled = next.animating;
+    const foot = root.querySelector<HTMLElement>('.table-foot')!;
+    foot.hidden = next.phase !== 'playing' || next.animating || !!next.menu || !!next.reveal || next.challenge.intro;
+    if (foot.hidden) return;
+    const stone = next.selectedHand != null ? next.hand[next.selectedHand]
+      : next.selectedPos != null ? next.board[next.selectedPos] : null;
+    const remaining = toBig(next.targetExact) - toBig(next.scoreExact);
+    const points = remaining > 0n
+      ? formatPoints(String(remaining)) + (remaining === 1n ? ' point' : ' points') + ' to go'
+      : 'Target reached';
+    const count = next.legal.length;
+    const moves = count ? count + (count === 1 ? ' legal point' : ' legal points') : 'No legal points';
+    const scores = next.scoring.length;
+    const name = stone ? colorName(stone.color) + ' ' + INTRINSIC_DEFS[intrinsicOf(stone)].name
+      : 'Measure ' + roman(next.round);
+    const detail = stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
+    const slots = Math.min(9, next.hand.length);
+    const pick = slots ? '<span><kbd>' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
+    const shortcuts = (stone ? '<span class="point-key"><kbd>Enter</kbd> Confirm</span>' : pick)
+      + '<span class="inspect-key"><kbd>I</kbd> Inspect</span>'
+      + (canDiscard ? '<span><kbd>D</kbd> Discard</span>' : '')
+      + '<span><kbd>Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
+    const html = '<div><b>' + name + '</b><i>' + detail + '</i></div><div>' + shortcuts + '</div>';
+    if (foot.innerHTML !== html) foot.innerHTML = html;
+  }
+
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
@@ -4020,6 +4052,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.classList.toggle('stone-tip', stone);
     tip.classList.toggle('many-cuts', stone && !!tip.querySelector('.cut-list > :nth-child(5)'));
     tip.classList.toggle('touch-tip', touch);
+    // Fit point details beside the engraved board, leaving the grooves and
+    // forecast clear. Measure the frame once, never on pointer movement.
+    tipFrame = null;
+    tip.style.removeProperty('width');
+    if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
+      const frame = host.closest('.frame')!.getBoundingClientRect();
+      if (frame.left >= 260) {
+        tip.style.width = Math.min(326, frame.left - 28) + 'px';
+        tipFrame = frame;
+      }
+    }
     tip.hidden = false;
     tip.scrollTop = 0;
     tip.classList.toggle('scrollable', stone && tip.scrollHeight > tip.clientHeight);
@@ -4034,7 +4077,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function placeTip(x: number, y: number) {
     let left = x + 16;
     let top = y + 20;
-    if (tipPoint) {
+    if (tipPoint && tipFrame) {
+      left = tipFrame.left - tipW - 14;
+      const center = (tipPoint.top + tipPoint.bottom - tipH) / 2;
+      top = Math.max(tipFrame.top, Math.min(center, tipFrame.bottom - tipH));
+    } else if (tipPoint) {
       // Leave the whole hand visible. A long inscription list can sit beside
       // the tray on desktop and above it on a narrow screen.
       const a = tipPoint;
@@ -5496,12 +5543,14 @@ function playMarkup(model: Model): string {
           ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
+            ${ENGRAVED ? keyButton('pause', 'Pause', 'table-pause') : ''}
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
             <button type="button" class="key quiet-key" data-act="pace" title="How quickly each turn is played out"><span>Tempo</span></button>
             <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End Measure</span></button>
           </div>`)}
         </aside>
       </div>
+      ${ENGRAVED ? '<div class="table-foot" hidden></div>' : ''}
     </div>
   </div>
   </div><div class="veil" id="veil" aria-hidden="true" hidden></div></div>

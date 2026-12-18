@@ -253,6 +253,9 @@
 
     :root.edition-engraved .overlay .page.single.pause-page.pause-main,
     :root.edition-engraved .overlay .page.single.pause-page.pause-leave {
+      /* Keep the four actions comfortably readable on a small laptop.
+         Scale the illustration and its controls together. */
+      --pu: min(100vh / 156, max(2.65px, min(100vw, 160vh) / 480));
       position: relative;
       width: calc(236 * var(--pu));
       max-width: none;

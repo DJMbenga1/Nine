@@ -3188,6 +3188,7 @@ function paintLesson() {
       if (pos === session.selectedPos) continue;
       const ring = document.createElement('i');
       ring.className = 'lesson-point';
+      ring.dataset.pos = String(pos);
       ring.style.left = board.points[pos].x + '%';
       ring.style.top = board.points[pos].y + '%';
       cues.append(ring);
