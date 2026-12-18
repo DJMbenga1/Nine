@@ -894,8 +894,8 @@ describe('Final Omens', () => {
     const forgotten = score(ring, { previousCompleted: [1, 2, 3], reflectionAwarded: true }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     // The Compasses grows with Simple mastery, so it is silent too.
-    // Stones 30, Simple III 0 + 2 × 30, The Compasses 20 × 3.
-    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 60 + 60);
+    // Stones 30, Simple III 0 + 2 × 30, The Compasses 30 × 3.
+    expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }).mills[0].total).toBe(30 + 60 + 90);
     expect(score(SIMPLE_LINE, { relics: ['first-principles'], mastery: { simple: 3 } }, ['great-forgetting']).mills[0].total).toBe(30);
   });
 

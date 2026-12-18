@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reckon, totalOf } from '../src/reckoning';
 import { emptyBoard } from '../src/game/board';
 import { createRun, placeStone, previewPlace } from '../src/game/game';
 import { evaluateTransition } from '../src/game/scoring';
@@ -59,6 +60,46 @@ describe('resonance', () => {
     expect(scored.points).toBe(187);
     expect(scored.money).toEqual([]);
     expect(scored.rubyGains).toEqual([]);
+  });
+
+  it('pays The Compasses on an isolated Restoration using Simple mastery only', () => {
+    const patch = { scoredLines: [0], relics: ['first-principles'] as const, mastery: { simple: 3, restoration: 2 } };
+    const isolated = line([[0, red('a')], [1, red('b')], [2, red('c')]], patch);
+    expect(isolated.mills[0].flats.find(f => f.relic === 'first-principles')?.amount).toBe(90);
+    expect(chain(patch).relics).not.toContain('first-principles');
+  });
+
+  it('caps the percentage on The Long Road at three hops and keeps it out of the pulse and Harmonica', () => {
+    const scored = line([0, 1, 2, 9, 17, 8, 10, 11, 12, 3, 19].map(p => [p, red(String(p))]), {
+      previousCompleted: [12, 4, 5, 13], reflectionAwarded: true, millUpgrade: 15932,
+      relics: ['the-long-road', 'the-long-road', 'aftershock'],
+    });
+    expect(scored.resonance.map(a => [a.points, a.road])).toEqual([
+      [8000, 4800], [4000, 4800], [2000, 3600], [1000, 1800],
+    ]);
+    expect(scored.aftershock).toBe(2000);
+    expect(scored.points).toBe(48000);
+  });
+
+  it('uses the winning Bell share for The Long Road and preserves exact points in the reckoning', () => {
+    const scored = chain({
+      engravings: [['bell']], relics: ['the-long-road', ...Array(50).fill('opening-move')],
+    });
+    const pulse = 100n * 3n ** 50n;
+    const road = pulse * 3n / 10n;
+    expect(scored.resonance).toHaveLength(3);
+    for (const award of scored.resonance) {
+      expect(award).toMatchObject({ bell: true, distance: 1, roadExact: String(road) });
+    }
+    const expected = pulse + 3n * (pulse + road);
+    expect(scored.exact).toBe(String(expected));
+    expect(totalOf(reckon({ ok: true, state: createRun(1), score: scored }))).toBe(expected);
+  });
+
+  it('rounds each Swell copy down on the retained share before passing the pulse on', () => {
+    const scored = chain({ millUpgrade: 19, engravings: [[], ['amplifying-seal', 'amplifying-seal']] });
+    // 59 retained, then two copies each add 120 + 5.
+    expect(scored.resonance.map(a => a.points)).toEqual([309, 154, 77]);
   });
 
   it('does not let a restoration start a pulse unless The Second Serpent is owned', () => {
@@ -128,10 +169,10 @@ describe('resonance', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
-    // 100 × (50 + 30)% = 80, then Swell adds 120 with at least three standing mills.
+    // 100 × (50 + 30)% = 80, then Swell adds 8 + 120 with at least three standing mills.
     expect(sealed.resonance[0]).toEqual(expect.objectContaining({
       millId: 12,
-      points: 200,
+      points: 208,
       retention: 80,
       conductor: true,
       seal: true,

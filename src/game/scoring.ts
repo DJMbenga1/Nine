@@ -572,7 +572,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const activationQuery = stoneQuery(query, millId);
     scoredThisAction.add(millId);
     const activated = activateMill(activationQuery, millId, line, stones, color, formation, simultaneous, alone, new Set(formed), prodigies, hits, echoSpent, sparks, {
-      wed, sandal: sandalSpent,
+      wed, reformed, sandal: sandalSpent,
       ...(!replay ? { notched, entries } : {}),
       shared: simultaneous && hasRelic(query.relics, 'crossroads')
         ? line.filter(pos => together.some(other => other !== millId && geometry.mills[other].includes(pos)))
@@ -594,8 +594,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       money.push({ source: ENGRAVING_DEFS.orchard.name, amount: greenLines.size * copies(activeMarksAt(query, position), 'orchard'), position });
       hits.push({ position, id: 'orchard' });
     }
-    if (formation === 'simple' && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
-      flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 20 * masteryLevel(query, 'simple'), relic: 'first-principles' });
+    if ((formation === 'simple' || (formation === 'restoration' && alone)) && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
+      flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 30 * masteryLevel(query, 'simple'), relic: 'first-principles' });
+    }
+    if (hasRelic(query.relics, 'the-grand-design')) {
+      const kinds = new Set([...(query.seen ?? []), formation]);
+      flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * kinds.size, relic: 'the-grand-design' });
     }
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = replay ? 0 : astrolabe.bonus.get(millId) ?? 0;
@@ -841,7 +845,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const resonance = resolveResonance(query, mills, formed, previous, geometry, double, relics, money);
-  const roadExact = resonance.reduce((sum, award) => sum + BigInt(award.road), 0n);
+  const roadExact = resonance.reduce((sum, award) => sum + toBig(award.roadExact ?? award.road), 0n);
   const aftershockExact = aftershockValue(query, resonance);
   const aftershock = publish(aftershockExact);
   if (resonance.length > 0) {
@@ -1816,7 +1820,7 @@ function activateMill(
   hits: EngravingHit[],
   echoSpent: Set<number>,
   sparks: Spark[],
-  extra: { wed?: readonly StoneType[] | null; sandal?: Set<string>; shared?: number[]; notched?: Set<string>; entries?: Map<string, LedgerEntry> } = {},
+  extra: { reformed: boolean; wed?: readonly StoneType[] | null; sandal?: Set<string>; shared?: number[]; notched?: Set<string>; entries?: Map<string, LedgerEntry> },
 ): MillActivation {
   const geometry = geo(query);
   const order = readingOrder(line, geometry.points);
@@ -1896,6 +1900,7 @@ function activateMill(
       formation,
       alone,
       prodigies,
+      reformed: extra.reformed,
       wed: extra.wed ?? null,
       sandal: extra.sandal,
       notched: extra.notched,
@@ -1943,6 +1948,7 @@ function activateMill(
         formation,
         alone,
         prodigies,
+        reformed: extra.reformed,
         wed: extra.wed ?? null,
       }, hits);
       const parent = repeatLabel(act.source) ?? act.origin;
@@ -2045,6 +2051,7 @@ function addGain(map: Map<string, number>, id: string, amount: number): void {
 }
 
 interface Contribution {
+  reformed?: boolean;
   ability: IntrinsicId | null;
   copied: boolean;
   /** Dee's Black Mirror gave this Mirror the base value it scores with. */
@@ -2137,13 +2144,19 @@ function contribute(
       triggered.push('the-grand-census');
     }
   }
-  if (has('mercury') && movedHere) add(40, named('mercury', 'Moved +40'), count('mercury'));
+  if (has('mercury') && movedHere) {
+    const bonus = context.reformed ? 80 : 40;
+    add(bonus, named('mercury', `Moved +${bonus}`), count('mercury'));
+  }
   if (has('emerald')) {
     const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;
-    const bonus = 8 + 10 * vacant;
+    const bonus = 12 + 12 * vacant;
     add(bonus, named('emerald', `Open sides +${bonus}`), count('emerald'));
   }
-  if (has('sapphire') && !query.scoredLines.includes(context.millId)) add(25, named('sapphire', 'New line +25'), count('sapphire'));
+  if (has('sapphire') && !query.scoredLines.includes(context.millId)) {
+    const bonus = Math.min(75, 25 + 10 * (masteryLevel(query, context.formation) - 1));
+    add(bonus, named('sapphire', `New line +${bonus}`), count('sapphire'));
+  }
   // A ghost or a reflection has no nature: it is no plain Stone.
   if (!stone.spectral && intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
@@ -2152,7 +2165,7 @@ function contribute(
   }
   if (context.notched && !stone.spectral && !context.retrigger && !context.notched.has(stone.id)) {
     context.notched.add(stone.id);
-    add(10, `${RELIC_DEFS['ninth-notch'].name} +10`, relicCount(query, 'ninth-notch'));
+    add(20, `${RELIC_DEFS['ninth-notch'].name} +20`, relicCount(query, 'ninth-notch'));
     triggered.push('ninth-notch');
   }
   if (!stone.spectral && enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
@@ -2204,11 +2217,11 @@ function contribute(
     if (marks.includes('discovery')) {
       // Every different line scored this Measure, this one included.
       const lines = new Set([...query.scoredLines, context.millId]).size;
-      add(15 * lines, `Discovery +${15 * lines}`, copies(marks, 'discovery'));
+      add(20 * lines, `Discovery +${20 * lines}`, copies(marks, 'discovery'));
       hits.push({ position, id: 'discovery' });
     }
     if (marks.includes('anchor') && stay > 0) {
-      add(8 * stay, `Anchor +${8 * stay}`, copies(marks, 'anchor'));
+      add(10 * stay, `Anchor +${10 * stay}`, copies(marks, 'anchor'));
       hits.push({ position, id: 'anchor' });
     }
     if (marks.includes('convergence')) {
@@ -2220,7 +2233,7 @@ function contribute(
     }
     if (marks.includes('reservoir')) {
       const prior = query.reservoir?.[position] ?? 0;
-      const bonus = 10 + 20 * prior;
+      const bonus = 20 + 25 * prior;
       add(bonus, `Reservoir +${bonus}`, copies(marks, 'reservoir'));
       hits.push({ position, id: 'reservoir' });
     }
@@ -2454,25 +2467,31 @@ function flatBonuses(
     let amount = 0;
     switch (relic) {
       case 'bookends':
-        if (threeStones(stones) && intrinsicOf(stones[0]) === intrinsicOf(stones[2]) && intrinsicOf(stones[0]) !== intrinsicOf(stones[1])) amount = 45;
+        if (threeStones(stones) && intrinsicOf(stones[0]) === intrinsicOf(stones[2])) {
+          amount = intrinsicOf(stones[0]) === intrinsicOf(stones[1]) ? 30 : 90;
+        }
         break;
-      case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 50; break;
+      case 'outer-watch': if (line.every(pos => geometry.points[pos].ring === 0)) amount = 100; break;
       case 'spindle': {
         const rings = new Set(line.map(pos => geometry.points[pos].ring));
         if (!rings.has(-1) && rings.size === 3) amount = 80;
         break;
       }
       case 'hall-of-mirrors': if (stones.some(s => intrinsicOf(s) === 'mirror')) amount = 20; break;
-      case 'night-shift': if ((query.actionsLeft ?? Infinity) <= 2) amount = query.actionsLeft === 1 ? 120 : 60; break;
-      case 'steady-hand': if (query.action === 'place' && query.lastAction === 'place') amount = 45; break;
-      case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 50; break;
-      case 'scarlet-seal': if (color === 'red') amount = 35 * hand.filter(stone => stone.color === 'blue').length; break;
-      case 'indigo-seal': if (color === 'blue') amount = 35 * hand.filter(stone => stone.color === 'green').length; break;
-      case 'jade-seal': if (color === 'green') amount = 35 * hand.filter(stone => stone.color === 'red').length; break;
+      case 'night-shift': amount = query.actionsLeft === 1 ? 250 : query.actionsLeft === 2 ? 120 : 0; break;
+      case 'steady-hand': if (query.action === 'place') amount = query.lastAction === 'place' ? 90 : 30; break;
+      case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 90; break;
+      case 'scarlet-seal': if (color === 'red') amount = 60 * hand.filter(stone => stone.color === 'blue').length; break;
+      case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => stone.color === 'green').length; break;
+      case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => stone.color === 'red').length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
-      case 'yardstick': amount = hand.reduce((best, stone) => Math.max(best, stone.baseValue), 0); break;
+      case 'yardstick': {
+        const total = hand.reduce((sum, stone) => sum + toBig(stone.baseValue), 0n);
+        if (total > 0n) flats.push({ label: RELIC_DEFS[relic].name, amount: publish(total), exact: String(total), relic });
+        break;
+      }
       case 'counterweight': {
         const values = collection.map(stone => stone.baseValue);
         if (values.length) amount = 2 * (Math.max(...values) - Math.min(...values));
@@ -2498,14 +2517,11 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'traveler') && query.action === 'move') flats.push({ label: RELIC_DEFS['traveler'].name, amount: 30, relic: 'traveler' });
   if (hasRelic(query.relics, 'architects-seal') && query.scoredLines.length > 0) {
-    flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 25 * query.scoredLines.length, relic: 'architects-seal' });
+    flats.push({ label: RELIC_DEFS['architects-seal'].name, amount: 45 * query.scoredLines.length, relic: 'architects-seal' });
   }
   if (hasRelic(query.relics, 'the-hermit')) {
     const vacant = query.board.filter((_, pos) => vacantAt(query, pos)).length;
     if (vacant > 0) flats.push({ label: RELIC_DEFS['the-hermit'].name, amount: vacant * 2, relic: 'the-hermit' });
-  }
-  if (hasRelic(query.relics, 'the-grand-design') && (query.seen?.length ?? 0) > 0) {
-    flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * (query.seen?.length ?? 0), relic: 'the-grand-design' });
   }
   if (hasRelic(query.relics, 'the-junction')) {
     const links = junctionLinks(query, millId, formed);
@@ -2513,11 +2529,11 @@ function flatBonuses(
   }
   if (hasRelic(query.relics, 'the-chisel')) {
     const marks = line.reduce((sum, pos) => sum + activeMarksAt(query, pos).length, 0);
-    if (marks > 0) flats.push({ label: RELIC_DEFS['the-chisel'].name, amount: 40 * marks, relic: 'the-chisel' });
+    if (marks > 0) flats.push({ label: RELIC_DEFS['the-chisel'].name, amount: 60 * marks, relic: 'the-chisel' });
   }
   if (hasRelic(query.relics, 'the-collector')) {
     const kinds = new Set(collection.map((stone) => intrinsicOf(stone)));
-    if (kinds.size > 0) flats.push({ label: RELIC_DEFS['the-collector'].name, amount: 10 * kinds.size, relic: 'the-collector' });
+    if (kinds.size > 0) flats.push({ label: RELIC_DEFS['the-collector'].name, amount: 18 * kinds.size, relic: 'the-collector' });
   }
   // These three add points up to their thresholds and stop growing there. From a threshold they double
   // the mill instead when that scores more (multiplierList, settleThresholds); The Meeting Stone's ×2 is
@@ -2705,7 +2721,7 @@ function resolveResonance(
           millId, sourceId: source.millId, distance: 1, path: [source.millId, millId],
           points: value.n, exact: value.exact, position: bell, retention: sup(query).waning ? 50 : 100, bell: true,
           color: lineColor(query, millId, geometry) ?? 'red', half, conductor: false,
-          seal: false, amethyst: false, road: 60 * relicCount(query, 'the-long-road'),
+          seal: false, amethyst: false, road: 0,
         });
       }
     }
@@ -2724,8 +2740,17 @@ function resolveResonance(
   if (harmonic && graph.some(award => double || mills.some(m => m.millId === award.sourceId && linksStanding(m)))) {
     relics.add('harmonic-crown');
   }
-  // Each receiving line pays for the hops in its winning path.
+  // Only the winning pulse pays. The Long Road uses the actual received share,
+  // after any halving, without increasing the outgoing pulse or the Harmonica.
+  const roads = relicCount(query, 'the-long-road');
   for (const award of awards) {
+    if (roads) {
+      const minimum = 60n * BigInt(award.distance);
+      const scaled = toBig(award.exact ?? award.points) * BigInt(30 * Math.min(3, award.distance)) / 100n;
+      const bonus = (scaled > minimum ? scaled : minimum) * BigInt(roads);
+      award.road = publish(bonus);
+      if (bonus > BigInt(Number.MAX_SAFE_INTEGER)) award.roadExact = String(bonus);
+    }
     for (const position of geometry.mills[award.millId]) {
       const stone = query.board[position];
       if (!stone || dormantAt(query, position) || !cut(query, stone, 'topaz')) continue;
@@ -2807,7 +2832,6 @@ function propagate(
   }
 
   const awards: ResonanceAward[] = [];
-  const road = hasRelic(query.relics, 'the-long-road');
   for (const [millId, hop] of arrival) {
     if (!previous.has(millId) || hop.points <= 0n) continue;
     const path = [millId];
@@ -2837,7 +2861,7 @@ function propagate(
       conductor: hop.conductor,
       seal: hop.seal,
       amethyst: hop.amethyst,
-      road: road ? depth * 60 * relicCount(query, 'the-long-road') : 0,
+      road: 0,
       color,
       ...(hop.aqueduct ? { aqueduct: true } : {}),
       ...(hop.thread ? { thread: true } : {}),
@@ -2951,7 +2975,8 @@ function transmit(
     // The Waning Moon halves retention after every bonus to it, Rosenkreutz's Lamp included. Flat additions stay.
     const waning = sup(query).waning;
     const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
-    const points = retained + (seal ? (standing >= 3 ? 120n : 60n) * BigInt(copies(marks, 'amplifying-seal')) : 0n);
+    const swell = seal ? ((standing >= 3 ? 120n : 60n) + retained / 10n) * BigInt(copies(marks, 'amplifying-seal')) : 0n;
+    const points = retained + swell;
     if (best && points <= best.points) continue;
     best = {
       points,

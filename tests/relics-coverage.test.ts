@@ -89,15 +89,15 @@ function workshop(state: GameState): GameState {
 }
 
 describe('flat bonuses on a direct mill', () => {
-  it('Bookends: +45 when the two ends share a nature and the middle has another', () => {
+  it('Bookends: +90 when the two ends share a nature and the middle has another', () => {
     const plainEnds = lay(run(['bookends']), { 0: 'red', 2: 'red' }, [{ color: 'red', intrinsic: 'gold' }]);
     const score = placeStone(plainEnds, 0, 1).score;
-    expect(flat(score, 'bookends')).toBe(45);
-    expect(score?.points).toBe(placeStone(bare(plainEnds), 0, 1).score!.points + 45);
+    expect(flat(score, 'bookends')).toBe(90);
+    expect(score?.points).toBe(placeStone(bare(plainEnds), 0, 1).score!.points + 90);
     // Any shared nature: two Gold ends round a plain middle.
-    expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: { color: 'red', intrinsic: 'gold' } }, ['red']), 0, 1), 'bookends')).toBe(45);
-    // Three of one nature, or ends that differ, gain nothing.
-    expect(flat(previewPlace(lay(run(['bookends']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'bookends')).toBe(0);
+    expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: { color: 'red', intrinsic: 'gold' } }, ['red']), 0, 1), 'bookends')).toBe(90);
+    // Three of one nature get the smaller bonus. Different ends gain nothing.
+    expect(flat(previewPlace(lay(run(['bookends']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'bookends')).toBe(30);
     expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: 'red' }, [{ color: 'red', intrinsic: 'ember' }]), 0, 1), 'bookends')).toBe(0);
   });
 
@@ -124,12 +124,12 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace(lay(run(['spindle']), { 8: 'red', 10: 'red' }, ['red']), 0, 9), 'spindle')).toBe(0);
   });
 
-  it('Steady Hand: +45 for a placement when the previous scoring action was a placement', () => {
+  it('Steady Hand: +90 for a placement when the previous scoring action was a placement', () => {
     let state = lay(run(['steady-hand']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue', 20: 'green' }, ['red', 'blue']);
     const [red, blue] = state.hand.map((entry) => entry.id);
     // The first scoring action of the Measure has no placement before it.
     const first = placeStone(state, held(state, red), 1);
-    expect(flat(first.score, 'steady-hand')).toBe(0);
+    expect(flat(first.score, 'steady-hand')).toBe(30);
     state = first.state;
     // A slide that scores nothing between them is no scoring action, and changes nothing.
     const idle = moveStone(state, 20, 21);
@@ -138,8 +138,8 @@ describe('flat bonuses on a direct mill', () => {
     state = idle.state;
     const second = placeStone(state, held(state, blue), 5);
     expect(second.score?.mills).toHaveLength(1);
-    expect(flat(second.score, 'steady-hand')).toBe(45);
-    expect(second.score?.points).toBe(placeStone(bare(state), held(state, blue), 5).score!.points + 45);
+    expect(flat(second.score, 'steady-hand')).toBe(90);
+    expect(second.score?.points).toBe(placeStone(bare(state), held(state, blue), 5).score!.points + 90);
     // A scoring slide is no placement, even straight after a scoring placement, and a placement
     // after a scoring slide gains nothing.
     const placed = placeStone(lay(run(['steady-hand']), { 0: 'red', 2: 'red', 9: 'red', 4: 'blue', 6: 'blue' }, ['blue']), 0, 5);
@@ -153,14 +153,14 @@ describe('flat bonuses on a direct mill', () => {
     after = { ...after, hand: [{ ...after.hand[0], color: 'green' }, ...after.hand.slice(1)] };
     const placedAfter = previewPlace(after, 0, 13);
     expect(placedAfter?.mills).toHaveLength(1);
-    expect(flat(placedAfter, 'steady-hand')).toBe(0);
+    expect(flat(placedAfter, 'steady-hand')).toBe(30);
   });
 
-  it('Empty Sleeve: +50 when no stone left in the hand has the mill\'s color', () => {
+  it('Empty Sleeve: +90 when no stone left in the hand has the mill\'s color', () => {
     const empty = lay(run(['empty-sleeve']), { 0: 'red', 2: 'red' }, ['red', 'blue', 'green']);
     const score = placeStone(empty, 0, 1).score;
-    expect(flat(score, 'empty-sleeve')).toBe(50);
-    expect(score?.points).toBe(placeStone(bare(empty), 0, 1).score!.points + 50);
+    expect(flat(score, 'empty-sleeve')).toBe(90);
+    expect(score?.points).toBe(placeStone(bare(empty), 0, 1).score!.points + 90);
     // The stone just played is not left in the hand; another red is.
     expect(flat(previewPlace(lay(run(['empty-sleeve']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue']), 0, 1), 'empty-sleeve')).toBe(0);
   });
@@ -176,7 +176,7 @@ describe('flat bonuses on a direct mill', () => {
     expect(discardPockets({ ...state, hand: full.hand }, [1, 2, 3]).ok).toBe(false);
   });
 
-  it('Scarlet, Indigo and Jade Wax: +35 for each stone of the next color left in the hand', () => {
+  it('Scarlet, Indigo and Jade Wax: +60 for each stone of the next color left in the hand', () => {
     const cases: [RelicId, Color, Color, Color][] = [
       ['scarlet-seal', 'red', 'blue', 'green'],
       ['indigo-seal', 'blue', 'green', 'red'],
@@ -185,9 +185,9 @@ describe('flat bonuses on a direct mill', () => {
     for (const [relic, mill, wanted, other] of cases) {
       const state = lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, other]);
       const score = placeStone(state, 0, 1).score;
-      expect(flat(score, relic)).toBe(70);
-      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 70);
-      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(105);
+      expect(flat(score, relic)).toBe(120);
+      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 120);
+      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(180);
       // None of that color left, or a mill of either other color: nothing.
       expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, other, other, mill]), 0, 1), relic)).toBe(0);
       for (const elsewhere of [wanted, other]) {

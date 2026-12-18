@@ -37,7 +37,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Gains +40 points when this stone\'s own move formed the mill.',
+    ability: 'Gains +40 points when its own move forms a mill, or +80 when it restores the line.',
     special: true,
   },
   crown: {
@@ -49,13 +49,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   emerald: {
     type: 'emerald',
     name: 'Emerald',
-    ability: 'Gains +8 points, plus +10 for each empty point next to it.',
+    ability: 'Gains +12 points, plus +12 for each empty point next to it.',
     special: true,
   },
   sapphire: {
     type: 'sapphire',
     name: 'Sapphire',
-    ability: 'Gains +25 points when its line has not scored yet this Measure.',
+    ability: 'On a line scoring for the first time this Measure, gains +25 points and +10 per formation mastery level above I, up to +75.',
     special: true,
   },
   prism: {
@@ -650,7 +650,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'Gain +15 points here per distinct line scored this Measure, this one included. Each new line here after the first scoring action earns $2.',
+    effect: 'Gain +20 points here per distinct line scored this Measure, this one included. Each new line here after the first scoring action earns $2.',
     price: 4,
   },
   conductor: {
@@ -662,7 +662,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'amplifying-seal': {
     id: 'amplifying-seal',
     name: 'Swell',
-    effect: 'Resonance through this junction gains +60 after retention, or +120 if at least three mills stand.',
+    effect: 'After retention, this junction adds 10% of the retained points, rounded down. It also adds +60 points, or +120 if at least three mills stand.',
     price: 4,
   },
   echo: {
@@ -686,13 +686,13 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   reservoir: {
     id: 'reservoir',
     name: 'Reservoir',
-    effect: 'The stone on this point gains +10 points, plus +20 for each earlier direct mill through this point this Measure.',
+    effect: 'The stone on this point gains +20 points, plus +25 for each earlier direct mill through this point this Measure.',
     price: 5,
   },
   anchor: {
     id: 'anchor',
     name: 'Anchor',
-    effect: 'Gain +8 points per action spent here. Finish the Measure with a stone here to draw it in your next opening hand, space permitting.',
+    effect: 'Gain +10 points per action spent here. Finish the Measure with a stone here to draw it in your next opening hand, space permitting.',
     price: 4,
   },
   lens: {

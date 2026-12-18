@@ -29,7 +29,7 @@ describe('a winning line', () => {
     ]);
     expect(stoneSteps(stone, 1)).toEqual([{ label: 'Unstable ×49', before: 798n, factor: 49n, value: 39102n }]);
     expect(stoneSteps(stone, 0)).toEqual([]);
-    expect(totalOf(beats)).toBe(39102n + 10n + 10n + 20n);
+    expect(totalOf(beats)).toBe(39102n + 10n + 10n + 30n);
     const receipt = winReceipt(beats);
     expect(receipt.details).toContain('shattered');
     expect(receipt.details).toContain('practice');

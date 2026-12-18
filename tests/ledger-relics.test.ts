@@ -37,11 +37,11 @@ describe('the two hundredth relic and the four commons', () => {
     expect(g.memory.notched).toBeUndefined();
     const played = placeStone(g, 0, 2);
     expect(played.score).toEqual(preview);
-    expect(preview.mills[0].parts.map(p => p.amount)).toEqual([20, 10, 20, 20]);
-    expect(preview.ledger?.closed[0].map(row => row.exact)).toEqual(Array(9).fill('20'));
+    expect(preview.mills[0].parts.map(p => p.amount)).toEqual([30, 10, 30, 30]);
+    expect(preview.ledger?.closed[0].map(row => row.exact)).toEqual([...Array(6).fill('20'), '30', '30', '30']);
     expect(played.state.ledger).toEqual([]);
     const beats = reckon(played);
-    expect(beats).toContainEqual(expect.objectContaining({kind: 'bonus', points: 1620n, page: preview.ledger!.closed[0]}));
+    expect(beats).toContainEqual(expect.objectContaining({kind: 'bonus', points: 1890n, page: preview.ledger!.closed[0]}));
     expect(totalOf(beats)).toBe(BigInt(preview.exact));
     expect(played.state.board[0]?.baseValue).toBe(10);
     expect(played.state.memory.notched).toHaveLength(3);
@@ -76,7 +76,7 @@ describe('the two hundredth relic and the four commons', () => {
     const result = placeStone(editMeasure(g, m => ({...m, dormant: [5]})), 0, 6);
     expect(result.score?.opposition).toHaveLength(1);
     expect(result.state.memory.notched).toEqual(['b4', 'placed']);
-    expect(result.state.ledger?.map(row => row.exact)).toEqual(['5','20']);
+    expect(result.state.ledger?.map(row => row.exact)).toEqual(['5','30']);
   });
 
   it('counts a shared stone once, and grants the first Double Mill one extra practice', () => {
@@ -84,7 +84,7 @@ describe('the two hundredth relic and the four commons', () => {
     const played = placeStone(g, 0, 2);
     expect(played.state.ledger).toHaveLength(5);
     expect(played.state.memory.notched).toHaveLength(5);
-    expect(played.score?.mills.flatMap(m => m.parts).filter(p => p.amount === 20)).toHaveLength(5);
+    expect(played.score?.mills.flatMap(m => m.parts).filter(p => p.amount === 30)).toHaveLength(5);
     expect(played.practice).toEqual(practiceFrom(g, previewPlace(g, 0, 2)));
     expect(played.practice).toMatchObject([{id: 'double', earned: 2}]);
     expect(played.state.formationCounts.double).toBe(1);

@@ -77,9 +77,15 @@ For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After
 
 In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item can return on later shelves. The same shelf still offers distinct choices. Pay the usual price each time. Bonuses add, whole multipliers multiply and active relics get more uses. Two Twin Crowns give ×16. Three Ambers on one stone give +6 base per action. A second Echo on one point adds one more scoring per action. Extra scorings cannot set off a chain. The Codex marks exceptions such as Tourmaline, Wormhole and The Empty Seat. The Closed Eye spends a triggered stack together.
 
-[Playtest 10](https://djmbenga1.github.io/Nine/) adds four relics. The two rare ones, Multiplication and The Master Engraver, add one more repeatable cut per copy on each inscription or engraving purchase respectively. The Lapidary still rewards each purchase. The two legendaries work immediately. Della Porta’s Treasury copies the entire previous rack, including repeats and accrued bonuses, without replaying acquisition effects. Huygens’s Iceland Spar adds an independent copy of every owned stone to the bag. Both take a snapshot before adding anything. The latest balance pass raises the targets for all nine Measures. Across all presets, Pearls gain +10 base value per score and paid restocks rise in $2 steps.
+[Playtest 10](https://djmbenga1.github.io/Nine/) adds four relics. The two rare ones, Multiplication and The Master Engraver, add one more repeatable cut per copy on each inscription or engraving purchase respectively. The Lapidary still rewards each purchase. The two legendaries work immediately. Della Porta’s Treasury copies the entire previous rack, including repeats and accrued bonuses, without replaying acquisition effects. Huygens’s Iceland Spar adds an independent copy of every owned stone to the bag. Both take a snapshot before adding anything. Playtest 10 raises the targets for all nine Measures. Across all presets, Pearls gain +10 base value per score and paid restocks rise in $2 steps.
 
 ## Balance playtest build
+
+The current item balance keeps the Playtest 10 targets, prices and action budgets. Sapphire gains +10 per formation mastery level above I on a fresh line, up to +75 total. Mercury pays +80 when its own move restores a line. The Compasses now rewards isolated Restorations as well as Simple Mills. Swell adds 10% of the retained pulse alongside its flat bonus. The Long Road pays the greater of +60 per hop and 30% of the received points per hop, with the percentage capped at 90%. Only Swell affects onward transmission.
+
+The last regular Workshop for The Apprentice, The Pilgrim, Ashes to Ashes, The Miser, The Survivor, The Patient Purse and The Vault follows VI. The Historian and The Scavenger remain available through the visit after VII. Owned relics keep working, and Endless restores the full pool.
+
+For archived routes, use the [original solver rules](https://github.com/DJMbenga1/Nine/tree/7ed3043608eded9ccc6e93941a8d946a53057383) or the [formation support rules](https://github.com/DJMbenga1/Nine/tree/1195f906b6ff8e9ef997dd78115db87066f4374a) for the later specialist panel. Changes to scoring and offers can change the moves needed to replay a seed.
 
 The [seed solver and Playtest 10 results](docs/seed-solver.md) include verified winning routes for 1,100 seeds. Run `npm run solve -- --start 47 --trace 47` to see an Attempt move by move.
 
@@ -165,7 +171,7 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 - Blue mills earn moves. The Undertow saves free slides until the end of the Measure and spends them automatically on moves to empty points. Swaps still cost an action. Agrippa's Blue Hour requires two blue lines in the same Double Mill.
 - Green mills earn money. Newton's Guinea counts purchases in the previous Workshop, including its own price. Restocks are excluded. Spending $15 makes direct green mills score ×4.
 
-The Pyre lets you offer a red stone from your remaining hand to triple one red mill through its point. Each line of a Double takes its own offering. The stone returns next Measure. Yardstick uses the highest base left in your hand after offerings, before any draws. Sliding a blue stone away from The Whirlpool opens a free pull from anywhere on the board. Each green mill through The Orchard earns $1 per distinct green line scored this Measure, including all the green lines in the current action.
+The Pyre lets you offer a red stone from your remaining hand to triple one red mill through its point. Each line of a Double takes its own offering. The stone returns next Measure. Yardstick adds the base values of all stones left in your hand after offerings, before any draws. Sliding a blue stone away from The Whirlpool opens a free pull from anywhere on the board. Each green mill through The Orchard earns $1 per distinct green line scored this Measure, including all the green lines in the current action.
 
 The [engraving guide and balance checks](docs/engraving-overhaul.md) cover the earlier 22 cuts and their combinations.
 

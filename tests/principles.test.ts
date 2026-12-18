@@ -80,10 +80,10 @@ describe('Paracelsus’s Three Principles', () => {
     const result = placeStone(game, 0, 18);
     const score = result.score!;
     expect(score).toEqual(preview);
-    // Three lines at +15 twice. Only the original mill also earns two +25s.
+    // Three lines at +20 twice. Only the original mill also earns two +25s.
     const host = (mill: typeof score.mills[number]) => mill.parts.find(p => p.position === 18)?.amount;
-    expect(host(score.mills[0])).toBe(150);
-    expect(score.principles?.filter(m => m.color === 'green').map(host)).toEqual([100, 100]);
+    expect(host(score.mills[0])).toBe(180);
+    expect(score.principles?.filter(m => m.color === 'green').map(host)).toEqual([130, 130]);
     expect(score.money.filter(g => g.source === 'Discovery').map(g => g.amount)).toEqual([4]);
     expect(score.money.filter(g => g.source === 'Gold').map(g => g.amount)).toEqual([3, 1, 1]);
     expect(result.state.money - game.money).toBe(9);

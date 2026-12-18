@@ -161,8 +161,20 @@ describe("K122: a stone's tip and the Trickster", () => {
     const tip = positionTip(model, 0);
     expect(tip).toContain('Gains +20 points, plus +40');
     expect(tip).toContain('gains +90 points in each direct mill, or +270');
-    expect(tip).toContain('gains +20 points, plus +40 for each earlier');
-    expect(tip).toContain('gains +120 after retention, or +240');
+    expect(tip).toContain('gains +40 points, plus +50 for each earlier');
+    expect(tip).toContain('Per copy · After retention, this junction adds 10%');
+  });
+
+  it('scales the Sapphire cap, both Mercury rates and the new engraving amounts for duplicate cuts', () => {
+    const model = tableModel({});
+    model.board[0] = { ...plain('a'), type: 'sapphire', enhancements: ['sapphire', 'mercury', 'mercury'] };
+    model.engravings[0] = ['anchor', 'anchor', 'discovery', 'discovery'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('gains +50 points and +20 per formation mastery level above I, up to +150');
+    expect(tip).toContain('Gains +80 points when its own move forms a mill, or +160');
+    expect(tip).toContain('Gain +20 points per action');
+    expect(tip).toContain('Gain +40 points here per distinct line');
+    expect(tip).toContain('earns $4');
   });
 
   it('shows the last ordinary scoring color only on Contrast points', () => {

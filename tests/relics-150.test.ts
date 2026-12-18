@@ -22,7 +22,7 @@ describe('the expanded relic pool', () => {
     const state = setup('red', 'outer-watch', 'chalk', 'pilgrim', 'gambler', 'corner-shop', 'the-mint');
     const result = placeStone(state, 0, 2);
     expect(result.score).toEqual(previewPlace(state, 0, 2));
-    expect([80, 240]).toContain(result.score?.points);
+    expect([130, 390]).toContain(result.score?.points);
     expect(result.state.money).toBe(state.money + 4);
     expect(result.state.relicGrowth?.pilgrim).toBe(6);
   });

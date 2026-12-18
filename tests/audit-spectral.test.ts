@@ -193,16 +193,16 @@ describe('an Emerald counts a reflecting glass point as open (K197)', () => {
 
   it('keeps Open sides beside a Looking Glass that shows a reflection', () => {
     const plain = only(place(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
-    expect(notesAt(plain, 0)).toContain('Open sides +18');
+    expect(notesAt(plain, 0)).toContain('Open sides +24');
     const glass = only(place(grantEngraving(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
-    expect(notesAt(glass, 0)).toContain('Open sides +18');
+    expect(notesAt(glass, 0)).toContain('Open sides +24');
     expect(glass.total).toBe(plain.total);
   });
 
   it('still reads a ghost\'s point or a stone\'s point as taken', () => {
     const ghost = haunt(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
-    expect(notesAt(only(place(ghost, 0)), 0).join('|')).toContain('Open sides +8');
-    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).toContain('Open sides +8');
+    expect(notesAt(only(place(ghost, 0)), 0).join('|')).toContain('Open sides +12');
+    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).toContain('Open sides +12');
   });
 });
 
@@ -280,7 +280,7 @@ describe('three-stone and individual bonuses on spectral lines', () => {
       relics: ['shopkeepers-ledger', 'ninth-notch', 'ninth-notch', 'the-unadorned', 'the-unadorned'] });
     const result = slide(onBoard(game, 1, { intrinsic: 'phantom' }), 1, 2);
     const mill = only(result);
-    expect(mill.parts.map(p => p.amount)).toEqual([54, 10, 54]);
+    expect(mill.parts.map(p => p.amount)).toEqual([74, 10, 74]);
     const ids = [game.board[0]!.id, game.board[1]!.id];
     expect(result.state.ledger?.map(entry => entry.stoneId)).toEqual(ids);
     expect(result.state.memory.notched).toEqual(ids);

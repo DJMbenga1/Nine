@@ -140,7 +140,7 @@ describe('specialized relics', () => {
     const g = setup();
     g.relics = ['architects-seal'];
     g.scoredLines = [2, 4];
-    expect(mill(g).flats.find(f => f.relic === 'architects-seal')?.amount).toBe(50);
+    expect(mill(g).flats.find(f => f.relic === 'architects-seal')?.amount).toBe(90);
     const scored = placeStone(g, 0, 2);
     expect(scored.state.scoredLines).toEqual([0, 2, 4]);
   });
@@ -149,6 +149,6 @@ describe('specialized relics', () => {
     const g = setup();
     g.relics = ['night-shift'];
     const oil = (actions: number) => mill({ ...g, actions }).flats.find(f => f.relic === 'night-shift')?.amount;
-    expect([oil(3), oil(2), oil(1)]).toEqual([undefined, 60, 120]);
+    expect([oil(3), oil(2), oil(1)]).toEqual([undefined, 120, 250]);
   });
 });

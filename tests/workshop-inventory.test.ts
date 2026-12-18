@@ -137,9 +137,11 @@ describe('the curio case', () => {
     const afterSeven = pool(7);
     const afterEight = pool(8);
     expect(afterFive.filter(id => !afterSix.includes(id))).toEqual(['smuggler']);
-    expect(afterSeven).toEqual(afterSix);
+    expect(afterSix.filter(id => !afterSeven.includes(id)).sort()).toEqual([
+      'apprentice', 'pilgrim', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault',
+    ].sort());
     expect(afterSeven.filter(id => !afterEight.includes(id)).sort()).toEqual([
-      'the-living-board', 'appraiser', 'miser', 'vault', 'survivor', 'merchants-coin', 'the-overflowing-chalice',
+      'the-living-board', 'appraiser', 'historian', 'scavenger', 'merchants-coin', 'the-overflowing-chalice',
     ].sort());
     expect(afterEight).toContain('rain-check');
     expect(pool(9, true)).toEqual(afterFive);

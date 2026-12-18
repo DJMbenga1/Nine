@@ -55,14 +55,17 @@ describe('scoring audit fixes', () => {
     expect(score({ 0: 'red', 1: 'red', 2: 'red' }, { relics: ['corner-shop'] }).money).toContainEqual(expect.objectContaining({ source: 'The Corner Stall', amount: 2 }));
   });
 
-  it('Yardstick reads the highest remaining base independently of mastery', () => {
+  it('Yardstick sums remaining bases independently of mastery', () => {
     const line = { 0: 'red', 1: 'red', 2: 'red' } as const;
     const hand = [stone({ id: 'a', baseValue: 56 }), stone({ id: 'b', baseValue: 22 })];
     for (const omen of ['false-geometry', 'great-forgetting'] as const) {
       const mill = score(line, { relics: ['yardstick'], hand }, [omen]).mills[0];
-      expect(mill.flats.find(flat => flat.relic === 'yardstick')?.amount).toBe(56);
+      expect(mill.flats.find(flat => flat.relic === 'yardstick')?.amount).toBe(78);
     }
     expect(score(line, { relics: ['yardstick'], hand: [] }).mills[0].total).toBe(30);
+    const rich = [stone({ id: 'a', baseValue: Number.MAX_SAFE_INTEGER }), stone({ id: 'b', baseValue: 10 })];
+    const stacked = score(line, { relics: ['yardstick', 'yardstick'], hand: rich });
+    expect(stacked.exact).toBe(String(30n + 2n * (BigInt(Number.MAX_SAFE_INTEGER) + 10n)));
   });
 
   it('Crown of Rings acts only when it changes a Perfect Ring\'s award', () => {

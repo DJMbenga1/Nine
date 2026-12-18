@@ -114,8 +114,8 @@ describe('board engravings', () => {
       ],
       { 1: ['discovery', 'gilded'] },
     );
-    // Discovery counts this line alone: 10 + 15.
-    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    // Discovery counts this line alone: 10 + 20.
+    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(30);
     expect(first.money).toEqual([{ source: 'Coffer', amount: 2, stoneId: 'b', position: 1 }]);
     const again = score(
       [
@@ -126,8 +126,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [0], action: 'move', movedStoneId: 'a' },
     );
-    // The same line again is still one different line: 10 + 15.
-    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    // The same line again is still one different line: 10 + 20.
+    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(30);
     const later = score(
       [
         [0, stone({ id: 'a' })],
@@ -137,8 +137,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [0, 4, 9], action: 'move', movedStoneId: 'a' },
     );
-    // Lines 0, 4 and 9: 10 + 3 × 15.
-    expect(later.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
+    // Lines 0, 4 and 9: 10 + 3 × 20.
+    expect(later.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(70);
     const fresh = score(
       [
         [0, stone({ id: 'a' })],
@@ -148,8 +148,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [4, 9] },
     );
-    // Lines 4 and 9, and this one: 10 + 3 × 15.
-    expect(fresh.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
+    // Lines 4 and 9, and this one: 10 + 3 × 20.
+    expect(fresh.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(70);
   });
 
   it('stacks infusion with ruby and applies both after simultaneous mills', () => {
