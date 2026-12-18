@@ -27,14 +27,14 @@ npm run solve -- --verify routes.json.gz [--trace 1]
 
 Ordinary difficulty, current default rules. Omit both setup flags for free preparation.
 Use --specialist to ban Double Mills and choose general, restoration, linked, exchange,
-small, relics, monochrome or fallback. Without this option the original solver applies.
+reflection, bridge, small, relics, monochrome or fallback. Without this option the original solver applies.
 Budget counts candidate routes per seed. A search miss is unresolved. Board points and
 hand slots in a trace start at 1. Seed arithmetic wraps at 2^32. Use an odd stride.
 An output ending in .gz is compressed. Other paths get plain JSON.`);
   process.exit(0);
 }
 
-const { solve, replay, describeStep, roles } = (await import('./engine.mjs')).engine;
+const { solve, replay, replayMiss, describeStep, roles } = (await import('./engine.mjs')).engine;
 function integer(arg, fallback, min = 1, max = 0xffffffff) {
   const value = arg == null ? fallback : Number(arg);
   assert(Number.isSafeInteger(value) && value >= min && value <= max && arg !== '', 'Invalid integer ' + arg);
@@ -106,6 +106,18 @@ for (let i = 0; i < file.count; i++) {
   } else {
     assert.equal(row.status, 'unresolved');
     assert.equal(row.attempts, file.budget);
+    if ((args.verify || trace === seed) && row.nearMiss) {
+      assert.equal(row.nearMiss.seed, seed);
+      if (file.setup) {
+        assert.equal(row.nearMiss.board, file.setup.board);
+        assert.equal(row.nearMiss.instrument, file.setup.instrument);
+      }
+      if (trace === seed) {
+        traced = true;
+        console.log('Seed ' + seed + ' · unresolved attempt');
+      }
+      replayMiss(row.nearMiss, row.furthest, row.closest, trace === seed ? log : undefined);
+    }
     console.log('Unresolved seed ' + seed + ', reached Measure ' + row.furthest);
   }
   if (!args.verify && (i + 1) % 50 === 0) console.error('Checked ' + (i + 1) + ' / ' + file.count);

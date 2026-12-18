@@ -6,6 +6,7 @@ import type { GameState, Stone, OrdinaryColor } from '../../../src/game/types';
 import { apply, usedDouble, type Move, type Step } from './replay';
 
 export type Random = () => number;
+type Preference = 'linked' | 'restoration' | 'exchange' | 'reflection' | 'bridge';
 export const colors: OrdinaryColor[] = ['red', 'blue', 'green'];
 
 export function worth(stone: Stone) {
@@ -271,7 +272,7 @@ function follow(
   rand: Random,
   noise: number,
   noDoubles = false,
-  prefer?: 'linked' | 'restoration' | 'exchange',
+  prefer?: Preference,
 ) {
   let best: Path | undefined;
   let top = 0;
@@ -395,7 +396,7 @@ export function finishMeasure(
   rand: Random,
   noise: number,
   pivot?: number,
-  prefer?: 'linked' | 'restoration' | 'exchange',
+  prefer?: Preference,
 ) {
   for (let n = 0; n < 36 && p.state.phase === 'playing'; n++) {
     const state = p.state;

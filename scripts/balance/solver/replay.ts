@@ -202,14 +202,18 @@ export function usedDouble(before: GameState, result: ActionResult) {
   );
 }
 
-export function replay(
-  route: Route,
-  observe?: (before: GameState, step: Step, after: GameState) => void,
-  noDoubles = false,
-) {
+type Observer = (before: GameState, step: Step, after: GameState, result: ActionResult) => void;
+
+function playRoute(route: Route, observe: Observer | undefined, noDoubles: boolean) {
   let state = start(route);
-  const measures: { round: number; score: string; target: string; left: number; omens: string[]; doubles: number }[] =
-    [];
+  const measures: {
+    round: number;
+    score: string;
+    target: string;
+    left: number;
+    omens: string[];
+    doubles: number;
+  }[] = [];
   for (const [index, step] of route.steps.entries()) {
     if (state.phase === 'victory' || state.phase === 'defeat') throw new Error('Decision after the end');
     checkMove(step.move);
@@ -234,9 +238,29 @@ export function replay(
         doubles: m.doubles,
       });
     }
-    observe?.(state, step, result.state);
+    observe?.(state, step, result.state, result);
     state = result.state;
   }
+  return { state, measures };
+}
+
+/** Verify a diagnostic sample independently. It can never be accepted as a win. */
+export function replayMiss(route: Route, furthest: number, closest: number, observe?: Observer) {
+  const { state, measures } = playRoute(route, observe, true);
+  if (
+    (state.phase !== 'defeat' && state.phase !== 'playing') ||
+    game.targetReached(state) ||
+    state.round !== furthest ||
+    measures.length !== furthest - 1 ||
+    state.score !== closest
+  ) {
+    throw new Error('Invalid unresolved route');
+  }
+  return state;
+}
+
+export function replay(route: Route, observe?: Observer, noDoubles = false) {
+  const { state, measures } = playRoute(route, observe, noDoubles);
   if (state.phase !== 'victory' || state.endless || state.round !== 9 || measures.length !== 9) {
     throw new Error('No Ninth victory');
   }

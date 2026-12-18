@@ -5,8 +5,8 @@ import { Path, play } from './play';
 import { fixed, replay, start, type Route, type Setup } from './replay';
 import { shop } from './shop';
 import { playSpecialist, priorities, type Role } from './specialists';
-export { roles } from './specialists';
-export { fixed, replay, describeStep } from './replay';
+export { originalRoles, roles } from './specialists';
+export { fixed, replay, replayMiss, describeStep } from './replay';
 export { retry } from './retry';
 
 export const standard: Setup = { board: 'classic', instrument: 'astrolabe' };
@@ -91,6 +91,9 @@ function preparation(i: number) {
 export function solve(seed: number, budget: number, setup?: Setup | null, role?: Role) {
   if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('Expected a positive search budget');
   const trees = new Map<Setup, Tree>();
+  // For the two setup-heavy strategies, retain one representative miss for
+  // diagnosis. Prefer the furthest Measure and then the highest score there.
+  let nearMiss: Route | undefined;
   let furthest = 0;
   let closest = 0;
   let firstStop = 0;
@@ -110,11 +113,25 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
       return { seed, status: 'win' as const, attempts: i + 1, firstStop, route, report };
     }
     if (!i) firstStop = s.round;
+    if (
+      (role === 'reflection' || role === 'bridge') &&
+      (s.round > furthest || (s.round === furthest && s.score > closest))
+    ) {
+      nearMiss = { seed, ...choice, steps: path.steps };
+    }
     if (s.round > furthest) {
       furthest = s.round;
       closest = 0;
     }
     if (s.round === furthest) closest = Math.max(closest, s.score);
   }
-  return { seed, status: 'unresolved' as const, attempts: budget, firstStop, furthest, closest };
+  return {
+    seed,
+    status: 'unresolved' as const,
+    attempts: budget,
+    firstStop,
+    furthest,
+    closest,
+    ...(nearMiss && { nearMiss }),
+  };
 }

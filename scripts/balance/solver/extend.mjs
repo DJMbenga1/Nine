@@ -15,7 +15,7 @@ function remaining(baseline, engine, read) {
   return baseline
     .filter(({ seed }, i) => {
       const row = panel.results[i];
-      const trials = engine.roles.map((k) => row[k]);
+      const trials = engine.originalRoles.map((k) => row[k]);
       if (i < extra.results.length) trials.push(extra.results[i]);
       for (const prior of trials) {
         assert.equal(prior.seed, seed);

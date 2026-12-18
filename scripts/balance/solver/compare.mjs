@@ -21,9 +21,9 @@ function positive(value, cap) {
 
 if (isMainThread) await main();
 else {
-  const { solve, roles, fixed, retry } = await import(workerData.url);
+  const { solve, fixed, retry } = await import(workerData.url);
   for (const { index, seed } of workerData.jobs) {
-    const { budget, passes } = workerData.plan;
+    const { budget, passes, roles } = workerData.plan;
     let row;
     if (passes) {
       row = [];
@@ -72,23 +72,74 @@ function observe(profile, s, step, next) {
     profile.color += most;
   }
   if (next.phase === 'victory') {
-    for (const id of ['restoration', 'linked', 'exchange']) profile[id] += next.formationCounts[id];
+    for (const id of ['restoration', 'linked', 'exchange', 'reflection', 'bridge'])
+      profile[id] += next.formationCounts[id];
     assert.equal(next.totalDoubles, 0);
   }
 }
 
+function isPaired(role) {
+  return role === 'reflection' || role === 'bridge';
+}
+
+// Each seed contributes one route per specialist. Count the first scoring
+// action of each Measure once, even when another Bridge follows it.
+function diagnostics(role, x) {
+  let end;
+  const hits = new Map();
+  const triggers = new Set();
+  return {
+    record(before, after, result) {
+      end = after;
+      if (before.phase !== 'playing') return;
+      if (result.replayed || (after.ritesSpentUses ?? 0) > (before.ritesSpentUses ?? 0)) hits.delete(before.round);
+      else if (after.roundFormationCounts[role] > before.roundFormationCounts[role] && !hits.has(before.round))
+        hits.set(before.round, after.actions);
+      for (const item of [...(result.extraActions ?? []), ...(result.relicGrowth ?? [])]) triggers.add(item.relic);
+      for (const mill of result.score?.mills ?? [])
+        for (const effect of mill.multipliers) if (effect.relic) triggers.add(effect.relic);
+    },
+    row() {
+      const totalLeft = [...hits.values()].reduce((a, b) => a + b, 0);
+      return {
+        seed: x.seed,
+        role,
+        status: x.status,
+        attempts: x.attempts,
+        last_measure: end.round,
+        score: end.scoreExact,
+        target: end.targetExact,
+        reflection: end.formationCounts.reflection,
+        bridge: end.formationCounts.bridge,
+        focus_measures: hits.size,
+        actions_left_sum: totalLeft,
+        last_focus_count: end.roundFormationCounts[role],
+        last_focus_actions_left: hits.get(end.round) ?? '',
+        mastery: end.mastery[role],
+        breakthrough: end.progress.breakthroughs[role],
+        tripod: Number(triggers.has('the-tripod')),
+        memory_glass: Number(triggers.has('the-memory-glass')),
+        keystone: Number(triggers.has('the-keystone')),
+        abutments: Number(triggers.has('the-abutments')),
+      };
+    },
+  };
+}
+
 async function main() {
   const options = { help: { type: 'boolean' }, retry: { type: 'boolean' }, passes: { type: 'string' } };
-  for (const name of ['budget', 'count', 'workers', 'out', 'csv', 'verify', 'trace', 'role'])
+  for (const name of ['roles', 'details', 'budget', 'count', 'workers', 'out', 'csv', 'verify', 'trace', 'role'])
     options[name] = { type: 'string' };
   const { values: args } = parseArgs({ options });
   if (args.help) {
-    console.log(`npm run specialists -- [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
+    console.log(`npm run specialists -- [--roles reflection,bridge] [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
 npm run specialists -- --verify routes.json.gz [--csv results.csv] [--trace 1 --role exchange]
+  [--details focus.csv]  Replay totals for Reflection and Bridge, including their best misses.
 npm run specialists -- --retry [--passes 64,160,384,1024,2048,4096] [--count 455] [--out more.json.gz]
 npm run specialists -- --retry --verify more.json.gz [--csv results.csv] [--trace 5]
 
-Ordinary, Labyrinth + Reckoner. All eight bots must avoid Double Mills.
+Ordinary, Labyrinth + Reckoner. All bots must avoid Double Mills.
+Use --roles with comma-separated bot names, or omit it for all ten.
 Count takes the first N seeds from the pilot followed by the 1,000 spread seeds.
 The budget is per bot per seed. Retry shares earlier moves among the bots, runs
 only on the original unresolved seeds, and stops on the first win per seed.
@@ -96,7 +147,7 @@ A miss is unresolved. Trace indices start at 1.`);
     return;
   }
   const { engine, url } = await import('./engine.mjs');
-  const { replay, describeStep, roles, fixed } = engine;
+  const { replay, describeStep, originalRoles, fixed } = engine;
   const baseline = ['pilot', 'spread'].flatMap((name) => {
     const data = read(new URL('../../../docs/solver/' + name + '-fixed.json.gz', import.meta.url));
     assert.deepEqual(data.setup, fixed);
@@ -105,28 +156,36 @@ A miss is unresolved. Trace indices start at 1.`);
   assert.equal(new Set(baseline.map((row) => row.seed)).size, baseline.length);
   if (args.verify)
     assert(
-      !args.count && !args.budget && !args.workers && !args.out && !args.passes,
+      !args.roles && !args.count && !args.budget && !args.workers && !args.out && !args.passes,
       'Verification uses the stored sample',
     );
+  if (args.details) assert(args.verify && !args.retry, '--details requires a specialist panel and --verify');
   if (args.retry) {
-    assert(!args.role && !args.budget, 'Use --passes for the shared retry search');
+    assert(!args.roles && !args.role && !args.budget, 'Use --passes for the shared retry search');
     const { extend } = await import('./extend.mjs');
     const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
     return extend(args, baseline, engine, read, save, (seeds, passes) => search(seeds, { passes }, workers, url));
   }
   assert(args.passes == null, '--passes requires --retry');
   assert((args.trace == null) === (args.role == null), 'Specify --trace and --role together');
-  if (args.role) assert(roles.includes(args.role), 'Select one of ' + roles.join(', '));
   const file = args.verify
     ? read(args.verify)
     : {
-        version: 1,
+        version: 2,
+        roles: args.roles?.split(',') ?? engine.roles,
         setup: fixed,
         noDoubles: true,
         count: positive(args.count ?? baseline.length, baseline.length),
         budget: positive(args.budget ?? 8, 0xffffffff),
       };
-  assert.equal(file.version, 1);
+  assert(file.version === 1 || file.version === 2);
+  const roles = file.version === 1 ? originalRoles : file.roles;
+  assert(Array.isArray(roles) && roles.length && roles.length === new Set(roles).size, 'Expected distinct bots');
+  assert(
+    roles.every((role) => engine.roles.includes(role)),
+    'Select bots from ' + engine.roles.join(', '),
+  );
+  if (args.role) assert(roles.includes(args.role), 'Select one of ' + roles.join(', '));
   assert.equal(file.noDoubles, true);
   assert.deepEqual(file.setup, fixed);
   const count = positive(file.count, baseline.length);
@@ -136,12 +195,14 @@ A miss is unresolved. Trace indices start at 1.`);
     const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
     file.results = await search(
       sample.map((x) => x.seed),
-      { budget },
+      { budget, roles },
       workers,
       url,
     );
   }
   assert.equal(file.results.length, count);
+  const details = [];
+  if (args.details) assert(roles.some(isPaired), 'Include reflection or bridge for --details');
   const wins = Object.fromEntries(roles.map((role) => [role, 0]));
   const first = { ...wins };
   const unique = { ...wins };
@@ -152,6 +213,8 @@ A miss is unresolved. Trace indices start at 1.`);
         restoration: 0,
         linked: 0,
         exchange: 0,
+        reflection: 0,
+        bridge: 0,
         bag: 0,
         color: 0,
         purchases: 0,
@@ -172,18 +235,22 @@ A miss is unresolved. Trace indices start at 1.`);
       const x = row[role];
       assert.equal(x.seed, seed);
       positive(x.attempts, budget);
-      if (x.status === 'win') {
-        assert.equal(x.route.seed, seed);
-        assert.equal(x.route.board, fixed.board);
-        assert.equal(x.route.instrument, fixed.instrument);
+      const win = x.status === 'win';
+      const route = win ? x.route : x.nearMiss;
+      if (win || isPaired(role)) {
+        assert.equal(route.seed, seed);
+        assert.equal(route.board, fixed.board);
+        assert.equal(route.instrument, fixed.instrument);
         const trace = args.role === role && Number(args.trace) === seed;
         if (trace) {
           traced = true;
-          console.log('Seed ' + seed + ' · ' + role);
+          console.log('Seed ' + seed + ' · ' + role + ' · ' + x.status);
         }
         if (args.verify || trace) {
-          const log = (s, step, next) => {
-            observe(profiles[role], s, step, next);
+          const focus = args.details && isPaired(role) ? diagnostics(role, x) : null;
+          const log = (s, step, next, result) => {
+            if (win) observe(profiles[role], s, step, next);
+            focus?.record(s, next, result);
             if (trace) {
               const change =
                 s.phase === 'shop'
@@ -192,9 +259,12 @@ A miss is unresolved. Trace indices start at 1.`);
               console.log(s.round + '  ' + describeStep(s, step) + '  (' + change + ')');
             }
           };
-          const check = replay(x.route, log, true);
-          assert.deepEqual(check, x.report, 'Diverged on ' + seed + ' / ' + role);
+          if (win) assert.deepEqual(replay(route, log, true), x.report, 'Diverged on ' + seed + ' / ' + role);
+          else engine.replayMiss(route, x.furthest, x.closest, log);
+          if (focus) details.push(focus.row());
         }
+      }
+      if (win) {
         assert(x.report.measures.every((m) => m.doubles === 0));
         wins[role]++;
         if (x.attempts === 1) first[role]++;
@@ -206,7 +276,7 @@ A miss is unresolved. Trace indices start at 1.`);
         cells.push('');
       }
     }
-    // Taking just the first route from each policy costs at most eight candidates per seed.
+    // Taking the first route tests one candidate per selected bot.
     const mixed = winners.some((role) => row[role].attempts === 1);
     if (mixed) oneEach++;
     if (winners.length) any++;
@@ -214,6 +284,13 @@ A miss is unresolved. Trace indices start at 1.`);
     const old = sample[i].attempts <= budget;
     if (old) previous++;
     csv.push([...cells, Number(mixed), Number(winners.length > 0), Number(old)].join(','));
+  }
+  if (args.details) {
+    const columns = Object.keys(details[0]);
+    save(
+      args.details,
+      [columns.join(','), ...details.map((row) => columns.map((k) => row[k]).join(','))].join('\n') + '\n',
+    );
   }
   if (args.out) save(args.out, gzipSync(Buffer.from(JSON.stringify(file) + '\n'), { level: 9 }));
   if (args.csv) save(args.csv, csv.join('\n') + '\n');
@@ -231,6 +308,8 @@ A miss is unresolved. Trace indices start at 1.`);
   console.log('One candidate per bot won on ' + oneEach + ' seeds. All candidates together won on ' + any + '.');
   console.log('The archived bot won on ' + previous + ' seeds with doubles allowed at the same per-bot cap.');
   if (args.verify) {
+    if (args.details)
+      console.log('Replayed ' + details.length + ' winning and unresolved routes for the paired specialists.');
     console.log('Averages per verified win. Bag size and largest color count are measured before IX.');
     console.table(
       roles
@@ -243,5 +322,5 @@ A miss is unresolved. Trace indices start at 1.`);
         })),
     );
   }
-  if (args.trace != null && !traced) throw new Error('No verified win for that role and seed');
+  if (args.trace != null && !traced) throw new Error('No recorded route for that role and seed');
 }

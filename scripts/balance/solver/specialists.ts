@@ -5,8 +5,9 @@ import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, RelicId } from '../../../src/game/types';
 import { Path, colors, finishMeasure, worth, play, type Random } from './play';
 import type { SpecialistPriorities } from './shop';
+import { pairedOpening, pairedRoles } from './paired';
 
-export const roles = [
+export const originalRoles = [
   'general',
   'restoration',
   'linked',
@@ -16,6 +17,7 @@ export const roles = [
   'monochrome',
   'fallback',
 ] as const;
+export const roles = [...originalRoles, ...pairedRoles] as const;
 export type Role = (typeof roles)[number];
 
 const multipliers: Partial<Record<RelicId, number>> = {
@@ -55,6 +57,7 @@ const multipliers: Partial<Record<RelicId, number>> = {
 // Keep the old Double Mill player's shop preferences for the control. All
 // specialists can use supporting purchases and formations outside their focus.
 export function priorities(role: Role): SpecialistPriorities {
+  const paired = role === 'reflection' || role === 'bridge';
   return (s, m, base) => {
     const shop = s.shop!;
     if (role === 'fallback') return m[0] === 'study' && shop.mastery[m[1]].id !== 'double' ? 0 : base;
@@ -62,6 +65,18 @@ export function priorities(role: Role): SpecialistPriorities {
       case 'relic':
       case 'bonus': {
         const id = (m[0] === 'relic' ? shop.relics : shop.bonus!)[m[1]].id;
+        if (paired) {
+          if (id === 'the-keystone') return role === 'bridge' ? 285 : 106;
+          if (role === 'bridge') {
+            if (id === 'the-abutments') return 158;
+            if (id === 'harmonic-crown' || id === 'the-junction') return 171;
+          }
+          if (id === 'the-tripod') return role === 'reflection' ? 265 : 172;
+          if (id === 'the-memory-glass') return (role === 'reflection' ? 170 : 98) - s.round * 10;
+          if (id === 'the-rosetta-stone') return 168;
+          if (id === 'chalk' || id === 'colorblind' || id === 'hourglass') return 113;
+          if (id === 'monochrome' || id === 'the-colorless-crown') return 82;
+        }
         let v = multipliers[id] ?? base;
         if (
           role === 'small' &&
@@ -89,25 +104,37 @@ export function priorities(role: Role): SpecialistPriorities {
       }
       case 'study': {
         const id = shop.mastery[m[1]].id;
-        if (id === role) return base * 2.2;
+        if (id === role) return base * (paired ? 2.8 : 2.2);
+        if (paired && (id === 'bridge' || id === 'reflection')) return base * 1.35;
         return base * (id === 'restoration' ? 1.02 : id === 'simple' ? 0.69 : id === 'linked' ? 0.82 : 0);
       }
       case 'service': {
         const id = shop.services[m[1]].id;
+        if (paired && id === 'dye') return Math.max(87, base);
+        if (paired && id === 'replicate') return base * 1.35;
         if (role === 'small') return id === 'cull' ? 165 : id === 'replicate' ? 0 : base;
         if (role === 'monochrome') return id === 'dye' ? 166 : id === 'replicate' ? base * 1.8 : base;
         if (id === 'cull' && s.bag.length <= 7 && base < 70) return 0;
         return base;
       }
+      case 'engrave': {
+        const id = shop.engravings[m[1]].id;
+        if (paired && id === 'looking-glass') return 97;
+        if (paired && id === 'prismatic') return 80;
+        return base;
+      }
       case 'stock': {
         if (role === 'small') return 0;
         const piece = shop.stock[m[1]].stone;
+        if (paired && (piece.color === dominant(s.bag) || piece.color === 'prismatic')) return base + 38;
         if (role === 'monochrome' && piece.color === dominant(s.bag)) return base + 42;
         return piece.intrinsic === 'crown' && role === 'restoration' ? base * 0.23 : base;
       }
       case 'cut': {
         const id = shop.stones[m[1]].type;
         if (id === 'crown') return 0; // Sovereign only benefits Double Mills
+        if (paired && id === 'prism') return 100;
+        if (paired && id === 'quartz') return role === 'bridge' ? 115 : 72;
         if (id === 'onyx') return role === 'restoration' ? 184 : 91;
         if (id === 'lapis') return role === 'linked' ? 190 : 65;
         if (id === 'obsidian') return role === 'restoration' ? 190 : 105;
@@ -291,9 +318,16 @@ export function playSpecialist(
   protect = false,
 ) {
   if (role === 'fallback') return play(s, rand, noise, true);
+  if (role === 'reflection' || role === 'bridge') {
+    const start = pairedOpening(s, role, rand, noise);
+    if (start) return finishMeasure(start, rand, noise, undefined, role);
+  }
   const path = new Path(s, true);
   const plan = opening(s, role, rand, noise, tactical, protect);
   if (plan && !s.board.some(Boolean)) buildLine(path, plan);
-  const prefer = role === 'linked' || role === 'exchange' || role === 'restoration' ? role : undefined;
+  const prefer =
+    role === 'linked' || role === 'exchange' || role === 'restoration' || role === 'reflection' || role === 'bridge'
+      ? role
+      : undefined;
   return finishMeasure(path, rand, noise, undefined, prefer);
 }
