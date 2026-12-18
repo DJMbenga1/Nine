@@ -466,7 +466,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-kaleidoscope',
     name: 'The Kaleidoscope',
     rarity: 'rare',
-    effect: 'Once you have discarded a red, a blue and a green stone in one Measure, gain 4 actions. Once a Measure.',
+    effect: 'Once you have discarded a red, a blue and a green stone in one Measure, gain 5 actions. Once a Measure.',
   },
   'the-curator': {
     id: 'the-curator',
@@ -1358,7 +1358,7 @@ export const DISCARD_VALUES = {
   pawn: 2,
   pawnCap: 4,
   /** The Kaleidoscope: actions once all three ordinary colors are discarded. */
-  kaleidoscope: 4,
+  kaleidoscope: 5,
   /** The Phoenix: base value each returned stone gains. */
   phoenix: 5,
   /** The Inkwell: base value the replacement gains. */

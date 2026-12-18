@@ -137,7 +137,7 @@ it('Three Pockets resolves each choice, including last-action refunds, before en
   expect(discardPockets({ ...s, bag: s.bag.slice(0,2) }, [0,1,2]).ok).toBe(false);
   expect(pocketOffer(s,[1])).toEqual(s.bag.slice(2,4));
   const result = discardPockets(s, [0,1,2], [1,0,1]);
-  expect(result.state.actions).toBe(4);
+  expect(result.state.actions).toBe(5);
   expect(result.state.phase).toBe('playing');
   expect(result.state.memory.censer).toBe(30 + 3 * 60);
   expect(result.state.memory.actionNumber).toBe(1);

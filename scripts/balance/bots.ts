@@ -397,7 +397,7 @@ function fit(stone: Stone, board: readonly (Stone | null)[], geometry: BoardGeom
  *
  * Paid now: actions given back or not spent, money, growth, a wild, the Phoenix's rise.
  * Paid later, in points over the rest of the Measure: the Funeral's share of later mills, the
- * Undertaker's flat on each, the Kaleidoscope's progress toward its four actions. A placement's own
+ * Undertaker's flat on each, the Kaleidoscope's progress toward its refund. A placement's own
  * later worth is not in its value (only the shape it leaves), so a discard that costs an action has
  * one action's worth of points taken from what it pays later; the rest is what tempts the player.
  * With `aware`, also how badly the discarded stone fits the board and, with the Curator, how well
@@ -438,7 +438,7 @@ function discardValue(state: GameState, act: Extract<Act, { kind: 'discard' }>, 
   if (relics.includes('the-kaleidoscope') && !state.memory.kaleidoscope && !refund) {
     const before = new Set((state.memory.discards ?? []).map((entry) => entry.color));
     const color = state.hand[act.hand].color;
-    // A step toward the three colors: a third of the four actions, if the Measure lasts to collect them.
+    // A step toward the three colors: a third of the refund, if the Measure lasts to collect them.
     if (color !== 'prismatic' && !before.has(color) && left >= 3) later += (DISCARD_VALUES.kaleidoscope * perAction) / 3;
   }
   value += Math.max(0, later - outcome.cost * perAction);

@@ -52,7 +52,7 @@ describe('Balance practitioners', () => {
     const result = greedyAct(s, true)!;
     expect(result.additionalDiscards).toHaveLength(2);
     expect(result.state.memory.censer).toBe(46 + 3 * 60);
-    expect(result.state.actions).toBe(s.actions + 3);
+    expect(result.state.actions).toBe(s.actions - 1 + 5);
     expect(result.state.hand.find(x => x.id === 'b')?.baseValue).toBe(52);
     expect(result.state.memory.used).toContain('three-pockets');
   });
