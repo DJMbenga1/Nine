@@ -1,6 +1,6 @@
-/* Plate II. The score occupies the left margin for the duration of a line. */
+/* Plate II. Keep the breakdown beside the board while the seal strikes at its center. */
 @supports (--engraved: 1) {
-  :root.edition-engraved :is(.score-preview, .score-pins, .reckon-slip > span) { display: none; }
+  :root.edition-engraved :is(.score-live, .score-preview, .score-pins, .reckon-slip > span) { display: none; }
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .instrument:has(.score-preview:not([hidden])) .forecast { display: none; }
     :root.edition-engraved .score-card:not([hidden]) {
@@ -54,16 +54,6 @@
       color: var(--rubric);
     }
     :root.edition-engraved .line-sum + .score-entry { margin-top: .58em; }
-    :root.edition-engraved .score-wheel {
-      position: relative;
-      container-type: inline-size;
-      aspect-ratio: 1;
-      flex: none;
-    }
-    :root.edition-engraved .score-wheel .mill-seal {
-      width: 100%;
-      font-size: 100cqw;
-    }
     :root.edition-engraved .score-steps {
       border-top: 3px double var(--print);
       padding-top: .45em;
@@ -128,7 +118,8 @@
       font: italic 1em/1.2 var(--f-fell);
       margin-bottom: .45em;
     }
-    :root.edition-engraved .score-preview.short { height: calc(142 * var(--pu)); }
+    :root.edition-engraved .score-card:is(.score-live, .short) { height: calc(142 * var(--pu)); }
+    :root.edition-engraved .score-live.concise { height: calc(88 * var(--pu)); }
     :root.edition-engraved .score-card.dense { font-size: calc(6.6 * var(--pu)); }
     :root.edition-engraved .score-math {
       margin-top: auto;

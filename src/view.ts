@@ -4503,7 +4503,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     millSeal(beat, index, count) {
       const stage = window.matchMedia(TABLE_SHEET).matches
         ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
-      return millSeal(stage?.layer ?? root.querySelector('.floats')!, beat.shout, prefersStill(), stage);
+      return millSeal(root.querySelector('.face .floats')!, beat.shout, prefersStill(), stage);
     },
     cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,

@@ -57,7 +57,20 @@ async function check(browser) {
     await press('1');
   }
   await press('Enter');
+  const strike = await page.locator('.mill-seal').evaluate(seal => {
+    const face = document.querySelector('.face').getBoundingClientRect();
+    const wheel = seal.getBoundingClientRect();
+    const notes = document.querySelector('.score-live').getBoundingClientRect();
+    return {
+      dx: wheel.x + wheel.width / 2 - face.x - face.width / 2,
+      dy: wheel.y + wheel.height / 2 - face.y - face.height / 2,
+      clear: notes.right < face.left && notes.height > 0,
+    };
+  });
+  assert.ok(Math.hypot(strike.dx, strike.dy) < 1, 'The scoring seal strikes at board center');
+  assert.ok(strike.clear, 'The breakdown stays beside the board');
   await idle(page);
+  assert.equal(await page.locator('.mill-seal').count(), 0);
   assert.ok(await page.evaluate(() => window.__ninefold.game().score > 0));
   assert.equal(await page.locator('.score-live').count(), 0);
   assert.ok(await page.locator('.score-preview').isHidden());

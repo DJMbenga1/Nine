@@ -89,11 +89,11 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
 
 export function scoreStage(parent: Element, beat: MillBeat, index: number, count: number) {
   const stage = document.createElement('div');
-  stage.className = 'score-card score-live';
   const title = count > 1 ? `Line ${roman(index)} of ${roman(count)}` : 'Line score';
   const mastery = beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
   const rows = lineEntries(beat);
-  stage.innerHTML = `<header>${title}${mastery}</header><div class="score-wheel"></div><div class="score-steps"></div><div class="score-math"></div>`;
+  stage.className = 'score-card score-live' + (rows.length <= 3 ? ' concise' : '');
+  stage.innerHTML = `<header>${title}${mastery}</header><div class="score-steps"></div><div class="score-math"></div>`;
   parent.append(stage);
   const body = stage.querySelector('.score-steps')!;
   const math = stage.querySelector<HTMLElement>('.score-math')!;
@@ -120,5 +120,5 @@ export function scoreStage(parent: Element, beat: MillBeat, index: number, count
     }
   }
 
-  return { layer: stage.querySelector('.score-wheel')!, highlight, remove: () => stage.remove() };
+  return { highlight, remove: () => stage.remove() };
 }

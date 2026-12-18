@@ -2254,7 +2254,6 @@ function formingLines(game: GameState, pos: number): number[] {
 async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, bell: boolean) {
   if (session.hurry) return;
   const seal = view.millSeal(beat, ++at.line, at.lines);
-  const center = millCenter(beat.millId, at.board);
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
   const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
@@ -2295,7 +2294,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
           if (session.hurry) return;
           const amount = toBig(flat.exact ?? flat.amount);
           subtotal += amount;
-          if (flat.relic) strikeRelic(flat.relic, at, center.x, center.y);
+          if (flat.relic) strikeRelic(flat.relic, at, 50, 50);
           if (i === beat.flats.length - 1 && steps.length === 1) break;
           if (!amount) continue;
           seal.strike(subtotal, flatLabel(flat), 'stone', 'flat' + i);
@@ -2312,7 +2311,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       if (session.hurry) return;
       const last = i === awards.length - 1;
       if (step.relic) {
-        strikeRelic(step.relic, at, center.x, center.y);
+        strikeRelic(step.relic, at, 50, 50);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
       }
       if (step.breakthrough) sound.breakthrough(step.factor - 1, true);
@@ -2409,8 +2408,7 @@ async function playBeat(beat: Beat, at: Playback) {
       paint();
       if (ENGRAVED) {
         await strikeMill(beat, at, bell);
-        const source = millCenter(beat.millId, board);
-        deliver(source.x, source.y);
+        deliver(50, 50);
         return;
       }
       if (!quick) {
