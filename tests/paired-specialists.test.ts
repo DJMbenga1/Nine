@@ -47,6 +47,20 @@ describe('planning a pair of standing mills', () => {
     expect(path.state.board[0]).toBeNull();
   });
 
+  it('plans opposite mills in different colors with The Dichroscope and honors the Reflection ban', () => {
+    const s = table(6);
+    for (const entry of [s.hand[3], ...s.bag]) entry.color = 'blue';
+    expect(pairedOpening(s, 'reflection', deterministic, 0)).toBeUndefined();
+    s.relics = ['the-dichroscope'];
+    const path = pairedOpening(s, 'reflection', deterministic, 0)!;
+    expect(path.state.roundFormationCounts).toMatchObject({ reflection: 1, double: 0 });
+
+    const bridge = table(7, { relics: ['the-dichroscope'] });
+    bridge.bag = bridge.bag.map((x, i) => ({ ...x, color: i === 2 ? 'prismatic' : 'blue' }));
+    const isolated = pairedOpening(bridge, 'bridge', deterministic, 0, 'reflection')!;
+    expect(isolated.state.roundFormationCounts).toMatchObject({ bridge: 1, reflection: 0, double: 0 });
+  });
+
   it('respects The Unison even if two reflected lines are available', () => {
     const s = table(6);
     const challenge = forceChallenge(s, { omens: ['unison'] }).challenge;

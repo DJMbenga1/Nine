@@ -15,6 +15,8 @@ import {
   PACT_FORMATIONS,
   RELIC_DEFS,
   RELIC_IDS,
+  canOwn,
+  relicPrice,
   emptyFormationLevels,
   formationBonus,
   formationRows,
@@ -24,6 +26,7 @@ import {
   activeRelics,
   answeringRelics,
   buyMastery,
+  buyRelic,
   createRun,
   debugLayout,
   editMeasure,
@@ -421,8 +424,83 @@ describe('Reflection', () => {
           .toEqual([a, opposite].sort((x, y) => x - y));
         const replay = previewPlace({ ...state, relics: ['the-silver-diptych'] }, 0, points[5]);
         expect(replay?.diptych?.map(m => m.millId), id).toEqual([a]);
+        const mixed = table({ ...allRed([...first]), [points[3]]: 'blue', [points[4]]: 'blue' }, ['blue'], {
+          boardId: id, patch: { relics: ['the-dichroscope'] },
+        });
+        expect(previewPlace(mixed, 0, points[5])?.achievements.find(x => x.id === 'reflection')?.mills, id)
+          .toEqual([a, opposite].sort((x, y) => x - y));
       }
     }
+  });
+});
+
+describe('The Dichroscope', () => {
+  const id = 'the-dichroscope';
+  const pair: [number, Stone][] = [...reds([0, 1, 2]), [4, blue('x')], [5, blue('y')], [6, stone({ id: 'w', color: 'prismatic' })]];
+  const query: Partial<ScoreQuery> = { previousCompleted: [0], relics: [id] };
+
+  it('appears as a unique $10 Rare in the Workshop', () => {
+    const shop = setTarget(createRun(150, { keepsakes: false, challenges: false }), 0);
+    const index = shop.shop!.relics.findIndex(offer => offer.id === id);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(RELIC_DEFS[id].rarity).toBe('rare');
+    expect(relicPrice(id)).toBe(10);
+    expect(buyRelic({ ...shop, money: 9 }, index).ok).toBe(false);
+    const bought = buyRelic({ ...shop, money: 10 }, index);
+    expect(bought.ok).toBe(true);
+    expect(bought.state.money).toBe(0);
+    expect(bought.state.relics).toContain(id);
+    expect(canOwn(bought.state.relics, id)).toBe(false);
+  });
+
+  it('preserves the colors for Spectrum and The Opposition while the Diptych and Memory Glass respond to Reflection', () => {
+    const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 8: 'green', 9: 'green', 10: 'green' }, ['blue'], {
+      scoredLines: [0, 4], patch: { relics: [id, 'the-opposition', 'the-silver-diptych', 'the-memory-glass'], firstMillScored: true },
+    });
+    const forecast = previewPlace(start, 0, 6);
+    const paid = placeStone(start, 0, 6);
+    expect(paid.score).toEqual(forecast);
+    expect(paid.score?.achievements.map(a => a.id)).toEqual(['spectrum', 'reflection']);
+    expect(paid.score?.highlight).toEqual(expect.arrayContaining([
+      { millId: 0, color: 'red' }, { millId: 2, color: 'blue' }, { millId: 4, color: 'green' },
+    ]));
+    expect(paid.score?.opposition?.map(m => m.millId)).toEqual([0]);
+    expect(paid.score?.diptych?.map(m => m.millId)).toEqual([0]);
+    expect(paid.score?.points).toBe(30 + 375 + 300 + 30 + 30);
+    expect(paid.relicGrowth).toEqual([{ relic: 'the-memory-glass', amount: 40, total: 40 }]);
+    expect(paid.practice?.map(g => g.id)).toEqual(['simple', 'spectrum', 'reflection']);
+    const beats = reckon(paid);
+    expect(beats.find(b => b.kind === 'formation' && b.id === 'reflection')).toMatchObject({ relics: [id] });
+    expect(totalOf(beats)).toBe(765n);
+  });
+
+  it('accepts resolved wilds but still requires opposite mills in ordinary colors', () => {
+    expect(score(pair, { previousCompleted: [0] }).achievements).toEqual([]);
+    expect(score(pair, query).achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 300 }]);
+    const trinity: [number, Stone][] = [[0, red('a')], [1, green('b')], [2, blue('c')], ...reds([4, 5, 6])];
+    expect(score(trinity, { ...query, relics: [id, 'trinity'] }).achievements).toEqual([]);
+    expect(score([...reds([0, 1, 2]), [12, blue('a')], [13, blue('b')], [14, blue('c')]], query).achievements).toEqual([]);
+    const same = score(reds([0, 1, 2, 4, 5, 6]), query);
+    expect(same.points).toBe(330);
+    expect(same.relics).not.toContain(id);
+    for (const omen of ['hollow', 'unison'] as const) expect(score(pair, query, [omen]).achievements, omen).toEqual([]);
+  });
+
+  it('keeps the standing pair after the award and only spends the Tripod under The Closed Eye', () => {
+    const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 8: 'red', 9: 'red' }, ['blue', 'red'], {
+      scoredLines: [0], patch: { relics: [id, 'the-tripod'] },
+    });
+    const closed = editMeasure(start, m => ({ ...m, omens: ['closed-eye'] }));
+    const underEye = placeStone(closed, 0, 6);
+    expect(underEye.score?.points).toBe(30 * 3 + 300);
+    expect(activeRelics(underEye.state)).toEqual([id]);
+    expect(placeStone(underEye.state, 1, 10).score?.mills[0].factor).toBe(1);
+    const first = placeStone(start, 0, 6);
+    const later = placeStone(first.state, 1, 10);
+    expect(later.score?.achievements).toEqual([]);
+    expect(later.state.formationCounts.reflection).toBe(1);
+    expect(later.score?.mills[0].factor).toBe(3);
+    expect(later.score?.relics).toContain(id);
   });
 });
 

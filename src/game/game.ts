@@ -238,7 +238,7 @@ export function suppressionOfState(state: GameState) {
 
 /** Continuous board rules stay in force even when a relic has a scoring effect. */
 const STANDING_RELIC_RULES = new Set<RelicId>([
-  'the-crooked-rule', 'the-empty-seat', 'the-invisible-thread',
+  'the-crooked-rule', 'the-empty-seat', 'the-invisible-thread', 'the-dichroscope',
 ]);
 
 /** Relics that can still answer during this Measure. Ownership is unchanged. */

@@ -218,7 +218,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'Direct mills score ×3 while a Reflection stands, including the mill that makes it. A Reflection is two opposite mills of the same ordinary color.',
+    effect: 'Direct mills score ×3 while a Reflection stands, including the mill that makes it.',
   },
   equilibrium: {
     id: 'equilibrium',
@@ -1310,6 +1310,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'The Silver Diptych',
     rarity: 'uncommon',
     effect: 'When you score a Reflection, the older of the two mills scores again.',
+  },
+  'the-dichroscope': {
+    id: 'the-dichroscope',
+    name: 'The Dichroscope',
+    rarity: 'rare',
+    effect: 'Two opposite mills can form a Reflection even when their ordinary colors differ.',
   },
 };
 

@@ -84,7 +84,7 @@ describe('the 180-relic pool', () => {
       ['the-alchemical-marriage', 'legendary'], ['the-inverted-world', 'legendary'], ['the-crooked-rule', 'legendary'],
       ['the-great-transmutation', 'legendary'],
     ];
-    expect(RELIC_IDS).toHaveLength(214);
+    expect(RELIC_IDS).toHaveLength(215);
     for (const [id, rarity] of fresh) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_DEFS[id].rarity).toBe(rarity);

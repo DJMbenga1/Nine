@@ -195,9 +195,63 @@ const silverDiptych: RelicDraw = k => {
   ].join('');
 };
 
+// A brass pocket dichroscope. The calcite shows two images of a single square aperture.
+const dichroscope: RelicDraw = k => {
+  const bronze = k.finish(brass, 'brass');
+  const nickel = k.finish(vellum, 'silver');
+  const barrel = 'M12 5H30V7H49V27H30V29H12Z';
+  const collar = (x: number, height: number, w: number, fill: string) => {
+    const y = 17 - height, end = 17 + height;
+    const arch = (a: number) => `M${a} ${y}c${height} 0 ${height} ${2*height} 0 ${2*height}`;
+    return [
+      k.inlay(`${arch(x)}h${w}c${height} 0 ${height} ${-2*height} 0 ${-2*height}Z`, fill, .86),
+      k.tone(`M${x} ${end}q4 -1 5 -4h${w}q-1 3 -5 4Z`, umber, .45),
+      k.line(arch(x + .9), .48, bone, .73),
+    ].join('');
+  };
+  const knurl = Array.from({ length: 14 }, (_, i) => {
+    const t = (i + 1) * Math.PI / 15;
+    return `M${24 + 8.9*Math.sin(t)} ${17 - 12*Math.cos(t)}h${i % 3 ? 1.45 : 2.6}`;
+  }).join('');
+  return [
+    k.part('M9 35L20 25L23 26L40 10L41 7C47 2 62 17 56 23L51 28L49 27L36 40L36 43L26 54C16 64 0 44 9 35Z', bronze, 1.05),
+    '<g transform="translate(18 44) rotate(-43) translate(-12 -17)">',
+    k.inlay(barrel, bronze, .94),
+    k.inlay('M27 7H50C59 7 59 27 50 27H27Z', nickel, .96),
+    collar(48, 10.7, 3.2, bronze),
+    k.inlay('M30 7H43C53 7 53 27 43 27H30Z', k.finish(umber, 'wood'), .85),
+    k.fine(k.line('M34 8H44M37 10H46M39 12H46M39 14H48M41 22H47M37 24H44M36 25H42', .48, vellum, .68)),
+    k.inlay('M34 16H44L47 18L44 20H34Z', brass, .63),
+    k.fine(k.line('M38 18H44M41 17V19M42.8 17.2L44 18L42.8 18.8', .55)),
+    k.shade('M32 21H54Q53 27 48 27H32Z', 57, 1.16, .64),
+    collar(42, 10.6, 1.8, bronze),
+    collar(30, 10.8, 2, nickel),
+    k.inlay('M12 5H27C39 5 39 29 27 29H12Z', bronze, .88),
+    k.shade('M17 20H35Q35 29 27 29H17Z', 48, 1.22, .75),
+    collar(23, 12.3, 5, bronze),
+    k.fine(k.line(knurl, .58)),
+    collar(19, 12.1, 1.7, nickel),
+    k.glint('M30 9H33M50 11H53M40 9H44M23 7H26', .96),
+    k.inlay(oval(12, 17, 10.3, 13), bronze, 1.08),
+    k.inlay(oval(12, 17, 8.8, 11.3), nickel, .68),
+    k.inlay(oval(12, 17, 7.6, 9.7), umber, .78),
+    k.glint('M3 14Q5 6 12 5M17 26L19 23', .82),
+    k.line('M10 6L11 7M12 28L13 27M3 17L4 18M20 15L21 16', .6),
+    k.odd(k.moves([
+      k.inlay('M8 9.6H16L17 11V23L16 24.4H8L7 23V11Z', brass, .77),
+      k.inlay('M8 11H16V16.5H8Z', k.finish(INK.oxblood, 'ruby'), .75),
+      k.inlay('M8 17.5H16V23H8Z', k.finish(lapis, 'sapphire'), .75),
+      k.glint('M9 14L11 12M11 14L13 12M9 20.5L11 18.5M11 20.5L13 18.5', .74),
+      k.line('M9 15.5H15V13M9 22H15V19', .6),
+    ].join(''), 12, 17)),
+    '</g>', k.pin(43.5, 9),
+  ].join('');
+};
+
 export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   'the-turnstile': turnstile,
   'the-abutments': abutments,
   'the-memory-glass': memoryGlass,
   'the-silver-diptych': silverDiptych,
+  'the-dichroscope': dichroscope,
 };

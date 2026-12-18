@@ -94,7 +94,7 @@ function plans(s: GameState, rand: Random, noise: number) {
     line.some((p) => closed.has(p)) ? [] : colors.filter((c) => lineAccepts(g, i, c, overlay)),
   );
   const weights = g.mills.map((l) => l.reduce((n, p) => n + sites[p], 0));
-  const opposition = relics.includes('the-opposition');
+  const preferOpposite = relics.includes('the-opposition') || relics.includes('the-dichroscope');
   const picks: Plan[] = [];
   const start = noise ? Math.floor(rand() * orders.length) : 0;
   const candidates = layouts(g);
@@ -109,7 +109,7 @@ function plans(s: GameState, rand: Random, noise: number) {
       weights[lines[1]] +
       weights[lines[2]] +
       (9 - size) * 130 +
-      (layout.opposite && opposition ? 180 : 0) +
+      (layout.opposite && preferOpposite ? 180 : 0) +
       noise * rand() * 185;
     if (picks.length === 3 && value <= picks[2].value) continue;
     const need = shared.filter((p) => !prism[p]).length;
@@ -224,6 +224,7 @@ const support: Partial<Record<RelicId, number>> = {
   'the-rosetta-stone': 200,
   'the-chromatic-testament': 206,
   'the-opposition': 169,
+  'the-dichroscope': 195,
   'chromatic-bridge': 171,
   'the-conjunction': 161,
   'the-mint': 136,

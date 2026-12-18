@@ -46,6 +46,17 @@ describe('situational relics at the table', () => {
     expect(inspect(editMeasure(game, m => ({ ...m, omens: ['hollow'] })))).toEqual([]);
   });
 
+  it('shows The Dichroscope while the opposite line can help Reflection or the Tripod', () => {
+    const game = table('the-dichroscope', [4, 5], [0, 1, 2]);
+    expect(inspect(game)).toMatchObject([{ kind: 'dichroscope', from: [0, 1, 2], to: [4, 5, 6] }]);
+    expect(inspect(editMeasure(game, m => ({ ...m, omens: ['unison'] })))).toEqual([]);
+    const held = placeStone(game, 0, 6).state;
+    expect(inspect(held)).toEqual([]);
+    held.relics.push('the-tripod');
+    expect(inspect(held).map(link => link.kind)).toEqual(['dichroscope', 'tripod']);
+    expect(inspect(editMeasure(held, m => ({ ...m, omens: ['hollow'] })))).toEqual([]);
+  });
+
   it('points the Diptych back to the older line only while Reflection can score', () => {
     const game = table('the-silver-diptych', [0, 1, 4, 5, 6]);
     expect(inspect(game)).toMatchObject([{ kind: 'silver-diptych', to: [0, 1, 2] }]);

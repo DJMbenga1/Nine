@@ -4,6 +4,8 @@
 
 Two distinct standing mills of the same color must coincide after a half turn about the board center. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
 
+**The Dichroscope** is a unique Rare that costs $10 under the standard rules. With it, opposite mills can have different ordinary colors. For example, a red mill on the outer north side can reflect a blue mill on the outer south side. Each mill keeps its color, so a green mill can complete Spectrum on the same board. The Opposition and The Silver Diptych can each replay the older line when the second mill completes the pair.
+
 The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
 ## Formation support
@@ -16,7 +18,7 @@ The first qualifying pair each Measure earns 300 points at Mastery I and one pra
 - **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection in a later Measure brings the bonus to 80. The mill that earned the first award gets no bonus from it.
 - **The Silver Diptych** scores the older mill of the awarded pair again, including its stones’ abilities. Each copy plays the line once. If both mills form at the same time, the first in board order plays again. A replay earns no extra practice and leaves the pair available for a Bridge. The Unison prevents Reflection. The Broken Serpent and The Guttering Fire prevent the replay.
 
-Each of the four relics is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
+Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
 
 ## Original design record
 

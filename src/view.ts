@@ -5282,7 +5282,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same color. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
+      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same ordinary color. With The Dichroscope, the two ordinary colors may differ. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -5960,6 +5960,7 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'formation': {
         const shape = beat.id !== 'reflection' ? '' : beat.mills.length === 3
           ? ': three lines, no stone shared' // A pre-Reflection receipt kept in an older Attempt.
+          : beat.relics.includes('the-dichroscope') ? ' · The Dichroscope · opposite mills of different colors'
           : ': opposite mills of one color';
         const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
         const math = beat.breakthrough > 1
@@ -6264,7 +6265,9 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
       <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
       <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
       ${note ? `<p class="omen-note">${note}</p>` : ''}
-      <p class="rule">${def.requirement}</p>
+      <p class="rule">${id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model)
+        ? 'Stand two mills directly opposite each other. With The Dichroscope their ordinary colors may differ.'
+        : def.requirement}</p>
     </div>
   </article>`;
 }

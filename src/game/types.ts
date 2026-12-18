@@ -269,6 +269,7 @@ export type RelicId =
   | 'the-abutments'
   | 'the-memory-glass'
   | 'the-silver-diptych'
+  | 'the-dichroscope'
   | 'the-tripod'
   | 'equilibrium'
   | 'the-tallow-candle'

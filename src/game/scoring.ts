@@ -777,6 +777,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
 
   const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics, reflected) : [];
+  // The Tripod can still use a standing pair after the once-per-Measure award.
+  if (reflected?.mixed && (relics.has('the-tripod') || achievements.some(a => a.id === 'reflection'))) {
+    relics.add('the-dichroscope');
+  }
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
   const diptych: MillBreakdown[] = [];
@@ -1651,13 +1655,24 @@ function differentColors(a: MillColor, b: MillColor | null | undefined): boolean
   return isOrdinaryColor(a) && isOrdinaryColor(b) && a !== b;
 }
 
-function reflectionPair(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): [number, number] | null {
+interface ReflectionPair {
+  mills: [number, number];
+  mixed: boolean;
+}
+
+function reflectionPair(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): ReflectionPair | null {
   if (formed.length < 2) return null;
   for (const a of formed) {
     const b = oppositeMill(geometry, a);
     if (b == null || a >= b || !formed.includes(b)) continue;
-    const color = lineColor(query, a, geometry);
-    if (color && isOrdinaryColor(color) && lineColor(query, b, geometry) === color) return [a, b];
+    // Each mill must already stand in an ordinary color. The Dichroscope
+    // changes only the comparison between them, never the stones or their colors.
+    const first = lineColor(query, a, geometry);
+    const second = lineColor(query, b, geometry);
+    if (!isOrdinaryColor(first) || !isOrdinaryColor(second)) continue;
+    if (first === second || hasRelic(query.relics, 'the-dichroscope')) {
+      return { mills: [a, b], mixed: first !== second };
+    }
   }
   return null;
 }
@@ -1668,7 +1683,7 @@ function boardAchievements(
   geometry: BoardGeometry,
   rosetta: boolean,
   relics: Set<RelicId>,
-  reflected: [number, number] | null,
+  reflected: ReflectionPair | null,
 ): BoardAchievement[] {
   const awards: BoardAchievement[] = [];
   const rules = sup(query);
@@ -1691,7 +1706,7 @@ function boardAchievements(
   if (!rules.spectrum && !query.reflectionAwarded && reflected) {
     const points = bonusOf(query, 'reflection', rosetta);
     if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
-    awards.push(award('reflection', points, { mills: reflected }));
+    awards.push(award('reflection', points, { mills: reflected.mills }));
   }
   if (rules.ring) return awards;
   const order = [...(query.rings ?? [])];

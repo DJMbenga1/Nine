@@ -351,6 +351,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-changeling': 'It was found in one school\'s cabinet in place of another piece. Neither school asked for theirs back.',
   'the-turnstile': 'For every traveler who passed into the city, the keeper let two hours out.',
   'the-abutments': 'The masons worked from opposite banks. Each morning they found a warm loaf on the unfinished end.',
+  'the-dichroscope': 'The jeweler turned a sapphire under the little brass tube. In one window the stone was blue as dusk, in the other as green as the sea.',
   'the-silver-diptych': 'The silversmith engraved a cypress on the left leaf and folded the two together. In the morning a second tree had taken root on the right.',
   'the-memory-glass': 'The silver has worn away. At dusk you can still see every face that ever leaned over it.',
   'the-keystone': 'Neither half of the arch was built to meet the other. A cathedral mason cut it afterward, to fit them both.',

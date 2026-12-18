@@ -6,7 +6,7 @@ import { activeRelics, standingThreads, suppressionOfState } from './game/game';
 import type { ActionScore, GameState, MillColor } from './game/types';
 
 export interface RelicLink {
-  kind: 'thread' | 'opposition' | 'tripod' | 'silver-diptych';
+  kind: 'thread' | 'opposition' | 'tripod' | 'silver-diptych' | 'dichroscope';
   from: readonly number[];
   to: readonly number[];
   color: MillColor;
@@ -30,7 +30,9 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
   const tripod = relics.includes('the-tripod');
   const diptych = relics.includes('the-silver-diptych') && !game.reflectionAwarded
     && !rules.spectrum && !rules.retriggers && !rules.once;
-  if (!opposition && !tripod && !diptych) return links;
+  const mixed = relics.includes('the-dichroscope');
+  const dichroscope = mixed && (tripod || (!game.reflectionAwarded && !rules.spectrum));
+  if (!opposition && !tripod && !diptych && !dichroscope) return links;
   for (const { millId, color } of standing) {
     if (!isOrdinaryColor(color)) continue;
     const other = oppositeMill(board, millId);
@@ -39,8 +41,11 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
     if (far && (!isOrdinaryColor(far) || other < millId)) continue;
     const pair = { from: board.mills[millId], to: board.mills[other], color };
     if (opposition && far !== color) links.push({ ...pair, kind: 'opposition' });
-    if (tripod && (!far || far === color)) links.push({ ...pair, kind: 'tripod' });
-    if (diptych && (!far || far === color)) links.push({ ...pair, kind: 'silver-diptych' });
+    if (dichroscope && far !== color) links.push({ ...pair, kind: 'dichroscope' });
+    if (!far || far === color || mixed) {
+      if (tripod) links.push({ ...pair, kind: 'tripod' });
+      if (diptych) links.push({ ...pair, kind: 'silver-diptych' });
+    }
   }
   return links;
 }

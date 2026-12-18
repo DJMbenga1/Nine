@@ -460,6 +460,7 @@ export function reckon(result: ActionResult): Beat[] {
         relics: [
           ...(score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone' as const] : []),
           ...(award.id === 'perfect-ring' && score.relics.includes('crown-of-rings') ? ['crown-of-rings' as const] : []),
+          ...(award.id === 'reflection' && score.relics.includes('the-dichroscope') ? ['the-dichroscope' as const] : []),
         ],
       });
     }

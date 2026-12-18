@@ -2489,7 +2489,7 @@ async function playBeat(beat: Beat, at: Playback) {
         view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);
         if (ring) sound.flourish(4);
       }
-      // Reflection lights both opposite lines in their shared color.
+      // Each opposite line keeps its resolved color, including through The Dichroscope.
       if (reflected) {
         const shown = at.result.score?.highlight ?? [];
         session.glow = reflected.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
@@ -4121,7 +4121,9 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double'));
   }
   for (const award of score.achievements) {
-    names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
+    const name = award.id === 'reflection' && score.relics.includes('the-dichroscope')
+      ? `Reflection · ${RELIC_DEFS['the-dichroscope'].name}` : FORMATION_DEFS[award.id].name;
+    names.push(describe(name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
   }
   for (const [name, replays] of [
     ['Three Principles', score.principles],

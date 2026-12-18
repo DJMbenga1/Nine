@@ -83,6 +83,7 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number, bann
   const wilds = temporaryWilds(s);
   const chalk = chalkTargets(s);
   const relics = activeRelics(s);
+  const dichroscope = relics.includes('the-dichroscope');
   const bonusActions = role === 'bridge' && relics.includes('the-abutments') ? 2 : 0;
   const marks = s.engravings.map((list, p) => (rules.engravings || overlay.dormant.includes(p) ? [] : list));
   const stain = new Map(overlay.stained.map(({ pos, color }) => [pos, color]));
@@ -134,14 +135,14 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number, bann
       const effect = boon === 'lamp' ? 110 : boon === 'tide' ? 76 : boon === 'seed' ? 40 : boon === 'purse' ? 28 : 0;
       base += weight(p) * (support(p) + effect);
     }
-    // Both supports use the connector color, or one uses another color and
-    // a wild on its shared point. Try both orientations of the mixed pair.
+    // A Bridge still needs a wild junction to span two colors. With the
+    // Dichroscope a Reflection can use two independent, ordinary mills.
     for (const { color, n } of counts) {
-      if (n < need - (mixed ? 2 : 0) || (span && !lineAccepts(geo, span.line, color, overlay))) continue;
+      const separateColors = !span && dichroscope;
+      if (!separateColors && n < need - (mixed ? 2 : 0)) continue;
+      if (span && !lineAccepts(geo, span.line, color, overlay)) continue;
       const tryColors = (ca: OrdinaryColor, cb: OrdinaryColor, junction?: number) => {
-        // Rank legal alternatives before spending the layout previews. A mixed
-        // pair or The Unison can still allow opposite supports without an award.
-        if (banned === 'reflection' && mirrored && ca === cb && !rules.spectrum) return;
+        if (banned === 'reflection' && mirrored && (ca === cb || dichroscope) && !rules.spectrum) return;
         if (!lineAccepts(geo, a, ca, overlay) || !lineAccepts(geo, b, cb, overlay)) return;
         const order = slots
           .slice()
@@ -183,6 +184,8 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number, bann
         });
       };
       if (n >= need) tryColors(color, color);
+      if (separateColors)
+        for (const other of colors) if (other !== color) tryColors(color, other);
       if (span && mixed)
         for (const other of colors) {
           if (other === color) continue;

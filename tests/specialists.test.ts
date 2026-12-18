@@ -12,7 +12,7 @@ describe('matched specialists', () => {
     exchange: 1,
     small: 2,
     relics: 6,
-    monochrome: 27,
+    monochrome: 145,
     fallback: 27,
     reflection: 137,
     bridge: 1,
@@ -66,9 +66,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(2, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(2, 2, fixed, 'exchange');
+    expect(solve(19, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(19, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(2, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(19, 8, fixed, 'exchange')).toEqual(second);
   });
 });

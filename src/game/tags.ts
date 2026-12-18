@@ -210,6 +210,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-abutments': { bridge: 1, isolated: 0.6, actions: 0.5 },
   'the-memory-glass': { reflection: 1, growth: 0.6 },
   'the-silver-diptych': { reflection: 1, retrigger: 0.7, mono: 0.5 },
+  'the-dichroscope': { reflection: 1, polychrome: 1, spectrum: 0.6 },
   'the-keystone': { bridge: 1, shared: 0.5, linked: 0.3 },
   'the-tripod': { reflection: 1, mono: 0.5 },
   equilibrium: { crowded: 1, actions: 0.6, spectrum: 0.5, reflection: 0.5 },
