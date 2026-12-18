@@ -192,7 +192,20 @@ export function describeStep(s: GameState, step: Step) {
     .join(' · ');
 }
 
-export function replay(route: Route, observe?: (before: GameState, step: Step, after: GameState) => void) {
+/** Inspect the action itself too. Last Rites can reset a Measure's running counters. */
+export function usedDouble(before: GameState, result: ActionResult) {
+  return (
+    !!result.score?.double ||
+    !!result.score?.mills.some((m) => m.formation === 'double') ||
+    result.state.totalDoubles > before.totalDoubles
+  );
+}
+
+export function replay(
+  route: Route,
+  observe?: (before: GameState, step: Step, after: GameState) => void,
+  noDoubles = false,
+) {
   let state = start(route);
   const measures: { round: number; score: string; target: string; left: number; omens: string[]; doubles: number }[] =
     [];
@@ -201,6 +214,7 @@ export function replay(route: Route, observe?: (before: GameState, step: Step, a
     checkMove(step.move);
     const result = apply(state, step);
     if (!result.ok) throw new Error('Illegal decision ' + index + ' ' + JSON.stringify(step));
+    if (noDoubles && usedDouble(state, result)) throw new Error('Double Mill on decision ' + index);
     if (state.phase === 'playing' && (result.state.phase === 'shop' || result.state.phase === 'victory')) {
       const m = result.state.lastMeasure!;
       if (

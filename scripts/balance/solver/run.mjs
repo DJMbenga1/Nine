@@ -1,39 +1,40 @@
 // Same build path as the balance lab. No Node dependencies in the game or solver core.
-import { build } from 'esbuild';
 import { parseArgs } from 'node:util';
 import { strict as assert } from 'node:assert';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 
 const options = { help: { type: 'boolean' } };
-for (const option of ['start', 'count', 'stride', 'budget', 'board', 'device', 'out', 'verify', 'trace'])
+for (const option of [
+  'start',
+  'count',
+  'stride',
+  'budget',
+  'board',
+  'device',
+  'out',
+  'verify',
+  'trace',
+  'specialist',
+])
   options[option] = { type: 'string' };
 const { values: args } = parseArgs({ options });
 if (args.help) {
   console.log(`npm run solve -- [--start 1] [--count 1] [--stride 1] [--budget 256]
-                 [--board labyrinth --device reckoner] [--out routes.json.gz] [--trace 1]
+                 [--board labyrinth --device reckoner] [--specialist general] [--out routes.json.gz] [--trace 1]
 npm run solve -- --verify routes.json.gz [--trace 1]
 
 Ordinary difficulty, current default rules. Omit both setup flags for free preparation.
+Use --specialist to ban Double Mills and choose general, restoration, linked, exchange,
+small, relics, monochrome or fallback. Without this option the original solver applies.
 Budget counts candidate routes per seed. A search miss is unresolved. Board points and
 hand slots in a trace start at 1. Seed arithmetic wraps at 2^32. Use an odd stride.
 An output ending in .gz is compressed. Other paths get plain JSON.`);
   process.exit(0);
 }
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
-const outfile = join(root, '.balance', 'solver.mjs');
-await build({
-  entryPoints: [join(root, 'scripts/balance/solver/search.ts')],
-  outfile,
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node20',
-});
-const { solve, replay, describeStep } = await import(pathToFileURL(outfile).href);
+const { solve, replay, describeStep, roles } = (await import('./engine.mjs')).engine;
 function integer(arg, fallback, min = 1, max = 0xffffffff) {
   const value = arg == null ? fallback : Number(arg);
   assert(Number.isSafeInteger(value) && value >= min && value <= max && arg !== '', 'Invalid integer ' + arg);
@@ -64,11 +65,16 @@ if (args.verify) {
     stride: integer(args.stride, 1),
     count: integer(args.count, 1),
     budget: integer(args.budget, 256),
+    specialist: args.specialist,
     setup: args.board == null ? null : { board: args.board, instrument: args.device },
     results: [],
   };
 }
 assert.equal(file.version, 1);
+if (file.specialist !== undefined) {
+  assert(roles.includes(file.specialist), 'Select one of ' + roles.join(', '));
+  console.log('Specialist ' + file.specialist + ' · Double Mills banned');
+}
 assert(integer(file.stride) % 2 === 1, 'Use an odd stride to avoid duplicate seeds');
 integer(file.start, 0, 0);
 integer(file.count);
@@ -78,7 +84,7 @@ const wins = [];
 let traced = false;
 for (let i = 0; i < file.count; i++) {
   const seed = (file.start + Math.imul(i, file.stride)) >>> 0;
-  if (!args.verify) file.results.push(solve(seed, file.budget, file.setup));
+  if (!args.verify) file.results.push(solve(seed, file.budget, file.setup, file.specialist));
   const row = file.results[i];
   assert.equal(row.seed, seed);
   assert(row.attempts > 0 && row.attempts <= file.budget);
@@ -93,7 +99,7 @@ for (let i = 0; i < file.count; i++) {
       console.log('Seed ' + seed + ' · ' + row.route.board + ' / ' + row.route.instrument);
     }
     if (args.verify || trace === seed) {
-      const replayed = replay(row.route, trace === seed ? log : undefined);
+      const replayed = replay(row.route, trace === seed ? log : undefined, !!file.specialist);
       assert.deepEqual(replayed, row.report, 'Replay mismatch on seed ' + seed);
     }
     wins.push(row);

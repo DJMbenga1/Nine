@@ -1,0 +1,255 @@
+import * as game from '../../../src/game/game';
+import { boardOf, type BoardGeometry } from '../../../src/game/board';
+import { lineAccepts } from '../../../src/game/challenge';
+import { enhancementsOf } from '../../../src/game/defs';
+import type { GameState, Stone, RelicId } from '../../../src/game/types';
+import { Path, colors, finishMeasure, worth, play, type Random } from './play';
+import type { SpecialistPriorities } from './shop';
+
+export const roles = [
+  'general',
+  'restoration',
+  'linked',
+  'exchange',
+  'small',
+  'relics',
+  'monochrome',
+  'fallback',
+] as const;
+export type Role = (typeof roles)[number];
+
+const multipliers: Partial<Record<RelicId, number>> = {
+  'twin-crown': 0,
+  'empty-throne': 188,
+  isolation: 102,
+  ouroboros: 130,
+  'ouroboric-echo': 88,
+  'the-pendulum': 65,
+  'the-second-draft': 36,
+  'the-single-cut': 67,
+  'the-ninth-bell': 75,
+  'the-prodigy': 63,
+  'the-menagerie': 84,
+  'the-grand-design': 55,
+  'the-wild-court': 84,
+  'the-changeling': 8,
+  'harmonic-crown': 68,
+  aftershock: 60,
+  perpetuity: 48,
+  amplifier: 40,
+  'the-winged-sandals': 8,
+  'the-hermit': 61,
+  'the-junction': 42,
+  'the-undertow': 56,
+  'first-principles': 43,
+  'opening-move': 91,
+  'master-mason': 67,
+  'glass-house': 88,
+  'kings-decree': 49,
+  'royal-blood': 15,
+  spindle: 67,
+  'the-retort': 62,
+  'crownless-fortune': 69,
+};
+
+// Keep the old Double Mill player's shop preferences for the control. All
+// specialists can use supporting purchases and formations outside their focus.
+export function priorities(role: Role): SpecialistPriorities {
+  return (s, m, base) => {
+    const shop = s.shop!;
+    if (role === 'fallback') return m[0] === 'study' && shop.mastery[m[1]].id !== 'double' ? 0 : base;
+    switch (m[0]) {
+      case 'relic':
+      case 'bonus': {
+        const id = (m[0] === 'relic' ? shop.relics : shop.bonus!)[m[1]].id;
+        let v = multipliers[id] ?? base;
+        if (
+          role === 'small' &&
+          ['devils-contract', 'small-fortune', 'ransom', 'offering', 'the-winged-sandals'].includes(id)
+        )
+          v *= 2.8;
+        if (
+          role === 'monochrome' &&
+          ['monochrome', 'the-red-king', 'the-merchant-king', 'the-blue-hour'].includes(id)
+        )
+          v *= 2.6;
+        if (
+          role === 'linked' &&
+          ['harmonic-crown', 'amplifier', 'aftershock', 'perpetuity', 'ouroboric-echo', 'kings-decree'].includes(id)
+        )
+          v *= 2.7;
+        if (
+          role === 'restoration' &&
+          ['ouroboros', 'the-retort', 'isolation', 'master-mason', 'the-second-draft'].includes(id)
+        )
+          v *= 2;
+        if (role === 'exchange' && ['the-changeling', 'traveler', 'the-undertow'].includes(id)) v = 192;
+        return role === 'relics' ? v * (v >= 65 ? 2.7 : 1.25) : v;
+      }
+      case 'study': {
+        const id = shop.mastery[m[1]].id;
+        if (id === role) return base * 2.2;
+        return base * (id === 'restoration' ? 1.02 : id === 'simple' ? 0.69 : id === 'linked' ? 0.82 : 0);
+      }
+      case 'service': {
+        const id = shop.services[m[1]].id;
+        if (role === 'small') return id === 'cull' ? 165 : id === 'replicate' ? 0 : base;
+        if (role === 'monochrome') return id === 'dye' ? 166 : id === 'replicate' ? base * 1.8 : base;
+        if (id === 'cull' && s.bag.length <= 7 && base < 70) return 0;
+        return base;
+      }
+      case 'stock': {
+        if (role === 'small') return 0;
+        const piece = shop.stock[m[1]].stone;
+        if (role === 'monochrome' && piece.color === dominant(s.bag)) return base + 42;
+        return piece.intrinsic === 'crown' && role === 'restoration' ? base * 0.23 : base;
+      }
+      case 'cut': {
+        const id = shop.stones[m[1]].type;
+        if (id === 'crown') return 0; // Sovereign only benefits Double Mills
+        if (id === 'onyx') return role === 'restoration' ? 184 : 91;
+        if (id === 'obsidian') return role === 'restoration' ? 190 : 105;
+        if (id === 'chalcedony') return role === 'restoration' ? 88 : 47;
+        if (id === 'quartz' && role !== 'linked' && role !== 'exchange') return 13;
+        return base;
+      }
+      default:
+        return base;
+    }
+  };
+}
+
+function dominant(stones: Stone[]) {
+  return colors
+    .slice()
+    .sort((a, b) => stones.filter((x) => x.color === b).length - stones.filter((x) => x.color === a).length)[0];
+}
+
+type Kind = 'linked' | 'restoration' | 'exchange';
+interface Pattern {
+  kind: Kind;
+  lines: number[];
+  // In placement order of preference. The strongest stone goes on the first point.
+  points: number[];
+  to?: number;
+}
+const cache = new Map<BoardGeometry, Pattern[]>();
+function patterns(geo: BoardGeometry) {
+  const known = cache.get(geo);
+  if (known) return known;
+  const out: Pattern[] = [];
+  geo.mills.forEach((a, i) => {
+    out.push({ kind: 'restoration', lines: [i], points: [a[1], a[0], a[2]] });
+    geo.mills.forEach((b, j) => {
+      if (i === j) return;
+      const shared = a.filter((p) => b.includes(p));
+      const extra = b.filter((p) => !a.includes(p));
+      if (shared.length === 2) {
+        // Finish one line, then the other. Never fill a common point last.
+        const first = a.filter((p) => !shared.includes(p));
+        out.push({ kind: 'linked', lines: [i, j], points: [...shared, ...first, ...extra] });
+      }
+      for (const from of a)
+        for (const to of extra) {
+          if (b.includes(from) || !geo.neighbors[from].includes(to)) continue;
+          // Complete A with the high-value stone, then slide it from A into B.
+          out.push({
+            kind: 'exchange',
+            lines: [i, j],
+            points: [from, ...a.filter((p) => p !== from), ...extra.filter((p) => p !== to)],
+            to,
+          });
+        }
+    });
+  });
+  cache.set(geo, out);
+  return out;
+}
+
+function opening(s: GameState, role: Role, rand: Random, noise: number) {
+  const geo = boardOf(s.boardId);
+  const rules = game.suppressionOfState(s);
+  const pool = [...s.hand, ...s.bag];
+  const main = dominant(pool);
+  const wild = game.temporaryWilds(s);
+  const shut = game.closedNow(s);
+  const blend = noise * rand();
+  const linkedBonus = role === 'linked' ? 540 : role === 'restoration' ? -200 : 105 + noise * (rand() - 0.5) * 220;
+  let best: { shape: Pattern; stones: Stone[]; value: number } | undefined;
+  for (const color of colors) {
+    const suited = pool
+      .map((stone, i) => ({ stone, i }))
+      .filter(
+        ({ stone, i }) =>
+          i < s.hand.length + s.actions - 1 &&
+          (stone.color === color ||
+            stone.color === 'prismatic' ||
+            wild.includes(stone.id) ||
+            enhancementsOf(stone).includes('prism')),
+      );
+    if (suited.length < 3) continue;
+    const ranked = suited
+      .map((x) => {
+        const cuts = enhancementsOf(x.stone);
+        const focus = cuts.includes('onyx') || cuts.includes('obsidian') ? 94 : 0;
+        const power = Math.min(550, worth(x.stone) + focus + noise * rand() * 60);
+        return { ...x, power, priority: power - Math.max(0, x.i - s.hand.length + 1) * (blend > 0.6 ? 9 : 27) };
+      })
+      .sort((a, b) => b.priority - a.priority);
+    for (const shape of patterns(geo)) {
+      const { kind, points, to } = shape;
+      if (kind === 'exchange' && (rules.fixed || (role !== 'exchange' && blend < 0.78))) continue;
+      if (suited.length < points.length || points.some((p) => shut.has(p)) || (to != null && shut.has(to))) continue;
+      if (shape.lines.some((id) => !lineAccepts(geo, id, color, s.challenge.measure))) continue;
+      const use = ranked.slice(0, points.length).sort((a, b) => b.power - a.power);
+      const cost = Math.max(points.length, Math.max(...use.map((x) => x.i)) + 2 - s.hand.length) + Number(to != null);
+      if (cost > s.actions) continue;
+      let value = use.slice(0, 3).reduce((v, x) => v + x.power * 0.49, 0) - cost * 43 + noise * rand() * 93;
+      if (role === 'monochrome' && color === main) value += 305;
+      if (kind === 'linked')
+        value += linkedBonus + (rules.once || rules.fixed ? 185 : 0) + (use[0].stone.intrinsic === 'crown' ? 112 : 0);
+      if (kind === 'restoration' && (s.relics.includes('isolation') || enhancementsOf(use[0].stone).includes('onyx')))
+        value += 153;
+      if (kind === 'exchange') value += role === 'exchange' ? 770 : 123;
+      for (const [i, p] of points.entries()) {
+        value += s.engravings[p].length * (i === 0 ? 84 : 45);
+        const boon = s.auspices?.find((a) => a.pos === p);
+        if (boon) value += { tide: 54, purse: 35, lamp: 55, seed: 46, current: 7, confluence: 0 }[boon.kind];
+      }
+      if (!best || value > best.value) best = { shape, stones: use.map((x) => x.stone), value };
+    }
+  }
+  return best;
+}
+
+function buildLine(path: Path, plan: NonNullable<ReturnType<typeof opening>>) {
+  const { shape, stones } = plan;
+  const pending = stones.map((stone, i) => ({ id: stone.id, point: shape.points[i], i }));
+  while (path.state.phase === 'playing' && pending.length) {
+    const hand = path.state.hand;
+    const available = pending.filter((x) => hand.some((h) => h.id === x.id));
+    let placed = false;
+    for (const x of available) {
+      if (shape.kind === 'linked' && x.i === 3 && pending.length !== 1) continue;
+      if (path.take(['place', hand.findIndex((h) => h.id === x.id), x.point])) {
+        pending.splice(pending.indexOf(x), 1);
+        placed = true;
+        break;
+      }
+    }
+    if (placed) continue;
+    const discard = hand.findIndex((h) => !pending.some((x) => x.id === h.id));
+    if (discard < 0 || !path.take(['discard', discard])) break;
+  }
+  if (shape.to != null && !pending.length && path.state.phase === 'playing')
+    path.take(['move', shape.points[0], shape.to]);
+}
+
+export function playSpecialist(s: GameState, role: Role, rand: Random, noise: number) {
+  if (role === 'fallback') return play(s, rand, noise, true);
+  const path = new Path(s, true);
+  const plan = opening(s, role, rand, noise);
+  if (plan && !s.board.some(Boolean)) buildLine(path, plan);
+  const prefer = role === 'linked' || role === 'exchange' || role === 'restoration' ? role : undefined;
+  return finishMeasure(path, rand, noise, undefined, prefer);
+}

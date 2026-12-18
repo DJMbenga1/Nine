@@ -37,11 +37,14 @@ const cuts: Partial<Record<StoneType,number>> = {
   unstable: 18, jasper: 30, golden: 28, emerald: 27, opal: 23, mercury: 27,
 };
 
-function buys(s: GameState, rand: Random, noise: number) {
+// Every specialist uses the same Double Mill ban, including during simulated purchases.
+export type SpecialistPriorities = (state: GameState, move: Move, base: number) => number;
+function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities) {
   const shop = s.shop!;
   const bag = s.bag;
   const candidates: { move: Move; utility: number }[] = [];
   function add(move: Move, utility: number) {
+    if (rate) utility = rate(s, move, utility);
     if (utility > 0) candidates.push({ move, utility: utility * (1 + noise * (rand() - 0.5)) });
   }
   const affinity = (x: Stone) => worth(x) + (enhancementsOf(x).includes('prism') ? 24 : 0);
@@ -74,7 +77,8 @@ function buys(s: GameState, rand: Random, noise: number) {
     });
   }
   shop.mastery.forEach(({ sold, id, type }, i) => {
-    if (!sold && id === 'double') add(['study', i], type === 'breakthrough' ? 122 : type === 'advanced' ? 105 : 51);
+    if (!sold && (rate || id === 'double'))
+      add(['study', i], type === 'breakthrough' ? 122 : type === 'advanced' ? 105 : 51);
   });
   shop.engravings.forEach(({ sold, id }, i) => {
     if (sold || (late && omen === 'unwritten')) return;
@@ -132,8 +136,8 @@ function buys(s: GameState, rand: Random, noise: number) {
 }
 
 /** Peek down the real seeded restock sequence, including every fee. Re-evaluate after a purchase. */
-export function shop(s: GameState, rand: Random, noise: number) {
-  const path = new Path(s);
+export function shop(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities) {
+  const path = new Path(s, !!rate);
   if (noise && rand() < 0.32) {
     const n = Math.floor(rand() * 3) + 1;
     for (let j = 0; j < n; j++) if (!path.take(['restock'])) break;
@@ -141,18 +145,18 @@ export function shop(s: GameState, rand: Random, noise: number) {
   for (let i = 0; i < 10; i++) {
     let best: Path | undefined;
     let rating = 0;
-    const look = new Path(path.state);
+    const look = new Path(path.state, !!rate);
     const threshold = s.round === 8 ? 0 : 11 + rand() * noise * 28;
     const restockPenalty = 4.8 + noise * (rand() - 0.5) * 9;
     for (let j = 0; j <= 4; j++) {
-      for (const candidate of buys(look.state, rand, noise)) {
-        const pick = new Path(look.state);
-        if (!pick.take(candidate.move)) continue;
+      for (const candidate of buys(look.state, rand, noise, rate)) {
         const cost = path.state.money - look.state.money;
         const net = candidate.utility - cost * restockPenalty - threshold;
         if (net <= rating) continue;
+        const pick = new Path(look.state, !!rate);
+        if (!pick.take(candidate.move)) continue;
         rating = net;
-        best = new Path(path.state);
+        best = new Path(path.state, !!rate);
         best.append(look);
         best.append(pick);
       }

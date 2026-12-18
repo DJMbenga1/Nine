@@ -3,7 +3,7 @@ import { boardOf, type BoardGeometry } from '../../../src/game/board';
 import { lineAccepts } from '../../../src/game/challenge';
 import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, OrdinaryColor } from '../../../src/game/types';
-import { apply, type Move, type Step } from './replay';
+import { apply, usedDouble, type Move, type Step } from './replay';
 
 export type Random = () => number;
 export const colors: OrdinaryColor[] = ['red', 'blue', 'green'];
@@ -36,11 +36,14 @@ export function worth(stone: Stone) {
 /** Short-lived simulation with a decision log. No edited state is carried into replay. */
 export class Path {
   steps: Step[] = [];
-  constructor(public state: GameState) {}
+  constructor(
+    public state: GameState,
+    readonly noDoubles = false,
+  ) {}
   take(move: Move) {
     const step: Step = { move };
     let result = apply(this.state, step);
-    if (!result.ok) return false;
+    if (!result.ok || (this.noDoubles && usedDouble(this.state, result))) return false;
     while (result.pyre?.lines.length && result.pyre.stones.length) {
       const line = result.pyre.lines[0].millId;
       const stone = result.pyre.stones.slice().sort((a, b) => worth(a) - worth(b))[0];
@@ -62,11 +65,13 @@ export class Path {
         result = paid;
       }
     }
+    if (this.noDoubles && usedDouble(this.state, result)) return false;
     this.state = result.state;
     this.steps.push(step);
     return true;
   }
   append(other: Path) {
+    if (this.noDoubles && !other.noDoubles) throw new Error('Unchecked path in no-double search');
     this.state = other.state;
     this.steps.push(...other.steps);
   }
@@ -119,7 +124,7 @@ export function home(state: GameState) {
   return rated.sort((a, b) => b.value - a.value)[0].shape;
 }
 
-function plans(state: GameState, rand: Random, noise: number) {
+function plans(state: GameState, rand: Random, noise: number, noDoubles: boolean) {
   const geo = boardOf(state.boardId);
   const shut = g.closedNow(state);
   const measure = state.challenge.measure;
@@ -143,6 +148,7 @@ function plans(state: GameState, rand: Random, noise: number) {
           s.color === color || s.color === 'prismatic' || wilds.has(s.id) || enhancementsOf(s).includes('prism'),
       );
     for (const shape of shapes(geo)) {
+      if (noDoubles && shape.ids.length > 1) continue;
       const { points, shared, pivot, exits } = shape;
       if (points.some((p) => shut.has(p)) || shape.ids.some((id) => !lineAccepts(geo, id, color, measure))) continue;
       const marks = state.engravings;
@@ -259,7 +265,14 @@ function scoringMoves(s: GameState) {
 }
 
 /** Look ahead through a quiet move or free return before comparing its yield with a fresh mill. */
-function follow(s: GameState, pivot: number | undefined, rand: Random, noise: number) {
+function follow(
+  s: GameState,
+  pivot: number | undefined,
+  rand: Random,
+  noise: number,
+  noDoubles = false,
+  prefer?: 'linked' | 'restoration' | 'exchange',
+) {
   let best: Path | undefined;
   let top = 0;
   const consider = (p: Path) => {
@@ -268,14 +281,15 @@ function follow(s: GameState, pivot: number | undefined, rand: Random, noise: nu
     const delta = next.score - s.score;
     const win = next.phase === 'shop' || next.phase === 'victory';
     const cost = Math.max(0.45, s.actions - next.actions);
-    const rating = win ? 1e9 + next.actions * 1000 + next.money : (delta * (1 + noise * 0.35 * rand())) / cost;
+    const bias = prefer && next.roundFormationCounts[prefer] > s.roundFormationCounts[prefer] ? 2.4 : 1;
+    const rating = win ? 1e9 + next.actions * 1000 + next.money : (delta * bias * (1 + noise * 0.35 * rand())) / cost;
     if (rating > top) {
       best = p;
       top = rating;
     }
   };
   for (const move of scoringMoves(s)) {
-    const p = new Path(s);
+    const p = new Path(s, noDoubles);
     if (p.take(move)) consider(p);
   }
   const geo = g.playGeometry(s);
@@ -287,7 +301,7 @@ function follow(s: GameState, pivot: number | undefined, rand: Random, noise: nu
       if (used.has(from)) continue;
       used.add(from);
       if (retort.includes(from) || returns.includes(from)) {
-        const p = new Path(s);
+        const p = new Path(s, noDoubles);
         if (
           p.take([returns.includes(from) ? 'return' : 'retort', from]) &&
           p.take(['place', p.state.hand.length - 1, from])
@@ -298,7 +312,7 @@ function follow(s: GameState, pivot: number | undefined, rand: Random, noise: nu
       if (s.actions >= 4 && s.board.some((x) => x?.intrinsic === 'moonstone') && top < s.target - s.score) {
         for (const to of g.moveTargets(s, from)) {
           if (s.board[to]) continue;
-          const p = new Path(s);
+          const p = new Path(s, noDoubles);
           if (!p.take(['move', from, to])) continue;
           const away = g.moveTargets(p.state, to).find((x) => x !== from && !p.state.board[x]);
           if (away != null && p.take(['move', to, away]) && p.take(['move', away, to]) && p.take(['move', to, from]))
@@ -317,7 +331,7 @@ function follow(s: GameState, pivot: number | undefined, rand: Random, noise: nu
         continue;
       for (const to of g.moveTargets(s, from)) {
         if (s.board[to]) continue;
-        const p = new Path(s);
+        const p = new Path(s, noDoubles);
         if (!p.take(['move', from, to])) continue;
         if (p.state.phase !== 'playing' || p.state.score > s.score) {
           consider(p);
@@ -367,11 +381,22 @@ function setupMove(s: GameState, rand: Random): Move | undefined {
   return best;
 }
 
-export function play(s: GameState, rand: Random, noise: number) {
-  const p = new Path(s);
-  const options = plans(s, rand, noise);
+export function play(s: GameState, rand: Random, noise: number, noDoubles = false) {
+  const p = new Path(s, noDoubles);
+  const options = plans(s, rand, noise, noDoubles);
   const plan = options[0];
   if (plan && !s.board.some(Boolean)) open(p, plan, rand, noise);
+  return finishMeasure(p, rand, noise, plan?.shape.pivot);
+}
+
+/** Continue an opening with the same legality constraints, whichever planner proposed it. */
+export function finishMeasure(
+  p: Path,
+  rand: Random,
+  noise: number,
+  pivot?: number,
+  prefer?: 'linked' | 'restoration' | 'exchange',
+) {
   for (let n = 0; n < 36 && p.state.phase === 'playing'; n++) {
     const state = p.state;
     if (g.targetReached(state)) {
@@ -379,7 +404,7 @@ export function play(s: GameState, rand: Random, noise: number) {
       break;
     }
     if (state.actions <= 2 && g.actionPrice(state) != null && p.take(['action'])) continue;
-    const next = follow(state, plan?.shape.pivot, rand, noise);
+    const next = follow(state, pivot, rand, noise, p.noDoubles, prefer);
     if (next) {
       p.append(next);
       continue;
