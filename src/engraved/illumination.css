@@ -6,22 +6,23 @@
   :root.edition-engraved .den[data-theme="seance"] { --room-ink: #483452; }
   :root.edition-engraved .den[data-theme="grimoire"] { --room-ink: #235244; }
 
-  :root.edition-engraved #app .key:is([data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"], .ware-buy, .lever):not(:disabled, [aria-disabled="true"]) {
+  :root.edition-engraved #app .key:is([data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"], .opening [data-act="first-lesson"], .kept-onward, .ware-buy, .lever):not(:disabled, [aria-disabled="true"]) {
     color: #fff5d8;
     background: var(--room-ink, #842e24);
     border-image: none;
     box-shadow: inset 0 0 0 1px var(--print), inset 0 0 0 3px var(--room-ink, #842e24),
       inset 0 0 0 4px #e6bf76, 1px 3px 0 var(--print);
     text-shadow: none;
-  }
-  :root.edition-engraved #app .key:is(.ware-buy, .lever, [data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"]):not(:disabled, [aria-disabled="true"]) :is(b,span) {
-    color: inherit;
-    text-shadow: none;
-  }
-  :root.edition-engraved #app .key:is(.ware-buy, .lever, [data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"]):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
-    outline: 2px solid var(--room-ink, var(--rubric));
-    outline-offset: 3px;
-    --room-ink: #552215;
+
+    & :is(b,span) {
+      color: inherit;
+      text-shadow: none;
+    }
+    &:is(:hover, :focus-visible) {
+      outline: 2px solid var(--room-ink, var(--rubric));
+      outline-offset: 3px;
+      --room-ink: #552215;
+    }
   }
   :root.edition-engraved .screen.study:has([data-act="new-run"]:is(:hover,:focus-visible)) .attempt-tab { fill: #581e17; }
   :root.edition-engraved #app .den .ware-buy:not(.cannot) b { color: #ffe5a1; }
@@ -626,14 +627,15 @@
 
 /* Let the hand sit beside the board when a narrow window has room for two columns.
    Keep the record and the relic keys in the board's own column. */
-@media (min-width: 660px) and ((max-width: 879px) or ((max-width: 1060px) and (max-height: 560px))) {
+@media (min-width: 660px) and (max-width: 1060px) and (max-height: 1250px)
+  and ((max-width: 879px) or (max-height: 560px) or (aspect-ratio < 5/4)) {
   /* The torch margins leave less room on Omen boards. Size the columns
      from the space between them and stack when the hand won't fit. */
   :root.edition-engraved .track > .table { container: board-table / inline-size; }
 }
 @container board-table (min-width: 648px) {
   :root.edition-engraved .track > .table .instrument {
-    --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 440px));
+    --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 620px));
     width: 100%;
     display: grid;
     grid-template-columns: calc(var(--face) + 44px) minmax(0, 1fr);

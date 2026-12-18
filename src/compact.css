@@ -272,6 +272,17 @@
     #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
+  /* Study prices and the change in points must fit beside the illustration.
+     Let long comparisons break at the arrow on narrow shelves. */
+  @media (max-width: 1060px) {
+    #world .den .wares .ware-gain { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    #world .den .wares .ware-gain b { white-space: normal; font-size: 15px; }
+    #world .den .wares .ware-gain i { font-size: 11px; letter-spacing: 0; }
+    #world .den .till .key::before, #world .den .till .key::after,
+    #world .instrument .flank-keys .key::before, #world .instrument .flank-keys .key::after,
+    #world .instrument .drawer .key::before, #world .instrument .drawer .key::after { content: none; }
+  }
+
   /* The four themed counters move off their full sheets at 1060px.
      Their decorative headings must not occupy an extra merchandise slot. */
   @media (max-width: 1060px) {

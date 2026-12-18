@@ -1822,8 +1822,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('arriving', opened && !prefersStill());
     host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name) : '';
     readiness();
-    // On a phone the open record runs past the board over the hand, so the stage is lifted above the
-    // flanks; the folded slip sits below the board, and the stage makes room for it.
+    // On phones the open record shares a grid cell with the board. The folded slip sits below it.
     const stage = root.querySelector('.stage');
     stage?.classList.toggle('record-open', !!record && !record.folded);
     stage?.classList.toggle('record-folded', !!record?.folded);
@@ -1831,7 +1830,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.hidden = true;
     // The key that keeps the place: on to the Workshop when it first appears, back to the fold or the slip after.
     const focus = record.folded ? '[data-act="record-unfold"]' : wasFolded ? '[data-act="record-fold"]' : '[data-act="record-onward"]';
-    requestAnimationFrame(() => (host.querySelector(focus) as HTMLElement | null)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const button = host.querySelector<HTMLElement>(focus);
+      if (!button) return;
+      button.focus({ preventScroll: true });
+      if (window.matchMedia('(max-width: 659px)').matches)
+        host.parentElement?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   /**

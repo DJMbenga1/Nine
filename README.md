@@ -44,6 +44,7 @@ Other commands:
 ```bash
 npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the balance presets, the lab's practitioners
 node scripts/check-placements.cjs   # check placement cues in Chromium with Playwright and the dev server running
+node scripts/check-lesson.cjs       # play the First Lesson through the Workshop at phone, tablet and desktop sizes
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
 npm run solve     # find and verify a winning route from a seed (npm run solve -- --help)

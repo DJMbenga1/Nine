@@ -30,8 +30,24 @@
     /* The lesson can use the empty space below the plate when no relic or Omen needs it. */
     :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note {
       top: auto;
-      bottom: 18px;
-      width: min(65vw, 620px);
+      bottom: clamp(16px, 3vh, 30px);
+      width: min(74vw, 740px);
+      padding: 10px 16px;
+      font-size: clamp(16px, 1.4vw, 21px);
+      text-wrap: balance;
+    }
+    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note::before {
+      content: 'The First Lesson';
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      translate: -50% -60%;
+      background: var(--leaf);
+      color: var(--rubric);
+      padding-inline: .8em;
+      font: .85em var(--f-sc);
+      letter-spacing: .08em;
     }
 
     /* The plate carries its own plate mark and number. */

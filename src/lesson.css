@@ -16,17 +16,36 @@
     font-size: clamp(14px,1.25vw,19px);
     pointer-events: none;
   }
-  .face .seat.lesson-point::after {
-    content: '';
+  /* The double rule distinguishes a suggestion from a dashed legal move,
+     including after selection and on top of a stone about to slide. */
+  .point-cues .lesson-point {
     position: absolute;
-    inset: -10%;
-    border: 2px dashed #a03c24;
+    width: 13%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 4px double var(--rubric, #a03c24);
     border-radius: 50%;
-    box-shadow: 0 0 0 1px #ffedc3;
-    pointer-events: none;
+    box-shadow: 0 0 0 1px #ffedc3, inset 0 0 0 1px #ffedc3;
   }
-  @media(max-width:760px), (max-height: 500px) {
-    #lesson-note { position:relative; left:auto; transform:none; top:auto; margin: 0 auto; width: min(90vw,350px); font-size:14px; padding:4px 8px; }
+  #hand .card.lesson-choice .name {
+    background: #213e61;
+    color: #fff2d6;
+    border-color: #213e61;
+  }
+  @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+    #lesson-note {
+      position: relative;
+      left: auto;
+      transform: none;
+      top: auto;
+      margin: 0 auto;
+      width: min(94vw, 560px);
+      font-size: clamp(14px, 2.1vw, 17px);
+      padding: 4px 8px;
+      /* Keep the board still when a two-line hint becomes a single line. */
+      min-height: calc(2lh + 14px);
+      align-content: center;
+    }
   }
   .instrument .reckon-slip.best-strike b {
     text-decoration: underline double;

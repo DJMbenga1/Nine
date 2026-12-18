@@ -21,11 +21,23 @@ export function acceptGift(game: GameState, id: RelicId): GameState {
   return { ...grantRelic(game, id), lesson: { gift: id } };
 }
 
-export function lessonHint(g: GameState): { text: string; points?: number[] } | null {
+interface LessonHint {
+  text: string;
+  points?: number[];
+  chooseBlue?: boolean;
+}
+
+export function lessonHint(g: GameState, selectedHand: number | null = null): LessonHint | null {
   if (!g.lesson || g.phase !== 'playing' || g.round > 3) return null;
   if (g.round === 3) {
     if (g.roundMills || !g.bag.length || g.memory.discards?.length) return null;
     return { text: 'The Empty Hand leaves three slots. To draw a replacement, select a stone and press Discard. It costs one action.' };
+  }
+  function placeBlue(text: string, points: number[]): LessonHint {
+    if (selectedHand === null) return { text, points, chooseBlue: true };
+    if (g.hand[selectedHand]?.color !== 'blue')
+      return { text: 'Choose a blue stone for this mill. You can also try your own pattern.', chooseBlue: true };
+    return { text, points };
   }
   if (g.round === 2) {
     if (g.roundMills) return null;
@@ -39,12 +51,12 @@ export function lessonHint(g: GameState): { text: string; points?: number[] } | 
         [...g.hand, ...g.bag].filter(s => s.color === 'blue').length >= missing.length + 1 &&
         arms.every(p => !g.board[p] || g.board[p]?.color === 'blue') &&
         points.every(p => placementTargets(g, blue).includes(p))) {
-      if (missing.length) return { points, text: 'Set blue stones on the marked points. Leave the corner open for a Double Mill.' };
+      if (missing.length) return placeBlue('Set blue stones on the marked points. Leave the corner open for a Double Mill.', points);
       const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
         : g.lesson.gift === 'opening-move' ? 'The First Ember triples both lines.'
         : g.lesson.gift === 'master-mason' ? 'The Mason’s Mark raises both middle stones by 5.'
         : 'One stone closes both lines.';
-      return { points, text: 'Fill the corner with blue. ' + effect };
+      return placeBlue('Fill the corner with blue. ' + effect, points);
     }
     return { text: 'Try a Double Mill. Leave two lines one stone short at the same point, then fill it.' };
   }
@@ -53,7 +65,11 @@ export function lessonHint(g: GameState): { text: string; points?: number[] } | 
   if (!g.roundMills) {
     if (row.every(p => !g.board[p] || g.board[p]?.color === 'blue') &&
         g.hand.filter(s => s.color === 'blue').length >= empty.length && empty.length)
-      return { text: 'Set three blue stones along the top edge. Choose a stone, then a marked point.', points: empty };
+      return placeBlue(selectedHand !== null
+        ? 'Choose a ringed point on the top edge.'
+        : empty.length === 3 ? 'Choose a blue stone from your hand. Three in a row make a mill.'
+        : empty.length === 2 ? 'Choose another blue stone for the top edge.'
+        : 'One more blue stone will complete the mill.', empty);
     return { text: 'Three stones of one color on a straight line make a mill. You may slide along a groove, too.' };
   }
   const ends = g.board[0]?.color === 'blue' && g.board[2]?.color === 'blue';

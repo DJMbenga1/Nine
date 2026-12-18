@@ -3167,7 +3167,7 @@ function storeRun(game: GameState): boolean {
 
 function paintLesson() {
   const g = session.game;
-  const hint = g?.lesson && playing() ? lessonHint(g) : null;
+  const hint = g?.lesson && playing() ? lessonHint(g, session.selectedHand) : null;
   let note = document.querySelector<HTMLElement>('#lesson-note');
   if (!hint && !note) return;
   if (!note) {
@@ -3179,8 +3179,22 @@ function paintLesson() {
   note.hidden = !hint && !(g?.lesson && g.phase === 'playing' && session.animating);
   note.style.visibility = hint ? 'visible' : 'hidden';
   if (hint && note.textContent !== hint.text) note.textContent = hint.text;
-  for (const seat of document.querySelectorAll<HTMLElement>('.face .seat'))
-    seat.classList.toggle('lesson-point', !!hint?.points?.includes(Number(seat.dataset.pos)));
+  // Use the non-interactive cue layer so seals and stones can't cover the lesson.
+  const cues = document.querySelector('.face .point-cues');
+  cues?.querySelectorAll('.lesson-point').forEach(ring => ring.remove());
+  if (cues && hint?.points) {
+    const board = geometry();
+    for (const pos of hint.points) {
+      if (pos === session.selectedPos) continue;
+      const ring = document.createElement('i');
+      ring.className = 'lesson-point';
+      ring.style.left = board.points[pos].x + '%';
+      ring.style.top = board.points[pos].y + '%';
+      cues.append(ring);
+    }
+  }
+  for (const card of document.querySelectorAll<HTMLElement>('#hand .card'))
+    card.classList.toggle('lesson-choice', !!hint?.chooseBlue && g?.hand[Number(card.dataset.index)]?.color === 'blue');
   if (!g?.lesson) note.remove();
 }
 

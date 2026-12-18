@@ -125,7 +125,7 @@
   :root.edition-engraved .screen.study .study-menu .plate:hover .plate-name,
   :root.edition-engraved .screen.study .study-menu .plate:focus-visible .plate-name,
   :root.edition-engraved .screen.study .study-menu:not(:hover):not(:has(:focus-visible)) .plate.primary .plate-name {
-    color: transparent;
+    color: var(--menu-ink, transparent);
     text-shadow: none;
   }
   :root.edition-engraved .screen.study .study-menu .plate:hover,
@@ -142,6 +142,42 @@
   :root.edition-engraved .screen.study:has(.plate[data-act="codex"]:focus-visible) .study-scene .toc-fist[data-entry="codex"],
   :root.edition-engraved .screen.study:has([data-act="settings"]:hover) .study-scene .toc-fist[data-entry="settings"],
   :root.edition-engraved .screen.study:has(.plate[data-act="settings"]:focus-visible) .study-scene .toc-fist[data-entry="settings"] { opacity: 1; }
+
+  /* On a small plate the printed contents can shrink to 16px per line.
+     Set the same keys in two rows, still on the sign above the desk. */
+  @container (max-width: 1100px) {
+    :root.edition-engraved #app .study-title .study-menu {
+      top: calc(56 * var(--u));
+      left: calc(4 * var(--u));
+      width: calc(156 * var(--u));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, max(40px, 20 * var(--u)));
+      background: var(--leaf);
+      border: 3px double var(--print);
+      box-shadow: 2px 3px var(--print);
+      --menu-ink: var(--print);
+    }
+    :root.edition-engraved #app .study-menu .plate {
+      grid-column: auto;
+      box-shadow: inset 0 0 0 .5px var(--print);
+    }
+    :root.edition-engraved #app .study-menu .plate:first-child {
+      --menu-ink: var(--leaf);
+      background: var(--rubric);
+    }
+    :root.edition-engraved #app .study-menu:not(:has([data-act="continue-attempt"])) .plate:first-child {
+      grid-column: 1 / -1;
+    }
+    :root.edition-engraved #app .study-menu .plate:is(:hover, :focus-visible) {
+      outline: 1px dashed var(--menu-ink);
+      outline-offset: -4px;
+    }
+    :root.edition-engraved #app .study-menu .plate .plate-name {
+      font: 400 clamp(13px, 1.63cqw, 19px)/1 'IM Fell English SC', serif;
+      letter-spacing: .025em;
+      white-space: normal;
+    }
+  }
 
   /* The seed, for a set Attempt: lettered under the card when it is asked for. */
   :root.edition-engraved .screen.study .seed-field {
