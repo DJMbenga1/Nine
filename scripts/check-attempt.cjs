@@ -1,5 +1,5 @@
-// Run with Vite and Playwright. Replay seed 1 or Degree IX (NINEFOLD_DEGREE=9) through the
-// engraved controls, including the Workshop and all nine Measure records.
+// Run with Vite and Playwright. NINEFOLD_DEGREE=6 exercises The Weaver's
+// eight-relic build, 9 tests all three Seals, and 0 plays the original seed.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { begin, debug, idle } = require('./press/screens.cjs');
@@ -7,8 +7,9 @@ const { begin, debug, idle } = require('./press/screens.cjs');
 async function check(browser) {
   const { engine } = await import('./balance/solver/engine.mjs');
   const degree = Number(process.env.NINEFOLD_DEGREE || 0);
-  assert.ok([0, 9].includes(degree), 'Supported replay Degrees are 0 and 9');
-  const win = degree === 9 ? engine.solve(3, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
+  assert.ok([0, 6, 9].includes(degree), 'Supported replay Degrees are 0, 6 and 9');
+  const win = degree === 6 ? engine.solve(32, 3, { board: 'weaver', instrument: 'carillon', degree })
+    : degree === 9 ? engine.solve(3, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
   assert.equal(win.status, 'win');
   const { seed, board, instrument, steps } = win.route;
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -36,7 +37,7 @@ async function check(browser) {
   async function record(round) {
     const sheet = page.locator('.kept-sheet');
     await sheet.waitFor();
-    if (degree && round % 3 === 0) {
+    if (round <= degree && round % 3 === 0) {
       assert.ok((await sheet.locator('.kept-seal').textContent()).endsWith('→ ' + win.report.measures[round - 1].target));
     }
     // Measure the settled receipt, after the payments slide in and
@@ -73,13 +74,13 @@ async function check(browser) {
     console.log('Measure', round, 'complete');
   }
 
-  for (const { move: [kind, a, b] } of steps) {
+  for (const [index, { move: [kind, a, b] }] of steps.entries()) {
     const before = await game();
     if (before.phase === 'playing') {
       if (await page.locator('#omen-intro').isVisible()) {
-        if (degree) assert.match(await page.locator('.seal-rule').innerText(), /distinct line/);
+        if (before.round <= degree) assert.match(await page.locator('.seal-rule').innerText(), /distinct line/);
         await press('Enter');
-        if (degree) {
+        if (before.round <= degree) {
           await page.locator('.table-foot.seal-foot').waitFor();
           assert.ok(await page.locator('#board-omen').isHidden());
         }
@@ -87,7 +88,19 @@ async function check(browser) {
       if (kind === 'move') await click('.piece[data-pos="' + a + '"]');
       else await press(String(a + 1));
       if (kind === 'discard') await press('d');
-      else await click('.seat[data-pos="' + b + '"]');
+      else {
+        const seat = page.locator('.seat[data-pos="' + b + '"]');
+        if (degree === 6 && index === steps.length - 1) {
+          await seat.hover();
+          const preview = page.locator('.score-preview');
+          await preview.locator('.paired-score').waitFor();
+          assert.match(await preview.innerText(), /The Temple Step/);
+          assert.match(await preview.innerText(), /The Spindle\s+—\s+\+80/);
+          assert.match(await preview.innerText(), /Lamp\s+×2\s+—/);
+          assert.ok(await preview.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
+        }
+        await seat.click();
+      }
       await idle(page);
       // Early input during the Workshop transition used to shift the
       // whole board up, leaving the score dial outside the viewport.
@@ -135,7 +148,19 @@ async function check(browser) {
   assert.equal(records, 9);
   await page.locator('.end-screen').waitFor();
   await act('reckoning');
-  await page.locator('.reckon-sheet').waitFor();
+  const review = page.locator('.reckon-sheet');
+  await review.waitFor();
+  if (degree === 6) {
+    assert.equal((await game()).relics.length, 8);
+    for (const [width, height] of [[880, 561], [1024, 600], [1366, 768]]) {
+      await page.setViewportSize({ width, height });
+      const [first, second] = await review.locator('.r-mill').evaluateAll(lines =>
+        lines.map(line => line.getBoundingClientRect().toJSON()));
+      assert.ok(second.left > first.right && Math.abs(first.top - second.top) < 1);
+      assert.ok(Math.max(first.bottom, second.bottom) <= height);
+      assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    }
+  }
   await press('Escape');
   assert.deepEqual(errors, []);
   console.log('Nine Measures, eight Workshop visits and the closing record passed.');

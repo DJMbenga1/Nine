@@ -77,6 +77,28 @@
       padding-left: .34em;
     }
     :root.edition-engraved .paired-score i svg { width: 1.2em; height: 1.2em; vertical-align: middle; margin-right: .2em; }
+    :root.edition-engraved .instrument #rack-starter.previewing {
+      font: 400 calc(6 * var(--pu))/1 var(--f-sc);
+      border-color: currentColor;
+      color: var(--rubric);
+    }
+    :root.edition-engraved .instrument [data-instrument="carillon"] .fitting-status {
+      font: italic calc(6.2 * var(--pu))/1.1 var(--f-fell);
+    }
+    :root.edition-engraved .score-card .score-entry b {
+      font: 600 1em/1 var(--f-gar);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    :root.edition-engraved .peal-bonus {
+      display: flex;
+      justify-content: space-between;
+      padding-block: .18em;
+      border-bottom: 1px solid var(--hand-ink);
+    }
+    :root.edition-engraved .peal-bonus b { font: 600 1em var(--f-gar); }
+    :root.edition-engraved .score-preview.dense .paired-score :is(th, td) { padding-block: .14em; }
+    :root.edition-engraved .score-preview.dense .paired-score th { line-height: 1.02; }
+    :root.edition-engraved .score-preview.dense > em { margin-top: .26em; }
     :root.edition-engraved .line-sum + .score-entry { margin-top: .58em; }
     :root.edition-engraved .score-steps {
       border-top: 3px double var(--print);
@@ -177,5 +199,40 @@
     }
     :root.edition-engraved .reckon-lines .r-mill h3 span { font: italic .88em 'IM Fell English', serif; }
     :root.edition-engraved .reckon-lines .r-mill tr.total { background: var(--mark); }
+    :root.edition-engraved .reckon-lines tr.quiet { font: inherit; opacity: 1; }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .hand-title {
+      display: inline-block;
+      font: 500 clamp(26px, 3vw, 36px)/1.3 var(--f-bod);
+      margin-right: .5em;
+    }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .r-mill td { padding-inline: 3px; }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .r-mill tr small { min-width: 5.7em; }
+    /* Bring both lines into view together in the last-score and best-action sheets. */
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) {
+      width: min(1180px, 100%);
+      padding: 18px clamp(16px, 2.4vw, 32px) 24px;
+      transform: none;
+    }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .reckon-lines {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 3%;
+    }
+    :root.edition-engraved .reckon-lines > :not(.r-mill) { grid-column: 1 / -1; }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .reckon-sums {
+      display: inline;
+      margin: 0;
+      font: 18px/1.2 var(--f-sc);
+      color: var(--rubric);
+      text-align: left;
+    }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .reckon-from {
+      margin: .25em 0;
+      font: italic 16px/1.15 var(--f-fell);
+    }
+    :root.edition-engraved .reckon-sheet:has(.r-mill + .r-mill) .r-mill table {
+      font: clamp(15px, 1.5vw, 18px)/1.17 var(--f-fell);
+    }
+    :root.edition-engraved .reckon-lines .r-mill .how { font: .96em/1.18 var(--f-gar); }
+    :root.edition-engraved .reckon-lines .r-mill .sum { font-variant-numeric: lining-nums tabular-nums; }
   }
 }

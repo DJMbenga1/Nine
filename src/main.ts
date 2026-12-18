@@ -4116,8 +4116,10 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   // once, leaving replays and other awards in the notes below them.
   const lines = ENGRAVED && played?.score && score.mills.length && played.score.exact === score.exact
     ? reckon(played).filter(beat => beat.kind === 'mill').slice(0, score.mills.length) : [];
-  const notes = lines.length ? [...effects, ...names] : [];
-  return { pos, points: score.exact, label, level, headline, mults, completes, linked, effects, lines, notes };
+  const peal = lines.length && score.instrument.label === 'Carillon' && score.instrument.bonus > 0
+    ? formatPoints(score.instrument.exact ?? score.instrument.bonus) : undefined;
+  const notes = lines.length ? [...effects, ...names.filter(name => !peal || name !== 'Carillon +' + peal)] : [];
+  return { pos, points: score.exact, label, level, headline, mults, completes, linked, effects, lines, notes, peal };
 }
 
 /** The Measure's largest action was the Attempt's largest so far, by a clear stretch (a fifth more). */

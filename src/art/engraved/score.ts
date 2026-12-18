@@ -56,8 +56,58 @@ export function linePins(lines: MillBeat[], geometry: BoardGeometry, cursor: num
   }).join('');
 }
 
+// The live animation counts a stone in one step. In the preview, split
+// the same subtotal into stones and the relics that increased their value.
+function previewEntries(line: MillBeat) {
+  const rows = lineEntries(line);
+  if (!rows.length) return rows;
+  const adds = new Map<RelicId, bigint>();
+  let stones = 0n;
+  for (const touch of line.touches) {
+    stones += touch.amount;
+    if (!touch.relicAdds || touch.count !== 1) continue;
+    const scale = touch.scales?.reduce((n, step) => n * BigInt(step.factor), 1n) ?? 1n;
+    for (const { relic, amount } of touch.relicAdds) {
+      const value = BigInt(amount) * scale;
+      adds.set(relic, (adds.get(relic) ?? 0n) + value);
+      stones -= value;
+    }
+  }
+  if (adds.size && stones >= 0n) {
+    rows[0].mark = points(stones);
+    rows.splice(1, 0, ...Array.from(adds, ([relic, value]) => ({
+      label: RELIC_DEFS[relic].name, relic, step: 'stone-add', mark: signed(value),
+    })));
+  }
+  return rows;
+}
+
+// Walk each line in scoring order. A bonus on only one line gets a dash
+// on the other. Never shift later multipliers into a different order.
+function compareLines(left: Entry[], right: Entry[]) {
+  const same = (a: Entry, b: Entry) => a.label === b.label && a.relic === b.relic &&
+    a.step.startsWith('factor') === b.step.startsWith('factor');
+  const pairs: { row: Entry; first: string; second: string }[] = [];
+  let i = 0, j = 0;
+  while (i < left.length || j < right.length) {
+    const a = left[i], b = right[j];
+    if (a && b && same(a, b)) {
+      pairs.push({ row: a, first: a.mark, second: b.mark });
+      i++;
+      j++;
+    } else if (!b || (a && !right.slice(j + 1).some(r => same(a, r)))) {
+      pairs.push({ row: a, first: a.mark, second: '—' });
+      i++;
+    } else {
+      pairs.push({ row: b, first: '—', second: b.mark });
+      j++;
+    }
+  }
+  return pairs;
+}
+
 /** The arms of a Double Mill can have different bonuses. Print each in scoring order. */
-export function previewLines(lines: MillBeat[], total: string, notes: string[], completes: boolean, point: string) {
+export function previewLines(lines: MillBeat[], total: string, notes: string[], completes: boolean, point: string, peal?: string) {
   const title = new Set(lines.map(line => line.name)).size === 1 ? lines[0].name : 'Mills';
   const level = lines[0].mastery;
   const mastery = level && lines.every(line => line.mastery === level && line.name === title)
@@ -66,7 +116,7 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
   const sections = lines.map((line, i) => {
     const label = lines.length > 1 ? 'Line ' + roman(i + 1) : 'Line total';
     const sum = `<div class="line-sum"><span>${label}</span><b>${signed(line.points)}</b></div>`;
-    return { rows: lineEntries(line), sum };
+    return { rows: previewEntries(line), sum };
   });
   const count = sections.reduce((n, s) => n + s.rows.length + 1, 0);
   // Large actions still show each line's award. The review keeps every step.
@@ -80,21 +130,22 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
       const name = RELIC_DEFS[row.relic].name;
       return note.startsWith(name + ' ×') || note.startsWith(name + ' +');
     }));
-  // Compare like-for-like contributions across a Double Mill. If either
-  // arm has its own steps, keep the two independent calculations in order.
   const [left, right] = sections;
-  const paired = lines.length === 2 && left.rows.length > 0 && left.rows.length === right.rows.length &&
-    left.rows.every((row, i) => row.label === right.rows[i].label && row.relic === right.rows[i].relic &&
-      row.step === right.rows[i].step && row.mark.length <= 5 && right.rows[i].mark.length <= 5) &&
-    lines.every(line => signed(line.points).length <= 6) && left.rows.length + extra.length <= 12;
-  const compact = !paired && count + extra.length > 15;
+  const crowded = count + extra.length > 15;
+  const pairs = lines.length === 2 && left.rows.length && right.rows.length &&
+    rows.every(row => row.mark.length <= 5) && lines.every(line => signed(line.points).length <= 6)
+    ? compareLines(left.rows, right.rows) : [];
+  const paired = pairs.length > 0 && pairs.length + extra.length <= 14 &&
+    (crowded || pairs.length * 2 === rows.length);
+  const compact = !paired && crowded;
   const footer = compact ? notes : extra;
-  const foot = [...footer, ...(completes ? ['Completes the Measure'] : [])].map(note => `<em>${note}</em>`).join('');
+  const bonus = peal ? `<div class="peal-bonus"><span>Carillon peal</span><b>+${peal}</b></div>` : '';
+  const foot = bonus + [...footer, ...(completes ? ['Completes the Measure'] : [])].map(note => `<em>${note}</em>`).join('');
   if (paired) {
-    const values = left.rows.map((row, i) => {
+    const values = pairs.map(({ row, first, second }) => {
       const icon = row.relic ? `<i aria-hidden="true">${relicMedallion(row.relic)}</i>` : '';
       const label = row.label === title + ' Breakthrough' ? 'Breakthrough' : row.label;
-      return `<tr><th scope="row">${icon}${label}</th><td>${row.mark}</td><td>${right.rows[i].mark}</td></tr>`;
+      return `<tr><th scope="row">${icon}${label}</th><td>${first}</td><td>${second}</td></tr>`;
     }).join('');
     return head + `<table class="paired-score"><thead><tr><th scope="col">Source</th><th scope="col">Line I</th><th scope="col">Line II</th></tr></thead>
       <tbody>${values}</tbody><tfoot><tr><th scope="row">Total</th>${lines.map(line => `<td>${points(line.points)}</td>`).join('')}</tr></tfoot></table>` + foot;

@@ -42,6 +42,33 @@ describe('engraved score in the margin', () => {
     expect(preview).toContain('Target falls to 867');
   });
 
+  it('attributes repeated stone bonuses after the stone multiplier without counting them twice', () => {
+    const { game } = double();
+    game.relics = ['ancient-foundation', 'ancient-foundation'];
+    game.board[0] = stone({ id: 's0', type: 'crown' });
+    game.memory.tenure[0] = 2;
+    const [line] = reckon(placeStone(game, 0, 1)).filter(b => b.kind === 'mill');
+    // (10 + 2 × 6 × 2) × 4, plus the two ordinary stones.
+    expect(lineEntries(line)[0].mark).toBe('156');
+    const preview = previewLines([line], String(line.points), [], false, 'Point II');
+    expect(preview).toContain('Stones</span><b>60');
+    expect(preview).toContain('The Temple Step</span><b>+96');
+    expect(preview).toContain('Line total</span><b>+224');
+  });
+
+  it('keeps one-sided bonuses in order on a crowded Double Mill', () => {
+    const { game } = double();
+    game.relics.push('low-tide', 'mortar', 'ancient-foundation');
+    game.memory.tenure[0] = 2;
+    const played = placeStone(game, 0, 1);
+    const lines = reckon(played).filter(b => b.kind === 'mill');
+    const preview = previewLines(lines, played.score!.exact, [], true, 'Point II');
+    expect(preview).toContain('The Temple Step</th><td>+12</td><td>—</td>');
+    expect(preview).toContain('Astrolabe</th><td>—</td><td>+20</td>');
+    expect(preview).toContain('Twin Crown</th><td>×4</td><td>×4</td>');
+    expect(preview).toContain(`<td>${lines[0].points}</td><td>${lines[1].points}</td>`);
+  });
+
   it('numbers both preview grooves clear of the selected point', () => {
     const { game, lines } = double();
     const board = playGeometry(game);

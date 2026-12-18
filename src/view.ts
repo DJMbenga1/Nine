@@ -521,6 +521,7 @@ export interface Forecast {
   linked?: boolean;
   effects?: string[];
   lines?: MillBeat[];
+  peal?: string;
   notes?: string[];
   /** It would reach the Measure's target. */
   completes: boolean;
@@ -2970,14 +2971,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateRelics(next: Model) {
     const host = root.querySelector('#relics') as HTMLElement;
+    const starter = root.querySelector<HTMLElement>('#rack-starter')!;
+    const opening = next.startingRelic;
+    const active = ENGRAVED && !next.animating && next.forecast
+      ? next.relics.filter(id => next.foretold.includes(id)).length : 0;
+    const caption = active ? `${active} ${active === 1 ? 'relic' : 'relics'} in this move`
+      : opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
+    if (starter.textContent !== caption) starter.textContent = caption;
+    starter.hidden = !caption;
+    starter.classList.toggle('previewing', active > 0);
     const key = [next.startingRelic, ...next.relics].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
-      const starter = root.querySelector<HTMLElement>('#rack-starter')!;
-      const opening = next.startingRelic;
-      starter.hidden = !opening;
-      starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
       const tag = ENGRAVED ? 'button' : 'span';
       const attrs = ENGRAVED ? 'type="button" data-act="case" aria-haspopup="dialog"' : 'tabindex="0" role="img"';
       host.innerHTML = next.relics
@@ -3393,7 +3399,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const f = next.forecast;
       if (f?.lines?.length && window.matchMedia(TABLE_SHEET).matches) {
         const point = 'Point ' + roman(f.pos + 1) + ' · ' + (pointFeedback(next, f.pos).status || 'Preview');
-        const html = previewLines(f.lines, f.points, f.notes ?? [], f.completes, point);
+        const html = previewLines(f.lines, f.points, f.notes ?? [], f.completes, point, f.peal);
         if (card.hidden || lastPreview !== html) {
           lastPreview = html;
           card.innerHTML = html;
@@ -4890,6 +4896,7 @@ export function instrumentStatus(model: Model, compact = false): string {
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
   if (model.instrumentId === 'carillon') {
     const left = 3 - state.chimes;
+    if (compact) return left === 1 ? 'Peal on next score' : `${left} scores to peal`;
     return left === 1 ? 'one scoring action to the peal' : `${left} scoring actions to the peal`;
   }
   if (model.instrumentId === 'balance') {
@@ -6115,7 +6122,7 @@ export function reckoningMarkup(record: Reckoned): string {
           const source = step.relic ? 'Relic' : step.breakthrough ? 'Formation' : step.kind === 'penalty' ? 'Omen' : '';
           const tag = source ? `<small>${source}</small>` : '';
           const round = step.kind === 'percent' ? ', rounded down' : '';
-          return `<tr class="mult"><td colspan="2">${tag} ${step.label}${round}
+          return `<tr class="mult"><td colspan="2">${tag} ${step.label === beat.name + ' Breakthrough' ? 'Breakthrough' : step.label}${round}
             <b>${figure(steps[i].value, '')} ${step.mark}</b></td><td class="sum">${figure(step.value, '=')}</td></tr>`;
         }).join('') : beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
@@ -6270,7 +6277,7 @@ export function reckoningMarkup(record: Reckoned): string {
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
     <p class="reckon-sums">${sums.map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
-    <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
+    <p class="reckon-from">${ENGRAVED ? 'Measure score ' : ''}${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
     ${section(investment ? 'Purse' : 'Money earned', purse, 'reckon-purse')}

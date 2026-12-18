@@ -1179,6 +1179,8 @@ export interface MeasureRecord {
 }
 
 export interface StonePart {
+  /** Additive relic contributions inside this stone, before its own multipliers. */
+  relicAdds?: { relic: RelicId; amount: number }[];
   /** Applied after additions, in scoring order. Decimal strings preserve repeated cuts. */
   scales?: { label: string; factor: string }[];
   /** This stone actually scored with the Malachite ability. */

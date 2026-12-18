@@ -61,6 +61,7 @@ export interface Touch {
   quiet: boolean;
   notes: string[];
   scales?: StonePart['scales'];
+  relicAdds?: StonePart['relicAdds'];
 }
 
 export interface MillBeat {
@@ -277,6 +278,7 @@ function touchOf(part: StonePart): Touch {
     quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature inactive')),
     notes: part.notes.slice(),
     ...(part.scales ? { scales: part.scales } : {}),
+    ...(part.relicAdds ? { relicAdds: part.relicAdds } : {}),
   };
 }
 

@@ -2167,11 +2167,20 @@ function contribute(
     return true;
   };
 
+  // Keep the contributions with their stone so the preview can explain
+  // its value without parsing the notes or treating these as line bonuses.
+  let relicAdds: StonePart['relicAdds'];
+  const addRelic = (relic: RelicId, amount: number, label = RELIC_DEFS[relic].name) => {
+    const times = relicCount(query, relic);
+    add(amount, `${label} +${amount}`, times);
+    (relicAdds ??= []).push({ relic, amount: amount * times });
+    triggered.push(relic);
+  };
+
   if (!stone.spectral && hasRelic(query.relics, 'the-grand-census')) {
     const bonus = censusBonus(collectionOf(query).length);
     if (bonus) {
-      add(bonus, `${RELIC_DEFS['the-grand-census'].name} +${bonus}`, relicCount(query, 'the-grand-census'));
-      triggered.push('the-grand-census');
+      addRelic('the-grand-census', bonus);
     }
   }
   if (has('mercury') && movedHere) {
@@ -2190,24 +2199,20 @@ function contribute(
   // A ghost or a reflection has no nature: it is no plain Stone.
   if (!stone.spectral && intrinsicOf(stone) === 'stone' && hasRelic(query.relics, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
-    add(base, `${RELIC_DEFS['the-unremarkable'].name} +${base}`, relicCount(query, 'the-unremarkable'));
-    triggered.push('the-unremarkable');
+    addRelic('the-unremarkable', base);
   }
   if (context.notched && !stone.spectral && !context.retrigger && !context.notched.has(stone.id)) {
     context.notched.add(stone.id);
-    add(20, `${RELIC_DEFS['ninth-notch'].name} +20`, relicCount(query, 'ninth-notch'));
-    triggered.push('ninth-notch');
+    addRelic('ninth-notch', 20);
   }
   if (!stone.spectral && enhancementsOf(stone).length === 0 && hasRelic(query.relics, 'the-unadorned')) {
     const value = 12 + 6 * (masteryLevel(query, context.formation) - 1);
-    add(value, `${RELIC_DEFS['the-unadorned'].name} +${value}`, relicCount(query, 'the-unadorned'));
-    triggered.push('the-unadorned');
+    addRelic('the-unadorned', value);
   }
   if (hasRelic(query.relics, 'sympathetic-cut')) {
     const shared = sharedCuts(stone, stones);
     if (shared > 0) {
-      add(25 * shared, `Shared +${25 * shared}`, relicCount(query, 'sympathetic-cut'));
-      triggered.push('sympathetic-cut');
+      addRelic('sympathetic-cut', 25 * shared, 'Shared');
     }
   }
   if (has('quartz') && rules.formations !== 'forgotten') {
@@ -2220,8 +2225,7 @@ function contribute(
     add(bonus, named('opal', `Opal +${bonus}`), count('opal'));
   }
   if (!stone.spectral && stay > 0 && hasRelic(query.relics, 'ancient-foundation')) {
-    add(6 * stay, `${RELIC_DEFS['ancient-foundation'].name} +${6 * stay}`, relicCount(query, 'ancient-foundation'));
-    triggered.push('ancient-foundation');
+    addRelic('ancient-foundation', 6 * stay);
   }
   // The Worn Sandal: the points a stone carried from its slides, spent on its next direct mill. They
   // are the mill's to add, beside its other flats, so nothing that multiplies the stone touches them.
@@ -2352,6 +2356,7 @@ function contribute(
       amount: gained.n,
       exact: gained.exact,
       ...(scales ? { scales } : {}),
+      ...(relicAdds ? { relicAdds } : {}),
       notes,
     },
     money: purse,
