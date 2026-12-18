@@ -316,8 +316,9 @@ describe('Unstable', () => {
 describe('the Pearl and the Mirror', () => {
   it('names the growing nature for what it does, and says plainly what a Mirror borrows', () => {
     expect(INTRINSIC_DEFS.ruby.name).toBe('Pearl');
-    expect(INTRINSIC_DEFS.mirror.ability).toMatch(/uses the ability of the stone before it/);
-    expect(INTRINSIC_DEFS.mirror.ability).toMatch(/never base value, color or inscriptions/);
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('scoring ability and borrows its base value if higher');
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('previous stone first');
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('Never copies another Mirror');
     expect(STONE_DEFS.magnetic.name).toBe('Magnetic');
     expect(ENGRAVING_DEFS['looking-glass'].name).toBe('Looking Glass');
   });

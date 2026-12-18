@@ -36,6 +36,47 @@ const plain = (id: string, patch: Partial<Stone> = {}) => stone({ id, intrinsic:
 const goldLine = (): [number, Stone][] => [[0, gold()], [1, mirror()], [2, plain('c')]];
 const partOf = (result: ReturnType<typeof score>, id: string) => result.mills[0]?.parts.find((part) => part.stoneId === id);
 
+describe('Mirror base values', () => {
+  it('borrows from the same neighbor as the ability, leaving the other stone and its inscriptions alone', () => {
+    const next = plain('c', { intrinsic: 'ruby', baseValue: 100 });
+    const result = score([[0, gold()], [1, mirror()], [2, next]]);
+    expect(partOf(result, 'm')).toMatchObject({ amount: 40, notes: ['Base 40 (Mirror)', 'Mirrors Gold'] });
+    expect(partOf(result, 'g')?.amount).toBe(65);
+
+    const fallback = score([[0, plain('a', { baseValue: 150 })], [1, mirror()], [2, next]]);
+    expect(partOf(fallback, 'm')).toMatchObject({ amount: 100, notes: ['Base 100 (Mirror)', 'Mirrors Pearl'] });
+  });
+
+  it('can borrow from plain stones, but never another Mirror or a stone across the mill', () => {
+    const high = plain('a', { baseValue: 100 });
+    const low = plain('b', { baseValue: 20 });
+    const center = score([[0, low], [1, mirror()], [2, high]]);
+    expect(partOf(center, 'm')?.amount).toBe(100);
+    const end = score([[0, high], [1, low], [2, mirror()]]);
+    expect(partOf(end, 'm')?.amount).toBe(20);
+    const pair = score([[0, high], [1, mirror({ id: 'other', baseValue: 80 })], [2, mirror()]], { relics: ['looking-glass'] });
+    expect(partOf(pair, 'm')?.amount).toBe(10);
+  });
+
+  it('doubles the borrowed base per Dee before adding inscriptions, without affecting the lender', () => {
+    const result = score(goldLine(), { relics: ['looking-glass', 'looking-glass', 'hall-of-mirrors'] });
+    expect(partOf(result, 'm')?.amount).toBe(40 * 4 + 25);
+    expect(partOf(result, 'g')?.amount).toBe(40 + 25);
+    expect(result.relics).toContain('looking-glass');
+    const shadow = score(goldLine(), { relics: ['looking-glass'] }, ['eclipse']);
+    expect(partOf(shadow, 'm')?.amount).toBe(40);
+    expect(shadow.relics).not.toContain('looking-glass');
+  });
+
+  it('keeps its own equal or higher base and still copies the ability without triggering Dee', () => {
+    for (const baseValue of [40, 50]) {
+      const result = score([[0, gold()], [1, mirror({ baseValue })], [2, plain('c')]], { relics: ['looking-glass'] });
+      expect(partOf(result, 'm')).toMatchObject({ amount: baseValue, notes: [`Base ${baseValue}`, 'Mirrors Gold'] });
+      expect(result.relics).not.toContain('looking-glass');
+    }
+  });
+});
+
 describe('Mirror audit fixes', () => {
   it('The Pale Stone on a neighbor leaves its base value and inscriptions for the Mirror relics (K57)', () => {
     // Hall of Mirrors: the Mirror still scores with the silenced Gold's Sapphire, but copies no Gold.
@@ -43,16 +84,16 @@ describe('Mirror audit fixes', () => {
     const lent = partOf(hall, 'm');
     expect(lent?.notes).toContain('New line +25');
     expect(lent?.notes.some((note) => note.startsWith('Mirrors'))).toBe(false);
-    expect(lent?.amount).toBe(35);
+    expect(lent?.amount).toBe(65);
     expect(hall.money).toEqual([]);
     expect(hall.relics).toContain('hall-of-mirrors');
     // Dee's Black Mirror: the Gold's base value of 40 is still the highest beside the Mirror.
     const glass = score(goldLine(), { relics: ['looking-glass'] }, ['pale-stone'], 'gold');
-    expect(partOf(glass, 'm')).toMatchObject({ amount: 40, notes: [`Base 40 (${DEE})`] });
+    expect(partOf(glass, 'm')).toMatchObject({ amount: 80, notes: [`Base 80 (${DEE})`] });
     expect(glass.money).toEqual([]);
     // With no Omen nothing changes: the Mirror copies the Gold as well.
     const free = score(goldLine(), { relics: ['hall-of-mirrors'] });
-    expect(partOf(free, 'm')?.notes).toEqual(['Base 10', 'Mirrors Gold', 'New line +25']);
+    expect(partOf(free, 'm')?.notes).toEqual(['Base 40 (Mirror)', 'Mirrors Gold', 'New line +25']);
   });
 
   it('Hall of Mirrors lends no inscription from another Mirror, as its rule says (K57)', () => {
@@ -61,15 +102,15 @@ describe('Mirror audit fixes', () => {
     expect(partOf(twin, 'm')?.notes).toEqual(['Base 10']);
   });
 
-  it('The Black Sun and The Pale Stone on Mirror silence the ability, not the Mirror relics (K63)', () => {
+  it('The Black Sun and The Pale Stone on Mirror prevent borrowing while Hall still lends inscriptions (K63)', () => {
     for (const [omens, pale] of [[['black-sun'], null], [['pale-stone'], 'mirror']] as [OmenId[], IntrinsicId | null][]) {
       const glass = score(goldLine(), { relics: ['looking-glass'] }, omens, pale);
       const part = partOf(glass, 'm');
-      expect(part?.amount).toBe(40);
-      expect(part?.notes[0]).toBe(`Base 40 (${DEE})`);
+      expect(part?.amount).toBe(10);
+      expect(part?.notes[0]).toBe('Base 10');
       expect(part?.notes.some((note) => note.startsWith('Mirrors'))).toBe(false);
       expect(part?.notes.some((note) => note.startsWith('Nature inactive'))).toBe(true);
-      expect(glass.relics).toContain('looking-glass');
+      expect(glass.relics).not.toContain('looking-glass');
       expect(glass.money.some((gain) => gain.stoneId === 'm')).toBe(false);
 
       const hall = score(goldLine(), { relics: ['hall-of-mirrors'] }, omens, pale);
@@ -79,10 +120,10 @@ describe('Mirror audit fixes', () => {
     }
     // The Hollow is the Omen that silences relics.
     const hollow = score(goldLine(), { relics: ['looking-glass', 'hall-of-mirrors'] }, ['hollow']);
-    expect(partOf(hollow, 'm')?.notes).toEqual(['Base 10', 'Mirrors Gold']);
+    expect(partOf(hollow, 'm')?.notes).toEqual(['Base 40 (Mirror)', 'Mirrors Gold']);
   });
 
-  it('The Returning Note plays a Mirror again with its Dee\'s Black Mirror base under The Black Sun (K63)', () => {
+  it('The Returning Note uses the Mirror’s own base under The Black Sun (K63)', () => {
     const scored = score([
       [0, mirror({ baseValue: 40 })],
       [1, plain('b', { baseValue: 12 })],
@@ -91,8 +132,8 @@ describe('Mirror audit fixes', () => {
       [4, plain('e')],
     ], { previousCompleted: [0], relics: ['the-returning-note', 'looking-glass'] }, ['black-sun']);
     expect(scored.returning?.stoneId).toBe('m');
-    expect(scored.returning?.amount).toBe(60);
-    expect(scored.returning?.notes[0]).toBe(`Base 60 (${DEE})`);
+    expect(scored.returning?.amount).toBe(40);
+    expect(scored.returning?.notes[0]).toBe('Base 40');
   });
 
   it('agrees between the forecast and the placement under The Black Sun (K63)', () => {
@@ -101,20 +142,24 @@ describe('Mirror audit fixes', () => {
     state.board[0] = stone({ id: 'p0', baseValue: 40 });
     state.board[1] = stone({ id: 'p1', intrinsic: 'mirror' });
     state.hand[0] = { ...state.hand[0], color: 'red' };
+    const active = placeStone(state, 0, 2);
+    expect(active.score).toEqual(previewPlace(state, 0, 2));
+    expect(active.score?.mills[0].parts.find(p => p.stoneId === 'p1')?.amount).toBe(80);
+    expect(active.state.board[1]?.baseValue).toBe(10);
     state = editMeasure(state, (m) => ({ ...m, omens: ['black-sun'] }));
     const result = placeStone(state, 0, 2);
     expect(result.score).toEqual(previewPlace(state, 0, 2));
-    expect(result.score?.mills[0].parts.find((part) => part.stoneId === 'p1')?.amount).toBe(40);
+    expect(result.score?.mills[0].parts.find((part) => part.stoneId === 'p1')?.amount).toBe(10);
   });
 
   it('names Dee\'s Black Mirror where it gives a Mirror its base value (K66)', () => {
     const beside = score([[0, plain('a', { baseValue: 40 })], [1, mirror()], [2, plain('c')]], { relics: ['looking-glass'] });
-    expect(partOf(beside, 'm')).toMatchObject({ amount: 40, notes: [`Base 40 (${DEE})`] });
+    expect(partOf(beside, 'm')).toMatchObject({ amount: 80, notes: [`Base 80 (${DEE})`] });
     const lone = score([[0, plain('a')], [1, mirror()], [2, plain('c')]], { relics: ['looking-glass'] });
-    expect(partOf(lone, 'm')).toMatchObject({ amount: 30, notes: [`Base 30 (${DEE})`] });
-    // Without the relic, or under The Alchemist's Folly, the Mirror's own base stands and is named so.
+    expect(partOf(lone, 'm')).toMatchObject({ amount: 10, notes: ['Base 10'] });
+    // The Mirror alone borrows the base. The Alchemist's Folly overrides it.
     const bare = score([[0, plain('a', { baseValue: 40 })], [1, mirror()], [2, plain('c')]]);
-    expect(partOf(bare, 'm')?.notes).toEqual(['Base 10']);
+    expect(partOf(bare, 'm')?.notes).toEqual(['Base 40 (Mirror)']);
     const folly = score([[0, plain('a', { baseValue: 40 })], [1, mirror()], [2, plain('c')]], { relics: ['looking-glass'] }, ['alchemists-folly']);
     expect(partOf(folly, 'm')?.notes[0]).not.toContain(DEE);
     // A plain stone beside it with the same base is never credited to the relic.
@@ -160,6 +205,6 @@ describe('Mirror audit fixes', () => {
     // Dee's Black Mirror and Hall of Mirrors read the Gold beside it too, not the far end.
     const relics: RelicId[] = ['the-crooked-rule', 'hall-of-mirrors', 'looking-glass'];
     const lent = score([[0, gold()], [1, plain('p')], [7, mirror()]], { relics });
-    expect(lent.mills[0].parts.find((entry) => entry.stoneId === 'm')?.notes).toEqual([`Base 40 (${DEE})`, 'Mirrors Gold', 'New line +25']);
+    expect(lent.mills[0].parts.find((entry) => entry.stoneId === 'm')?.notes).toEqual([`Base 80 (${DEE})`, 'Mirrors Gold', 'New line +25']);
   });
 });

@@ -56,7 +56,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'When it scores in a mill, it uses the ability of the stone before it in that mill, or of the stone after it when the one before is missing, a plain Stone or a Mirror. A line reads left to right, top to bottom, and from the outside in, and a crooked line from one end round its corner to the other. It borrows the ability for scoring only: never base value, color or inscriptions, and it never glides, swaps or leaves a ghost.',
+    ability: 'Copies a neighbor’s scoring ability and borrows its base value if higher. Tries the previous stone first. Never copies another Mirror.',
   },
   crown: {
     id: 'crown',
@@ -229,32 +229,22 @@ export function readingOrder(mill: readonly number[], points: readonly { x: numb
   return [ends[0], mill[1], ends[1]];
 }
 
-function copyable(stone: Stone | null): IntrinsicId | null {
-  if (!stone) return null;
-  const innate = intrinsicOf(stone);
-  if (innate === 'stone' || innate === 'mirror') return null;
-  return innate;
-}
-
 /**
  * The innate ability that fires for this stone.
  * A Mirror copies the preceding stone, or the following one when there is nothing before it to copy.
- * It never copies another Mirror or walks further than that one step. (Hall of Mirrors lends it the
- * copied stone's inscriptions too: see `borrowed` in scoring.)
+ * Keep the source so Mirror borrows from the same stone even if both neighbors have abilities.
  */
 export function innateAbility(
   stone: Stone,
   previous: Stone | null,
   next: Stone | null = null,
-  hall = false,
-): { ability: IntrinsicId | null; copied: boolean } {
+): { ability: IntrinsicId | null; copied: boolean; source?: Stone } {
   const own = intrinsicOf(stone);
   if (own !== 'mirror') return { ability: own === 'stone' ? null : own, copied: false };
-  // A Mirror copies the stone before it, or the one after it when there is nothing before to copy.
-  void hall;
-  const ahead = copyable(previous);
-  if (ahead) return { ability: ahead, copied: true };
-  const behind = copyable(next);
-  if (behind) return { ability: behind, copied: true };
+  for (const source of [previous, next]) {
+    if (!source) continue;
+    const ability = intrinsicOf(source);
+    if (ability !== 'stone' && ability !== 'mirror') return { ability, copied: true, source };
+  }
   return { ability: null, copied: true };
 }

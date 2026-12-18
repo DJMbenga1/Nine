@@ -336,8 +336,7 @@ function abilityOf(
   stone: Stone,
   previous: Stone | null,
   next: Stone | null,
-  hall: boolean,
-): { ability: IntrinsicId | null; copied: boolean } {
+): ReturnType<typeof innateAbility> {
   const rules = stoneRules(query, stone);
   if (rules.innate) return { ability: null, copied: false };
   if (rules.pale && intrinsicOf(stone) === rules.pale) return { ability: null, copied: false };
@@ -346,7 +345,7 @@ function abilityOf(
     const neighbor = stoneRules(query, entry);
     return neighbor.innate || intrinsicOf(entry) === neighbor.pale ? null : entry;
   };
-  return innateAbility(stone, muted(previous), muted(next), hall);
+  return innateAbility(stone, muted(previous), muted(next));
 }
 
 /** Lines standing on this board, as the Measure's Omens allow them to be read. */
@@ -1861,7 +1860,6 @@ function activateMill(
   const triggered = new Set<RelicId>();
   const voids = ordered.filter((entry) => entry.stone && intrinsicOf(entry.stone) === 'void').length;
   const repeats = 1 + relicCount(query, 'the-last-word');
-  const hall = hasRelic(query.relics, 'hall-of-mirrors');
   const extinguished = sup(query).retriggers;
   // A Mirror cannot copy a dormant stone: the stone beside it has nothing to offer.
   const readable = (index: number) => {
@@ -1891,11 +1889,8 @@ function activateMill(
     }
     const previous = act.index > 0 ? readable(act.index - 1) : null;
     const next = act.index + 1 < ordered.length ? readable(act.index + 1) : null;
-    const resolved = abilityOf(query, current.stone, previous, next, hall);
-    // The Mirror relics work on a Mirror whether or not its ability is silenced: they are not the ability.
-    const scorer = intrinsicOf(current.stone) === 'mirror'
-      ? mirrorScorer(query, current.stone, previous, next, triggered)
-      : current.stone;
+    const resolved = abilityOf(query, current.stone, previous, next);
+    const scorer = scoringStone(query, current.stone, previous, next, resolved, triggered);
     const lent = scorer.baseValue !== current.stone.baseValue;
     const direct = contribute(query, scorer, current.position, peers, {
       ability: resolved.ability,
@@ -2034,23 +2029,28 @@ function activateMill(
  * A Mirror can borrow from plain neighbors too. Never mutate the collection or copy another Mirror.
  * The Pale Stone takes a neighbor's ability, not its base value or inscriptions, so it still lends those.
  */
-function mirrorScorer(
-  query: ScoreQuery, mirror: Stone, previous: Stone | null, next: Stone | null, triggered: Set<RelicId>,
+function scoringStone(
+  query: ScoreQuery, stone: Stone, previous: Stone | null, next: Stone | null,
+  resolved: ReturnType<typeof innateAbility>, triggered: Set<RelicId>,
 ): Stone {
+  if (intrinsicOf(stone) !== 'mirror') return stone;
   const hall = hasRelic(query.relics, 'hall-of-mirrors');
-  const glass = hasRelic(query.relics, 'looking-glass');
-  if (!hall && !glass) return mirror;
-  const rules = stoneRules(query, mirror);
+  const rules = stoneRules(query, stone);
   const neighbors = [previous, next].filter((s): s is Stone => !!s && intrinsicOf(s) !== 'mirror');
-  let scorer = mirror;
-  if (glass && rules.base == null) {
-    const best = Math.max(mirror.baseValue + 20 * relicCount(query, 'looking-glass'), ...neighbors.map(s => s.baseValue));
-    scorer = { ...scorer, baseValue: best };
-    triggered.add('looking-glass');
+  let scorer = stone;
+  // A silenced Mirror cannot borrow a base. Hall of Mirrors still lends inscriptions.
+  if (resolved.copied && rules.base == null) {
+    const borrowed = resolved.source ? baseOf(query, resolved.source)
+      : Math.max(stone.baseValue, ...neighbors.map(s => baseOf(query, s)));
+    if (borrowed > stone.baseValue) {
+      const doubles = rules.eclipse ? 0 : relicCount(query, 'looking-glass');
+      scorer = { ...stone, baseValue: borrowed * 2 ** doubles };
+      if (doubles) triggered.add('looking-glass');
+    }
   }
   if (hall && !rules.inscriptions) {
-    const own = enhancementsOf(mirror);
-    const cuts = sharedStacks([mirror, ...neighbors]);
+    const own = enhancementsOf(stone);
+    const cuts = sharedStacks([stone, ...neighbors]);
     if (cuts.length > own.length) {
       scorer = { ...scorer, enhancements: cuts.slice(1), type: cuts[0] };
       triggered.add('hall-of-mirrors');
@@ -2067,7 +2067,7 @@ interface Contribution {
   reformed?: boolean;
   ability: IntrinsicId | null;
   copied: boolean;
-  /** Dee's Black Mirror gave this Mirror the base value it scores with. */
+  /** This Mirror borrowed a higher base value for this activation. */
   lent?: boolean;
   engravings: boolean;
   double: boolean;
@@ -2099,11 +2099,13 @@ function contribute(
   const rules = stoneRules(query, stone);
   const base = rules.base ?? stone.baseValue;
   let exact = BigInt(base);
-  const notes: string[] = [
-    rules.base != null && base !== stone.baseValue ? `Base ${base} (${OMEN_DEFS['alchemists-folly'].name})`
-      : context.lent ? `Base ${base} (${RELIC_DEFS['looking-glass'].name})`
-      : `Base ${base}`,
-  ];
+  let baseSource: string | undefined;
+  if (rules.base != null && base !== stone.baseValue) baseSource = OMEN_DEFS['alchemists-folly'].name;
+  else if (context.lent) {
+    baseSource = !rules.eclipse && hasRelic(query.relics, 'looking-glass')
+      ? RELIC_DEFS['looking-glass'].name : INTRINSIC_DEFS.mirror.name;
+  }
+  const notes = [baseSource ? `Base ${base} (${baseSource})` : `Base ${base}`];
   const triggered: RelicId[] = [];
   if (!context.retrigger && intrinsicOf(stone) !== 'stone') {
     if (rules.innate) notes.push(`Nature inactive (${OMEN_DEFS['black-sun'].name})`);
@@ -3047,8 +3049,8 @@ function returningNote(
   const readable = (at: number) => (at >= 0 && at < order.length && !dormantAt(query, order[at]) ? query.board[order[at]] : null);
   const previous = readable(index - 1);
   const next = readable(index + 1);
-  const resolved = abilityOf(query, chosen.stone, previous, next, hasRelic(query.relics, 'hall-of-mirrors'));
-  const scorer = intrinsicOf(chosen.stone) === 'mirror' ? mirrorScorer(query, chosen.stone, previous, next, relics) : chosen.stone;
+  const resolved = abilityOf(query, chosen.stone, previous, next);
+  const scorer = scoringStone(query, chosen.stone, previous, next, resolved, relics);
   // A Note can be the only scoring of this stone. Share the pending shatter
   // with direct mills and other replays, including cuts lent by Hall of Mirrors.
   if (cut(query, scorer, 'unstable')) shattering.add(scorer.id);

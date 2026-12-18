@@ -592,7 +592,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'looking-glass',
     name: 'Dee\'s Black Mirror',
     rarity: 'uncommon',
-    effect: 'A Mirror scores as if its base value were its own +20, or the highest base value of the non-Mirror stones beside it in its mill, whichever is greater. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'When a Mirror borrows a base value, it doubles that value for scoring. When you gain this relic, your weakest plain Stone becomes a Mirror.',
   },
   'common-man': {
     id: 'common-man',

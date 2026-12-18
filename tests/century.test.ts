@@ -150,7 +150,7 @@ describe('movement and innate synergies', () => {
     state.bag[2].intrinsic = 'ruby';
     const sibling = state.bag[2].id;
     const result = placeStone(state, 0, 2);
-    expect(result.score?.points).toBe(90);
+    expect(result.score?.points).toBe(130);
     expect(allStones(result.state).find(s => s.id === sibling)?.baseValue).toBe(15);
     const growth = reckon(result).find(beat => beat.kind === 'growth');
     expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 15 });
@@ -235,19 +235,21 @@ describe('relic audit adjustments', () => {
     state.hand[0].baseValue = 45;
     const result = placeStone(state, 0, 2);
     const mirror = result.score?.mills[0].parts.find(part => part.stoneId === 'p1');
-    expect(mirror?.notes).toContain('Base 45 (Dee\'s Black Mirror)');
+    expect(mirror?.notes).toContain('Base 90 (Dee\'s Black Mirror)');
     expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
     expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
     expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
     expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'Hall of Mirrors', amount: 20 });
   });
 
-  it('gives a lone Mirror its base bonus and respects the Hollow', () => {
+  it('only doubles a borrowed base and respects the Hollow', () => {
     const state = setup('red', 'looking-glass');
     state.board[1]!.intrinsic = 'mirror';
-    expect(previewPlace(state, 0, 2)?.points).toBe(50);
+    expect(previewPlace(state, 0, 2)?.points).toBe(30);
+    state.hand[0].baseValue = 40;
+    expect(previewPlace(state, 0, 2)?.points).toBe(130);
     const hollow = editMeasure(state, m => ({ ...m, omens: ['hollow'] }));
-    expect(previewPlace(hollow, 0, 2)?.points).toBe(30);
+    expect(previewPlace(hollow, 0, 2)?.points).toBe(90);
   });
 
   it('rewards a second color without resonance and refunds Spectrum separately', () => {
