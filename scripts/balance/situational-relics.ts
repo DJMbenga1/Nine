@@ -6,7 +6,7 @@ import { RELIC_DEFS } from '../../src/game/defs';
 import type { ActionResult, GameState, Stone } from '../../src/game/types';
 import { playGreedy, setRecorder } from './bots';
 
-const ids = ['the-red-king', 'the-opposition', 'the-invisible-thread', 'twin-crown', 'the-tripod'] as const;
+const ids = ['the-red-king', 'the-opposition', 'the-invisible-thread', 'twin-crown', 'the-tripod', 'the-silver-diptych'] as const;
 type Focus = typeof ids[number];
 const full = (game: GameState) => setTarget(setHoldRound(game, true), 0);
 const colors = ['red', 'blue', 'green'] as const;
@@ -39,6 +39,8 @@ function play(game: GameState, id: Focus, deliberate: boolean) {
       payoff += score.rubyGains.filter(g => g.label === RELIC_DEFS[id].name).reduce((s, g) => s + g.amount, 0);
     } else if (id === 'the-opposition') {
       payoff += (score.opposition ?? []).reduce((s, m) => s + m.total, 0);
+    } else if (id === 'the-silver-diptych') {
+      payoff += (score.diptych ?? []).reduce((s, m) => s + m.total, 0);
     } else if (id === 'the-invisible-thread') {
       payoff += score.resonance.filter(r => r.thread).reduce((s, r) => s + r.points, 0);
     } else {

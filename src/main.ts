@@ -2370,8 +2370,8 @@ async function playBeat(beat: Beat, at: Playback) {
   // Illuminate the particular replay or last resonance hop that is paying now.
   session.links = undefined;
   if (at.result.score && (beat.kind === 'resonance' || beat.kind === 'mill')) {
-    const kind = beat.kind === 'mill' ? 'opposition' : 'thread';
-    if (beat.relics.includes(kind === 'thread' ? 'the-invisible-thread' : 'the-opposition')) {
+    const kind = beat.kind === 'resonance' ? 'thread' : beat.relics.includes('the-silver-diptych') ? 'silver-diptych' : 'opposition';
+    if (beat.relics.includes(kind === 'thread' ? 'the-invisible-thread' : `the-${kind}`)) {
       session.links = awardLinks(at.result.score, board).filter(link => link.kind === kind && link.to === board.mills[beat.millId]);
     }
   }
@@ -4077,7 +4077,7 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const details = headline ? names[0].slice(headline.length + 3) : '';
   const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
   const effects = relicForecast(score, game);
-  const linked = effects.length > 0 || !!score.opposition?.length || score.resonance.some(a => a.thread);
+  const linked = effects.length > 0 || !!score.opposition?.length || !!score.diptych?.length || score.resonance.some(a => a.thread);
   const factors = new Set(score.mills.flatMap(m => m.multipliers.map(f => f.relic)));
   const namedProduct = factors.size === 1 && (factors.has('twin-crown') || factors.has('the-tripod')) && effects.length > 0;
   const mults = level >= 4 && !namedProduct ? forecastMultipliers(score.mills) : [];
@@ -4123,7 +4123,11 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const award of score.achievements) {
     names.push(describe(FORMATION_DEFS[award.id].name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
   }
-  for (const [name, replays] of [['Three Principles', score.principles], ['The Opposition', score.opposition]] as const) {
+  for (const [name, replays] of [
+    ['Three Principles', score.principles],
+    ['The Opposition', score.opposition],
+    [RELIC_DEFS['the-silver-diptych'].name, score.diptych],
+  ] as const) {
     if (!replays) continue;
     const extra = replays.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
     names.push(`${name} +${formatPoints(String(extra))}`);

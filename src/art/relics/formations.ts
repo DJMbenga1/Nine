@@ -145,8 +145,59 @@ const memoryGlass: RelicDraw = k => {
   ].join('');
 };
 
+// Two hinged leaves of chased silver. The second cypress folds over the first.
+const silverDiptych: RelicDraw = k => {
+  const silver = k.finish(vellum, 'silver');
+  const bronze = k.finish(brass, 'brass');
+  // Keep both halves in the silhouette used for the print's shadow.
+  const outline = 'M3 49V16L6 15Q6 10 12 10L16 5L21 12Q27 13 28 18L32 20L36 18Q37 13 43 12L48 5L52 10Q58 10 58 15L61 16V49L57 51L35 57L32 56L29 57L7 51Z';
+  const panel = 'M4 47V17L8 15Q8 11 13 11L16 7L20 13Q26 13 26 19L30 21V54Z';
+  const inset = 'M7 43V21L10 19Q10 15 14 15L16 12L19 16Q24 17 24 22L27 24V49Z';
+  const field = 'M9 42V23Q12 22 12 19Q14 19 16 16Q17 20 21 20Q21 24 25 25V46Z';
+  const tree = 'M16 20C16 25 12 27 14 29C11 31 13 33 12 35Q11 39 16 39C22 41 21 37 20 35C21 32 18 31 19 29Q17 27 16 20Z';
+  const studs = Array.from({ length: 7 }, (_, i) => oval(7.6 + 3.2*i, 46 + .89*i, .6)).join('');
+  const leaf = (right: boolean) => [
+    k.inlay(panel, silver, .94),
+    k.inlay(inset, bronze, .78),
+    k.inlay(field, k.finish(bone, 'bone'), .77),
+    k.tone(field, lapis, .14),
+    k.tone('M9 35L12 34L20 38L25 34V46L9 42Z', lapis, .42),
+    k.line('M9 37L13 36L20 39L25 35M9 40L15 39L25 43M18 41L24 39', .58, umber, .84),
+    k.inlay(oval(21.5, 27.8, 2.13), gilt, .62),
+    k.fine(k.line('M21 24.9l-.5-1.4M23 25.4l.6-1M24 27l.8-.2M24 29l.7.6M22 31v1M19.5 30l-.7 1', .46, umber)),
+    k.line('M16 36V42M14 42Q16 41 18 43', 1.18),
+    k.inlay(tree, right ? silver : verdigris, .86),
+    k.tone('M16 23Q17 29 19 32Q22 40 16 39Z', umber, .37),
+    k.line('M16 27V39M16 35L18 32M16 37L14 34M16 32L15 30M16 38L19 36', .58),
+    k.glint('M14 36L13.6 37.2M15 32L14.5 33M16 26V27', .63),
+    k.fine(k.inlay(studs, gilt, .48) + k.line('M5.5 23V42M28.5 25V48M10 14L13 13M22 15L24 17', .55)),
+    k.line('M5 18L8.5 16M26 20L29 22M5 46L28 52.5', .64, umber),
+    k.inlay(oval(16, 11, 1.2, 1.5), verdigris, .66),
+    k.glint('M4.5 22V34M11 12.5L13.5 12M7 48L18 51', .75),
+  ].join('');
+  const hinge = (y: number) => [
+    `<g transform="translate(0 ${y})">`,
+    k.inlay('M27 0L32 1L37 0V4L32 5L27 4Z', bronze, .7),
+    k.inlay('M30 -1Q32 -2 34 -1V6Q32 7 30 6Z', silver, .78),
+    k.line('M30 1H34M30 4H34M28 2h.5M35.5 2h.5', .63),
+    k.glint('M31 0V4', .74), '</g>',
+  ].join('');
+  return [
+    k.part(outline, bronze, 1.14),
+    k.shade('M4 47L32 55L60 47V49L35 57L32 56L29 57L4 50Z', 52, 1.1, .72),
+    leaf(false),
+    k.moves(k.odd('<g transform="translate(64 0) scale(-1 1)">' + leaf(true) + '</g>'), 32, 35),
+    k.line('M32 18V56', 1.25), k.glint('M31 19V53', .74),
+    hinge(22), hinge(45),
+    k.inlay('M32 30L35 35L32 40L29 35Z', bronze, .84),
+    k.inlay(oval(32, 35, 1.42, 2.2), lapis, .71),
+    k.glint('M31.5 35L32 34', .76), k.pin(32, 17.8),
+  ].join('');
+};
+
 export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   'the-turnstile': turnstile,
   'the-abutments': abutments,
   'the-memory-glass': memoryGlass,
+  'the-silver-diptych': silverDiptych,
 };

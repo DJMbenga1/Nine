@@ -1305,6 +1305,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'uncommon',
     effect: 'Each Reflection adds +40 points to every later direct mill for the rest of the Attempt.',
   },
+  'the-silver-diptych': {
+    id: 'the-silver-diptych',
+    name: 'The Silver Diptych',
+    rarity: 'uncommon',
+    effect: 'When you score a Reflection, the older of the two mills scores again.',
+  },
 };
 
 export function censusBonus(owned: number): number {

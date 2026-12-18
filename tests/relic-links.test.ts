@@ -46,6 +46,17 @@ describe('situational relics at the table', () => {
     expect(inspect(editMeasure(game, m => ({ ...m, omens: ['hollow'] })))).toEqual([]);
   });
 
+  it('points the Diptych back to the older line only while Reflection can score', () => {
+    const game = table('the-silver-diptych', [0, 1, 4, 5, 6]);
+    expect(inspect(game)).toMatchObject([{ kind: 'silver-diptych', to: [0, 1, 2] }]);
+    const score = previewPlace(game, 0, 2)!;
+    expect(awardLinks(score, playGeometry(game))).toMatchObject([
+      { kind: 'silver-diptych', from: [0, 1, 2], to: [4, 5, 6], active: true },
+    ]);
+    expect(inspect(placeStone(game, 0, 2).state)).toEqual([]);
+    expect(inspect(editMeasure(game, m => ({ ...m, omens: ['unison'] })))).toEqual([]);
+  });
+
   it('shows the actual final Thread hop and respects junctions, colors, Insulation and silence', () => {
     const id = 'the-invisible-thread';
     const game = table(id, [0, 1, 2, 12, 13]);

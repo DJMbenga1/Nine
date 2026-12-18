@@ -74,6 +74,7 @@ export function priorities(role: Role): SpecialistPriorities {
             if (id === 'harmonic-crown' || id === 'the-junction') return 171;
           }
           if (id === 'the-tripod') return role === 'reflection' ? 265 : 172;
+          if (id === 'the-silver-diptych') return role === 'reflection' ? 165 : 90;
           if (id === 'the-memory-glass') return (role === 'reflection' ? 170 : 98) - s.round * 10;
           if (id === 'the-rosetta-stone') return 168;
           if (id === 'chalk' || id === 'colorblind' || id === 'hourglass') return 113;

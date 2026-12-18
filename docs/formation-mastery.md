@@ -26,11 +26,11 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Double Mill | 3 | +68 | +68 | per line |
 | Exchange | 3 | +105 | +119 | per line |
 | Bridge | 2 | +150 | +165 | per line |
-| Reflection | 3 | +300 | +300 | once a Measure |
+| Reflection | 3 | +300 | +450 | once a Measure |
 | Spectrum | 3 | +375 | +450 | once a Measure |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
-Reflection requires two different mills of the same color that map onto each other under a half turn about the center. Wilds take the color of their mill. At Mastery III, Reflection pays 900 points. Its first breakthrough doubles the award to 1,800. A three-color Spectrum alone earns no Reflection practice.
+Reflection requires two different mills of the same color that map onto each other under a half turn about the center. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -65,6 +65,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
 | The Turnstile | The first Exchange each Measure returns two actions per copy. |
 | The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
+| The Silver Diptych | Each copy scores the older of the two mills again when Reflection scores. The replay earns no practice. |
 | The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
 | Equilibrium | Once three mutually separate mills stand at the same time, triple each subsequent action’s total score until the Measure ends. The bonus survives a broken mill. |

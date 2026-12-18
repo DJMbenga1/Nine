@@ -268,6 +268,7 @@ export type RelicId =
   | 'the-turnstile'
   | 'the-abutments'
   | 'the-memory-glass'
+  | 'the-silver-diptych'
   | 'the-tripod'
   | 'equilibrium'
   | 'the-tallow-candle'
@@ -1377,6 +1378,8 @@ export interface ActionScore {
   principles?: MillBreakdown[];
   /** The Opposition replays the standing mill across the board, without completing it again. */
   opposition?: MillBreakdown[];
+  /** The Silver Diptych replays the older mill of the awarded Reflection. */
+  diptych?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];

@@ -6432,6 +6432,7 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
     else if (id === 'the-turnstile' || id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
+    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${n} additional times`);
     else if (id === 'the-memory-glass') effect = effect.replace('+40', '+' + 40*n);
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
     else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {

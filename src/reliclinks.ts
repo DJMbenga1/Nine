@@ -6,7 +6,7 @@ import { activeRelics, standingThreads, suppressionOfState } from './game/game';
 import type { ActionScore, GameState, MillColor } from './game/types';
 
 export interface RelicLink {
-  kind: 'thread' | 'opposition' | 'tripod';
+  kind: 'thread' | 'opposition' | 'tripod' | 'silver-diptych';
   from: readonly number[];
   to: readonly number[];
   color: MillColor;
@@ -28,7 +28,9 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
   const rules = suppressionOfState(game);
   const opposition = relics.includes('the-opposition') && !rules.retriggers && !rules.once;
   const tripod = relics.includes('the-tripod');
-  if (!opposition && !tripod) return links;
+  const diptych = relics.includes('the-silver-diptych') && !game.reflectionAwarded
+    && !rules.spectrum && !rules.retriggers && !rules.once;
+  if (!opposition && !tripod && !diptych) return links;
   for (const { millId, color } of standing) {
     if (!isOrdinaryColor(color)) continue;
     const other = oppositeMill(board, millId);
@@ -38,17 +40,20 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
     const pair = { from: board.mills[millId], to: board.mills[other], color };
     if (opposition && far !== color) links.push({ ...pair, kind: 'opposition' });
     if (tripod && (!far || far === color)) links.push({ ...pair, kind: 'tripod' });
+    if (diptych && (!far || far === color)) links.push({ ...pair, kind: 'silver-diptych' });
   }
   return links;
 }
 
 export function awardLinks(score: ActionScore, board: BoardGeometry): RelicLink[] {
   const links: RelicLink[] = [];
-  for (const replay of score.opposition ?? []) {
-    const source = oppositeMill(board, replay.millId);
-    if (source == null || links.some(link => link.to === board.mills[replay.millId])) continue;
-    const color = score.mills.find(m => m.millId === source)?.color ?? replay.color;
-    links.push({ kind: 'opposition', from: board.mills[source], to: board.mills[replay.millId], color, active: true });
+  for (const [kind, replays] of [['opposition', score.opposition], ['silver-diptych', score.diptych]] as const) {
+    for (const replay of replays ?? []) {
+      const source = oppositeMill(board, replay.millId);
+      if (source == null || links.some(link => link.kind === kind && link.to === board.mills[replay.millId])) continue;
+      const color = score.mills.find(m => m.millId === source)?.color ?? replay.color;
+      links.push({ kind, from: board.mills[source], to: board.mills[replay.millId], color, active: true });
+    }
   }
   for (const pulse of score.resonance) {
     if (!pulse.thread) continue;

@@ -47,6 +47,7 @@ import { fetchRelicArt } from '../src/art/sigils';
 import { RELIC_FLAVOR } from '../src/lore';
 import type { ActionScore, BoardId, Color, GameState, OmenId, Stone } from '../src/game/types';
 import { stone } from './helpers';
+import { reckon, totalOf } from '../src/reckoning';
 
 // The relics' drawings follow the game in a chunk of their own; the game fetches them as it opens.
 await fetchRelicArt();
@@ -144,6 +145,8 @@ describe('nine formations', () => {
     expect(formationBonus('exchange', 1)).toBe(105);
     expect(formationBonus('bridge', 1)).toBe(150);
     expect(formationBonus('reflection', 1)).toBe(300);
+    expect(formationBonus('reflection', 2)).toBe(750);
+    expect(formationBonus('reflection', 3)).toBe(1200);
     // (105 + 2 × 119), doubled by the Corpus Hermeticum.
     expect(formationBonus('exchange', 3, true)).toBe(686);
   });
@@ -392,11 +395,11 @@ describe('Reflection', () => {
     expect(score(pair, q, ['unison']).achievements).toEqual([]);
     expect(score(pair, q, ['great-forgetting']).achievements[0].points).toBe(0);
     expect(score(pair, q, ['false-geometry']).achievements[0].points).toBe(300);
-    expect(score(pair, q).achievements[0].points).toBe(900);
+    expect(score(pair, q).achievements[0].points).toBe(1200);
     expect(score(pair, { ...q, scoredLines: [2] }, ['broken-serpent']).achievements).toEqual([]);
     for (const tier of [1, 2, 3]) {
       expect(score(pair, { ...q, breakthroughs: { reflection: tier } }).achievements[0])
-        .toMatchObject({ points: 900 * (tier + 1), base: 900, breakthrough: tier + 1 });
+        .toMatchObject({ points: 1200 * (tier + 1), base: 1200, breakthrough: tier + 1 });
     }
   });
 
@@ -416,8 +419,65 @@ describe('Reflection', () => {
         const placed = placeStone(state, 0, points[5]);
         expect(placed.score?.achievements.find(x => x.id === 'reflection')?.mills, id)
           .toEqual([a, opposite].sort((x, y) => x - y));
+        const replay = previewPlace({ ...state, relics: ['the-silver-diptych'] }, 0, points[5]);
+        expect(replay?.diptych?.map(m => m.millId), id).toEqual([a]);
       }
     }
+  });
+});
+
+describe('The Silver Diptych', () => {
+  const id = 'the-silver-diptych';
+  const pair = reds([0, 1, 2, 4, 5, 6]);
+
+  it('plays the older mill with its stone abilities, then leaves the Bridge available', () => {
+    const start = table(allRed([0, 1, 4, 5, 6]), ['red', 'red'], {
+      scoredLines: [2], patch: { relics: [id, 'ouroboros'], firstMillScored: true },
+    });
+    start.board[4]!.intrinsic = 'gold';
+    start.board[5]!.baseValue = 50;
+    start.mastery.reflection = 2;
+    const forecast = previewPlace(start, 0, 2);
+    const paid = placeStone(start, 0, 2);
+    expect(paid.score).toEqual(forecast);
+    expect(paid.score?.mills.map(m => m.millId)).toEqual([0]);
+    expect(paid.score?.achievements).toContainEqual({ id: 'reflection', points: 750, mills: [0, 2] });
+    expect(paid.score?.diptych).toMatchObject([{ millId: 2, total: 70, reformed: false }]);
+    expect(paid.score?.money.some(g => g.stoneId === 'b4')).toBe(true);
+    expect(paid.score?.points).toBe(30 + 750 + 70);
+    expect(paid.state.memory.replayedLines).toEqual([2]);
+    expect(paid.state.formationCounts).toMatchObject({ simple: 1, reflection: 1, restoration: 0 });
+    expect(paid.practice?.map(g => g.id)).toEqual(['simple', 'reflection']);
+    const beats = reckon(paid);
+    expect(beats.filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Simple Mill', 'The Silver Diptych']);
+    expect(totalOf(beats)).toBe(BigInt(paid.score!.exact));
+    const span = placeStone(paid.state, 1, 3);
+    expect(span.score?.mills[0].formation).toBe('bridge');
+    expect(span.score?.diptych).toBeUndefined();
+    expect(span.state.formationCounts).toMatchObject({ reflection: 1, bridge: 1 });
+  });
+
+  it('plays once per copy on the first Reflection and spends the stack together under The Closed Eye', () => {
+    const start = table(allRed([0, 1, 2, 4, 5]), ['red'], { patch: { relics: [id, id] } });
+    const closed = editMeasure(start, m => ({ ...m, omens: ['closed-eye'] }));
+    const paid = placeStone(closed, 0, 6);
+    expect(paid.score?.diptych?.map(m => m.millId)).toEqual([0, 0]);
+    expect(paid.score?.points).toBe(390);
+    expect(activeRelics(paid.state)).not.toContain(id);
+    expect(score(pair, { relics: [id], previousCompleted: [0], reflectionAwarded: true }).diptych).toBeUndefined();
+    expect(score(pair, { relics: [id] }).diptych?.map(m => m.millId)).toEqual([0]);
+  });
+
+  it('respects blocked replays, suppressed awards and different colors', () => {
+    const query: Partial<ScoreQuery> = { previousCompleted: [0], relics: [id, 'the-opposition'] };
+    for (const omen of ['unison', 'broken-serpent', 'extinguished', 'hollow'] as const) {
+      const result = score(pair, query, [omen]);
+      expect(result.diptych, omen).toBeUndefined();
+      expect(result.relics, omen).not.toContain(id);
+    }
+    const other = score([...reds([0, 1, 2]), [4, blue('a')], [5, blue('b')], [6, blue('c')]], query);
+    expect(other.opposition?.map(m => m.millId)).toEqual([0]);
+    expect(other.diptych).toBeUndefined();
   });
 });
 

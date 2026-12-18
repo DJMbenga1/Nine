@@ -406,7 +406,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => mill.formation === 'double').length;
-    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition') => {
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych') => {
       const names = formationName(mill.formation, count);
       const bonus = mill.flats.find(flat => flat.label === names.name);
       const touches = mill.parts.map(touchOf);
@@ -466,6 +466,7 @@ export function reckon(result: ActionResult): Beat[] {
 
     for (const mill of score.principles ?? []) readMill(mill, 'three-principles');
     for (const mill of score.opposition ?? []) readMill(mill, 'the-opposition');
+    for (const mill of score.diptych ?? []) readMill(mill, 'the-silver-diptych');
 
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);

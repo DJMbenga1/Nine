@@ -2203,11 +2203,16 @@ function nextChalk(state: GameState): Stone {
   return { id: `chalk-${state.round}-${use}`, type: 'ordinary', color: 'prismatic', baseValue: 10, spectral: true, chalk: true };
 }
 
+// These play the stones and their abilities, without another direct formation.
+function replayedMills(score: ActionScore) {
+  return [...(score.principles ?? []), ...(score.opposition ?? []), ...(score.diptych ?? [])];
+}
+
 // Check the position too. Older saves gave all drawings the same identity.
 function chalkScored(state: GameState, score: ActionScore, pos: number, stone: Stone): boolean {
   if (!stone.chalk || measureOf(state)?.dormant.includes(pos)) return false;
   const played = (part: StonePart) => part.position === pos && part.stoneId === stone.id;
-  return [...score.mills, ...(score.principles ?? []), ...(score.opposition ?? [])].some(mill => mill.parts.some(played))
+  return [...score.mills, ...replayedMills(score)].some(mill => mill.parts.some(played))
     || !!(score.returning && played(score.returning));
 }
 
@@ -3213,7 +3218,7 @@ function commit(
 // A Double, Echo or Returning Note can score one stone several times in a step.
 function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult, price: number): ActionResult['investment'] {
   const positions = new Map<string, number>();
-  for (const mill of [...score.mills, ...(score.principles ?? []), ...(score.opposition ?? [])]) for (const part of mill.parts) {
+  for (const mill of [...score.mills, ...replayedMills(score)]) for (const part of mill.parts) {
     if (part.malachite) positions.set(part.stoneId, part.position);
   }
   if (score.returning?.malachite) positions.set(score.returning.stoneId, score.returning.position);
@@ -4306,7 +4311,7 @@ function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arriv
 function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly RelicId[]): RoundMemory {
   const after = score.aftermath;
   // What the relics remember: each field is written only when its relic answered the action.
-  const replays = [...(score.principles ?? []), ...(score.opposition ?? [])];
+  const replays = replayedMills(score);
   const kept: Partial<RoundMemory> = {
     ...(replays.length ? { replayedLines: [...new Set([...(memory.replayedLines ?? []), ...replays.map(m => m.millId)])] } : {}),
     ...(score.notched ? { notched: score.notched } : {}),

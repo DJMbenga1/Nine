@@ -9,7 +9,7 @@ import type { Move } from './replay';
 // purchases. Prices, prerequisites, effects and all scoring come from the game.
 // prettier-ignore
 const relics: Partial<Record<RelicId, number>> = {
-  'the-turnstile': 22, 'the-abutments': 39, 'the-memory-glass': 32,
+  'the-turnstile': 22, 'the-abutments': 39, 'the-memory-glass': 32, 'the-silver-diptych': 34,
   'twin-crown': 210, 'empty-throne': 158, 'devils-contract': 170, 'small-fortune': 90,
   'the-rosetta-stone': 94, 'the-menagerie': 99, 'the-ninth-bell': 74, gambler: 80,
   'master-mason': 45, 'opening-move': 88, 'glass-house': 102, 'kings-decree': 92,

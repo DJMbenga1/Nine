@@ -1012,7 +1012,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'REFLECTION',
     requirement: 'Have two mills of the same color standing directly opposite each other across the center of the board.',
     base: 300,
-    perLevel: 300,
+    perLevel: 450,
     practice: 3,
   },
   'perfect-ring': {

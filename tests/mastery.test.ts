@@ -161,7 +161,7 @@ describe('formation values', () => {
       exchange: [3, 105, 119],
       bridge: [2, 150, 165],
       spectrum: [3, 375, 450],
-      reflection: [3, 300, 300],
+      reflection: [3, 300, 450],
       'perfect-ring': [1, 1000, 1000],
     });
   });
@@ -294,7 +294,7 @@ describe('practice', () => {
 
   it('advances Reflection every third award and leaves Spectrum alone', () => {
     let state = blank();
-    for (const expected of [300, 300, 300, 600, 600, 600, 900, 900, 900]) {
+    for (const expected of [300, 300, 300, 750, 750, 750, 1200, 1200, 1200]) {
       const score = scoreOf(FIXTURES.reflection.layout, { previousCompleted: [0], mastery: state.mastery });
       expect(score.achievements.map(award => award.id)).toEqual(['reflection']);
       expect(score.achievements.reduce((sum, award) => sum + award.points, 0)).toBe(expected);

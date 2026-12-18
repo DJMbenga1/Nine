@@ -780,6 +780,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics, reflected) : [];
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
+  const diptych: MillBreakdown[] = [];
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
     ...query, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
@@ -810,6 +811,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       }
     }
     if (opposition.length) relics.add('the-opposition');
+  }
+  if (canReplay && hasRelic(query.relics, 'the-silver-diptych')) {
+    const pair = achievements.find(award => award.id === 'reflection')?.mills;
+    if (pair) {
+      // Read the awarded pair, even if the action formed several mills. The one
+      // standing before the action is older. Simultaneous lines use board order.
+      const [a, b] = pair;
+      const older = previous.has(b) && !previous.has(a) ? b : a;
+      for (let i = 0; i < relicCount(query, 'the-silver-diptych'); i++) diptych.push(replayMill(older));
+      relics.add('the-silver-diptych');
+    }
   }
 
   const pay = (relic: RelicId, amount: number) => {
@@ -914,7 +926,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // A Double, retriggers and replays can all score that stone in one action.
   if (query.tithes && hasRelic(query.relics, 'tax-rebate')) {
     const paid = new Set<string>();
-    const parts = [...mills, ...principles, ...opposition].flatMap(mill => mill.parts);
+    const parts = [...mills, ...principles, ...opposition, ...diptych].flatMap(mill => mill.parts);
     if (returning) parts.push(returning);
     for (const { stoneId, position } of parts) {
       const amount = query.tithes[stoneId] * relicCount(query, 'tax-rebate');
@@ -1043,7 +1055,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const id of burntOut) {
       const ember = query.board.find(stone => stone?.id === id);
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
-      const mill = [...mills, ...principles, ...opposition].find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
+      const mill = [...mills, ...principles, ...opposition, ...diptych].find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
       // An Ember that burns out only by The Returning Note scored in the line the note returned to.
       const millId = mill ? mill.millId : returning?.stoneId === id ? resonance[0].millId : null;
       if (millId == null) continue;
@@ -1114,6 +1126,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     mills,
     ...(principles.length ? { principles } : {}),
     ...(opposition.length ? { opposition } : {}),
+    ...(diptych.length ? { diptych } : {}),
     points: packed.n,
     exact: packed.exact,
     money,
