@@ -349,7 +349,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-opposition': 'At the full moon, the two lights stand opposite each other in the zodiac. As one sets in the west, the other rises in the east.',
   'three-principles': 'Paracelsus saw his three principles in a burning log. What burned was sulfur, what rose as smoke was mercury, and what remained as ash was salt.',
   'the-changeling': 'It was found in one school\'s cabinet in place of another piece. Neither school asked for theirs back.',
-  'the-turnstile': 'For every traveler who passed into the city, the keeper let one hour out.',
+  'the-turnstile': 'For every traveler who passed into the city, the keeper let two hours out.',
   'the-abutments': 'The masons worked from opposite banks. Each morning they found a warm loaf on the unfinished end.',
   'the-memory-glass': 'The silver has worn away. At dusk you can still see every face that ever leaned over it.',
   'the-keystone': 'Neither half of the arch was built to meet the other. A cathedral mason cut it afterward, to fit them both.',

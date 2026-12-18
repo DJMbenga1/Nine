@@ -392,7 +392,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hoarder',
     name: 'The Hoarder',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +3 points for each stone you own, counting up to 18. With 18 or more, it scores ×2 instead, if that is more.',
+    effect: 'Each direct mill gains +5 points for each stone you own, counting up to 16. With 16 or more, it scores ×2 instead, if that is more.',
   },
   'the-dividend': {
     id: 'the-dividend',
@@ -982,7 +982,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-worn-sandal',
     name: 'The Worn Sandal',
     rarity: 'common',
-    effect: 'When a stone slides and scores nothing, its next direct mill gains +40 points, adding up to +120. The bonus is used when the stone scores and lost when the Measure ends.',
+    effect: 'When a stone slides and scores nothing, its next direct mill gains +80 points, adding up to +240. The bonus is used when the stone scores and lost when the Measure ends.',
   },
   'the-wax-seal': {
     id: 'the-wax-seal',
@@ -1138,7 +1138,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-grand-census',
     name: 'The Grand Census',
     rarity: 'rare',
-    effect: 'Each stone gains +1 point for every other stone you own, before multipliers.',
+    effect: 'Each stone gains +2 points for every other stone you own, before multipliers.',
   },
   'bloodline': {
     id: 'bloodline',
@@ -1211,7 +1211,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-censer',
     name: 'The Censer',
     rarity: 'uncommon',
-    effect: 'Each stone you discard adds its base value to your next direct mill this Measure.',
+    effect: 'Each stone you discard adds its base value plus 60 points to your next direct mill this Measure.',
   },
   accord: {
     id: 'accord',
@@ -1267,7 +1267,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'resonant-wire',
     name: 'The Resonant Wire',
     rarity: 'common',
-    effect: 'Each standing mill beyond the first adds 5 percentage points to resonance retention, up to 20.',
+    effect: 'Each standing mill beyond the first adds 15 percentage points to resonance retention, up to 30.',
   },
   'black-testament': {
     id: 'black-testament',
@@ -1279,7 +1279,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'funeral-urn',
     name: 'The Funeral Urn',
     rarity: 'uncommon',
-    effect: 'The first real stone that burns out or is absorbed each Measure adds its base value to your next direct mill that Measure.',
+    effect: 'The first real stone that burns out or is absorbed each Measure adds twice its base value to your next direct mill that Measure, with a minimum bonus of 120 points.',
   },
   'the-winged-sandals': {
     id: 'the-winged-sandals',
@@ -1291,7 +1291,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-turnstile',
     name: 'The Turnstile',
     rarity: 'uncommon',
-    effect: 'Gain 1 action on your first Exchange each Measure.',
+    effect: 'Gain 2 actions on your first Exchange each Measure.',
   },
   'the-abutments': {
     id: 'the-abutments',
@@ -1308,7 +1308,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
 };
 
 export function censusBonus(owned: number): number {
-  return Math.max(0, owned - 1);
+  return 2 * Math.max(0, owned - 1);
 }
 
 /** Relics built around the discard. */
@@ -1333,6 +1333,8 @@ export const DISCARD_RELICS: readonly RelicId[] = [
 export const INTEREST = { per: 5, cap: 4 } as const;
 
 export const DISCARD_VALUES = {
+  /** The Censer adds this much on top of each discarded stone’s base value. */
+  censer: 60,
   /** The Pawnbroker: dollars per discarded stone, more for an inscribed one, and its cap per Measure. */
   pawnPlain: 1,
   pawn: 2,

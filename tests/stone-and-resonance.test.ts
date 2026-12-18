@@ -69,7 +69,7 @@ describe('Eclipse, burnout and shattering', () => {
     const second = moveStone(moveStone(first.state, 1, 9).state, 9, 1);
     expect(second.score?.absorbed).toEqual(['a', 'b']);
     expect(second.state.board[1]?.baseValue).toBe(52);
-    expect(second.state.memory.funeralUrn).toBe(16);
+    expect(second.state.memory.funeralUrn).toBe(120);
     expect(leaveShop(setTarget(second.state, 0)).memory.penumbraUsed).toBeUndefined();
   });
 
@@ -86,23 +86,24 @@ describe('Eclipse, burnout and shattering', () => {
     expect(result.state.board[1]?.baseValue).toBe(46);
     expect(result.state.board[9]?.baseValue).toBe(10);
     expect(result.state.board[17]?.baseValue).toBe(10);
-    expect(result.state.memory.funeralUrn).toBe(12);
+    expect(result.state.memory.funeralUrn).toBe(120);
   });
 
   it('banks one real loss, waits through quiet play, pays only the first direct line and stays empty', () => {
     const s = line('funeral-urn');
     s.board[0]!.intrinsic = 'ember';
+    s.board[0]!.baseValue = 85;
     s.board[2]!.intrinsic = 'ember';
     const first = placeStone(s, 0, 1);
-    expect(first.score?.urnBanked).toBe(16);
+    expect(first.score?.urnBanked).toBe(170);
     expect(first.score?.relics).not.toContain('funeral-urn');
     const quiet = placeStone(first.state, 0, 9).state;
-    expect(quiet.memory.funeralUrn).toBe(16);
+    expect(quiet.memory.funeralUrn).toBe(170);
     for (const pos of [16, 18]) quiet.board[pos] = stone({ id: 'c' + pos });
     quiet.hand[0].intrinsic = 'ember';
     const next = placeStone(quiet, 0, 17);
     expect(next.score?.mills).toHaveLength(2);
-    expect(next.score?.mills.flatMap(m => m.flats).filter(f => f.relic === 'funeral-urn').map(f => f.amount)).toEqual([16]);
+    expect(next.score?.mills.flatMap(m => m.flats).filter(f => f.relic === 'funeral-urn').map(f => f.amount)).toEqual([170]);
     expect(next.state.memory.funeralUrn).toBe(0);
     expect(placeStone(next.state, 0, 17).score?.relics).not.toContain('funeral-urn');
   });
@@ -255,7 +256,7 @@ describe('The Aqueduct and The Resonant Wire', () => {
       expect(r[1]).toMatchObject({ distance: 2 });
       expect(r[1].points).toBe(Math.floor(r[0].points * r[1].retention / 100));
       expect(chalcedonyTargets(play.state)).toEqual([]);
-      expect(r[0].retention - previewPlace({ ...s, relics: [] }, 0, 1)!.resonance[0].retention).toBe(10);
+      expect(r[0].retention - previewPlace({ ...s, relics: [] }, 0, 1)!.resonance[0].retention).toBe(30);
     }
     for (const challenge of [
       editMeasure(s, m => ({ ...m, insulated: [0] })),
@@ -265,7 +266,18 @@ describe('The Aqueduct and The Resonant Wire', () => {
     ]) expect(previewPlace(challenge, 0, 1)!.resonance).toEqual([]);
   });
 
-  it('sends a 100-point mill over two hops at 50% or 60%, with no feedback', () => {
+  it('adds 15 retention points per Wire when two mills stand', () => {
+    const s = line();
+    for (const pos of [8, 9, 10]) s.board[pos] = stone({ id: 'b' + pos, color: 'blue' });
+    connect(s, 0, 8);
+    standing(s);
+    for (const retention of [50, 65, 80]) {
+      expect(previewPlace(s, 0, 1)!.resonance[0].retention).toBe(retention);
+      s.relics.push('resonant-wire');
+    }
+  });
+
+  it('sends a 100-point mill over two hops at 50% or 80%, with no feedback', () => {
     const s = line();
     s.board[0]!.baseValue = 78;
     for (const pos of [8, 9, 10, 11, 12]) s.board[pos] = stone({ id: 'b' + pos, color: 'blue' });
@@ -276,11 +288,11 @@ describe('The Aqueduct and The Resonant Wire', () => {
     expect(normal.resonance.map(a => a.points)).toEqual([50, 25]);
     s.relics = ['resonant-wire'];
     const boosted = previewPlace(s, 0, 1)!;
-    expect(boosted.resonance.map(a => a.points)).toEqual([60, 36]);
+    expect(boosted.resonance.map(a => a.points)).toEqual([80, 64]);
     expect(boosted.relics).toContain('resonant-wire');
   });
 
-  it('caps the bonus at twenty and never pays two routes to a mill', () => {
+  it('caps the bonus at thirty and never pays two routes to a mill', () => {
     const s = line('resonant-wire', 'the-invisible-thread');
     for (const pos of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) s.board[pos] = stone({ id: 'b' + pos });
     connect(s, 0, 8);
@@ -289,6 +301,6 @@ describe('The Aqueduct and The Resonant Wire', () => {
     const bare = previewPlace({ ...s, relics: ['the-invisible-thread'] }, 0, 1)!.resonance;
     expect(awards.length).toBeGreaterThanOrEqual(5);
     expect(new Set(awards.map(x => x.millId)).size).toBe(awards.length);
-    for (const award of awards) expect(award.retention - bare.find(b => b.millId === award.millId)!.retention).toBe(20);
+    for (const award of awards) expect(award.retention - bare.find(b => b.millId === award.millId)!.retention).toBe(30);
   });
 });

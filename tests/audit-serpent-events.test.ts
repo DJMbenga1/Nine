@@ -114,15 +114,15 @@ describe('a mill The Broken Serpent keeps from scoring is still formed', () => {
     expect(lit.score?.mills).toEqual([]);
     expect(lit.score?.suppressed).toEqual([0]);
     expect(lit.extraActions ?? []).toContainEqual({ relic: 'the-tallow-candle', count: 1 });
-    // A slide that forms 0·1·2 again scores nothing: the Sandal lends the slider its +40.
+    // A slide that forms 0·1·2 again scores nothing: the Sandal lends the slider its +80.
     let sandal = under(lay(run('the-worn-sandal'), { 0: 'red', 1: 'red' }, ['red']), 'broken-serpent');
     sandal = placeStone(sandal, red(sandal), 2).state;
     const slider = sandal.board[2]!.id;
     sandal = moveStone(sandal, 2, 3).state;
-    expect(sandal.memory.sandal?.[slider]).toBe(40);
+    expect(sandal.memory.sandal?.[slider]).toBe(80);
     const again = moveStone(sandal, 3, 2);
     expect(again.score?.suppressed).toEqual([0]);
-    expect(again.state.memory.sandal?.[slider]).toBe(80);
+    expect(again.state.memory.sandal?.[slider]).toBe(160);
   });
 });
 
@@ -145,7 +145,7 @@ describe('a slide The Broken Circle pays does not score nothing', () => {
     const unpaid = moveStone(reformed.state, 2, 3);
     expect(unpaid.score?.points ?? 0).toBe(0);
     expect(unpaid.state.memory.unfinished).toEqual([0]);
-    expect(unpaid.state.memory.sandal?.[slider]).toBe(40);
+    expect(unpaid.state.memory.sandal?.[slider]).toBe(80);
   });
 });
 

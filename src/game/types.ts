@@ -715,7 +715,7 @@ export interface RoundMemory {
   testament?: OrdinaryColor[];
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
-  /** Base value banked by The Censer since its last payout. */
+  /** Points banked by The Censer since its last payout. */
   censer?: number;
   /** Lines scored by a whole-mill replay this Measure, for inscriptions and Discovery. */
   replayedLines?: number[];

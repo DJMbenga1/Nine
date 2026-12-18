@@ -689,11 +689,11 @@ describe('Formation support', () => {
     expect(result.mills[0]).toMatchObject({ formation: 'exchange', linked: true, total: 135 });
   });
 
-  it('The Turnstile returns one action per copy only on the first Exchange of a Measure', () => {
+  it('The Turnstile returns two actions per copy only on the first Exchange of a Measure', () => {
     const state = table(allRed([0, 1, 2, 11, 19]), [], { scoredLines: [0], patch: { relics: ['the-turnstile', 'the-turnstile'] } });
     const first = moveStone(state, 2, 3);
-    expect(first.extraActions).toEqual([{ relic: 'the-turnstile', count: 2 }]);
-    expect(first.state.actions).toBe(state.actions + 1);
+    expect(first.extraActions).toEqual([{ relic: 'the-turnstile', count: 4 }]);
+    expect(first.state.actions).toBe(state.actions + 3);
     const later = moveStone({ ...state, roundFormationCounts: first.state.roundFormationCounts }, 2, 3);
     expect(later.score?.mills[0].formation).toBe('exchange');
     expect(later.state.actions).toBe(state.actions - 1);

@@ -1020,7 +1020,7 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   memory.discards = history;
   // Record the value now, even if The Phoenix immediately empties the pile.
   // Only the payout counts as an activation under The Closed Eye.
-  if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue;
+  if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue + DISCARD_VALUES.censer;
   memory.reversed = false;
   memory.reversalUses = 0;
   memory.chalcedony = undefined;
@@ -3009,7 +3009,7 @@ function commit(
     extraActions.push({ relic: 'backstage', count: copies(relics, 'backstage') });
   }
   if (relics.includes('the-turnstile') && !state.roundFormationCounts.exchange && score.mills.some(m => m.formation === 'exchange')) {
-    extraActions.push({ relic: 'the-turnstile', count: copies(relics, 'the-turnstile') });
+    extraActions.push({ relic: 'the-turnstile', count: 2 * copies(relics, 'the-turnstile') });
   }
   if (score.aftermath.separateMills && !memory.used?.includes('the-abutments') && relics.includes('the-abutments')) {
     memory = useRelic(memory, 'the-abutments');
@@ -3276,7 +3276,7 @@ function stepRelics(
     memory = useRelic(memory, 'the-tallow-candle');
     extra.push({ relic: 'the-tallow-candle', count: 1 });
   }
-  // The Worn Sandal: a slide that scores nothing lends each sliding stone 40 points, up to 120.
+  // The Worn Sandal: a slide that scores nothing lends each sliding stone 80 points, up to 240.
   if (relics.includes('the-worn-sandal') && action === 'move' && !scored) {
     const sandal = { ...(memory.sandal ?? {}) };
     const sliders = motion.wheel ? motion.wheel.ids : motion.kind === 'procession'
@@ -3285,7 +3285,7 @@ function stepRelics(
     for (const id of sliders) {
       const stone = id ? board.find((entry) => entry?.id === id) : null;
       if (!stone || stone.spectral) continue;
-      sandal[stone.id] = Math.min(120, (sandal[stone.id] ?? 0) + 40);
+      sandal[stone.id] = Math.min(240, (sandal[stone.id] ?? 0) + 80);
     }
     memory = { ...memory, sandal };
   }

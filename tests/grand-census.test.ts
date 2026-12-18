@@ -22,7 +22,7 @@ it('sells the Rare Census for $10 and updates the case after Replicate and Cull'
   const culled = buyService(copied, 1, owned[0].id, null).state;
   for (const [state, change] of [[bought, 0], [copied, 1], [culled, 0]] as const) {
     const model = { phase: 'shop', relics: state.relics, stones: allStones(state) } as Model;
-    expect(caseMarkup(model)).toContain(`+${owned.length + change - 1} per stone`);
+    expect(caseMarkup(model)).toContain(`+${2 * (owned.length + change - 1)} per stone`);
   }
 });
 
@@ -39,7 +39,7 @@ it('counts all owned stones once, without a cap, before Onyx in preview and play
   expect(allStones(state)).toHaveLength(40);
   for (const result of [previewPlace(state, 0, 2), placeStone(state, 0, 2).score]) {
     const parts = result!.mills[0].parts;
-    expect(parts.find(p => p.stoneId === 'a')?.amount).toBe(49 * 3);
-    expect(parts.filter(p => p.amount === 49)).toHaveLength(2);
+    expect(parts.find(p => p.stoneId === 'a')?.amount).toBe(88 * 3);
+    expect(parts.filter(p => p.amount === 88)).toHaveLength(2);
   }
 });

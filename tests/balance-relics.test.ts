@@ -51,7 +51,7 @@ describe('Balance practitioners', () => {
     s.bag = s.bag.slice(0, 3); // The Curator offers no choice on the last draw.
     const result = greedyAct(s, true)!;
     expect(result.additionalDiscards).toHaveLength(2);
-    expect(result.state.memory.censer).toBe(46);
+    expect(result.state.memory.censer).toBe(46 + 3 * 60);
     expect(result.state.actions).toBe(s.actions + 3);
     expect(result.state.hand.find(x => x.id === 'b')?.baseValue).toBe(52);
     expect(result.state.memory.used).toContain('three-pockets');

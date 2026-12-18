@@ -39,9 +39,10 @@ describe('Workshop descriptions leave combinations to the player', () => {
       phase: 'shop', relicMarks: {},
       shop: { ...game.shop!, relics: [{ id, sold: false }] },
     });
-    const perCopy = model.stones.length - 1;
+    const perCopy = 2 * (model.stones.length - 1);
     const host = { dataset: { tip: 'relic', relic: id }, closest: () => ({}) } as unknown as HTMLElement;
     const tip = tipHtml(host, model);
+    expect(tip).toContain('+4 points for every other stone');
     expect(tip.match(/per stone/g)).toHaveLength(1);
     expect(tip).toContain(`+${2 * perCopy} per stone`);
     expect(caseMarkup(model)).toContain(`+${2 * perCopy} per stone`);

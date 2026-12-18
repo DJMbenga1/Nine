@@ -145,17 +145,17 @@ describe('common relics reward a behavior', () => {
     expect(previewPlace(editMeasure(base, (m) => ({ ...m, locked: [] })), 0, 2)?.points).toBe(30);
   });
 
-  it('The Worn Sandal lends +40 to a stone for each quiet slide, spent on its next mill', () => {
+  it('The Worn Sandal lends +80 to a stone for each quiet slide, spent on its next mill', () => {
     let state = lay(run('the-worn-sandal'), { 0: 'red', 1: 'red', 4: 'red' });
     state = moveStone(state, 4, 3).state; // quiet
-    expect(state.memory.sandal?.b4).toBe(40);
+    expect(state.memory.sandal?.b4).toBe(80);
     const scored = moveStone(state, 3, 2);
-    expect(scored.score?.points).toBe(70);
+    expect(scored.score?.points).toBe(110);
     expect(scored.state.memory.sandal?.b4).toBeUndefined();
-    // Capped at +120.
+    // Capped at +240.
     let pacing = lay(run('the-worn-sandal'), { 4: 'red' });
     for (const [from, to] of [[4, 3], [3, 4], [4, 3], [3, 4]]) pacing = moveStone(pacing, from, to).state;
-    expect(pacing.memory.sandal?.b4).toBe(120);
+    expect(pacing.memory.sandal?.b4).toBe(240);
   });
 
   it('The Letter Opener no longer refunds actions for opening Seals', () => {
