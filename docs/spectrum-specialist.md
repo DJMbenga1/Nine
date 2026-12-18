@@ -33,7 +33,7 @@ Perfect Ring appeared in 68 of 181 Reflection wins, 101 of 385 Bridge wins and n
 
 ## What if Reflection gained 450 points per mastery level?
 
-The trial kept the first award at 300 and still required three completions to earn a mastery level through practice. It raised the bonus for each level after I from 300 to 450. At mastery III, Reflection would pay 1,200 instead of 900 before multipliers. Bridge and every relic kept their existing effects. The bots searched afresh at each setting, so they could change placements and purchases. The playable game is unchanged.
+The trial kept the first award at 300 and still required three completions to earn a mastery level through practice. It raised the bonus for each level after I from 300 to 450. At mastery III, Reflection would pay 1,200 instead of 900 before multipliers. Bridge and every relic kept their existing effects. The bots searched afresh at each setting, so they could change placements and purchases. This trial ran in memory. The [follow-up](#the-silver-diptych) added the mastery change and a new relic to the playable game.
 
 | Bot and options | Standard wins | Trial wins | Gained seeds | Lost seeds | Change in win rate |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -45,7 +45,29 @@ Changes in percentage points use unrounded rates. The gain for Reflection was mo
 
 **Can Reflection carry a run without Bridge?** The last row repeats the [isolation test](isolated-specialists.md) under the current Workshop odds. The bot avoided moves that score Bridge, and Double Mills stayed banned. We replayed the winning route or best miss for all 2,200 cases during the experiment. Counting only wins that actually scored Reflection gives 59 at standard mastery and 71 with the change. The number of best attempts that stopped in VI fell from 468 to 413. The gain helps, but only 72 seeds cleared all nine Measures even with the larger award.
 
-**Design recommendation.** Keep the ability to score both formations. Higher mastery rewards repeated investment in Reflection and had a smaller effect on the Bridge bot here. For a separate relic test, try “When you score Reflection, the older of the two mills scores again.” That gives the player a reason to put strong stones in the first mill and leaves the next move open. This relic idea has not been simulated.
+**Design recommendation.** Keep the ability to score both formations. Higher mastery rewards repeated investment in Reflection and had a smaller effect on the Bridge bot here. For a separate relic test, try “When you score Reflection, the older of the two mills scores again.” That gives the player a reason to put strong stones in the first mill and leaves the next move open. The follow-up below tests both changes together.
+
+## The Silver Diptych
+
+The [playable update](https://github.com/DJMbenga1/Nine/tree/1a10cc9cfe842ebdfb7d1c4cea158ef44fc20f3f) raised Reflection’s mastery gain to 450 and added [The Silver Diptych](ninefold-formations.md#formation-support). Both specialists can buy it. Each copy replays the older mill when Reflection scores. The bots could still use both formations, with Double Mills banned throughout.
+
+| Specialist | Before | Mastery trial only | Playable update | Wins that triggered the Diptych |
+| --- | ---: | ---: | ---: | ---: |
+| Reflection | 181 (16.5%) | 204 (18.5%) | 196 (17.8%) | 28 |
+| Bridge | 385 (35.0%) | 390 (35.5%) | 397 (36.1%) | 18 |
+
+The two specialists found 479 distinct wins on the same 1,100 seeds at eight attempts each. All 2,200 saved routes replayed successfully. Adding an item to the Workshop changes other offers on the same seed, and the bots now value the new relic. The differences between columns cannot isolate the relic’s effect. For example, the Reflection bot gained 75 seeds and missed 83 compared with the mastery trial alone.
+
+[Seed results](solver/silver-diptych.csv) · [Route details](solver/silver-diptych-details.csv) · [Saved routes](solver/silver-diptych.json.gz) · [Diptych scores on winning routes](solver/silver-diptych-replays.csv)
+
+Each row of the last file represents one replayed mill. The score column is the whole action, including the replay. Multiple copies can play the same mill in one action. On seed 3841518314 the Reflection bot earned 7,500 of its 10,935 points on one action in IX from the older mill.
+
+To verify these results, use the playable update linked above and run `npm ci` followed by these commands.
+
+```sh
+npm run specialists -- --verify docs/solver/silver-diptych.json.gz --csv .balance/diptych.csv --details .balance/diptych-details.csv
+npm run specialists -- --verify docs/solver/silver-diptych.json.gz --role reflection --trace 3841518314
+```
 
 ## Data and reproduction
 
