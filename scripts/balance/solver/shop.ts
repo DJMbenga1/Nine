@@ -136,9 +136,9 @@ function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriori
 }
 
 /** Peek down the real seeded restock sequence, including every fee. Re-evaluate after a purchase. */
-export function shop(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities) {
+export function shop(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities, thrift = false) {
   const path = new Path(s, !!rate);
-  if (noise && rand() < 0.32) {
+  if (!thrift && noise && rand() < 0.32) {
     const n = Math.floor(rand() * 3) + 1;
     for (let j = 0; j < n; j++) if (!path.take(['restock'])) break;
   }
@@ -147,7 +147,7 @@ export function shop(s: GameState, rand: Random, noise: number, rate?: Specialis
     let rating = 0;
     const look = new Path(path.state, !!rate);
     const threshold = s.round === 8 ? 0 : 11 + rand() * noise * 28;
-    const restockPenalty = 4.8 + noise * (rand() - 0.5) * 9;
+    const restockPenalty = (thrift ? 14 : 4.8) + noise * (rand() - 0.5) * 9;
     for (let j = 0; j <= 4; j++) {
       for (const candidate of buys(look.state, rand, noise, rate)) {
         const cost = path.state.money - look.state.money;
@@ -165,7 +165,7 @@ export function shop(s: GameState, rand: Random, noise: number, rate?: Specialis
     if (!best) break;
     path.append(best);
   }
-  if (rand() < noise * 0.7) path.take(['restock']);
+  if (!thrift && rand() < noise * 0.7) path.take(['restock']);
   path.take(['leave']);
   return path;
 }

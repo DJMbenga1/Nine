@@ -166,13 +166,18 @@ function patterns(geo: BoardGeometry) {
   return out;
 }
 
-function opening(s: GameState, role: Role, rand: Random, noise: number) {
+function opening(s: GameState, role: Role, rand: Random, noise: number, tactical: boolean, protect: boolean) {
   const geo = boardOf(s.boardId);
   const rules = game.suppressionOfState(s);
   const pool = [...s.hand, ...s.bag];
   const main = dominant(pool);
   const wild = game.temporaryWilds(s);
   const shut = game.closedNow(s);
+  const marked =
+    tactical && s.relics.includes('the-ashen-coin') && s.challenge.measure
+      ? game.markedBy(s.challenge.measure).points
+      : [];
+  const shield = protect && (rules.inscriptions || rules.base != null || rules.eclipse);
   const blend = noise * rand();
   const linkedBonus = role === 'linked' ? 540 : role === 'restoration' ? -200 : 105 + noise * (rand() - 0.5) * 220;
   let best: { shape: Pattern; stones: Stone[]; value: number } | undefined;
@@ -192,7 +197,14 @@ function opening(s: GameState, role: Role, rand: Random, noise: number) {
       .map((x) => {
         const cuts = enhancementsOf(x.stone);
         const focus = cuts.includes('onyx') || cuts.includes('obsidian') ? 94 : 0;
-        const power = Math.min(550, worth(x.stone) + focus + noise * rand() * 60);
+        let power = Math.min(550, worth(x.stone) + focus + noise * rand() * 60);
+        if (tactical) {
+          if (cuts.includes('unstable')) power += 350;
+          if (cuts.includes('quartz')) power += 85;
+          if (x.stone.intrinsic === 'moonstone' && !rules.fixed && !rules.once) power += 130;
+          if (x.stone.intrinsic === 'gold' && s.round < 6) power += 55;
+          if (x.stone.intrinsic === 'void') power += 125;
+        }
         return { ...x, power, priority: power - Math.max(0, x.i - s.hand.length + 1) * (blend > 0.6 ? 9 : 27) };
       })
       .sort((a, b) => b.priority - a.priority);
@@ -211,12 +223,35 @@ function opening(s: GameState, role: Role, rand: Random, noise: number) {
       if (kind === 'restoration' && (s.relics.includes('isolation') || enhancementsOf(use[0].stone).includes('onyx')))
         value += 153;
       if (kind === 'exchange') value += role === 'exchange' ? 770 : 123;
+      if (tactical) {
+        if (points.some((p) => marked.includes(p))) value += 155;
+        if (s.relics.includes('the-merchant-king') && color === 'green') value += 250;
+        if (kind === 'linked' && s.relics.includes('harmonic-crown')) value += 165;
+        if (kind === 'restoration' && (rules.fixed || rules.once)) value -= 130;
+      }
       for (const [i, p] of points.entries()) {
         value += s.engravings[p].length * (i === 0 ? 84 : 45);
         const boon = s.auspices?.find((a) => a.pos === p);
+        if (tactical) {
+          if (boon?.kind === 'lamp') value += s.round >= 5 ? 180 : 45;
+          if (boon?.kind === 'purse' && s.round <= 5) value += 70;
+          if ((s.engravings[p].includes('royal') || s.engravings[p].includes('lens')) && i === 0) value += 155;
+          if (s.engravings[p].includes('palimpsest') && !rules.once && !rules.fixed) value += 154;
+          if (s.engravings[p].includes('pyre') && color === 'red') value += 165;
+        }
         if (boon) value += { tide: 54, purse: 35, lamp: 55, seed: 46, current: 7, confluence: 0 }[boon.kind];
       }
-      if (!best || value > best.value) best = { shape, stones: use.map((x) => x.stone), value };
+      // Keep the best stone on Sanctuary when its usual bonuses would be suppressed.
+      // A linked opening needs it on one of the two common points.
+      const stones = use.map((x) => x.stone);
+      if (shield && kind !== 'exchange') {
+        const site = points.findIndex((p) => s.engravings[p].includes('sanctuary'));
+        if (site >= 0 && (kind === 'restoration' || site < 2)) {
+          value += 650;
+          [stones[0], stones[site]] = [stones[site], stones[0]];
+        }
+      }
+      if (!best || value > best.value) best = { shape, stones, value };
     }
   }
   return best;
@@ -245,10 +280,17 @@ function buildLine(path: Path, plan: NonNullable<ReturnType<typeof opening>>) {
     path.take(['move', shape.points[0], shape.to]);
 }
 
-export function playSpecialist(s: GameState, role: Role, rand: Random, noise: number) {
+export function playSpecialist(
+  s: GameState,
+  role: Role,
+  rand: Random,
+  noise: number,
+  tactical = false,
+  protect = false,
+) {
   if (role === 'fallback') return play(s, rand, noise, true);
   const path = new Path(s, true);
-  const plan = opening(s, role, rand, noise);
+  const plan = opening(s, role, rand, noise, tactical, protect);
   if (plan && !s.board.some(Boolean)) buildLine(path, plan);
   const prefer = role === 'linked' || role === 'exchange' || role === 'restoration' ? role : undefined;
   return finishMeasure(path, rand, noise, undefined, prefer);

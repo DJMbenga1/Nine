@@ -83,7 +83,7 @@ In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item ca
 
 The [seed solver and Playtest 10 results](docs/seed-solver.md) include verified winning routes for 1,100 seeds. Run `npm run solve -- --start 47 --trace 47` to see an Attempt move by move.
 
-The [specialist comparison](docs/no-double-mills.md) uses the same seeds with Double Mills banned for all eight bots. To play a single seed under the ban, run `npm run solve -- --specialist exchange --board labyrinth --device reckoner --start 1 --trace 1`.
+The [specialist comparison](docs/no-double-mills.md) uses the same seeds with Double Mills banned for all eight bots. The [follow-up search](docs/no-double-mills.md#the-remaining-455-seeds) found wins on all 455 outstanding seeds, completing the sample of 1,100. To play a single seed under the ban, run `npm run solve -- --specialist exchange --board labyrinth --device reckoner --start 1 --trace 1`.
 
 The [playability audit](docs/checkpoint-audit.md) covers all nine Measures, the six boards and devices, and [233 purchase comparisons](docs/checkpoint-purchases.csv).
 

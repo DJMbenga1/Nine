@@ -23,6 +23,7 @@ export interface Setup {
   board: BoardId;
   instrument: InstrumentId;
 }
+export const fixed: Setup = { board: 'labyrinth', instrument: 'reckoner' };
 export interface Route extends Setup {
   seed: number;
   steps: Step[];

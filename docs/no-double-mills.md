@@ -1,6 +1,8 @@
 # Which strategies can win without Double Mills?
 
-**633 of 1,100 seeds (57.5%) have a verified win without a Double Mill** across the eight policies. The generalist alone won **285 (25.9%)**. All of these runs used the Labyrinth and Reckoner on Ordinary, with the Playtest 10 targets ending at 12,500.
+**All 1,100 sampled seeds have a verified win without a Double Mill.** The eight specialists cleared 633 seeds at the original budget, the generalist added 12 in a deeper pilot, and the [follow-up search](#the-remaining-455-seeds) cleared the remaining 455. Each win used the Labyrinth and Reckoner on Ordinary, with the Playtest 10 targets ending at 12,500.
+
+At eight candidates per bot the specialists together won **57.5%** of the sample. The generalist alone won **285 (25.9%)**. These figures describe performance with a fixed search budget. The later searches asked whether a winning route exists.
 
 [Results by seed](solver/specialists.csv) · [Winning routes and search results](solver/specialists.json.gz) · [Specialist strategies](../scripts/balance/solver/specialists.ts) · [Earlier test with doubles allowed](seed-solver.md)
 
@@ -44,7 +46,30 @@ Seed **1** is a useful example. The generalist missed it at eight candidates, bu
 
 A separate [generalist search](solver/no-double-deep.json.gz) revisited the first 100 seeds. It won 29 at the comparison budget, then 60 at 64 candidates. Twelve of the deeper wins were on seeds no bot had cleared in the main test. The earlier solver with doubles allowed solved 79 and 97 of these 100 at the corresponding budgets. The extra search is excluded from the ranking.
 
-Including those 12 additional wins, **645 of 1,100 seeds (58.6%)** have a verified route without Double Mills. The other 455 are unresolved. The sharp improvement with more search makes it premature to lower all nine targets based on the misses. Measure VI merits a closer look. It was the furthest point reached on 316 of the generalist's 815 unresolved seeds at eight candidates.
+At that point **645 of 1,100 seeds (58.6%)** had a verified route without Double Mills. Measure VI was the furthest point reached on 316 of the generalist's 815 unresolved seeds at eight candidates.
+
+## The remaining 455 seeds
+
+[Results for all 455 seeds](solver/retry.csv) · [Replay archive](solver/retry.json.gz) · [Search code](../scripts/balance/solver/retry.ts)
+
+We retried only seeds that every original specialist missed, excluding the 12 already cleared by the deeper generalist. Each pass stopped at the first win per seed. Only unresolved seeds advanced to the next pass.
+
+| Pass | Extra attempts allowed per seed | Seeds tried | New wins | Still open | Total solved out of 1,100 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 64 | 455 | 169 | 286 | 814 |
+| 2 | 160 | 286 | 172 | 114 | 986 |
+| 3 | 384 | 114 | 74 | 40 | 1,060 |
+| 4 | 1,024 | 40 | 22 | 18 | 1,082 |
+| 5 | 2,048 | 18 | 17 | 1 | 1,099 |
+| 6 | 4,096 | 1 | 1 | 0 | 1,100 |
+
+The search made **114,629 additional attempts**, with a median of **90 per seed**. An attempt could start fresh or continue from a Workshop reached through legal moves. The bots shared openings, changed specialists between Measures and tried different purchases. Later passes also changed their priorities, including saving money on restocks, revisiting near misses and responding to Omens that block movement or repeated scoring. The table shows the combined effect of these changes and more search time.
+
+The game seed stayed fixed. Every accepted route replayed from the original deal through all nine Measures in one uninterrupted game. The verifier checked every move against the Double Mill ban, including restored Double Mills, and checked each target against the game rules.
+
+**How close were the wins?** In the first winning routes found, 106 of 455 cleared IX on their final action. The median was two actions left. Seeds 1590846608 and 985801484 finished IX at exactly 12,500. Other routes may offer more room for mistakes. Seed knowledge and repeated search make this a test of whether the targets are reachable. Estimating player difficulty would require limiting foreknowledge and retries.
+
+**Seed 3066964400** took the most search, with 4,724 extra attempts across six passes. The winning route bought Royal and dyed a stone red before The Fixed Stars. Six placements earned 6,060 in VI without moving a stone. Before IX the bot bought Mesmer's Harmonica. Facing The Unchanging, it earned 12,495 from three red mills scored on separate actions. A blue mill added 80, clearing the target by 75 with one action left.
 
 ## How to read these results
 
@@ -61,6 +86,7 @@ After `npm ci`, verify every route or inspect seed 1. The verifier also reports 
 npm run specialists -- --verify docs/solver/specialists.json.gz
 npm run specialists -- --verify docs/solver/specialists.json.gz --trace 1 --role exchange
 npm run solve -- --verify docs/solver/no-double-deep.json.gz
+npm run specialists -- --retry --verify docs/solver/retry.json.gz --trace 3066964400
 ```
 
 To repeat the searches, including the failed candidates, use the commands below. Use `--count 10` for a quick comparison or `--workers 1` to limit parallel work. The original `npm run solve` command still supports historical runs. Supplying `--specialist` enforces the ban.
@@ -68,4 +94,7 @@ To repeat the searches, including the failed candidates, use the commands below.
 ```sh
 npm run specialists -- --count 1100 --budget 8 --out .balance/specialists.json.gz --csv .balance/specialists.csv
 npm run solve -- --specialist general --board labyrinth --device reckoner --count 100 --budget 64 --out .balance/no-double-deep.json.gz
+npm run specialists -- --retry --passes 64,160,384,1024,2048,4096 --out .balance/retry.json.gz --csv .balance/retry.csv
 ```
+
+The retry command derives the 455 seeds from the original archives in `docs/solver/`. Its `--count` option selects the first N of those seeds. The CSV totals the extra attempts and Measures played during search, excluding the earlier tests and verification replays. The archive stores effort per pass and the winning decisions. Verification replays those decisions. To reproduce the failed attempts as well, rerun the search with the same pass limits in the same order.

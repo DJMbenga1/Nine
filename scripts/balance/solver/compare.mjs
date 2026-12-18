@@ -21,14 +21,25 @@ function positive(value, cap) {
 
 if (isMainThread) await main();
 else {
-  const { solve, roles, fixed } = await import(workerData.url);
+  const { solve, roles, fixed, retry } = await import(workerData.url);
   for (const { index, seed } of workerData.jobs) {
-    const row = Object.fromEntries(roles.map((role) => [role, solve(seed, workerData.budget, fixed, role)]));
+    const { budget, passes } = workerData.plan;
+    let row;
+    if (passes) {
+      row = [];
+      for (const [stream, limit] of passes.entries()) {
+        const result = retry(seed, limit, stream);
+        row.push(result);
+        if (result.status === 'win') break;
+      }
+    } else {
+      row = Object.fromEntries(roles.map((role) => [role, solve(seed, budget, fixed, role)]));
+    }
     parentPort.postMessage({ index, row });
   }
 }
 
-async function search(seeds, budget, workers, url) {
+async function search(seeds, plan, workers, url) {
   const results = new Array(seeds.length);
   let done = 0;
   const queues = Array.from({ length: Math.min(workers, seeds.length) }, () => []);
@@ -37,7 +48,7 @@ async function search(seeds, budget, workers, url) {
     queues.map(
       (jobs) =>
         new Promise((resolve, reject) => {
-          const child = new Worker(new URL(import.meta.url), { workerData: { jobs, budget, url } });
+          const child = new Worker(new URL(import.meta.url), { workerData: { jobs, plan, url } });
           child.on('message', ({ index, row }) => {
             results[index] = row;
             if (++done % 25 === 0) console.error('Searched ' + done + ' / ' + seeds.length);
@@ -67,17 +78,21 @@ function observe(profile, s, step, next) {
 }
 
 async function main() {
-  const options = { help: { type: 'boolean' } };
+  const options = { help: { type: 'boolean' }, retry: { type: 'boolean' }, passes: { type: 'string' } };
   for (const name of ['budget', 'count', 'workers', 'out', 'csv', 'verify', 'trace', 'role'])
     options[name] = { type: 'string' };
   const { values: args } = parseArgs({ options });
   if (args.help) {
     console.log(`npm run specialists -- [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
 npm run specialists -- --verify routes.json.gz [--csv results.csv] [--trace 1 --role exchange]
+npm run specialists -- --retry [--passes 64,160,384,1024,2048,4096] [--count 455] [--out more.json.gz]
+npm run specialists -- --retry --verify more.json.gz [--csv results.csv] [--trace 5]
 
 Ordinary, Labyrinth + Reckoner. All eight bots must avoid Double Mills.
 Count takes the first N seeds from the pilot followed by the 1,000 spread seeds.
-The budget is per bot per seed. A miss is unresolved. Trace indices start at 1.`);
+The budget is per bot per seed. Retry shares earlier moves among the bots, runs
+only on the original unresolved seeds, and stops on the first win per seed.
+A miss is unresolved. Trace indices start at 1.`);
     return;
   }
   const { engine, url } = await import('./engine.mjs');
@@ -89,7 +104,17 @@ The budget is per bot per seed. A miss is unresolved. Trace indices start at 1.`
   });
   assert.equal(new Set(baseline.map((row) => row.seed)).size, baseline.length);
   if (args.verify)
-    assert(!args.count && !args.budget && !args.workers && !args.out, 'Verification uses the stored sample');
+    assert(
+      !args.count && !args.budget && !args.workers && !args.out && !args.passes,
+      'Verification uses the stored sample',
+    );
+  if (args.retry) {
+    assert(!args.role && !args.budget, 'Use --passes for the shared retry search');
+    const { extend } = await import('./extend.mjs');
+    const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
+    return extend(args, baseline, engine, read, save, (seeds, passes) => search(seeds, { passes }, workers, url));
+  }
+  assert(args.passes == null, '--passes requires --retry');
   assert((args.trace == null) === (args.role == null), 'Specify --trace and --role together');
   if (args.role) assert(roles.includes(args.role), 'Select one of ' + roles.join(', '));
   const file = args.verify
@@ -111,7 +136,7 @@ The budget is per bot per seed. A miss is unresolved. Trace indices start at 1.`
     const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
     file.results = await search(
       sample.map((x) => x.seed),
-      budget,
+      { budget },
       workers,
       url,
     );

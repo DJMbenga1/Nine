@@ -2,13 +2,13 @@ import { BOARD_IDS } from '../../../src/game/board';
 import { INSTRUMENT_IDS } from '../../../src/game/instruments';
 import { nextRng } from '../../../src/game/rng';
 import { Path, play } from './play';
-import { replay, start, type Route, type Setup } from './replay';
+import { fixed, replay, start, type Route, type Setup } from './replay';
 import { shop } from './shop';
 import { playSpecialist, priorities, type Role } from './specialists';
 export { roles } from './specialists';
-export { replay, describeStep } from './replay';
+export { fixed, replay, describeStep } from './replay';
+export { retry } from './retry';
 
-export const fixed: Setup = { board: 'labyrinth', instrument: 'reckoner' };
 export const standard: Setup = { board: 'classic', instrument: 'astrolabe' };
 export const setups: Setup[] = [fixed, { board: 'labyrinth', instrument: 'prism' }, standard];
 for (const board of ['labyrinth', ...BOARD_IDS] as const)
