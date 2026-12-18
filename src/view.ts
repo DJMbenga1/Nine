@@ -60,6 +60,7 @@ import { openLedger } from './ledgerPage';
 import type { LedgerEntry } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
+import { radiance, victoryCrest } from './art/engraved/radiance';
 import { egTablePlate } from './art/engraved/plates/table';
 import { habit, react } from './art/engraved/shopkeeper';
 import type { MotionId } from './art/engraved/motions';
@@ -111,7 +112,7 @@ import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceBonus, carriedKnowledge, emptyI
 import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, ShopServiceOffer, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
-import { crossingOf } from './intensity';
+import { crossingOf, type Level } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
 
@@ -537,7 +538,7 @@ export interface Tally {
 
 export interface View {
   ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
-  millSeal(beat: MillBeat, index: number, count: number): ReturnType<typeof millSeal>;
+  millSeal(beat: MillBeat, index: number, count: number, level: Level, motion: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
   /**
@@ -1752,6 +1753,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const frame = root.querySelector('.frame') as HTMLElement;
     frame.classList.toggle('shake', next.shake);
     const banner = root.querySelector('.banner') as HTMLElement;
+    if (ENGRAVED && next.celebrating !== banner.classList.contains('celebrating')) {
+      const sun = root.querySelector<HTMLElement>('.victory-sun')!;
+      const heading = banner.querySelector<HTMLElement>('.victory-title')!;
+      sun.hidden = heading.hidden = !next.celebrating;
+      sun.innerHTML = next.celebrating ? radiance(true) : '';
+      heading.innerHTML = next.celebrating ? victoryCrest + 'Measure ' + roman(next.round) + ' complete' : '';
+    }
     banner.classList.toggle('celebrating', next.celebrating);
     setHidden(banner, !next.banner);
     const shout = banner.querySelector('.shout') as HTMLElement;
@@ -4339,7 +4347,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function tether(relic: RelicId, x: number, y: number) {
-    if (prefersStill()) return;
+    if (prefersStill() || (ENGRAVED && root.querySelector('.score-live'))) return;
     const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
     const to = facePoint(x, y);
     if (!medal || !to) return;
@@ -4500,10 +4508,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const layer = root.querySelector('.face .floats');
       return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
     },
-    millSeal(beat, index, count) {
+    millSeal(beat, index, count, level, motion) {
       const stage = window.matchMedia(TABLE_SHEET).matches
         ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
-      return millSeal(root.querySelector('.face .floats')!, beat.shout, prefersStill(), stage);
+      return millSeal(root.querySelector('.face .floats')!, beat.shout, prefersStill() ? 0 : motion, stage, level);
     },
     cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
@@ -5591,7 +5599,8 @@ function playMarkup(model: Model): string {
               <div class="point-cues" data-engraved aria-hidden="true"><i class="point-cursor"></i>${cues}</div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
-              <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>
+              ${ENGRAVED ? '<div class="victory-sun" aria-hidden="true" hidden></div>' : ''}
+              <div class="banner" hidden>${ENGRAVED ? '<span class="victory-title" hidden></span>' : ''}<span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>
               <p class="quip" hidden></p>
             </div>
             <div class="measure-record" id="measure-record" hidden></div>

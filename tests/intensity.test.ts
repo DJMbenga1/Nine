@@ -3,7 +3,7 @@ import { createRun, moveStone, moveTargets, placeStone, placementTargets, previe
 import { toBig } from '../src/game/points';
 import type { ActionResult, GameState } from '../src/game/types';
 import {
-  STAGED, classify, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier,
+  STAGED, classify, crossingOf, joltOf, millTiming, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, shownTier, surgeTier,
   tempoScale, verdictOf, type ActionShape, type Level,
 } from '../src/intensity';
 
@@ -12,6 +12,17 @@ const simple = (points: bigint, extra: Partial<ActionShape> = {}): ActionShape =
 const fresh = (target: bigint) => ({ target, recent: [] as number[] });
 
 describe('the intensity hierarchy', () => {
+  it('saves the longest pause for the final line of a spectacular score', () => {
+    const ordinary = millTiming(2, true);
+    const large = millTiming(5, true);
+    const peak = millTiming(6, true);
+    expect(ordinary.stone).toBeLessThan(large.stone);
+    expect(ordinary.finish).toBeLessThan(large.finish);
+    expect(large.finish).toBeLessThan(peak.finish);
+    expect(millTiming(6, false).finish).toBeLessThan(large.finish);
+    expect(millTiming(6, false).finish).toBeGreaterThan(peak.factor);
+  });
+
   it('reads an action that scored nothing as the quietest, unless something was kept', () => {
     expect(classify(quiet, fresh(1000n)).level).toBe(1);
     expect(classify({ ...quiet, kept: true }, fresh(1000n)).level).toBe(3);

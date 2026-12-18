@@ -84,7 +84,52 @@ async function check(browser) {
   console.log('Engraved desktop hints, point inspection, pause, resume and scoring passed.');
 }
 
+// Close two lines at once, with a different base on the second arm.
+// The two awards and their relic multipliers should be legible at center.
+async function checkDoubleMill(browser) {
+  const page = await open(browser, { tempo: 'measured' });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await begin(page, 7, { board: 'classic', device: 'astrolabe' });
+  await debug(page, false);
+  await page.evaluate(() => window.__ninefold.adopt(game => {
+    const stones = [...game.hand, ...game.bag].map(stone => ({
+      ...stone, color: 'red', intrinsic: 'stone', type: 'ordinary', enhancements: [], baseValue: 10,
+    }));
+    const board = game.board.map(() => null);
+    for (const pos of [0, 2, 9, 17]) board[pos] = stones.shift();
+    const relics = ['empty-throne', 'twin-crown', 'the-keystone'];
+    return { ...game, board, hand: stones.splice(0, 4), bag: stones, startingRelic: relics[0],
+      relics, auspices: [], target: 500, targetExact: '500' };
+  }));
+  await page.keyboard.press('1');
+  await page.locator('.seat[data-pos="1"]').click();
+  for (const [base, award] of [[392, 1176], [472, 1416]]) {
+    await page.waitForFunction(([base, award]) => {
+      const seal = document.querySelector('.mill-seal.struck');
+      if (seal?.querySelector('b').textContent !== String(award)) return false;
+      const box = seal.getBoundingClientRect();
+      const board = document.querySelector('.face').getBoundingClientRect();
+      return Math.abs(box.left + box.right - board.left - board.right) < 2 &&
+        Math.abs(box.top + box.bottom - board.top - board.bottom) < 2 &&
+        seal.querySelector('.sun-points') && seal.querySelector('.seal-relic') &&
+        seal.querySelector('em').textContent === 'Empty Throne ×3' &&
+        document.querySelector('.score-entry.current span').textContent === 'Empty Throne' &&
+        document.querySelector('.score-math').textContent === base + ' ×3 = ' + award;
+    }, [base, award]);
+  }
+  await page.locator('.celebrating .victory-title').waitFor();
+  assert.equal(await page.locator('.celebrating .banner-note').textContent(), '+2592');
+  await idle(page);
+  assert.equal(await page.evaluate(() => window.__ninefold.game().scoreExact), '2592');
+  assert.equal(await page.locator('.mill-seal, .score-live, .sun-work, .seal-relic').count(), 0);
+  assert.deepEqual(page.errors, []);
+  console.log('Both Double Mill scores, relic breakdown and Measure victory passed.');
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await check(browser); } finally { await browser.close(); }
+  try {
+    await check(browser);
+    await checkDoubleMill(browser);
+  } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,4 +1,8 @@
+import { RELIC_DEFS } from '../../game/defs';
 import { formatPoints } from '../../game/points';
+import type { Level } from '../../intensity';
+import { relicMedallion } from '../sigils';
+import { radiance } from './radiance';
 import type { scoreStage } from './score';
 import { LEAF, PRINT, PIGMENT } from './kit';
 
@@ -28,9 +32,13 @@ const engraving = `<svg viewBox="0 0 320 320" data-engraved="" aria-hidden="true
   <path d="M46 220l4-5 4 5-4 5ZM266 220l4-5 4 5-4 5Z" fill="${PRINT}"/>
 </svg>`;
 
-export function millSeal(layer: Element, title: string, still: boolean, stage?: ReturnType<typeof scoreStage> | null) {
+export function millSeal(layer: Element, title: string, motion: number, stage: ReturnType<typeof scoreStage> | null, level: Level) {
   const el = document.createElement('div');
   el.className = 'mill-seal';
+  const scale = stage ? level : 2;
+  el.dataset.level = String(scale);
+  if (!motion) el.classList.add('still');
+  else el.style.setProperty('--strike-time', String(motion));
   el.innerHTML = `${engraving}<span></span><b></b><em></em>`;
   const heading = el.querySelector('span')!;
   const value = el.querySelector('b')!;
@@ -50,33 +58,72 @@ export function millSeal(layer: Element, title: string, still: boolean, stage?: 
   let factors = 0;
   return {
     strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
-      stage?.highlight(step, next);
+      const relic = stage?.highlight(step, next);
+      el.querySelector('.seal-relic')?.remove();
+      if (relic) {
+        const cameo = document.createElement('div');
+        cameo.className = 'seal-relic ' + RELIC_DEFS[relic].rarity;
+        cameo.setAttribute('aria-hidden', 'true');
+        cameo.innerHTML = relicMedallion(relic);
+        el.append(cameo);
+        if (motion) {
+          const medal = layer.closest('.instrument')?.querySelector(`.medal[data-relic="${relic}"]`);
+          const from = medal?.getBoundingClientRect();
+          const to = cameo.getBoundingClientRect();
+          if (from?.width) {
+            const dx = from.x + from.width / 2 - to.x - to.width / 2;
+            const dy = from.y + from.height / 2 - to.y - to.height / 2;
+            // The relic rises out of its socket and locks into the top of the die.
+            cameo.animate([
+              { transform: `translate(${dx}px,${dy}px) scale(.5) rotate(35deg)`, opacity: .35 },
+              { transform: `translate(${dx * .48}px,${dy * .3 - to.height}px) rotate(-16deg)`, offset: .35 },
+              { transform: 'scale(1.17) rotate(4deg)', offset: .72 },
+              { transform: 'none' },
+            ], { duration: 260 * motion, easing: 'cubic-bezier(.2,.55,.48,1)' });
+          }
+        }
+      }
       cancelAnimationFrame(frame);
       const from = current;
       current = next;
       const total = formatPoints(next.toString());
       const small = weight === 'stone';
       const final = weight === 'finish';
-      const duration = small ? 100 : Math.max(80, 185 * .8 ** factors++);
+      const grand = final && scale >= 5;
+      if (final && scale >= 4) {
+        el.insertAdjacentHTML('afterbegin', radiance(grand));
+        el.classList.add('struck');
+      }
+      const duration = motion * (grand ? (scale === 6 ? 395 : 320) : small ? 95 : Math.max(85, 185 * .8 ** factors++));
       fit(caption, label, .064);
       value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / Math.max(total.length, formatPoints(from.toString()).length))}em`;
       value.style.color = final ? '#ffda82' : LEAF;
-      if (still) {
+      if (!motion) {
         value.textContent = total;
         return;
       }
       const start = performance.now();
       const roll = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / duration));
-        const progress = small ? 1 - (1 - t) ** 3 : t * t;
+        const progress = small ? 1 - (1 - t) ** 3 : grand ? t ** 3 : t * t;
         const delta = (next - from) * BigInt(Math.round(progress * 1000)) / 1000n;
         value.textContent = formatPoints((from + delta).toString());
         if (t < 1) frame = requestAnimationFrame(roll);
       };
       roll(start);
-      angle += small ? 10 : 40;
+      angle += grand ? 110 : small ? 10 : 40;
       wheel.style.rotate = `${angle}deg`;
-      const kick = final ? 1.22 : small ? 1.06 : 1.14;
+      if (grand) {
+        // Pull back before the last digit lands. The spokes open after the wind-up.
+        const impact = { duration: duration + 300 * motion, easing: 'linear' };
+        const land = duration / impact.duration;
+        el.animate([{ scale: '1' }, { scale: '.91', offset: land * .62 },
+          { scale: '1.12', offset: land }, { scale: '.99', offset: .88 }, { scale: '1' }], impact);
+        value.animate([{ scale: '1' }, { scale: '.84', offset: land * .7 },
+          { scale: '1.16', offset: land }, { scale: '1' }], impact);
+        return;
+      }
+      const kick = final ? 1.18 : small ? 1.06 : 1.14;
       value.animate([{ scale: '.83' }, { scale: String(kick), offset: small ? .55 : .65 }, { scale: '1' }], { duration: duration * 1.55 });
       burst.animate([{ scale: '.72' }, { scale: String(kick), offset: .36 }, { scale: '1' }], { duration: duration * 2 });
     },

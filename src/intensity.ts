@@ -276,3 +276,14 @@ export function crossingOf(score: bigint, target: bigint): Crossing {
   const over = ratio(score, target);
   return over >= 2 ? 'overwhelming' : over >= 1.2 ? 'clear' : 'narrow';
 }
+
+/** Holds in milliseconds before tempo scaling. Reserve the longest finish
+ * for the last line of an exceptional action, even with many replays. */
+export function millTiming(level: Level, lastLine: boolean) {
+  return {
+    stone: [0, 180, 180, 220, 255, 270, 280][level],
+    subtotal: [0, 310, 310, 420, 490, 525, 550][level],
+    factor: [0, 410, 410, 480, 550, 600, 640][level],
+    finish: lastLine ? [0, 580, 580, 740, 940, 1140, 1340][level] : 760,
+  };
+}

@@ -118,6 +118,7 @@ export function scoreStage(parent: Element, beat: MillBeat, index: number, count
       const id = (row as HTMLElement).dataset.step!;
       row.classList.toggle('current', step === id || (step === 'flats' && id.startsWith('flat')));
     }
+    return active?.relic;
   }
 
   return { highlight, remove: () => stage.remove() };

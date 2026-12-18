@@ -12,10 +12,13 @@ async function check(browser) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => {
+  // Opt into an animated run to check the actual scoring sequence at either tempo.
+  const tempo = process.env.NINEFOLD_TEMPO || 'immediate';
+  assert.ok(['immediate', 'brisk', 'measured'].includes(tempo));
+  await page.addInitScript(t => {
     localStorage.setItem('ninefold-opened', '1');
-    localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: true, tempo: 'immediate' }));
-  });
+    localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: t === 'immediate', tempo: t }));
+  }, tempo);
   await page.goto((process.env.NINEFOLD_URL || 'http://localhost:5173/') + '?debug=1');
   await page.waitForFunction(() => window.__ninefold);
   await begin(page, seed, { board, device: instrument });
@@ -29,18 +32,27 @@ async function check(browser) {
   async function record(round) {
     const sheet = page.locator('.kept-sheet');
     await sheet.waitFor();
+    // Measure the settled receipt, after the payments slide in and
+    // the total returns to its printed size.
+    await sheet.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
+      .filter(a => ['kept-in', 'purse-line', 'purse-total'].includes(a.animationName))
+      .map(a => a.finished)));
     for (const [width, height] of [[1024, 600], [1366, 768]]) {
       await page.setViewportSize({ width, height });
-      assert.ok(await sheet.evaluate(el => {
+      const problem = await sheet.evaluate(el => {
         const body = el.querySelector('.kept-body');
         const box = el.getBoundingClientRect();
-        if (body.scrollHeight > body.clientHeight + 1 || box.top < 0 || box.bottom > innerHeight) return false;
+        if (body.scrollHeight > body.clientHeight + 1) return 'Payment overflows';
+        if (box.top < 0 || box.bottom > innerHeight) return 'Record outside viewport';
         // The hand and the relic rack must never paint over the payment.
-        return [...el.querySelectorAll('.kept-purse b, .kept-keys button')].every(node => {
+        for (const node of el.querySelectorAll('.kept-purse b, .kept-keys button')) {
           const r = node.getBoundingClientRect();
-          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-        });
-      }), 'Record obscured at ' + width + ' in Measure ' + round);
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          if (!el.contains(top)) return node.textContent + ' covered by ' + top?.className;
+        }
+        return null;
+      });
+      assert.equal(problem, null, problem + ' at ' + width + ' in Measure ' + round);
     }
     await act('record-fold');
     const medal = page.locator('#relics .medal[data-relic]').last();
@@ -63,6 +75,12 @@ async function check(browser) {
       if (kind === 'discard') await press('d');
       else await click('.seat[data-pos="' + b + '"]');
       await idle(page);
+      // Early input during the Workshop transition used to shift the
+      // whole board up, leaving the score dial outside the viewport.
+      assert.ok(await page.locator('.track > .table').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return Math.abs(rect.top) < 1 && Math.abs(rect.bottom - innerHeight) < 1;
+      }), 'Board shifted in Measure ' + before.round);
       const after = await game();
       if (after.phase !== 'playing') {
         assert.equal(after.scoreExact, win.report.measures[before.round - 1].score);

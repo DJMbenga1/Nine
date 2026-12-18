@@ -130,7 +130,7 @@ import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, tableMeasure, type ChallengeModel, type OmenSocket } from './omenview';
 import { rosettaDoubles, ruleContext } from './omens';
 import { showProgressNote, startingActions, strainOf, type Tier } from './strain';
-import { STAGED, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
+import { STAGED, millTiming, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
 import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
@@ -2253,7 +2253,9 @@ function formingLines(game: GameState, pos: number): number[] {
  * then each relic turns the same wheel. The last hit holds the exact award. */
 async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, bell: boolean) {
   if (session.hurry) return;
-  const seal = view.millSeal(beat, ++at.line, at.lines);
+  const lastLine = ++at.line === at.lines;
+  const timing = millTiming(at.level, lastLine);
+  const seal = view.millSeal(beat, at.line, at.lines, at.level, brief() ? 0 : holdScale());
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
   const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
@@ -2276,7 +2278,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         const mark = scales.length || (touch.count === 1 && touch.scales) ? 'Stone' : touch.mark ?? '';
         sound.stoneNote(touch.color, at.touch++, at.board.points[touch.position].x, touch.quiet);
         seal.strike(subtotal + base, `${mark} +${pts(base)}`.trim(), 'stone', 'stones');
-        await hold((scales.length ? 440 : 290) * quicken(i, .75));
+        await hold((scales.length ? 440 : timing.stone) * quicken(i, .75));
         for (const step of scales) {
           if (session.hurry) return;
           sound.multiply(Number(step.factor), at.stoneFactors, at.level);
@@ -2302,7 +2304,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         }
       } else if (steps.length > 1 && (flats || steps[0].value !== subtotal)) {
         seal.strike(steps[0].value, flats || 'Subtotal', 'stone', 'flats');
-        await hold(550);
+        await hold(timing.subtotal);
       }
     }
     const factors = !brief() && steps.length > 1;
@@ -2323,7 +2325,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         view.jolt(.22 + at.level * .08);
         view.notes(noteKindOf(at.level), at.level);
       }
-      await hold(last ? 940 : 610 * quicken(i, .5));
+      await hold(brief() ? 620 : last ? timing.finish : timing.factor * quicken(i, .5));
     }
   } finally {
     seal.remove();
