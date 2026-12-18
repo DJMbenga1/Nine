@@ -1,7 +1,7 @@
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
-import { createRun, debugLayout, discardStone, endRound, leaveShop, placeStone } from '../src/game/game';
+import { createRun, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
 import { reckon, totalOf } from '../src/reckoning';
 import { createPlaylog } from '../src/playlog';
 
@@ -85,6 +85,32 @@ describe('saved Attempt', () => {
     migrated.game.memory.equilibriumActive = true;
     saveAttempt(migrated);
     expect(loadAttempt()).toEqual(migrated);
+  });
+
+  it('keeps earned Linked Mill practice in old saves and their restart snapshots', () => {
+    const run = attempt();
+    const g = run.game;
+    // Six completions on entry, nine now, plus two bought levels throughout.
+    g.measureStart!.progress.practised.linked = 1;
+    g.measureStart!.progress.practice.linked = 2;
+    g.measureStart!.progress.studied.linked = 2;
+    g.progress!.practised.linked = 2;
+    g.progress!.practice.linked = 1;
+    g.progress!.studied.linked = 2;
+    g.mastery.linked = 5;
+    saveAttempt(run);
+    const [key, raw] = [...storage.entries()][0];
+    storage.set(key, JSON.stringify({ ...JSON.parse(raw), version: 2 }));
+    const resumed = loadAttempt()!;
+    expect(resumed.game.mastery.linked).toBe(6);
+    expect(resumed.game.progress!.practice.linked).toBe(0);
+    expect(resumed.game.progress!.practised.linked).toBe(3);
+    expect(resumed.game.progress!.studied.linked).toBe(2);
+    const restarted = restartRound(resumed.game);
+    expect(restarted.mastery.linked).toBe(5);
+    expect(restarted.progress!.practice.linked).toBe(0);
+    saveAttempt(resumed);
+    expect(loadAttempt()).toEqual(resumed);
   });
 
   it('restores the standard target in a saved Hollow Ninth without restarting it', () => {
@@ -205,7 +231,7 @@ describe('saved Attempt', () => {
   it('ignores damaged or incompatible saves and handles blocked storage', () => {
     saveAttempt(attempt());
     const [key] = storage.keys();
-    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 3, attempt: attempt() })]) {
+    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 4, attempt: attempt() })]) {
       storage.set(key, value);
       expect(loadAttempt()).toBeNull();
     }

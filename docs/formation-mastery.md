@@ -21,16 +21,16 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Formation | Completions a level | Level I | Per level | Paid |
 | --- | --- | --- | --- | --- |
 | Simple Mill | 5 | +0 | +30 | per line |
-| Linked Mill | 4 | +38 | +56 | per line |
 | Restoration | 4 | +15 | +40 | per line |
+| Linked Mill | 3 | +38 | +56 | per line |
 | Double Mill | 3 | +68 | +68 | per line |
 | Exchange | 3 | +105 | +119 | per line |
 | Bridge | 2 | +150 | +165 | per line |
+| Reflection | 3 | +300 | +300 | once a Measure |
 | Spectrum | 3 | +375 | +450 | once a Measure |
-| Reflection | 3 | +225 | +300 | once a Measure |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
-Reflection requires two different mills of the same color that map onto each other under a half turn about the center. Wilds take the color of their mill. At Mastery III, Reflection pays 825 points. Its first breakthrough doubles the award to 1,650. A three-color Spectrum alone earns no Reflection practice.
+Reflection requires two different mills of the same color that map onto each other under a half turn about the center. Wilds take the color of their mill. At Mastery III, Reflection pays 900 points. Its first breakthrough doubles the award to 1,800. A three-color Spectrum alone earns no Reflection practice.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -63,6 +63,9 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | Thing | What it does now |
 | --- | --- |
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
+| The Turnstile | The first Exchange each Measure returns one action per copy. |
+| The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
+| The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
 | Equilibrium | Once three mutually separate mills stand at the same time, triple each subsequent action’s total score until the Measure ends. The bonus survives a broken mill. |
 | The Unison | Blocks both Spectrum and Reflection awards and practice. |
@@ -77,7 +80,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 ## On the table
 
-- **Practice ticks.** After the reckoning, each formation that earned practice shows a small hand-written tick: "+1 practice · Linked Mill 3/4 toward IV".
+- **Practice ticks.** After the reckoning, each formation that earned practice shows a small hand-written tick: "+1 practice · Linked Mill 2/3 toward IV".
 - **A new level** gets its own plate: "MASTERY INCREASED", then the formation, the old and new level, and the old and new bonus. The relic is named when a relic granted the level. The Ledger's key glows for a moment.
 - **Breakthroughs in the cascade.** A mill with a breakthrough shows the breakthrough as its own step, with its own sound, before the other multipliers. A board award with one shows its base, then "Breakthrough ×N".
 - **Each formation's flourish.** Each formation lights its own lines in its own way: a Linked Mill lights the mills it touches, an Exchange the line it left, a Bridge its two supports, a Double every fresh line, a Spectrum each line in its own colour, and a Perfect Ring sounds its flourish.
@@ -87,7 +90,9 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 ## The Ledger
 
-The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
+The Ledger lists formations by the bonus currently printed in each entry. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately. Entries with equal bonuses keep their starting order. The Codex uses the starting order throughout.
+
+Each entry shows the following information.
 
 - the formation's sketch, with three wax seals beneath it for its breakthroughs, filled as they are bought;
 - its level as a red Roman numeral in a ring, with its practice toward the next level as small red dots under the ring;
@@ -114,7 +119,7 @@ Buying one lays a card over the Workshop: the formation, the change, and for a b
 
 ## Saves
 
-Version 1 attempts carry Equilibrium mastery, practice, breakthroughs, studies, Workshop offers and the current Measure’s award flag into Reflection. Previous receipts retain their original names and scores. Version 2 stores Equilibrium as a separate relic.
+Version 1 attempts carry Equilibrium mastery, practice, breakthroughs, studies, Workshop offers and the current Measure’s award flag into Reflection. Previous receipts retain their original names and scores. Version 2 stores Equilibrium as a separate relic. Version 3 converts four-practice Linked Mill levels to three-practice levels in the current game and the Measure restart snapshot. Earned practice carries over, and the conversion leaves purchased and granted levels intact.
 
 A run saved before this change has no `progress`. `progressOf` fills it in: no practice yet, every level above I counted as studied, and no breakthroughs. Old shop offers without a `type` are Standard Studies. Old saves load and play on.
 

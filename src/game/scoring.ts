@@ -1139,6 +1139,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(shattered.length ? { shattered } : {}),
     ...(burntOut.length ? { burnt: burntOut } : {}),
   };
+  // Use the same connected groups as Bridge. Two ends of a chain are still one group.
+  if (hasRelic(query.relics, 'the-abutments') && formed.length >= 2 && mills.some(m => !previous.has(m.millId))) {
+    aftermath.separateMills = new Set(clustersOf(formed, touch).values()).size > 1;
+  }
   if (hasRelic(query.relics, 'equilibrium')) {
     if (query.equilibriumActive) applyEquilibrium(score);
     else if (disjointTriple(formed, geometry, touch)) aftermath.equilibriumActive = true;
@@ -1176,7 +1180,7 @@ function sharedStacks(stones: readonly Stone[]): StoneType[] {
 }
 
 /** Inscriptions whose scoring effects The Chymical Wedding lets the three stones share. */
-const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'golden', 'unstable'];
+const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'lapis', 'golden', 'unstable'];
 
 /**
  * The Chymical Wedding: a line of three stones of three different innate types shares the scoring
@@ -2246,6 +2250,7 @@ function contribute(
   if (has('opal') && otherCuts(stone, stones) >= 2) scale(2, named('opal', 'Opal ×2'), count('opal'));
   if (context.ability === 'void' && voidAlone(stone, context.voids)) scale(3, 'Void ×3');
   if (has('crown') && context.double) scale(4, named('crown', 'Sovereign ×4'), count('crown'));
+  if (has('lapis') && context.formation === 'linked') scale(3, named('lapis', 'Lapis ×3'), count('lapis'));
   if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'), count('onyx'));
   if (has('obsidian') && query.scoredLines.includes(context.millId)) scale(3, named('obsidian', 'Obsidian ×3'), count('obsidian'));
   // The Wedding lends the multiplier. Only the scorer's own cuts schedule a shatter in activateMill.

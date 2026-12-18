@@ -2,9 +2,20 @@
 
 ## Reflection
 
-Reflection now occupies the middle of the Ledger’s board row, between Spectrum and Perfect Ring. Two distinct standing mills of the same color must coincide after a half turn about the board center. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
+Two distinct standing mills of the same color must coincide after a half turn about the board center. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
 
-The first qualifying pair each Measure earns 225 points at Mastery I and one practice. Every three practice grant a level worth another 300 points. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
+The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 300 points. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
+
+## Formation support
+
+![The Turnstile, The Abutments and The Memory Glass](screens/ninefold/formation-relics.png)
+
+- **Linked Mill** now levels every three completions. The $4 Lapis inscription triples that stone’s contribution when the scoring line is named Linked Mill. For example, three 10-point stones with one Lapis earn 10 + 10 + 30 + 38 = 88 before resonance. It has no effect on a Bridge, Exchange, Restoration or Double Mill, even if the line shares a stone with a standing mill.
+- **The Turnstile** refunds one action on the first Exchange each Measure.
+- **The Abutments** grant two actions once per Measure when a newly completed mill leaves two or more separate groups standing. Mills that share stones, even through a chain, form one group. This pays for setting up a Bridge before the connecting mill is made.
+- **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection in a later Measure brings the bonus to 80. The mill that earned the first award gets no bonus from it.
+
+Each of the three new relics is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
 
 ## Original design record
 

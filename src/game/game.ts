@@ -3008,6 +3008,13 @@ function commit(
     memory = { ...memory, backstage: true };
     extraActions.push({ relic: 'backstage', count: copies(relics, 'backstage') });
   }
+  if (relics.includes('the-turnstile') && !state.roundFormationCounts.exchange && score.mills.some(m => m.formation === 'exchange')) {
+    extraActions.push({ relic: 'the-turnstile', count: copies(relics, 'the-turnstile') });
+  }
+  if (score.aftermath.separateMills && !memory.used?.includes('the-abutments') && relics.includes('the-abutments')) {
+    memory = useRelic(memory, 'the-abutments');
+    extraActions.push({ relic: 'the-abutments', count: 2 * copies(relics, 'the-abutments') });
+  }
   // Restore the opening allowance before adding independent rewards such as Blue Moon.
   if (relics.includes('the-blue-hour') && relicReady(state, 'the-blue-hour') &&
       score.mills.filter(mill => mill.formation === 'double' && mill.color === 'blue').length >= 2) {
@@ -3111,6 +3118,9 @@ function commit(
   }
   if (score.achievements.some(a => a.id === 'spectrum')) {
     for (const id of relics) if (id === 'rainbow') next = bringNature(next, 'the-colorless-crown');
+  }
+  if (relics.includes('the-memory-glass') && score.achievements.some(a => a.id === 'reflection')) {
+    next = grow(next, 'the-memory-glass', 40);
   }
   if (relics.includes('apprentice')) next = grow(next, 'apprentice', 4 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {

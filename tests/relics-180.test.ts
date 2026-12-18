@@ -84,7 +84,7 @@ describe('the 180-relic pool', () => {
       ['the-alchemical-marriage', 'legendary'], ['the-inverted-world', 'legendary'], ['the-crooked-rule', 'legendary'],
       ['the-great-transmutation', 'legendary'],
     ];
-    expect(RELIC_IDS).toHaveLength(210);
+    expect(RELIC_IDS).toHaveLength(213);
     for (const [id, rarity] of fresh) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_DEFS[id].rarity).toBe(rarity);
@@ -140,7 +140,7 @@ describe('common relics reward a behavior', () => {
     expect(first.score?.points).toBe(60);
     const second = placeStone(first.state, first.state.hand.findIndex((s) => s.color === 'red'), 6);
     expect(second.score?.mills[0].total).toBe(30);
-    expect(second.score?.points).toBe(30 + 225); // The two opposite lines also earn Reflection.
+    expect(second.score?.points).toBe(30 + 300); // The two opposite lines also earn Reflection.
     // A mill through no afflicted point is untouched.
     expect(previewPlace(editMeasure(base, (m) => ({ ...m, locked: [] })), 0, 2)?.points).toBe(30);
   });

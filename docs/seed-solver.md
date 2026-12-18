@@ -50,6 +50,8 @@ The planner does not enumerate every legal branch. If it runs out of candidates,
 
 ## Run it
 
+The original replay archives below use the Workshop and scoring rules available at [7ed3043](https://github.com/DJMbenga1/Nine/tree/7ed3043). Use that revision for the historical checks. The [updated specialist comparison](no-double-mills.md) includes routes for the new Workshop pool.
+
 After `npm ci`, ask for a route on a seed, or inspect the saved decisions for the hard seed. Traces use one-based hand slots and board points. The files use the engine's zero-based indices.
 
 ```sh

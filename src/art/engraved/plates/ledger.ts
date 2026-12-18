@@ -11,8 +11,7 @@ import { FONT, HAND, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, ma
  *
  * The Ledger is a folding plate: one long leaf folded in three, opened out, the third page turned out
  * from the second. A running head over a double rule runs across all three; the title stands under it
- * on the first page and the key at the far end of the head, with a printer's fist. Each page is a row of
- * the Ledger's own (a line alone or beside another; the craft of a single action; the board as a whole),
+ * on the first page and the key at the far end of the head, with a printer's fist. The figures follow the printed bonuses,
  * three formations to a page, and each formation is a figure: its stones and grooves cut as plate II cuts
  * the board's, in a ruled cell raised by its hatched shadow and numbered, the way a geometry is engraved.
  *
@@ -237,10 +236,12 @@ const leafOn = (x: number, y: number, w: number, h: number, seed: string) => loo
 const svgOf = (className: string, body: string) => plate(SW, SH, body, { className, preserve: 'none' });
 
 let ledgerDrawn = '';
+let ledgerOrder = '';
 
 /** The leaf under the Formation Ledger: a plate folded in three, opened out over plate II. */
-export function egLedgerLeaf(): string {
-  if (ledgerDrawn) return ledgerDrawn;
+export function egLedgerLeaf(pages = FORMATION_ROWS): string {
+  const order = pages.flat().join(',');
+  if (ledgerDrawn && ledgerOrder === order) return ledgerDrawn;
   const r = rand(hash('pw-ledger'));
   const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
   const page = L.w / 3;
@@ -260,7 +261,7 @@ export function egLedgerLeaf(): string {
   out += lines(`M${cols[0]} 39H${right}`, 0.8, PRINT) + lines(`M${cols[0]} 41H${right}`, 0.3, PRINT);
   // The figures, three to a page, each numbered in its cell's corner; a fine rule between one and the next.
   let n = 0;
-  FORMATION_ROWS.forEach((row, p) => {
+  pages.forEach((row, p) => {
     row.forEach((id, i) => {
       n += 1;
       const x = cols[p] + cell.dx;
@@ -278,6 +279,7 @@ export function egLedgerLeaf(): string {
   // At the head of the second page, the geometer's sign.
   out += dividers(L.x + page * 1.5, 60.5, sub(r));
   const note = marginNote('~~A week.~~ A winter, on the Bridge.', cols[0], 277.5, rand(hash('pw-ledger-note')), { size: 7, rotate: -1 });
+  ledgerOrder = order;
   ledgerDrawn = svgOf('ledger-plate', `<g color="${PRINT}">${out}</g>${note}`);
   return ledgerDrawn;
 }

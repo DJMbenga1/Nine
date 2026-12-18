@@ -6,10 +6,10 @@ import { INTRINSIC_IDS } from './game/intrinsic';
 import { OMEN_IDS } from './game/omens';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
-  ENGRAVING_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES,
+  ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES,
 } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
-import type { GameState, Shop, Stone } from './game/types';
+import type { FormationProgress, GameState, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -43,7 +43,7 @@ export function saveAttempt(attempt: Attempt | null): boolean {
       // A new high score is also the last action. Store its board and beats only once.
       const saved = attempt.lastAction && attempt.lastAction === attempt.bestActions?.[0]
         ? { ...attempt, lastAction: 'best' } : attempt;
-      const data = JSON.stringify({ version: 2, attempt: saved }, (_, value) =>
+      const data = JSON.stringify({ version: 3, attempt: saved }, (_, value) =>
         typeof value === 'bigint' ? { $points: value.toString() } : value);
       storage().setItem(key(), data);
     } else {
@@ -69,6 +69,18 @@ function migrateFormations(record: Record<string, unknown>): void {
     record[updated] = value === 'equilibrium' ? 'reflection' : value;
     if (value && typeof value === 'object') migrateFormations(value as Record<string, unknown>);
   }
+}
+
+// Versions 1 and 2 took four completions for a Linked Mill level. Carry over
+// the full practice count, including the snapshot used by Last Rites.
+function migrateLinkedPractice(progress?: FormationProgress): number {
+  if (!progress?.practice || !progress.practised) return 0;
+  const oldLevels = progress.practised.linked ?? 0;
+  const total = oldLevels * 4 + (progress.practice.linked ?? 0);
+  const need = FORMATION_DEFS.linked.practice;
+  progress.practice.linked = total % need;
+  progress.practised.linked = Math.floor(total / need);
+  return progress.practised.linked - oldLevels;
 }
 
 function exact(value: unknown): value is string {
@@ -124,7 +136,7 @@ export function loadAttempt(): Attempt | null {
     const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
       exact(value?.$points) ? BigInt(value.$points) : value);
     if (data?.version === 1) migrateFormations(data.attempt);
-    else if (data?.version !== 2) return null;
+    else if (data?.version !== 2 && data?.version !== 3) return null;
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
@@ -152,6 +164,11 @@ export function loadAttempt(): Attempt | null {
     if (!stones.every(validStone)) return null;
     const ids = stones.filter(stone => !stone.spectral).map(stone => stone.id);
     if (new Set(ids).size !== ids.length) return null;
+    if (data.version < 3) {
+      const gained = migrateLinkedPractice(game.progress);
+      if (gained) game.mastery.linked += gained;
+      migrateLinkedPractice(game.measureStart?.progress);
+    }
     // Resolve the reference before filtering so a damaged best receipt
     // cannot turn the previous Measure's best into the latest action.
     if (data.attempt.lastAction === 'best') saved.lastAction = saved.bestActions?.[0];

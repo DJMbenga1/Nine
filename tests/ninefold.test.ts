@@ -17,6 +17,7 @@ import {
   RELIC_IDS,
   emptyFormationLevels,
   formationBonus,
+  formationRows,
   formationLevels,
 } from '../src/game/defs';
 import {
@@ -128,9 +129,9 @@ describe('nine formations', () => {
   it('lists nine formations in three rows, and names a line by six of them', () => {
     expect(FORMATION_IDS).toHaveLength(9);
     expect(FORMATION_ROWS).toEqual([
-      ['simple', 'linked', 'restoration'],
+      ['simple', 'restoration', 'linked'],
       ['double', 'exchange', 'bridge'],
-      ['spectrum', 'reflection', 'perfect-ring'],
+      ['reflection', 'spectrum', 'perfect-ring'],
     ]);
     expect([...DIRECT_FORMATIONS].sort()).toEqual(['bridge', 'double', 'exchange', 'linked', 'restoration', 'simple']);
     // Threefold Pact still raises the four its text names, and no others.
@@ -142,7 +143,7 @@ describe('nine formations', () => {
     }
     expect(formationBonus('exchange', 1)).toBe(105);
     expect(formationBonus('bridge', 1)).toBe(150);
-    expect(formationBonus('reflection', 1)).toBe(225);
+    expect(formationBonus('reflection', 1)).toBe(300);
     // (105 + 2 × 119), doubled by the Corpus Hermeticum.
     expect(formationBonus('exchange', 3, true)).toBe(686);
   });
@@ -343,8 +344,8 @@ describe('Reflection', () => {
 
   it('pays for two distinct opposing mills of one color and highlights both', () => {
     const result = score(pair, { previousCompleted: [0] });
-    expect(result.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 225 }]);
-    expect(result.points).toBe(30 + 225);
+    expect(result.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 300 }]);
+    expect(result.points).toBe(30 + 300);
     expect(result.highlight.map(line => line.millId).sort()).toEqual([0, 2]);
     expect(score(reds([0, 1, 2, 12, 13, 14]), { previousCompleted: [0] }).achievements).toEqual([]);
     expect(score([...reds([0, 1, 2]), [4, blue('a')], [5, blue('b')], [6, blue('c')]]).achievements).toEqual([]);
@@ -390,12 +391,12 @@ describe('Reflection', () => {
     const q = { previousCompleted: [0], mastery: { reflection: 3 } };
     expect(score(pair, q, ['unison']).achievements).toEqual([]);
     expect(score(pair, q, ['great-forgetting']).achievements[0].points).toBe(0);
-    expect(score(pair, q, ['false-geometry']).achievements[0].points).toBe(225);
-    expect(score(pair, q).achievements[0].points).toBe(825);
+    expect(score(pair, q, ['false-geometry']).achievements[0].points).toBe(300);
+    expect(score(pair, q).achievements[0].points).toBe(900);
     expect(score(pair, { ...q, scoredLines: [2] }, ['broken-serpent']).achievements).toEqual([]);
     for (const tier of [1, 2, 3]) {
       expect(score(pair, { ...q, breakthroughs: { reflection: tier } }).achievements[0])
-        .toMatchObject({ points: 825 * (tier + 1), base: 825, breakthrough: tier + 1 });
+        .toMatchObject({ points: 900 * (tier + 1), base: 900, breakthrough: tier + 1 });
     }
   });
 
@@ -476,8 +477,8 @@ describe('Equilibrium, the rare relic', () => {
     const paid = score(pair, { previousCompleted: [0], breakthroughs: { reflection: 1 },
       equilibriumActive: true, relics: ['equilibrium', 'the-tripod'] });
     expect(paid.mills[0].total).toBe(90);
-    expect(paid.achievements[0].points).toBe(450);
-    expect(paid.points).toBe((90 + 450) * 3);
+    expect(paid.achievements[0].points).toBe(600);
+    expect(paid.points).toBe((90 + 600) * 3);
   });
 });
 
@@ -533,7 +534,7 @@ describe('a relic for each new formation', () => {
     const pair = reds([0, 1, 2, 4, 5, 6]);
     const steady = score(pair, { previousCompleted: [0], relics: ['the-tripod'] });
     expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 3, relic: 'the-tripod' }]);
-    expect(steady.points).toBe(90 + 225);
+    expect(steady.points).toBe(90 + 300);
     const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
     expect(tripled(later, 'The Delphic Tripod')).toHaveLength(1);
     expect(tripled(score(apart, { relics: ['the-tripod'], reflectionAwarded: true }), 'The Delphic Tripod')).toEqual([]);
@@ -594,7 +595,7 @@ describe('the nine formations together', () => {
     expect(designed.aftermath.seen).toEqual(['exchange', 'reflection', 'bridge']);
     // The Corpus Hermeticum doubles Reflection with the other achievements.
     const rosetta = score(reds([0, 1, 2, 4, 5, 6]), { previousCompleted: [0], relics: ['the-rosetta-stone'] });
-    expect(rosetta.achievements[0].points).toBe(450);
+    expect(rosetta.achievements[0].points).toBe(600);
     // The Compasses stays with Simple Mills.
     const slid = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], relics: ['first-principles'],
@@ -656,5 +657,79 @@ describe('the nine formations together', () => {
         expect(found, `${boardId} ${id}`).toContain(id);
       }
     }
+  });
+});
+
+describe('Formation support', () => {
+  it('orders the Ledger by current bonuses without changing the Workshop pool', () => {
+    const pool = FORMATION_IDS.slice();
+    const bonus = (id: keyof typeof FORMATION_DEFS) => formationBonus(id, id === 'simple' ? 7 : id === 'linked' ? 3 : 1);
+    const order = formationRows(bonus).flat();
+    expect(order.map(bonus)).toEqual([15, 68, 105, 150, 150, 180, 300, 375, 1000]);
+    expect(order.slice(3, 5)).toEqual(['linked', 'bridge']);
+    expect(FORMATION_IDS).toEqual(pool);
+  });
+
+  it('Lapis triples only the inscribed contribution to a Linked Mill, including its resonance basis', () => {
+    const entries: [number, Stone][] = [...reds([0, 1, 3, 4]), [2, red('shared', { type: 'lapis' })]];
+    const linked = { previousCompleted: [0], scoredLines: [0] };
+    const paid = score(entries, linked);
+    expect(paid.mills[0].total).toBe(88);
+    expect(paid.resonance[0].points).toBe(44);
+    expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(68);
+    expect(score(entries, { ...linked, scoredLines: [0, 1] }).mills[0].total).toBe(45);
+    expect(score(entries).mills.map(m => m.total)).toEqual([98, 98]);
+    entries[4][1].enhancements = ['lapis'];
+    expect(score(entries, linked).mills[0].total).toBe(148);
+  });
+
+  it('Lapis ignores an Exchange even when the new line touches a standing mill', () => {
+    const result = score([...reds([6, 7, 0, 22, 23, 16, 8, 10, 14]), [15, red('m', { type: 'lapis' })]],
+      { action: 'move', movedStoneId: 'm', movedFrom: 9, previousCompleted: [3, 4, 7, 11], scoredLines: [4] });
+    expect(result.mills[0]).toMatchObject({ formation: 'exchange', linked: true, total: 135 });
+  });
+
+  it('The Turnstile returns one action per copy only on the first Exchange of a Measure', () => {
+    const state = table(allRed([0, 1, 2, 11, 19]), [], { scoredLines: [0], patch: { relics: ['the-turnstile', 'the-turnstile'] } });
+    const first = moveStone(state, 2, 3);
+    expect(first.extraActions).toEqual([{ relic: 'the-turnstile', count: 2 }]);
+    expect(first.state.actions).toBe(state.actions + 1);
+    const later = moveStone({ ...state, roundFormationCounts: first.state.roundFormationCounts }, 2, 3);
+    expect(later.score?.mills[0].formation).toBe('exchange');
+    expect(later.state.actions).toBe(state.actions - 1);
+  });
+
+  it('The Abutments pay once for a pair of separate groups, before the Bridge is made', () => {
+    const state = table(allRed([0, 1, 2, 4, 5, 8, 9]), ['red', 'red', 'red'], { patch: { relics: ['the-abutments'] } });
+    const pair = placeStone(state, 0, 6);
+    expect(pair.extraActions).toEqual([{ relic: 'the-abutments', count: 2 }]);
+    expect(pair.state.actions).toBe(state.actions + 1);
+    const third = placeStone(pair.state, 1, 10);
+    expect(third.score?.mills[0].formation).toBe('simple');
+    expect(third.state.actions).toBe(pair.state.actions - 1);
+    const span = placeStone(third.state, 2, 3);
+    expect(span.score?.mills[0].formation).toBe('bridge');
+    expect(span.state.actions).toBe(third.state.actions - 1);
+    expect(restartRound(span.state).memory.used ?? []).not.toContain('the-abutments');
+  });
+
+  it('The Abutments ignore disjoint ends of a single connected chain', () => {
+    const chain = table(allRed([0, 1, 2, 3, 4, 5]), ['red'], { patch: { relics: ['the-abutments'] } });
+    const paid = placeStone(chain, 0, 6);
+    expect(paid.score?.mills[0].formation).toBe('linked');
+    expect(paid.state.actions).toBe(chain.actions - 1);
+  });
+
+  it('The Memory Glass grows after a Reflection and carries its bonus to later direct mills', () => {
+    const state = table(allRed([0, 1, 2, 4, 5]), ['red', 'red'], { patch: { relics: ['the-memory-glass'] } });
+    const pair = placeStone(state, 0, 6);
+    expect(pair.score?.points).toBe(330);
+    expect(pair.relicGrowth).toEqual([{ relic: 'the-memory-glass', amount: 40, total: 40 }]);
+    const span = placeStone(pair.state, 1, 3);
+    expect(flat(span.score!, 'The Memory Glass')).toEqual([{ label: 'The Memory Glass', amount: 40, relic: 'the-memory-glass' }]);
+    expect(span.state.relicGrowth?.['the-memory-glass']).toBe(40);
+    const later = placeStone({ ...state, relicGrowth: restartRound(span.state).relicGrowth }, 0, 6);
+    expect(later.score?.points).toBe(370);
+    expect(later.state.relicGrowth?.['the-memory-glass']).toBe(80);
   });
 });

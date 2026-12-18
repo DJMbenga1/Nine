@@ -119,6 +119,10 @@ export const motions = {
   'relic:vault': move(600, pose(-2), pose(2), pose(-1), glow(125)),
   'relic:event-horizon': move(870, pose(0, -4, 0, 1, .8), glow(72, 3), reach(7), pose(0, 1)),
   'relic:cabinet': move(840, turn(36, 3), glow(132, 2), turn(32, -3), glow(109)),
+  'relic:the-turnstile': move(630, rock(-5), rock(43), rock(97), rock(90)),
+  'relic:the-abutments': move(690, rise(3, -4, -2), squeeze(5), rise(4, 4, 2), glow(110)),
+  'relic:the-memory-glass': move(810, turn(32, -5), glow(142, 3), turn(-28, 5), glow(114)),
+  'stone:lapis': move(580, rock(-14), glow(120, 4), rock(14), rise(2)),
   'relic:the-keystone': move(540, rise(4), pose(0, 1, -3), rock(2)),
   'relic:courier': move(850, squeeze(5), rise(4, -9, -4), turn(30, 6, -6), rise(3, 9, 3)),
 

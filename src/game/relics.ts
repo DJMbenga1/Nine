@@ -1287,6 +1287,24 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: `While you own ${FLIGHT_LIMIT} or fewer stones, your stones may fly to any empty point beyond their neighbors. Each direct mill formed by flying scores ×2.`,
   },
+  'the-turnstile': {
+    id: 'the-turnstile',
+    name: 'The Turnstile',
+    rarity: 'uncommon',
+    effect: 'Gain 1 action on your first Exchange each Measure.',
+  },
+  'the-abutments': {
+    id: 'the-abutments',
+    name: 'The Abutments',
+    rarity: 'uncommon',
+    effect: 'Gain 2 actions the first time each Measure you form two separate groups of standing mills. Mills sharing a stone belong to the same group.',
+  },
+  'the-memory-glass': {
+    id: 'the-memory-glass',
+    name: 'The Memory Glass',
+    rarity: 'uncommon',
+    effect: 'Each Reflection adds +40 points to every later direct mill for the rest of the Attempt.',
+  },
 };
 
 export function censusBonus(owned: number): number {

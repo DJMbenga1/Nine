@@ -1,5 +1,62 @@
 # Which strategies can win without Double Mills?
 
+## After the formation changes
+
+**The bots found wins on 651 of 1,100 seeds (59.2%), up from 633 (57.5%).** Linked Mill gained the most. It now finishes 25 wins behind the leader, compared with 93 before. The leader is still the relic specialist.
+
+The comparison uses the same 100 pilot seeds and 1,000 spread seeds, the Labyrinth and Reckoner on Ordinary, the same nine targets ending at 12,500, and up to eight candidates per bot per seed. Every one of the 1,876 successful bot and seed pairs replayed from the deal through IX with zero Double Mills, including restored Doubles and moves later undone by Last Rites.
+
+| Bot | Before | After | Change in wins | Change in percentage points | Newly won | Previously won, now missed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Relic multipliers | 307 (27.9%) | 302 (27.5%) | −5 | −0.5 | 127 | 132 |
+| Restoration | 301 (27.4%) | 299 (27.2%) | −2 | −0.2 | 130 | 132 |
+| Generalist | 285 (25.9%) | 299 (27.2%) | +14 | +1.3 | 140 | 126 |
+| Linked Mill and resonance | 214 (19.5%) | 277 (25.2%) | +63 | +5.7 | 148 | 85 |
+| Exchange | 286 (26.0%) | 266 (24.2%) | −20 | −1.8 | 117 | 137 |
+| Small bag | 237 (21.5%) | 207 (18.8%) | −30 | −2.7 | 86 | 116 |
+| Monochrome | 127 (11.5%) | 139 (12.6%) | +12 | +1.1 | 93 | 81 |
+| Double Mill specialist on fallback | 98 (8.9%) | 87 (7.9%) | −11 | −1.0 | 52 | 63 |
+| At least one bot | 633 (57.5%) | 651 (59.2%) | +18 | +1.6 | 146 | 128 |
+
+Percentage-point changes use the unrounded rates. At the full budget, the two panels share 505 solved seeds. Another 146 were new wins, and 128 previous wins fell outside the budget this time. **449 seeds remain unresolved under the new rules.** Taking only the first route from each bot, a total of eight tries per seed, covered 393 seeds (35.7%), up from 371 (33.7%).
+
+The [changes](ninefold-formations.md#formation-support) add three relics and Lapis, reduce the practice needed for Linked Mill from four to three and raise Reflection's starting award from 225 to 300. The specialists can buy the new items. Linked favors Lapis and Exchange favors The Turnstile. Changing the Workshop pool changes the offers a seed produces, so the table measures the whole update. A drop for a particular bot cannot be attributed to its new relic from these results alone.
+
+### What the bots used
+
+These counts refer to winning routes, so one seed may appear under several bots. Each route counts at most once per effect.
+
+- **Linked Mill** averaged 8.6 Linked Mills per win, up from 8.2. Lapis multiplied a stone in 184 of its 277 wins (66.4%). It found 42 wins that no other bot found, up from 21.
+- **Exchange** averaged 7.6 Exchanges per win, up from 7.3. The Turnstile returned an action in 22 of its 266 wins. The Exchange bot held the relic in 25 wins.
+- **Bridge** appeared in 20 of 1,876 wins, compared with 22 of 1,855 before. Of 20 winning routes holding The Abutments, only one earned its action bonus. The bonus rewards the setup, even if the player never completes the Bridge.
+- **Reflection** appeared in three wins, up from zero before. The Memory Glass appeared in 15 winning inventories and never gained its bonus. No specialist explicitly plans for opposite mills.
+
+I replayed those three routes again with only the Reflection base changed back to 225. All three still won, each with 75 fewer points. This checks the margin on these moves. The search could make different choices at another point value.
+
+| Bot | Seed | Measure | Target | Score at 225 | Score at 300 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Restoration | 3666914469 | IX | 12,500 | 13,010 | 13,085 |
+| Restoration | 620106688 | VI | 3,800 | 4,111 | 4,186 |
+| Exchange | 3191362311 | VI | 3,800 | 3,935 | 4,010 |
+
+Linked Mill is now close to the leaders. I would keep the new values and test Bridge and Reflection with bots that deliberately build separate and opposite lines before adjusting them further.
+
+### Replay this comparison
+
+[Results by seed](solver/formation-support.csv) · [Winning routes](solver/formation-support.json.gz) · [Previous results](solver/specialists.csv) · [Specialist priorities](../scripts/balance/solver/specialists.ts)
+
+After `npm ci`, the first command verifies all wins. The second shows the Exchange bot using The Turnstile. The third repeats the search. The CSV lists the first successful attempt per bot, with blanks for unresolved seeds. The final column compares with the original solver **with** Double Mills. Match the two specialist CSVs by seed for the before and after comparison above.
+
+```sh
+npm run specialists -- --verify docs/solver/formation-support.json.gz
+npm run specialists -- --verify docs/solver/formation-support.json.gz --trace 88 --role exchange
+npm run specialists -- --count 1100 --budget 8 --out .balance/formation-support.json.gz --csv .balance/formation-support.csv
+```
+
+## Earlier rules and extended search
+
+The rest of this report covers [revision 7ed3043](https://github.com/DJMbenga1/Nine/tree/7ed3043), before the formation changes. The extended search had a much larger budget.
+
 **All 1,100 sampled seeds have a verified win without a Double Mill.** The eight specialists cleared 633 seeds at the original budget, the generalist added 12 in a deeper pilot, and the [follow-up search](#the-remaining-455-seeds) cleared the remaining 455. Each win used the Labyrinth and Reckoner on Ordinary, with the Playtest 10 targets ending at 12,500.
 
 At eight candidates per bot the specialists together won **57.5%** of the sample. The generalist alone won **285 (25.9%)**. These figures describe performance with a fixed search budget. The later searches asked whether a winning route exists.
@@ -78,9 +135,9 @@ The game seed stayed fixed. Every accepted route replayed from the original deal
 - **The specialists have preferences.** Restoration builds around repeated lines and Obsidian. Linked completes intersecting lines on different turns and favors resonance. Exchange sets up a slide that breaks a standing mill and completes a new one. The small-bag bot prioritizes culling and avoids new stock and replication. The relic player favors multiplier purchases. Monochrome concentrates on the dominant color. The generalist weighs all three openings and a mix of purchases. The Double Mill specialist is a fallback control that retains its original Workshop preferences, including purchases that can no longer pay off, and restricts its opening to one line.
 - **A miss is unresolved.** These are deterministic, bounded searches. The numbers count verified wins and give lower bounds on how many seeds are winnable. They cannot establish that any missed seed is impossible, predict human win rates or rank the strategies across other boards.
 
-## Reproduce the results
+## Reproduce the earlier results
 
-After `npm ci`, verify every route or inspect seed 1. The verifier also reports the average numbers of formations, bag size, largest color count and purchased relics in the winning runs. The two bag measurements are taken when leaving the last Workshop.
+Use a checkout of `7ed3043` for these historical archives. After `npm ci`, verify every route or inspect seed 1. The verifier also reports the average numbers of formations, bag size, largest color count and purchased relics in the winning runs. The two bag measurements are taken when leaving the last Workshop.
 
 ```sh
 npm run specialists -- --verify docs/solver/specialists.json.gz

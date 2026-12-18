@@ -7,13 +7,13 @@ import type { Role } from '../scripts/balance/solver/specialists';
 describe('matched specialists', () => {
   const fixtures: Record<Role, number> = {
     general: 49,
-    restoration: 41,
+    restoration: 1,
     linked: 65,
-    exchange: 41,
+    exchange: 1,
     small: 1,
     relics: 6,
-    monochrome: 65,
-    fallback: 58,
+    monochrome: 60,
+    fallback: 27,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {
@@ -61,9 +61,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(1, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(1, 2, fixed, 'exchange');
+    expect(solve(32, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(32, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(1, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(32, 8, fixed, 'exchange')).toEqual(second);
   });
 });

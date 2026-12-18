@@ -139,7 +139,7 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   // The Crown nature's ×2 multiplies the whole mill, so The Long Shadow leaves it be.
   const natures = (['void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
-  const cuts = (['crown', 'onyx', 'obsidian', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
+  const cuts = (['crown', 'onyx', 'obsidian', 'lapis', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
   const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
   const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
   return [

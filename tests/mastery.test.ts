@@ -155,13 +155,13 @@ describe('formation values', () => {
     const table = Object.fromEntries(FORMATION_IDS.map((id) => [id, [FORMATION_DEFS[id].practice, FORMATION_DEFS[id].base, FORMATION_DEFS[id].perLevel]]));
     expect(table).toEqual({
       simple: [5, 0, 30],
-      linked: [4, 38, 56],
+      linked: [3, 38, 56],
       restoration: [4, 15, 40],
       double: [3, 68, 68],
       exchange: [3, 105, 119],
       bridge: [2, 150, 165],
       spectrum: [3, 375, 450],
-      reflection: [3, 225, 300],
+      reflection: [3, 300, 300],
       'perfect-ring': [1, 1000, 1000],
     });
   });
@@ -294,7 +294,7 @@ describe('practice', () => {
 
   it('advances Reflection every third award and leaves Spectrum alone', () => {
     let state = blank();
-    for (const expected of [225, 225, 225, 525, 525, 525, 825, 825, 825]) {
+    for (const expected of [300, 300, 300, 600, 600, 600, 900, 900, 900]) {
       const score = scoreOf(FIXTURES.reflection.layout, { previousCompleted: [0], mastery: state.mastery });
       expect(score.achievements.map(award => award.id)).toEqual(['reflection']);
       expect(score.achievements.reduce((sum, award) => sum + award.points, 0)).toBe(expected);
@@ -507,7 +507,7 @@ describe('breakthroughs', () => {
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
     expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
     const reflection = scoreOf(FIXTURES.reflection.layout, { ...FIXTURES.reflection.patch, breakthroughs: { reflection: 2 } });
-    expect(reflection.achievements.find((award) => award.id === 'reflection')).toMatchObject({ points: 675, base: 225, breakthrough: 3 });
+    expect(reflection.achievements.find((award) => award.id === 'reflection')).toMatchObject({ points: 900, base: 300, breakthrough: 3 });
   });
 
   it('multiplies a Crown of Rings award after the crown, once', () => {
@@ -578,12 +578,12 @@ describe('the study bay', () => {
 
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {
     let state = workshop([{ id: 'linked', type: 'study' }]);
-    state = withProgress(state, (p) => { p.practice.linked = 3; });
+    state = withProgress(state, (p) => { p.practice.linked = 2; });
     const bought = buyMastery(state, 0);
     expect(bought.ok).toBe(true);
     expect(bought.state.money).toBe(46);
     expect(bought.state.mastery.linked).toBe(2);
-    expect(bought.state.progress?.practice.linked).toBe(3);
+    expect(bought.state.progress?.practice.linked).toBe(2);
     expect(bought.state.progress?.studied.linked).toBe(1);
     expect(bought.state.formationCounts.linked).toBe(state.formationCounts.linked);
   });

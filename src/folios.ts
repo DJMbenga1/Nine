@@ -26,7 +26,7 @@ import {
   uniqueRelics,
   RELIC_IDS,
   RELIC_DEFS,
-  FORMATION_IDS,
+  FORMATION_ROWS,
   FORMATION_DEFS,
   ENGRAVING_IDS,
   ENGRAVING_DEFS,
@@ -193,7 +193,7 @@ export function catalog(met: readonly string[]): Record<string, Chapter> {
     },
     formations: {
       name: 'Formations',
-      entries: FORMATION_IDS.map((id, i) => ({
+      entries: FORMATION_ROWS.flat().map((id, i) => ({
         name: FORMATION_DEFS[id].name,
         rule: FORMATION_DEFS[id].requirement,
         art: () => formationSketch(id, i),

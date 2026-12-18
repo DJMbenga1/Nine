@@ -49,6 +49,7 @@ export type StoneType =
   | 'obsidian'
   | 'magnetic'
   | 'chalcedony'
+  | 'lapis'
   | 'unstable';
 
 export type EngravingId =
@@ -264,6 +265,9 @@ export type RelicId =
   | 'the-chromatic-funeral'
   | 'the-changeling'
   | 'the-keystone'
+  | 'the-turnstile'
+  | 'the-abutments'
+  | 'the-memory-glass'
   | 'the-tripod'
   | 'equilibrium'
   | 'the-tallow-candle'
@@ -1303,6 +1307,8 @@ export interface ResonanceAward {
 
 /** State changes a scoring action asks the round to remember. Applied after the snapshot. */
 export interface ScoreAftermath {
+  /** A newly completed mill stands in a separate group from another mill. */
+  separateMills?: boolean;
   echo: number[];
   crucible: RubyGain[];
   amber: RubyGain[];

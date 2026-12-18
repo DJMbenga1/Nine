@@ -83,6 +83,7 @@ export function priorities(role: Role): SpecialistPriorities {
           ['ouroboros', 'the-retort', 'isolation', 'master-mason', 'the-second-draft'].includes(id)
         )
           v *= 2;
+        if (role === 'exchange' && id === 'the-turnstile') return 110;
         if (role === 'exchange' && ['the-changeling', 'traveler', 'the-undertow'].includes(id)) v = 192;
         return role === 'relics' ? v * (v >= 65 ? 2.7 : 1.25) : v;
       }
@@ -108,6 +109,7 @@ export function priorities(role: Role): SpecialistPriorities {
         const id = shop.stones[m[1]].type;
         if (id === 'crown') return 0; // Sovereign only benefits Double Mills
         if (id === 'onyx') return role === 'restoration' ? 184 : 91;
+        if (id === 'lapis') return role === 'linked' ? 190 : 65;
         if (id === 'obsidian') return role === 'restoration' ? 190 : 105;
         if (id === 'chalcedony') return role === 'restoration' ? 88 : 47;
         if (id === 'quartz' && role !== 'linked' && role !== 'exchange') return 13;
@@ -196,7 +198,7 @@ function opening(s: GameState, role: Role, rand: Random, noise: number, tactical
     const ranked = suited
       .map((x) => {
         const cuts = enhancementsOf(x.stone);
-        const focus = cuts.includes('onyx') || cuts.includes('obsidian') ? 94 : 0;
+        const focus = cuts.includes('onyx') || cuts.includes('obsidian') || (role === 'linked' && cuts.includes('lapis')) ? 94 : 0;
         let power = Math.min(550, worth(x.stone) + focus + noise * rand() * 60);
         if (tactical) {
           if (cuts.includes('unstable')) power += 350;

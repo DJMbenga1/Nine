@@ -99,7 +99,7 @@ import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, p
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
@@ -5184,7 +5184,7 @@ export function codexMarkup(met: readonly string[] = []): string {
   }).join('');
   const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
     ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
-  const formations = FORMATION_IDS.map((id, i) => codexEntry(
+  const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
   const lineage = LINEAGE.map((school, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
@@ -6251,7 +6251,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
   const board = BOARD_FORMATIONS.includes(id);
-  const worth = now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
+  const worth = ledgerBonus(id, now);
   const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
   const owned = bonusText(id, now.level, now.rosetta);
   const factor = now.suppressed ? 1 : now.factor;
@@ -6297,27 +6297,29 @@ function foremostOf(model: Model): FormationId | null {
   return best;
 }
 
-/**
- * The Ledger opens out to three pages, one row of formations each: a line alone or beside another;
- * the craft of a single action; the board as a whole. The third page folds out from the second.
- */
+function ledgerBonus(id: FormationId, now: Standing): number {
+  return now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
+}
+
+/** Read down each page, then across. Multipliers are printed separately. */
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
-  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
+  const pages = formationRows(id => ledgerBonus(id, standingOf(model, id)));
+  const [left, middle, right] = pages.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
   // The engraved edition lays the Ledger on a folding plate of its own, over plate II.
-  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf(pages)}</div>` : ''}
     <div class="page left">
       <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>
-      ${lines}
+      ${left}
     </div>
     <div class="spine" aria-hidden="true"></div>
     <div class="page middle">
-      ${craft}
+      ${middle}
     </div>
     <div class="fold" aria-hidden="true"></div>
     <div class="page right">
-      ${board}
+      ${right}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
   </div>`;
@@ -6386,7 +6388,7 @@ function cutRule(id: StoneType, n: number): string {
     case 'amber': return `Permanently gains ${2*n} base value after each action on the board.`;
     case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
     case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
-    case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
+    case 'lapis': case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
     case 'amethyst': return ability.replace('30%', 30*n + '%');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
     case 'emerald': return `Gains +${8*n} points and +${10*n} more per empty neighboring point.`;
@@ -6434,6 +6436,9 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
     else if (id === 'the-grand-census') effect = effect.replace('+1 point', '+' + n + ' points');
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
+    else if (id === 'the-turnstile') effect = effect.replace('1 action', n + ' actions');
+    else if (id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
+    else if (id === 'the-memory-glass') effect = effect.replace('+40', '+' + 40*n);
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
     else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {
       effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
