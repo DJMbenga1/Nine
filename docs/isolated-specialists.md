@@ -38,7 +38,7 @@ The bots can win through other legal scoring moves. Requiring at least one use o
 
 **Measure VI was Reflection’s biggest hurdle.** The number of seeds where its best attempt stopped there rose from 260 to 423. In 367 of those 423 attempts the bot did score Reflection in VI. It had a median of five actions left when it scored, yet its median finishing score was only 2,421 against 3,800. Just 180 seeds reached IX, down from 410.
 
-**Balance recommendation.** Keep Bridge unchanged for now. For Reflection, test a reward for follow-up plays that do not complete a Bridge. Reflection pays once per Measure. When the next connecting stone is off limits, the specialist often struggles to earn enough with the remaining actions. Measure VI is a useful place to evaluate a change alongside the full win rate. The bot’s follow-up choices may also contribute to the gap.
+**Balance follow-up.** The bans above measure how the bots depend on each other’s formations. Normal play rewards combining them. The [next experiment](spectrum-specialist.md) raises Reflection’s own mastery payout and keeps both awards available together.
 
 ## How to reproduce the test
 
@@ -46,7 +46,7 @@ The comparison uses the game rules at [9c43571](https://github.com/DJMbenga1/Nin
 
 The solver rejects a move that would score a banned formation, even when Last Rites would undo the score. It checks both the action and the formation totals. Bridge can use offset supports or different colors to avoid scoring Reflection. The ban applies to awards, so opposite mills remain legal when The Unison prevents the Reflection award. The game’s own rules and balance are unchanged.
 
-Run `npm ci` and then use the commands below. The first repeats the search. The second checks all stored wins and the furthest miss for every unresolved seed. The last two trace a first-attempt win for each specialist.
+Use the [solver and Workshop from this test](https://github.com/DJMbenga1/Nine/tree/1d15f6e4a10f6e85e339ba983caf3242c00b8942), run `npm ci` and then use the commands below. The first repeats the search. The second checks all stored wins and the furthest miss for every unresolved seed. The last two trace a first-attempt win for each specialist.
 
 ```sh
 npm run specialists -- --isolate --count 1100 --budget 8 --workers 4 --out .balance/isolated.json.gz --csv .balance/isolated.csv
