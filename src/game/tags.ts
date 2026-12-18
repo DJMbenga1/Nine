@@ -200,6 +200,7 @@ export const RELIC_TAGS: Record<RelicId, TagWeights> = {
   'the-second-draft': { restoration: 1 },
   'crown-of-rings': { 'perfect-ring': 1 },
   'the-circlet': { 'perfect-ring': 1, crowded: 0.3 },
+  'the-compass': { 'perfect-ring': 1, place: 0.5, actions: 0.5 },
   'the-conjunction': { shared: 1, wild: 1, polychrome: 0.6, retrigger: 0.6 },
   'the-philosophers-stone': { restoration: 1, 'repeat-line': 0.8, polychrome: 0.8, wild: 0.6 },
   'the-opposition': { polychrome: 1, retrigger: 0.7, spectrum: 0.5 },

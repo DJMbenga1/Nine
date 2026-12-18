@@ -216,7 +216,7 @@ export type Beat =
   | { kind: 'equilibrium'; relics: RelicId[] }
   | { kind: 'painted'; stoneId: string; dye: NonNullable<DiscardRecord['dye']>; relics: RelicId[] }
   | BrushBeat
-  | { kind: 'circlet'; drawn: boolean; message: string; relics: RelicId[] }
+  | { kind: 'circlet' | 'compass'; drawn: boolean; message: string; relics: RelicId[] }
   | PhoenixBeat
   | AuspiceBeat;
 
@@ -259,7 +259,7 @@ export function paysPoints(score: ActionScore | null | undefined): score is Acti
 
 /** Whether an action is kept for the reckoning sheet: it scored, an Omen silenced it, or it was a discard or woke The Phoenix. */
 export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): boolean {
-  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.circlet || !!result.phoenix);
+  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.circlet || !!result.compass || !!result.motion?.compass || !!result.phoenix);
 }
 
 function touchOf(part: StonePart): Touch {
@@ -643,6 +643,14 @@ export function reckon(result: ActionResult): Beat[] {
     const { color, drawn } = result.circlet;
     const message = drawn ? 'Drew an extra ' + color + ' stone' : 'No ' + color + ' stone left in the bag';
     beats.push({ kind: 'circlet', drawn, message, relics: ['the-circlet'] });
+  }
+  if (result.compass) {
+    const { color, drawn } = result.compass;
+    const message = drawn ? 'Drew a ' + color + ' stone to place for free' : 'No ' + color + ' stone left in the bag';
+    beats.push({ kind: 'compass', drawn, message, relics: ['the-compass'] });
+  }
+  if (result.motion?.compass) {
+    beats.push({ kind: 'compass', drawn: false, message: 'Placed the drawn stone for free', relics: ['the-compass'] });
   }
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });

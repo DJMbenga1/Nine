@@ -20,6 +20,12 @@ The first qualifying pair each Measure earns 300 points at Mastery I and one pra
 
 Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
 
+## Perfect Ring
+
+**The Compass** is a unique Uncommon that costs $7 under the standard rules. The first time you complete three filled sides of the same ring each Measure, it draws the first stone of the third mill’s color from the bag. You can place that stone once for free anywhere legal this Measure, even with zero actions left. You can play other stones first. Returning the stone to your hand after the free placement does not renew the benefit.
+
+The regular refill comes first. If a single move completes the second and third sides, board order determines their colors and The Circlet draws before The Compass. If no matching stone remains in the bag, The Compass spends its use for that Measure.
+
 ## Original design record
 
 The notes and screenshots below document the earlier release, when Equilibrium was a formation. Its three-mill requirement now belongs to the rare relic Equilibrium.

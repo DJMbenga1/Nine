@@ -74,6 +74,7 @@ import {
   placeStone,
   placeBlock,
   placementTargets,
+  compassPlacement,
   previewMove,
   previewPlace,
   previewVanishing,
@@ -2041,7 +2042,7 @@ const pts = (value: bigint) => formatPoints(value.toString());
 
 /** Something kept beyond the points: growth, money, an action given back. */
 function keptBeyondPoints(result: ActionResult): boolean {
-  return !!result.extraActions?.length || !!result.refunded || !!result.circlet || !!result.phoenix;
+  return !!result.extraActions?.length || !!result.refunded || !!result.circlet || !!result.compass || !!result.motion?.compass || !!result.phoenix;
 }
 
 /** How a beat's own points weigh, capped by the action it belongs to. */
@@ -2795,7 +2796,8 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'circlet':
-      await scoreNotice(50, quick ? 81 : 74, RELIC_DEFS['the-circlet'].name + ' · ' + beat.message, 'growth', 1600);
+    case 'compass':
+      await scoreNotice(50, quick ? 81 : 74, RELIC_DEFS[beat.kind === 'compass' ? 'the-compass' : 'the-circlet'].name + ' · ' + beat.message, 'growth', 1600);
       if (beat.drawn) view.flareBag();
       paint();
       await pace(quick ? 120 : 240);
@@ -3489,6 +3491,7 @@ function present(): Model {
       : game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
     tithes: game?.tithes,
+    compassStone: game?.phase === 'playing' ? game.memory.compassStone : undefined,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,
     moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},
     lit: session.lit,
@@ -4111,6 +4114,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   };
   const named = new Set<string>();
   const names: string[] = [];
+  if (step.kind === 'place' && compassPlacement(game, step.hand)) names.push('The Compass · Free placement');
   for (const mill of score.mills) {
     const name = actionFormationName(score.mills, mill.formation);
     if (named.has(name)) continue;

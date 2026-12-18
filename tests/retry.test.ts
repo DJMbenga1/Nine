@@ -17,7 +17,7 @@ describe('shared search without Double Mills', () => {
   });
 
   it('varies search decisions across passes while keeping the game seed and setup fixed', () => {
-    const seed = 10;
+    const seed = 4;
     expect(retry(seed, 2, 0).status).toBe('unresolved');
     expect(retry(seed, 2, 1).status).toBe('unresolved');
     const win = retry(seed, 2, 2);

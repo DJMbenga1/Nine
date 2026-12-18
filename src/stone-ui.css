@@ -74,6 +74,21 @@
     flex-direction: column;
     gap: 2px;
   }
+  #hand .card .compass-flag {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: end;
+    justify-self: center;
+    padding: .1em .55em;
+    border: 1px solid #493820;
+    background: #24534b;
+    color: #fff4d7;
+    font: 600 clamp(9px, 14cqw, 12px)/1 'EB Garamond', serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  #hand .card.wild .compass-flag { margin-bottom: 1.4em; }
   #hand .card .wild-flag {
     display: none;
     grid-area: 1 / 1;

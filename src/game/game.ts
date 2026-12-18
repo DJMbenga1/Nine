@@ -349,6 +349,11 @@ function activeCut(state: GameState, pos: number, id: EngravingId): boolean {
     !measureOf(state)?.dormant.includes(pos);
 }
 
+// The Closed Eye spends the trigger without taking away a placement already earned.
+export function compassPlacement(state: GameState, handIndex: number): boolean {
+  return state.memory.compassStone != null && state.hand[handIndex]?.id === state.memory.compassStone;
+}
+
 // The Undertow pays for ordinary slides, never swaps or another ability's move.
 function freeSlide(state: GameState, to: number): boolean {
   return !!state.memory.freeSlides && !state.board[to];
@@ -421,6 +426,8 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
 export function hasLegalAction(state: GameState): boolean {
   if (state.phase !== 'playing') return false;
   if (state.actions <= 0) {
+    if (state.memory.compassStone && state.hand.some((_, i) =>
+      compassPlacement(state, i) && placementTargets(state, i).length > 0)) return true;
     if (state.memory.magnet?.whirlpool && pullTargets(state).length) return true;
     return !!state.memory.freeSlides && state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
   }
@@ -459,7 +466,7 @@ export function allStones(state: GameState): Stone[] {
  * color rules too; without one, every point that is open at all.
  */
 export function placementTargets(state: GameState, handIndex?: number): number[] {
-  if (state.phase !== 'playing' || state.actions <= 0) return [];
+  if (state.phase !== 'playing' || (state.actions <= 0 && (handIndex == null || !compassPlacement(state, handIndex)))) return [];
   const closed = closedNow(state);
   const stone = handIndex == null ? null : state.hand[handIndex];
   if (handIndex != null && !stone) return [];
@@ -659,7 +666,8 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   const leaving = new Set([...score.removed, ...score.returned]);
   const left = arrivals(state, board).map((stone, pos) =>
     stone && (leaving.has(stone.id) || chalkScored(state, score, pos, stone)) ? null : stone);
-  const free = step.kind === 'chalk' || (step.kind === 'move' && (step.free || freeSlide(state, step.to)));
+  const free = step.kind === 'chalk' || (step.kind === 'place' && compassPlacement(state, step.hand))
+    || (step.kind === 'move' && (step.free || freeSlide(state, step.to)));
   const final = free ? left : fadeGhosts(state, { ...state, board: left }).board;
   return vanishingSeals(measure, playGeometry(state), final, score);
 }
@@ -760,7 +768,7 @@ export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | n
 function overfullHand(state: GameState): boolean {
   const { springUsed, used } = state.memory;
   return state.hand.length > handSize(state) &&
-    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal') || used?.includes('the-circlet'));
+    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal') || used?.includes('the-circlet') || used?.includes('the-compass'));
 }
 
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
@@ -769,7 +777,8 @@ export function previewPlace(state: GameState, handIndex: number, pos: number): 
   const stone = state.hand[handIndex];
   board[pos] = stone;
   const hand = state.hand.filter((_, index) => index !== handIndex);
-  return evaluateTransition(scoreQuery(state, board, 'place', stone.id, hand, pos));
+  const query = scoreQuery(state, board, 'place', stone.id, hand, pos);
+  return evaluateTransition(compassPlacement(state, handIndex) ? offTheClock(query) : query);
 }
 
 export function previewMove(state: GameState, from: number, to: number): ActionScore | null {
@@ -794,6 +803,7 @@ export function answeringRelics(state: GameState, result: ActionResult): RelicId
   if (!result.ok || !result.score || !result.motion) return [];
   const ids = [...(result.extraActions ?? []).map((bonus) => bonus.relic), ...(result.relicGrowth ?? []).map((gain) => gain.relic)];
   if (result.circlet) ids.push('the-circlet');
+  if (result.compass || result.motion.compass) ids.push('the-compass');
   if (result.score.aftermath.equilibriumActive) ids.push('equilibrium');
   if (result.accompanied) {
     const motion = result.motion;
@@ -805,7 +815,8 @@ export function answeringRelics(state: GameState, result: ActionResult): RelicId
 
 export function placeStone(state: GameState, handIndex: number, pos: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
-  if (state.actions <= 0) return fail(state, 'no-actions');
+  const free = compassPlacement(state, handIndex);
+  if (state.actions <= 0 && !free) return fail(state, 'no-actions');
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
   if (closedNow(state).has(pos)) return fail(state, 'sealed');
@@ -824,11 +835,13 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   } else {
     hand.splice(handIndex, 1);
   }
-  return commit(state, board, hand, bag, state.discard, unplayed, {
+  const ready = free ? { ...state, memory: { ...state.memory, compassStone: undefined } } : state;
+  return commit(ready, board, hand, bag, state.discard, unplayed, {
     kind: 'place',
     stoneId: stone.id,
     to: pos,
-  });
+    ...(free ? { compass: true } : {}),
+  }, free ? { cost: 0, free: true } : {});
 }
 
 export function moveStone(state: GameState, from: number, to: number): ActionResult {
@@ -2875,18 +2888,18 @@ interface CommitOptions {
 
 // Count occupied sides just as Perfect Ring does. Standing lines include mills silenced by an
 // Omen, but never count a replay as a new side. Simultaneous sides follow the board's line order.
-function circletColor(state: GameState, query: ScoreQuery): OrdinaryColor | undefined {
+function ringSideColor(state: GameState, query: ScoreQuery, threshold: 2 | 3): OrdinaryColor | undefined {
   const geometry = playGeometry(state);
   const full = (board: ScoreQuery['board'], id: number) =>
     geometry.mills[id].every(pos => board[pos]);
   const before = new Set(state.completedMills.filter(id => full(state.board, id)));
   const lines = standingColors(query).filter(line => full(query.board, line.millId));
   for (const sides of geometry.rings) {
-    if (sides.filter(id => before.has(id)).length >= 2) continue;
+    if (sides.filter(id => before.has(id)).length >= threshold) continue;
     const standing = lines.filter(line => sides.includes(line.millId));
     const kept = standing.filter(line => before.has(line.millId)).length;
-    const second = standing.filter(line => !before.has(line.millId))[1 - kept];
-    if (second && isOrdinaryColor(second.color)) return second.color;
+    const reached = standing.filter(line => !before.has(line.millId))[threshold - 1 - kept];
+    if (reached && isOrdinaryColor(reached.color)) return reached.color;
   }
 }
 
@@ -2950,7 +2963,7 @@ function commit(
     sacrifice(millId: number, stoneId: string): ActionResult {
       const stone = pyreStones.find(s => s.id === stoneId);
       if (!stone || !pyreLines.some(line => line.millId === millId)) return fail(state, 'bad-target');
-      // Compare every offering from the same refill. The Circlet draws later
+      // Compare every offering from the same refill. The ring relics draw later
       // and must never become part of the next alternative's starting hand.
       const remaining = refilledHand.slice();
       const slot = remaining.findIndex(s => s.id === stoneId);
@@ -2970,21 +2983,24 @@ function commit(
   let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
   const relics = activeRelics(state);
-  // Resolve the ordinary refill first. The Circlet takes the first matching stone without
-  // shuffling or changing this action's hand bonuses. A miss still spends this Measure's use.
-  let circlet: ActionResult['circlet'];
-  if (relicReady(state, 'the-circlet')) {
-    const color = circletColor(state, query);
-    if (color) {
-      const index = bag.findIndex(stone => stone.color === color);
-      circlet = { color, drawn: index >= 0 };
-      memory = useRelic(memory, 'the-circlet');
-      if (index >= 0) {
-        hand = [...hand, bag[index]];
-        bag = bag.filter((_, i) => i !== index);
-      }
+  // Draw after the ordinary refill, in side order if both thresholds were crossed at once.
+  // Neither draw changes the hand used to score this action. A miss spends the use too.
+  function ringDraw(id: 'the-circlet' | 'the-compass') {
+    if (!relicReady(state, id)) return;
+    const color = ringSideColor(state, query, id === 'the-circlet' ? 2 : 3);
+    if (!color) return;
+    memory = useRelic(memory, id);
+    const index = bag.findIndex(stone => stone.color === color);
+    if (index >= 0) {
+      const stone = bag[index];
+      if (id === 'the-compass') memory = { ...memory, compassStone: stone.id };
+      hand = [...hand, stone];
+      bag = bag.filter((_, i) => i !== index);
     }
+    return { color, drawn: index >= 0 };
   }
+  const circlet = ringDraw('the-circlet');
+  const compass = ringDraw('the-compass');
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
   const permissions: RelicId[] = motion.kind === 'place' && motion.to != null && board[motion.to]?.chalk ? ['chalk'] : [];
   if (score.relics.includes('the-penumbra')) memory = { ...memory, penumbraUsed: true };
@@ -3177,6 +3193,7 @@ function commit(
     ...score.relics.filter(id => !state.relicGrowth?.[id]),
     ...permissions,
     ...(circlet ? ['the-circlet' as const] : []),
+    ...(compass ? ['the-compass' as const] : []),
     ...extraActions.map(({ relic }) => relic),
     ...relicGrowth.map(({ relic }) => relic),
     ...(accompanied ? ['the-accompanist' as const] : []),
@@ -3197,6 +3214,7 @@ function commit(
     refunded: settled.refunded,
     ...(accompanied ? { accompanied } : {}),
     ...(circlet ? { circlet } : {}),
+    ...(compass ? { compass } : {}),
     ...(extraActions.length ? { extraActions } : {}),
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
@@ -4244,7 +4262,7 @@ function acquire(current: RelicId[], id: RelicId): RelicId[] {
 function canPlace(state: GameState, handIndex: number, pos: number): boolean {
   return (
     state.phase === 'playing' &&
-    state.actions > 0 &&
+    (state.actions > 0 || compassPlacement(state, handIndex)) &&
     Number.isInteger(handIndex) && Number.isInteger(pos) &&
     handIndex >= 0 &&
     handIndex < state.hand.length &&

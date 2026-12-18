@@ -121,6 +121,7 @@ export const motions = {
   'relic:cabinet': move(840, turn(36, 3), glow(132, 2), turn(32, -3), glow(109)),
   'relic:the-turnstile': move(630, rock(-5), rock(43), rock(97), rock(90)),
   'relic:the-abutments': move(690, rise(3, -4, -2), squeeze(5), rise(4, 4, 2), glow(110)),
+  'relic:the-compass': move(940, rock(-46), rock(26), rock(-14), rock(6), glow(127)),
   'relic:the-dichroscope': move(840, turn(31, -6), glow(142, 2), turn(-36, 5), glow(116), rock(-3)),
   'relic:the-silver-diptych': move(920, turn(62, 2), glow(139, 2), turn(-24, -3), rock(2), glow(117)),
   'relic:the-memory-glass': move(810, turn(32, -5), glow(142, 3), turn(-28, 5), glow(114)),

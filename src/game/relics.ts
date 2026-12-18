@@ -1317,6 +1317,12 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: 'Two opposite mills can form a Reflection even when their ordinary colors differ.',
   },
+  'the-compass': {
+    id: 'the-compass',
+    name: 'The Compass',
+    rarity: 'uncommon',
+    effect: 'The first time you complete three sides of a ring each Measure, draw a stone of the third mill’s color from your bag. Its next placement this Measure is free.',
+  },
 };
 
 export function censusBonus(owned: number): number {

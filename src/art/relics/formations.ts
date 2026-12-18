@@ -248,10 +248,60 @@ const dichroscope: RelicDraw = k => {
   ].join('');
 };
 
+// Octagonal mariner’s compass. The north end swings toward the gap in the square on the dial.
+const compass: RelicDraw = k => {
+  const metal = k.finish(brass, 'brass');
+  const face = k.finish(vellum, 'silver');
+  const rim = 'M22 11H42L55 24V44L42 57H22L9 44V24Z';
+  const casework = 'M9 37H55V47L42 60H22L9 47Z';
+  const rose = Array.from({ length: 8 }, (_, i) => {
+    const top = i % 2 ? 22.6 : 18.7;
+    return '<g transform="rotate(' + i * 45 + ' 32 34)">'
+      + k.inlay(`M29.8 29L32 ${top}L34.2 29L32 34Z`, i % 2 ? metal : bone, .55)
+      + k.tone(`M32 ${top}L34.2 29L32 34Z`, i % 2 ? umber : verdigris, .9) + '</g>';
+  }).join('');
+  const ticks = Array.from({ length: 64 }, (_, i) => {
+    const a = Math.PI * i / 32;
+    const at = (r: number) => `${32 + r * Math.sin(a)} ${34 - r * Math.cos(a)}`;
+    return `M${at(18.5)}L${at(i % 4 ? 17.6 : 16.5)}`;
+  }).join('');
+  return [
+    k.part(oval(32, 8.5, 6, 5.7), metal, 1.1),
+    k.inlay(oval(32, 8.5, 3.9, 3.7), vellum, .8),
+    k.glint('M27.5 7Q28 4 32 3.8', .79),
+    k.part('M27 9H37V14H27Z', metal, .85),
+    k.line('M29 10V13M31 10V13M33 10V13M35 10V13', .6),
+    k.part(casework, metal, 1.17),
+    k.tone('M42 53L55 41V47L42 60Z', umber, .68),
+    k.shade(casework, 85, 1.15, .74),
+    k.part(rim, metal, 1.14),
+    k.inlay('M23 12.8H41L53.2 25V43L41 55.2H23L10.8 43V25Z', umber, .69),
+    k.inlay(oval(32, 34, 21.6), metal, .87),
+    k.inlay(oval(32, 34, 19.7), face, .98),
+    k.fine(k.line(ticks, .55) + k.line(oval(32, 34, 16), .44)),
+    k.line(oval(32, 34, 13.9), .52, umber),
+    k.line('M27 24H22V44H42V29', 1.08, verdigris),
+    rose,
+    k.fine(k.line('M22 22L19 19M42 22L45 19M22 46L19 49M42 46L45 49', .62)),
+    k.glint('M13 27Q17 16 29 13.7M12 32L12.5 29M19 17L23 13H27M24 56H37', .9),
+    k.odd(k.moves([
+      k.tone('M42 21L36 37L24 50L30 33Z', umber, .42),
+      k.inlay('M41.5 19L35 36L29 32Z', INK.oxblood, .96),
+      k.inlay('M22.5 49L29 32L35 36Z', lapis, .96),
+      k.line('M40 21.5L33 33M31 36L24 46.5', .69, bone),
+      k.inlay(oval(32, 34, 3.35), metal, .78),
+      k.inlay(oval(32, 34, 1.7), verdigris, .64),
+      k.glint('M31.25 33.5L32 33', .76),
+    ].join(''), 32, 34)),
+    k.pin(47.5, 17),
+  ].join('');
+};
+
 export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   'the-turnstile': turnstile,
   'the-abutments': abutments,
   'the-memory-glass': memoryGlass,
   'the-silver-diptych': silverDiptych,
   'the-dichroscope': dichroscope,
+  'the-compass': compass,
 };

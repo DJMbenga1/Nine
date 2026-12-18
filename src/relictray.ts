@@ -136,6 +136,11 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
       : { figure: String(left), note: '+' + formatPoints(String(BigInt(memory.sundial.exact) * BigInt(copies(relics, 'sundial')))) + ' in ' + left + (left === 1 ? ' action.' : ' actions.') };
   }
   once('the-circlet', 'Ready for the second side of a ring.');
+  once('the-compass', 'Ready for the third side of a ring.');
+  const freeIndex = state.hand.findIndex(stone => stone.id === memory.compassStone);
+  if (freeIndex >= 0) {
+    marks['the-compass'] = { state: 'ready', note: `Stone ${freeIndex + 1} is free to place.` };
+  }
   once('the-retort', 'Ready: take a stone back into your hand, for no action.');
   once('the-black-key', 'Ready: lift one Affliction, for no action.');
   once('the-lodestone', 'Ready: trade the selected stone in hand for a stone on the board, for one action.');
@@ -507,7 +512,9 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   if (slides && (!prompt || (state.actions <= 0 && !magnet?.whirlpool))) {
     prompt = 'The Undertow · ' + slides + (slides === 1 ? ' free slide' : ' free slides') + ' to an empty point.';
   }
-  if (!keys.length && !choices.length && !pages.length && !slides) return null;
+  const freeIndex = state.hand.findIndex(stone => stone.id === state.memory.compassStone);
+  if (freeIndex >= 0 && !prompt) prompt = `The Compass · Stone ${freeIndex + 1} is free to place.`;
+  if (!keys.length && !choices.length && !pages.length && !slides && freeIndex < 0) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };
 }
 

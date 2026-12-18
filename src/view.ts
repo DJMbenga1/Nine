@@ -218,6 +218,7 @@ export interface Model {
   understudies?: string[];
   moon: Record<string, number>;
   tithes?: Record<string, number>;
+  compassStone?: string;
   lit: number[];
   /** This Measure's Auspices, spent ones included so they can fade. */
   auspices: Auspice[];
@@ -3398,7 +3399,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
     host.classList.toggle('prism-hand', next.instrumentId === 'prism');
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
+    const key = (next.compassStone ?? '') + '/' + next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -3439,7 +3440,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           card.classList.toggle('wild', !!source);
           if (source) card.dataset.wild = source;
           else delete card.dataset.wild;
-          card.setAttribute('aria-label', handLabel(stone, index, source, next.moon[stone.id], next.tithes?.[stone.id]));
+          card.setAttribute('aria-label', handLabel(stone, index, source, next.moon[stone.id], next.tithes?.[stone.id], next.compassStone === stone.id));
         }
         markSilence(card, stone, next.challenge.measure);
       }
@@ -4806,8 +4807,8 @@ function chipLabel(stone: Stone): string {
   return new Set(cuts).size > 2 ? `${INTRINSIC_DEFS[intrinsicOf(stone)].name} · ${cuts.length} cuts` : stoneLabel(stone);
 }
 
-function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, tithe = 0): string {
-  const details = [wild && WILD_LABEL[wild], charges && `${charges} ${charges === 1 ? 'charge' : 'charges'}`, tithe && `$${tithe} back on first score`];
+function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, tithe = 0, free = false): string {
+  const details = [free && 'Free placement from The Compass', wild && WILD_LABEL[wild], charges && `${charges} ${charges === 1 ? 'charge' : 'charges'}`, tithe && `$${tithe} back on first score`];
   return [`${index + 1}. ${pickName(stone)}`, ...details].filter(Boolean).join(', ');
 }
 
@@ -4835,13 +4836,15 @@ function titheMark(amount?: number): string {
   return `<span class="tithe-coin" title="${note}" aria-label="${note}">$${amount}</span>`;
 }
 
-export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes' | 'compassStone'>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
+  const free = next.compassStone === stone.id;
   return `
-            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id])}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id], free)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
               <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${formatPoints(stone.baseValue)}</span>
               <span class="wild-flag" aria-hidden="true">Wild</span>
+              ${free ? '<span class="compass-flag" aria-hidden="true">Free</span>' : ''}
               <span class="name">${handCaption(stone)}</span>
             </button>`;
 }
@@ -6016,7 +6019,8 @@ export function reckoningMarkup(record: Reckoned): string {
         }
         break;
       case 'circlet':
-        fates.push(`<li>${RELIC_DEFS['the-circlet'].name} · ${beat.message}.</li>`);
+      case 'compass':
+        fates.push(`<li>${RELIC_DEFS[beat.kind === 'compass' ? 'the-compass' : 'the-circlet'].name} · ${beat.message}.</li>`);
         break;
       case 'phoenix':
         kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>${RELIC_DEFS['the-phoenix'].name}</i></li>`);

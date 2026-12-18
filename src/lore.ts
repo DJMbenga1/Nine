@@ -343,6 +343,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-second-draft': 'A page with one line struck through and written again beneath it. The second line is better.',
   'crown-of-rings': 'Each ring was added by a different owner, one in every school since Alexandria. None of them ever removed one.',
   'threefold-pact': 'Each master pressed a seal into the same warm wax. Break one impression and the other two crack with it.',
+  'the-compass': 'The needle never pointed north. On the third night at sea it turned to the one blank square on the chart.',
   'the-circlet': 'The goldsmith set two stones in the band and left the third socket empty. By morning it had found its own jewel.',
   'the-conjunction': 'In the Rosarium Philosophorum, printed in 1550, a king and queen stand for the sun and moon. Their wedding is the alchemical union of opposites.',
   'the-philosophers-stone': 'Alchemists called the reddening of their work rubedo. In the red stone they sought the power to turn base metals into gold.',

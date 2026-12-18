@@ -270,6 +270,7 @@ export type RelicId =
   | 'the-memory-glass'
   | 'the-silver-diptych'
   | 'the-dichroscope'
+  | 'the-compass'
   | 'the-tripod'
   | 'equilibrium'
   | 'the-tallow-candle'
@@ -637,6 +638,8 @@ export interface RoundMemory {
   /** Lines which granted a free slide this Measure, and the slides still available. */
   undertow?: number[];
   freeSlides?: number;
+  /** Only the next placement of this stone is free, even when its hand slot changes. */
+  compassStone?: string;
 
   /** Completed actions the current occupant has already spent on this point. */
   tenure: number[];
@@ -1439,6 +1442,8 @@ export interface Snapshot {
 }
 
 export interface Motion {
+  /** The Compass paid for this placement. */
+  compass?: boolean;
   /** A nonadjacent move to an empty point with The Winged Sandals. */
   flying?: boolean;
   inscription?: 'chalcedony';
@@ -1519,6 +1524,7 @@ export interface ActionResult {
   phoenix?: PhoenixRise;
   /** The second side's color and whether a matching stone remained after the ordinary draw. */
   circlet?: { color: OrdinaryColor; drawn: boolean };
+  compass?: { color: OrdinaryColor; drawn: boolean };
   /** Practice the action's formations earned, and any level reached. Applies from the next action. */
   practice?: PracticeGain[];
   /** Levels a relic granted after the action. */

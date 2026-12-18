@@ -49,6 +49,7 @@ export const RELIC_ART: Record<RelicId, string> = {
   'the-changeling': '<path d="M10 11h.01" /><path d="M14 6h.01" /><path d="M18 6h.01" /><path d="M6.5 13.1h.01" /><path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /><path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /><path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /><path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" />',
   'the-turnstile': '<path d="M8 21h8l-2-3v-6m-4 0v6l-2 3M3 4l7 3m4 2 7 3M21 4l-7 3m-4 2-7 3M10 18h4M11 4l1-2 1 2"/><circle cx="12" cy="8" r="2"/>',
   'the-abutments': '<path d="M2 20h5Q4 12 9 10V8H2l1 8ZM22 20h-5q3-8-2-10V8h7l-1 8ZM3 8V5h18v3M12 5v7l-2 2 2 3 2-3-2-2"/>',
+  'the-compass': '<path d="M8 3h8l6 6v8l-6 6H8l-6-6V9ZM17 7l-3 8-7 4 3-8Z"/><circle cx="12" cy="13" r="8"/><circle cx="12" cy="13" r="1"/>',
   'the-dichroscope': '<path d="M3 14 15 2l7 7-12 12-7-7Zm9-9 7 7M5 12l7 7M9 15l6-6M2 16l6 6"/>',
   'the-silver-diptych': '<path d="M12 6 6 3 2 5v13l10 3 10-3V5l-4-2-6 3v15M7 16V8l-2 5h4L7 8M17 16V8l-2 5h4l-2-5"/>',
   'the-memory-glass': '<path d="M5 9a7 7 0 1 0 14 0a7 7 0 1 0-14 0M10 16l-1 5h6l-1-5M13 5a4 4 0 0 0 1 8q-7-2-1-8Z"/>',
