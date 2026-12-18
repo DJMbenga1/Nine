@@ -341,29 +341,43 @@
     }
     :root.edition-engraved .instrument .odometer > span i,
     :root.edition-engraved .instrument .odometer > span span { font: inherit; color: inherit; letter-spacing: 0; }
-    :root.edition-engraved .instrument .reckon-slip {
+    :root.edition-engraved .instrument .odometer .reckon-slip {
       position: absolute;
-      left: calc(112 * var(--pu));
-      top: calc(39.82 * var(--pu));
       margin: 0;
       padding: 0;
       border: 0;
       background: none;
       box-shadow: none;
-      rotate: -1.5deg;
-      transform-origin: 0 0;
       clip-path: none;
-      height: calc(10 * var(--pu));
-      overflow: visible;
-      font: 400 calc(6.6 * var(--pu)) / 1 var(--f-hand);
-      letter-spacing: 0;
       white-space: nowrap;
-      color: var(--hand-ink);
+      letter-spacing: 0;
+      left: calc(116 * var(--pu));
+      top: calc(16 * var(--pu));
+      width: calc(64 * var(--pu));
+      height: calc(35 * var(--pu));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: calc(1.3 * var(--pu));
+      rotate: 0deg;
+      font: italic calc(7 * var(--pu))/1 var(--f-fell);
+      color: var(--print);
+      border-inline: 1px solid var(--hand-ink);
     }
-    :root.edition-engraved .instrument .reckon-slip[hidden] { display: none; }
-    :root.edition-engraved .instrument .reckon-slip i,
-    :root.edition-engraved .instrument .reckon-slip b { font: inherit; color: inherit; }
-    :root.edition-engraved .instrument .reckon-slip:hover { text-decoration: underline; text-decoration-thickness: calc(0.3 * var(--pu)); }
+    :root.edition-engraved .instrument .odometer .reckon-slip[hidden] { display: none; }
+    :root.edition-engraved .instrument .odometer .reckon-slip i { font: inherit; color: inherit; }
+    :root.edition-engraved .instrument .odometer .reckon-slip b {
+      font: 600 calc(9 * var(--pu))/1 var(--f-bod);
+      color: var(--rubric);
+    }
+    :root.edition-engraved .instrument .odometer .reckon-slip span {
+      display: block;
+      text-decoration: underline;
+      text-underline-offset: .17em;
+      font: calc(6.8 * var(--pu))/1 var(--f-sc);
+    }
+    :root.edition-engraved .instrument .odometer .reckon-slip:hover { background: var(--leaf); text-decoration: none; }
 
     /* The board's name, under NINEFOLD on the title slip. */
     :root.edition-engraved .instrument .crest .maker {

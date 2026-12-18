@@ -1,4 +1,5 @@
 import { formatPoints } from '../../game/points';
+import type { scoreStage } from './score';
 import { LEAF, PRINT, PIGMENT } from './kit';
 
 // One impression per mill. The outer cuts spread as the factors land.
@@ -27,7 +28,7 @@ const engraving = `<svg viewBox="0 0 320 320" data-engraved="" aria-hidden="true
   <path d="M46 220l4-5 4 5-4 5ZM266 220l4-5 4 5-4 5Z" fill="${PRINT}"/>
 </svg>`;
 
-export function millSeal(layer: Element, title: string, still: boolean) {
+export function millSeal(layer: Element, title: string, still: boolean, stage?: ReturnType<typeof scoreStage> | null) {
   const el = document.createElement('div');
   el.className = 'mill-seal';
   el.innerHTML = `${engraving}<span></span><b></b><em></em>`;
@@ -48,7 +49,8 @@ export function millSeal(layer: Element, title: string, still: boolean) {
   let angle = 0;
   let factors = 0;
   return {
-    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish') {
+    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
+      stage?.highlight(step, next);
       cancelAnimationFrame(frame);
       const from = current;
       current = next;
@@ -81,6 +83,7 @@ export function millSeal(layer: Element, title: string, still: boolean) {
     remove() {
       cancelAnimationFrame(frame);
       el.remove();
+      stage?.remove();
     },
   };
 }

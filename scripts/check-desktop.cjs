@@ -30,10 +30,21 @@ async function check(browser) {
   assert.ok(await foot.locator('.point-key').isVisible());
   for (const [width, height] of [[880, 561], [1024, 600], [1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
+    // Resizing may put the pointer over a different point. Explicitly
+    // return to the scoring move before inspecting it.
+    await page.locator('.seat.scores').hover();
     await press('i');
     const tip = await page.locator('#tip').boundingBox();
     const frame = await page.locator('.frame').boundingBox();
     assert.ok(tip && tip.x + tip.width < frame.x && tip.y >= frame.y - 1, 'Inspect leaves board and score clear');
+    if (height >= 600) {
+      const preview = page.locator('.score-preview');
+      const box = await preview.boundingBox();
+      assert.ok(box && box.x + box.width < frame.x, 'Preview leaves the board clear');
+      assert.ok(tip.y >= box.y + box.height - 1, 'Inspect leaves the preview clear');
+      assert.match(await preview.innerText(), /Stones/);
+      assert.ok(await page.locator('.forecast').isHidden());
+    }
     await press('i');
     const bounds = await foot.boundingBox();
     assert.ok(bounds && bounds.y > frame.y + frame.height && bounds.y + bounds.height <= height);
@@ -48,6 +59,12 @@ async function check(browser) {
   await press('Enter');
   await idle(page);
   assert.ok(await page.evaluate(() => window.__ninefold.game().score > 0));
+  assert.equal(await page.locator('.score-live').count(), 0);
+  assert.ok(await page.locator('.score-preview').isHidden());
+  assert.match(await page.locator('#reckon-slip').innerText(), /Show score/i);
+  await page.locator('#reckon-slip').click();
+  assert.ok(await page.locator('.reckon-lines .r-mill').isVisible());
+  await press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await pause.isHidden() && await foot.isHidden());
   assert.deepEqual(page.errors, []);

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { lineEntries, linePins, previewLines } from '../src/art/engraved/score';
+import { createRun, placeStone, playGeometry, setTarget } from '../src/game/game';
+import { reckon } from '../src/reckoning';
+import { asOrdinary, stone } from './helpers';
+
+function double() {
+  const game = setTarget(asOrdinary(createRun(7, { challenges: false, keepsakes: false, instrument: 'astrolabe' })), 8000);
+  game.auspices = [];
+  game.relics = ['empty-throne', 'twin-crown'];
+  for (const pos of [0, 2, 9, 17]) game.board[pos] = stone({ id: 's' + pos, color: 'red', baseValue: 10 });
+  game.hand[0] = stone({ id: 'played', color: 'red', baseValue: 10 });
+  const played = placeStone(game, 0, 1);
+  const lines = reckon(played).filter(b => b.kind === 'mill');
+  return { game, lines, total: played.score!.exact };
+}
+
+describe('engraved score in the margin', () => {
+  it('keeps the two arms separate and applies the instrument before the named relics', () => {
+    const { lines, total } = double();
+    const [first, second] = lines.map(lineEntries);
+    expect(first.map(r => r.mark)).toEqual(['30', '+68', '×4', '×3']);
+    expect(second.map(r => r.mark)).toEqual(['30', '+20', '+68', '×4', '×3']);
+    expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 118n], ['empty-throne', 472n]]);
+    const preview = previewLines(lines, total, ['Twin Crown ×4 per line', 'Double Mill · Mastery I +68 a line', 'Practice gained'], true, 'Point II');
+    expect(preview).toContain('+2592');
+    expect(preview).toContain('+1176');
+    expect(preview).toContain('+1416');
+    expect(preview).not.toContain('per line');
+    expect(preview).toContain('Practice gained');
+    expect(preview).toContain('Completes the Measure');
+  });
+
+  it('numbers both preview grooves clear of the selected point', () => {
+    const { game, lines } = double();
+    const board = playGeometry(game);
+    const pins = linePins(lines, board, 1);
+    expect(pins).toContain('>I<');
+    expect(pins).toContain('>II<');
+    for (const [, x, y] of pins.matchAll(/left:([\d.]+)%;top:([\d.]+)%/g)) {
+      expect(Math.hypot(+x - board.points[1].x, +y - board.points[1].y)).toBeGreaterThan(10);
+    }
+    expect(linePins(lines.slice(0, 1), board, 1)).toBe('');
+  });
+
+  it('does not show a spurious calculation when an old award cannot be reconstructed', () => {
+    const { lines } = double();
+    expect(lineEntries({ ...lines[0], points: 912n })).toEqual([]);
+  });
+});

@@ -58,6 +58,7 @@ import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import type { LedgerEntry } from './game/types';
+import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
 import { egTablePlate } from './art/engraved/plates/table';
 import { habit, react } from './art/engraved/shopkeeper';
@@ -95,7 +96,7 @@ import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import type { RelicLink } from './reliclinks';
-import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
+import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -127,6 +128,7 @@ const CANVAS_INK = ENGRAVED
  * stylesheets' media query); a window narrower or taller than this reads the screen as a page instead.
  */
 const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4)';
+const TABLE_SHEET = SHEET + ' and ((min-height: 561px) or (min-width: 1061px))';
 
 export interface RunStats {
   round: number;
@@ -517,6 +519,8 @@ export interface Forecast {
   mults: string[];
   linked?: boolean;
   effects?: string[];
+  lines?: MillBeat[];
+  notes?: string[];
   /** It would reach the Measure's target. */
   completes: boolean;
 }
@@ -533,7 +537,7 @@ export interface Tally {
 
 export interface View {
   ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
-  millSeal(title: string): ReturnType<typeof millSeal>;
+  millSeal(beat: MillBeat, index: number, count: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
   /**
@@ -709,6 +713,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipH = 0;
   let tipPoint: DOMRect | null = null;
   let tipFrame: DOMRect | null = null;
+  let previewBottom = 0;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -1106,7 +1111,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = tipHostOf(target);
     if (!host) return;
     const rect = host.getBoundingClientRect();
-    showTip(host, rect.left + rect.width / 2, rect.bottom - 8);
+    showTip(host, rect.left + rect.width / 2, rect.bottom - 8, false, true);
     tipBy = 'focus';
   }
   // The table moves focus after every move. Keep the score and legal destinations
@@ -1661,10 +1666,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(slip, !show);
       if (show && last) {
         const mills = last.beats.filter(beat => beat.kind === 'mill');
-        const label = mills.length > 1 ? mills.length + ' mills' : mills[0]?.reformed ? 'Restoration'
+        const label = ENGRAVED && mills.length > 1 && mills.every(m => m.formation === 'double' && m.name === mills[0].name)
+          ? mills[0].name : mills.length > 1 ? mills.length + ' mills' : mills[0]?.reformed ? 'Restoration'
           : mills[0]?.name ?? 'last action';
         slip.classList.toggle('best-strike', !!next.personalBest);
-        const text = `<i>${label}</i> <b>+${formatPoints(last.total)}</b>`;
+        const text = `<i>${label}</i> <b>+${formatPoints(last.total)}</b>${ENGRAVED ? '<span>Show score</span>' : ''}`;
         if (slip.dataset.action !== String(last.action) || slip.innerHTML !== text) {
           slip.dataset.action = String(last.action);
           slip.innerHTML = text;
@@ -3351,6 +3357,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }).join('');
   }
 
+  let lastPreview = '';
   function updateGhost(next: Model) {
     const ghost = root.querySelector('.preview-stone') as HTMLElement;
     const forecast = root.querySelector('.forecast') as HTMLElement;
@@ -3365,6 +3372,35 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (ghost.dataset.stamp !== stamp) {
         ghost.innerHTML = stoneSvg(next.ghost.stone);
         ghost.dataset.stamp = stamp;
+      }
+    }
+    if (ENGRAVED) {
+      const card = root.querySelector<HTMLElement>('.score-preview')!;
+      const pins = root.querySelector<HTMLElement>('.score-pins')!;
+      const f = next.forecast;
+      if (f?.lines?.length && window.matchMedia(TABLE_SHEET).matches) {
+        const point = 'Point ' + roman(f.pos + 1) + ' · ' + (pointFeedback(next, f.pos).status || 'Preview');
+        const html = previewLines(f.lines, f.points, f.notes ?? [], f.completes, point);
+        if (card.hidden || lastPreview !== html) {
+          lastPreview = html;
+          card.innerHTML = html;
+          pins.innerHTML = linePins(f.lines, geometry, f.pos);
+          card.hidden = false;
+          card.classList.toggle('short', f.lines.length === 1);
+          card.classList.remove('dense');
+          if (card.scrollHeight > card.clientHeight) card.classList.remove('short');
+          if (card.scrollHeight > card.clientHeight) card.classList.add('dense');
+          // An exceptional list of consequences needs the original free-size slip.
+          if (card.scrollHeight > card.clientHeight) card.hidden = true;
+        }
+        pins.hidden = card.hidden;
+        if (tipFrame && tipPoint && !tip.hidden) {
+          previewBottom = card.hidden ? 0 : card.getBoundingClientRect().bottom;
+          placeTip(0, 0);
+        }
+      } else {
+        card.hidden = pins.hidden = true;
+        previewBottom = 0;
       }
     }
     if (!next.forecast) setHidden(forecast, true);
@@ -4055,24 +4091,28 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
   }
 
-  function showTip(host: HTMLElement, x: number, y: number, touch = false) {
+  function showTip(host: HTMLElement, x: number, y: number, touch = false, inspect = false) {
     // Placing a stone creates a fresh pointer target right under the cursor.
     if (model?.animating && !host.closest('#overlay')) return;
     if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
     const stone = host.dataset.tip === 'stone' || host.dataset.tip === 'position';
     tip.classList.toggle('stone-tip', stone);
+    tip.classList.toggle('plain-point', host.matches('.face .seat') && tip.childElementCount === 2 && !touch && !inspect);
     tip.classList.toggle('many-cuts', stone && !!tip.querySelector('.cut-list > :nth-child(5)'));
     tip.classList.toggle('touch-tip', touch);
     // Fit point details beside the engraved board, leaving the grooves and
     // forecast clear. Measure the frame once, never on pointer movement.
     tipFrame = null;
+    previewBottom = 0;
     tip.style.removeProperty('width');
     if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
       const frame = host.closest('.frame')!.getBoundingClientRect();
       if (frame.left >= 260) {
         tip.style.width = Math.min(326, frame.left - 28) + 'px';
         tipFrame = frame;
+        const preview = root.querySelector('.score-preview:not([hidden])');
+        if (preview) previewBottom = preview.getBoundingClientRect().bottom;
       }
     }
     tip.hidden = false;
@@ -4090,9 +4130,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     let left = x + 16;
     let top = y + 20;
     if (tipPoint && tipFrame) {
-      left = tipFrame.left - tipW - 14;
+      // Short inspections fit below a single line. A longer inscription or
+      // two-line preview leaves the other margin free for the tip.
+      const right = previewBottom > 0 && previewBottom + 8 + tipH > tipFrame.bottom;
+      left = right ? tipFrame.right + 14 : tipFrame.left - tipW - 14;
       const center = (tipPoint.top + tipPoint.bottom - tipH) / 2;
-      top = Math.max(tipFrame.top, Math.min(center, tipFrame.bottom - tipH));
+      const start = previewBottom && !right ? previewBottom + 8 : tipFrame.top;
+      top = Math.max(start, Math.min(center, tipFrame.bottom - tipH));
     } else if (tipPoint) {
       // Leave the whole hand visible. A long inscription list can sit beside
       // the tray on desktop and above it on a narrow screen.
@@ -4456,7 +4500,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const layer = root.querySelector('.face .floats');
       return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
     },
-    millSeal: (title) => millSeal(root.querySelector('.floats')!, title, prefersStill()),
+    millSeal(beat, index, count) {
+      const stage = window.matchMedia(TABLE_SHEET).matches
+        ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
+      return millSeal(stage?.layer ?? root.querySelector('.floats')!, beat.shout, prefersStill(), stage);
+    },
     cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
@@ -5538,6 +5586,7 @@ function playMarkup(model: Model): string {
               <div class="pieces"></div>
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
+              ${ENGRAVED ? '<div class="score-pins" aria-hidden="true"></div>' : ''}
               <div class="preview-stone" hidden></div>
               <div class="point-cues" data-engraved aria-hidden="true"><i class="point-cursor"></i>${cues}</div>
               <div class="forecast" hidden></div>
@@ -5567,7 +5616,7 @@ function playMarkup(model: Model): string {
           </div>`)}
         </aside>
       </div>
-      ${ENGRAVED ? '<div class="table-foot" hidden></div>' : ''}
+      ${ENGRAVED ? '<div class="score-card score-preview" hidden></div><div class="table-foot" hidden></div>' : ''}
     </div>
   </div>
   </div><div class="veil" id="veil" aria-hidden="true" hidden></div></div>
@@ -6007,6 +6056,8 @@ export function reckoningMarkup(record: Reckoned): string {
   // The Returning Note plays a stone the scorer read there; an empty point on the board kept can only be a reflection.
   const playedName = (pos: number) => (stoneAt(pos) ? stoneName(stoneAt(pos)) : `the reflection in the ${glass}`);
   const rows: string[] = [];
+  const lines = record.beats.filter(beat => beat.kind === 'mill');
+  let lineIndex = 0;
   const kept: string[] = [];
   const purse: string[] = [];
   let investment: Extract<Beat, { kind: 'growth' }>['investmentPaid'];
@@ -6023,18 +6074,32 @@ export function reckoningMarkup(record: Reckoned): string {
             .map(play => `<li><span>${explainTouch(play)}</span>${figure(play.amount)}</li>`).join('');
           return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
         }).join('');
-        const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.exact ?? flat.amount)}</td></tr>`).join('');
+        const flats = beat.flats.filter(flat => flat.amount !== 0).map(flat => {
+          const source = flat.relic ? 'Relic' : flat.label === beat.name || flat.label === FORMATION_DEFS[beat.formation].name
+            ? 'Formation' : '';
+          const tag = ENGRAVED && source ? `<small>${source}</small>` : '';
+          return `<tr class="flat"><td colspan="2">${tag} ${flat.label}</td><td class="sum">${figure(flat.exact ?? flat.amount)}</td></tr>`;
+        }).join('');
         const steps = cascadeOf(beat);
-        const arithmetic = steps.length > 2
+        const explain = ENGRAVED && steps.length > 1 && !beat.multipliers.some(mult => mult.factor === 1);
+        const arithmetic = !explain && steps.length > 2
           ? `<tr class="sub"><td colspan="3">${figure(steps[0].value, '')} ${steps.slice(1).map(step => step.mark + ' ' + figure(step.value, '=')).join(' ')}</td></tr>`
           : '';
-        const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
+        const factor = explain ? steps.slice(1).map((step, i) => {
+          const source = step.relic ? 'Relic' : step.breakthrough ? 'Formation' : step.kind === 'penalty' ? 'Omen' : '';
+          const tag = source ? `<small>${source}</small>` : '';
+          const round = step.kind === 'percent' ? ', rounded down' : '';
+          return `<tr class="mult"><td colspan="2">${tag} ${step.label}${round}
+            <b>${figure(steps[i].value, '')} ${step.mark}</b></td><td class="sum">${figure(step.value, '=')}</td></tr>`;
+        }).join('') : beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
+        const number = ENGRAVED && lines.length > 1 ? `Line ${roman(++lineIndex)} · ` : '';
+        const mastery = ENGRAVED && beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
         const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
         const again = beat.reformed && beat.formation !== 'double' ? ', formed again' : '';
-        rows.push(`<li class="r-mill"><h3>${millHeading(beat)} <span>${lineName(beat.color)}${again}${shape}</span></h3>
+        rows.push(`<li class="r-mill"><h3>${number}${millHeading(beat)} <span>${lineName(beat.color)}${again}${shape}${mastery}</span></h3>
           <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
@@ -6046,7 +6111,8 @@ export function reckoningMarkup(record: Reckoned): string {
         const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
         const math = beat.breakthrough > 1
           ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>` : '';
-        rows.push(`<li class="r-plain"><span>${beat.name}${shape}${math}</span>${figure(beat.points)}</li>`);
+        const relics = ENGRAVED && beat.relics.length ? `<small>${beat.relics.map(id => RELIC_DEFS[id].name).join(' · ')}</small>` : '';
+        rows.push(`<li class="r-plain"><span>${beat.name}${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
         break;
       }
       case 'resonance':
@@ -6171,10 +6237,13 @@ export function reckoningMarkup(record: Reckoned): string {
     pull: 'a stone pulled', wheel: 'Llull’s Wheels',
   };
   const motion = record.motion.inscription ? STONE_DEFS[record.motion.inscription].name : record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
+  const sums = ENGRAVED && lines.length > 1 && lines.reduce((n, line) => n + line.points, 0n) === scored
+    ? lines.map((line, i) => [`Line ${roman(i + 1)}`, line.points] as const)
+    : contributions(record);
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
-    <p class="reckon-sums">${contributions(record).map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
+    <p class="reckon-sums">${sums.map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
     <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}

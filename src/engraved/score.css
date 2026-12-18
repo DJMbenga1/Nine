@@ -1,0 +1,166 @@
+/* Plate II. The score occupies the left margin for the duration of a line. */
+@supports (--engraved: 1) {
+  :root.edition-engraved :is(.score-preview, .score-pins, .reckon-slip > span) { display: none; }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+    :root.edition-engraved .instrument:has(.score-preview:not([hidden])) .forecast { display: none; }
+    :root.edition-engraved .score-card:not([hidden]) {
+      position: absolute;
+      z-index: 12;
+      pointer-events: none;
+      left: calc(13 * var(--pu));
+      top: calc(59 * var(--pu));
+      width: calc(108 * var(--pu));
+      height: calc(222 * var(--pu));
+      padding: calc(5 * var(--pu));
+      box-sizing: border-box;
+      background: var(--leaf);
+      color: var(--print);
+      border: max(3px, calc(2 * var(--pu))) double var(--print);
+      box-shadow: calc(1 * var(--pu)) calc(1 * var(--pu)) 0 var(--hand-ink);
+      display: flex;
+      flex-direction: column;
+      font: calc(7.5 * var(--pu))/1.16 var(--f-fell);
+      text-align: center;
+    }
+    :root.edition-engraved .score-card header {
+      font: calc(7.6 * var(--pu))/1.1 var(--f-sc);
+      text-wrap: balance;
+    }
+    :root.edition-engraved .score-card strong {
+      color: var(--rubric);
+      font: 600 calc(16 * var(--pu))/1.2 var(--f-bod);
+      border-bottom: 3px double var(--print);
+      padding-bottom: .3em;
+    }
+    :root.edition-engraved .score-preview > em { margin-top: .4em; color: var(--rubric); }
+    :root.edition-engraved .score-card :is(.score-entry, .line-sum) {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: .26em;
+      min-height: 1.5em;
+    }
+    :root.edition-engraved .score-card span { overflow-wrap: anywhere; }
+    :root.edition-engraved .score-entry i { flex: 0 0 1.36em; }
+    :root.edition-engraved .score-entry svg { display: block; width: 100%; height: 1.36em; }
+    :root.edition-engraved .score-card :is(.score-entry, .line-sum) b {
+      font: 600 .98em/1 var(--f-bod);
+      margin-left: auto;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    :root.edition-engraved .score-card .line-sum {
+      font: 1.1em var(--f-sc);
+      border-top: 1px solid var(--print);
+      color: var(--rubric);
+    }
+    :root.edition-engraved .line-sum + .score-entry { margin-top: .58em; }
+    :root.edition-engraved .score-wheel {
+      position: relative;
+      container-type: inline-size;
+      aspect-ratio: 1;
+      flex: none;
+    }
+    :root.edition-engraved .score-wheel .mill-seal {
+      width: 100%;
+      font-size: 100cqw;
+    }
+    :root.edition-engraved .score-steps {
+      border-top: 3px double var(--print);
+      padding-top: .45em;
+      margin-top: .35em;
+    }
+    :root.edition-engraved .score-live .score-entry { padding: .08em .25em; }
+    :root.edition-engraved .score-live .score-entry span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    :root.edition-engraved .score-live .score-entry b { max-width: 65%; overflow-wrap: anywhere; }
+    :root.edition-engraved .score-live.dense .score-entry { padding-block: 0; }
+    :root.edition-engraved .score-live .current {
+      color: var(--rubric);
+      background: var(--mark);
+      box-shadow: -.19em 0 var(--rubric);
+    }
+    :root.edition-engraved .instrument .medal:is(.foretold,.flash) {
+      outline: calc(1.2 * var(--pu)) solid var(--rubric);
+      outline-offset: calc(-.6 * var(--pu));
+      background: var(--leaf);
+    }
+    :root.edition-engraved .instrument .medal.flash {
+      background: var(--rubric);
+      scale: 1.09;
+    }
+    :root.edition-engraved .instrument .mill.preview .groove {
+      stroke: var(--rubric);
+      stroke-width: 1.25;
+      stroke-dasharray: 2.2 .9;
+    }
+    :root.edition-engraved .instrument .mill.glow .groove { stroke-width: 1.85; }
+    :root.edition-engraved .instrument .mill:is(.preview,.glow) .lamp {
+      stroke: var(--leaf);
+      stroke-width: .42;
+      stroke-dasharray: 1 1.6;
+    }
+    :root.edition-engraved .instrument .piece.hot {
+      outline: calc(.95 * var(--pu)) solid var(--rubric);
+      border-radius: 50%;
+    }
+    :root.edition-engraved:has(.score-preview:not([hidden])) #tip.plain-point { visibility: hidden; }
+    :root.edition-engraved .score-pins:not([hidden]) { display: block; pointer-events: none; }
+    :root.edition-engraved .score-pins i {
+      position: absolute;
+      z-index: 4;
+      translate: -50% -50%;
+      display: grid;
+      place-items: center;
+      width: 1.53em;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid var(--leaf);
+      box-shadow: 0 0 0 1px var(--rubric);
+      background: var(--rubric);
+      color: var(--leaf);
+      font: calc(6.4 * var(--pu))/1 var(--f-fell);
+    }
+    :root.edition-engraved .score-card small {
+      color: var(--hand-ink);
+      font: italic 1em/1.2 var(--f-fell);
+      margin-bottom: .45em;
+    }
+    :root.edition-engraved .score-preview.short { height: calc(142 * var(--pu)); }
+    :root.edition-engraved .score-card.dense { font-size: calc(6.6 * var(--pu)); }
+    :root.edition-engraved .score-math {
+      margin-top: auto;
+      padding: .38em .05em .12em;
+      border-top: 3px double var(--print);
+      font: 500 1.23em/1.1 var(--f-bod);
+      color: var(--rubric);
+    }
+    :root.edition-engraved .score-math.long { font-size: 1em; }
+  }
+  :root.edition-engraved .reckon-lines tr small {
+    display: inline-block;
+    min-width: 6.4em;
+    color: var(--rubric);
+    font: .81em 'IM Fell English SC', serif;
+  }
+  :root.edition-engraved .reckon-lines .mult b {
+    float: right;
+    margin-left: .5em;
+    font: 500 .92em 'Bodoni Moda', serif;
+  }
+  :root.edition-engraved .reckon-lines tr:is(.flat,.mult) td:first-child { padding-left: 6px; }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .reckon-lines .r-mill table {
+      font: 17px/1.2 'IM Fell English', serif;
+    }
+    :root.edition-engraved .reckon-lines .r-mill h3 {
+      border-bottom: 3px double var(--print);
+      padding-bottom: .22em;
+      font: 21px 'IM Fell English SC', serif;
+    }
+    :root.edition-engraved .reckon-lines .r-mill h3 span { font: italic .88em 'IM Fell English', serif; }
+    :root.edition-engraved .reckon-lines .r-mill tr.total { background: var(--mark); }
+  }
+}

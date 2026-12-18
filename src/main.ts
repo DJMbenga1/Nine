@@ -1796,7 +1796,8 @@ async function playAction(result: ActionResult) {
 
   const at: Playback = {
     board: geometry(), tier, level, target, result, cursor: toBig(before),
-    summary: { names: [], points: 0n }, beat: 0, last: null, touch: 0, stoneFactors: 0, heard: new Set(),
+    summary: { names: [], points: 0n }, line: 0, lines: beats.filter(b => b.kind === 'mill').length,
+    beat: 0, last: null, touch: 0, stoneFactors: 0, heard: new Set(),
   };
   counterStart(at.cursor);
   // The moment the counter passes the target: narrow, clear, or overwhelming.
@@ -2029,6 +2030,8 @@ interface Playback {
   summary: { names: string[]; points: bigint };
   /** Beats played so far: each comes a little sooner than the last. */
   beat: number;
+  line: number;
+  lines: number;
   /** The kind of the beat played last, so a run of resonance hops is cleared for once, not hop by hop. */
   last: Beat['kind'] | null;
   /** Activations counted so far, for the ascending voicing of the stones. */
@@ -2250,7 +2253,8 @@ function formingLines(game: GameState, pos: number): number[] {
  * then each relic turns the same wheel. The last hit holds the exact award. */
 async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, bell: boolean) {
   if (session.hurry) return;
-  const seal = view.millSeal(beat.shout);
+  const seal = view.millSeal(beat, ++at.line, at.lines);
+  const center = millCenter(beat.millId, at.board);
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
   const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
@@ -2272,12 +2276,12 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         const base = scales[0]?.before ?? touch.amount;
         const mark = scales.length || (touch.count === 1 && touch.scales) ? 'Stone' : touch.mark ?? '';
         sound.stoneNote(touch.color, at.touch++, at.board.points[touch.position].x, touch.quiet);
-        seal.strike(subtotal + base, `${mark} +${pts(base)}`.trim(), 'stone');
+        seal.strike(subtotal + base, `${mark} +${pts(base)}`.trim(), 'stone', 'stones');
         await hold((scales.length ? 440 : 290) * quicken(i, .75));
         for (const step of scales) {
           if (session.hurry) return;
           sound.multiply(Number(step.factor), at.stoneFactors, at.level);
-          seal.strike(subtotal + step.value, `${step.label} · +${pts(step.value)}`, 'factor');
+          seal.strike(subtotal + step.value, `${step.label} · +${pts(step.value)}`, 'factor', 'stones');
           await hold(560 * quicken(at.stoneFactors++, .52));
         }
         subtotal += touch.amount;
@@ -2291,14 +2295,14 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
           if (session.hurry) return;
           const amount = toBig(flat.exact ?? flat.amount);
           subtotal += amount;
-          if (flat.relic) strikeRelic(flat.relic, at, 50, 50);
+          if (flat.relic) strikeRelic(flat.relic, at, center.x, center.y);
           if (i === beat.flats.length - 1 && steps.length === 1) break;
           if (!amount) continue;
-          seal.strike(subtotal, flatLabel(flat), 'stone');
+          seal.strike(subtotal, flatLabel(flat), 'stone', 'flat' + i);
           await pace(360 * quicken(i, .55));
         }
       } else if (steps.length > 1 && (flats || steps[0].value !== subtotal)) {
-        seal.strike(steps[0].value, flats || 'Subtotal', 'stone');
+        seal.strike(steps[0].value, flats || 'Subtotal', 'stone', 'flats');
         await hold(550);
       }
     }
@@ -2308,13 +2312,14 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       if (session.hurry) return;
       const last = i === awards.length - 1;
       if (step.relic) {
-        strikeRelic(step.relic, at, 50, 50);
+        strikeRelic(step.relic, at, center.x, center.y);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
       }
       if (step.breakthrough) sound.breakthrough(step.factor - 1, true);
       else if (factors) sound.multiply(step.factor, i, at.level);
       const label = factors ? `${step.label} ${step.mark}` : brief() ? 'Points' : flats || 'Points';
-      seal.strike(last ? beat.points : step.value, label, last ? 'finish' : 'factor');
+      seal.strike(last ? beat.points : step.value, label, last ? 'finish' : 'factor',
+        factors ? 'factor' + i : brief() ? '' : separate ? 'flat' + (beat.flats.length - 1) : 'flats');
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
         view.notes(noteKindOf(at.level), at.level);
@@ -2404,7 +2409,8 @@ async function playBeat(beat: Beat, at: Playback) {
       paint();
       if (ENGRAVED) {
         await strikeMill(beat, at, bell);
-        deliver(50, 50);
+        const source = millCenter(beat.millId, board);
+        deliver(source.x, source.y);
         return;
       }
       if (!quick) {
@@ -4066,7 +4072,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   return {
     links: score ? awardLinks(score, playGeometry(game)) : [],
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
-    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep, played?.state.targetExact) : null,
+    forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep, played) : null,
     ghost: stone && !game.board[session.hover] ? { pos: session.hover, stone } : null,
     waking: (score?.boons ?? []).map((boon) => boon.pos),
     echo,
@@ -4084,7 +4090,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
  * (tests/audit-beats.test.ts). It describes this one action: it never ranks it against the other moves
  * on the board.
  */
-function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep, projected?: string): NonNullable<Model['forecast']> {
+function forecastOf(score: ActionScore, game: GameState, pos: number, step: ForecastStep, played: ActionResult | null): NonNullable<Model['forecast']> {
+  const projected = played?.state.targetExact;
   const target = toBig(projected || game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
   const names = forecastLabel(score, game, step).split('\n').filter(Boolean);
@@ -4105,7 +4112,12 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
     session.sparkledAt = performance.now();
     sound.sparkle();
   }
-  return { pos, points: score.exact, label, level, headline, mults, completes, linked, effects };
+  // The hover already resolves an action on a copy. Read its direct lines
+  // once, leaving replays and other awards in the notes below them.
+  const lines = ENGRAVED && played?.score && score.mills.length && played.score.exact === score.exact
+    ? reckon(played).filter(beat => beat.kind === 'mill').slice(0, score.mills.length) : [];
+  const notes = lines.length ? [...effects, ...names] : [];
+  return { pos, points: score.exact, label, level, headline, mults, completes, linked, effects, lines, notes };
 }
 
 /** The Measure's largest action was the Attempt's largest so far, by a clear stretch (a fifth more). */
