@@ -3122,7 +3122,7 @@ function commit(
   if (relics.includes('the-memory-glass') && score.achievements.some(a => a.id === 'reflection')) {
     next = grow(next, 'the-memory-glass', 40);
   }
-  if (relics.includes('apprentice')) next = grow(next, 'apprentice', 4 * score.mills.filter(m => m.formation === 'simple').length);
+  if (relics.includes('apprentice')) next = grow(next, 'apprentice', 8 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
     next = grow(next, 'historian', fresh.size * 5);

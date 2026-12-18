@@ -145,10 +145,10 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm', relics: ['traveler', 'ouroboros'], scoredLines: [0] },
     );
-    // (10 + 40) + 10 + 10, plus The Wanderer's Staff 30 and the level-1 Restoration 15 = 115, then Ouroboros ×2.
-    expect(stacked.mills[0]?.raw).toBe(115);
+    // (10 + 80) + 10 + 10, plus The Wanderer's Staff 30 and the level-1 Restoration 15 = 155, then Ouroboros ×2.
+    expect(stacked.mills[0]?.raw).toBe(155);
     expect(stacked.mills[0]?.factor).toBe(2);
-    expect(stacked.points).toBe(230);
+    expect(stacked.points).toBe(310);
     expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
     // Brotherhood needs a shared inscription: all three stones carry Ruby, which adds nothing here.
@@ -178,9 +178,9 @@ describe('scoring', () => {
       [9, stone({ id: 'e', type: 'emerald' })],
       [10, stone({ id: 'b' })],
     ]);
-    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 8 + 2 × 10.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(38);
-    expect(scored.points).toBe(58);
+    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 12 + 2 × 12.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(46);
+    expect(scored.points).toBe(66);
   });
 
   it('pays sapphire only the first time a line scores', () => {
@@ -197,6 +197,27 @@ describe('scoring', () => {
     expect(again.mills[0]?.reformed).toBe(true);
   });
 
+  it('caps Sapphire per copy and reads the mastery of the formation just scored', () => {
+    const stones: [number, Stone][] = [
+      [0, stone({ id: 'a', type: 'sapphire', enhancements: ['sapphire'] })],
+      [1, stone({ id: 'b' })], [2, stone({ id: 'c' })],
+    ];
+    const host = (simple: number) => line(stones, { mastery: { simple, linked: 12 } }).mills[0].parts[0];
+    expect(host(1).amount).toBe(60);
+    expect(host(3).amount).toBe(100);
+    expect(host(6).amount).toBe(160);
+    expect(host(12).amount).toBe(160);
+  });
+
+  it('pays Mercury at the restored rate only on the reformed arm of a Double', () => {
+    const score = line([
+      [0, stone({ id: 'm', type: 'mercury' })],
+      ...[1, 2, 6, 7].map((p): [number, Stone] => [p, stone({ id: String(p) })]),
+    ], { action: 'move', movedStoneId: 'm', scoredLines: [0] });
+    expect(score.double).toBe(true);
+    expect(score.mills.map(m => m.parts.find(p => p.stoneId === 'm')?.amount)).toEqual([90, 50]);
+  });
+
   it('applies relic flats and the formation bonus before multipliers', () => {
     const stones: [number, Stone][] = [
       [0, stone({ id: 'a' })],
@@ -211,9 +232,9 @@ describe('scoring', () => {
       relics: ['ouroboros', 'architects-seal'],
       scoredLines: [0],
     });
-    // Reformed 30, plus 25 for the one distinct line already scored, plus restoration 15, times 2.
-    expect(odd.points).toBe(140);
-    expect(odd.mills[0]?.raw).toBe(70);
+    // Reformed 30, plus 45 for the one distinct line already scored, plus restoration 15, times 2.
+    expect(odd.points).toBe(180);
+    expect(odd.mills[0]?.raw).toBe(90);
   });
 
   it('stacks mill multipliers and lets opening move triple the first mill', () => {
@@ -430,9 +451,9 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 128 (see the corner above) + The Natal Chart 25 for the one line already scored.
-    expect(both.mills.every((mill) => mill.flats.some((flat) => flat.relic === 'architects-seal' && flat.amount === 25))).toBe(true);
-    expect(both.points).toBe(306);
+    // Each line: 128 (see the corner above) + The Natal Chart 45 for the one line already scored.
+    expect(both.mills.every((mill) => mill.flats.some((flat) => flat.relic === 'architects-seal' && flat.amount === 45))).toBe(true);
+    expect(both.points).toBe(346);
 
     const crowded = line(
       [

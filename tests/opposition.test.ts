@@ -129,7 +129,7 @@ describe('The Opposition', () => {
     q.board[0]!.type = 'sapphire';
     q.relics = [...q.relics, 'ouroboros'];
     const s = evaluateTransition({ ...q, engravings: [['discovery']] });
-    expect(s.opposition?.[0]).toMatchObject({ formation: 'simple', reformed: false, total: 45, factor: 1 });
+    expect(s.opposition?.[0]).toMatchObject({ formation: 'simple', reformed: false, total: 50, factor: 1 });
     expect(s.money).toEqual([]);
     expect(s.relics).not.toContain('ouroboros');
   });
@@ -208,12 +208,12 @@ describe('inscriptions on standing lines replayed by The Opposition', () => {
     const first = placeStone(g, 0, 6);
     // Already standing through The Living Board. No Discovery cash on the first scoring action.
     expect(first.score?.money.filter(m => m.source === 'Discovery')).toEqual([]);
-    expect(first.score?.opposition?.map(m => m.parts[0].amount)).toEqual([90, 360]);
+    expect(first.score?.opposition?.map(m => m.parts[0].amount)).toEqual([100, 450]);
     expect(first.state.scoredLines).toEqual([2]);
     const broken = moveStone(first.state, 6, 7);
     expect(broken.ok).toBe(true);
     const replay = moveStone(broken.state, 7, 6);
-    expect(replay.score?.opposition?.map(m => m.parts[0].amount)).toEqual([630, 630]);
+    expect(replay.score?.opposition?.map(m => m.parts[0].amount)).toEqual([810, 810]);
     expect(replay.score?.money.filter(m => m.source === 'Discovery')).toEqual([]);
     expect(replay.state.scoredLines).toEqual([2]);
     expect(replay.state.memory.replayedLines).toEqual([0]);

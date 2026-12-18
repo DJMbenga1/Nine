@@ -10,17 +10,15 @@ function firstShop() {
     const result = placeStone(game, i, i);
     if (i === 2) {
       expect(result.score?.relics).toContain('first-principles');
-      expect(result.score?.points).toBe(50);
+      expect(result.score?.points).toBe(60);
     }
     game = result.state;
   }
   expect(game.roundMills).toBe(1);
   expect(lessonHint(game)?.points).toEqual([1, 9]);
-  for (let i = 0; i < 2; i++) {
-    game = moveStone(game, 1, 9).state;
-    expect(lessonHint(game)?.points).toEqual([9, 1]);
-    game = moveStone(game, 9, 1).state;
-  }
+  game = moveStone(game, 1, 9).state;
+  expect(lessonHint(game)?.points).toEqual([9, 1]);
+  game = moveStone(game, 9, 1).state;
   expect(game.phase).toBe('shop');
   return game;
 }

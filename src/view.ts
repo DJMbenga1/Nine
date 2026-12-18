@@ -6391,12 +6391,10 @@ function cutRule(id: StoneType, n: number): string {
     case 'lapis': case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
     case 'amethyst': return ability.replace('30%', 30*n + '%');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
-    case 'emerald': return `Gains +${8*n} points and +${10*n} more per empty neighboring point.`;
     case 'quartz': return ability.replace('+15', '+' + 15*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'opal': return stackedPoints(ability, n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
-    case 'mercury': return ability.replace('+40', '+' + 40*n);
-    case 'sapphire': return ability.replace('+25', '+' + 25*n);
+    case 'emerald': case 'mercury': case 'sapphire': return stackedPoints(ability, n);
     case 'jasper': return ability.replace('+10', '+' + 10*n);
     case 'golden': return `Earn $${n} whenever this stone scores, or $${2*n} when placed to form the mill.`;
     default: return `Each of ${n} copies applies. ${ability}`;
@@ -6411,11 +6409,9 @@ function markRule(id: EngravingId, n: number): string {
     case 'gilded': return effect.replace('$2', '$' + 2*n);
     case 'empowered': return stackedPoints(effect, n);
     case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
-    case 'discovery': return effect.replace('+15', '+' + 15*n).replace('$2', '$' + 2*n);
-    case 'anchor': return effect.replace('+8', '+' + 8*n);
-    case 'keystone': return effect.replace('+20', '+' + 20*n);
-    case 'reservoir': return stackedPoints(effect, n);
-    case 'amplifying-seal': return stackedPoints(effect, n);
+    case 'discovery': return stackedPoints(effect, n).replace('$2', '$' + 2*n);
+    case 'anchor': case 'keystone': case 'reservoir': return stackedPoints(effect, n);
+    case 'amplifying-seal': return `Per copy · ${effect}`;
     case 'pyre': return `Sacrifice one red stone from your hand to multiply a direct red mill here by ${3n ** BigInt(n)}.`;
     case 'orchard': return effect.replace('$1', '$' + n);
     case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;

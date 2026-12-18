@@ -590,13 +590,13 @@ describe('the nine formations together', () => {
       .toEqual(['exchange', 'bridge', 'reflection', 'perfect-ring']);
     // The Grand Design counts every distinct formation seen this Measure, the new ones among them.
     const designed = score([...reds([6, 7, 0, 22, 23, 16]), [15, red('p')]], { previousCompleted: [3, 11], relics: ['the-grand-design'], seen: ['exchange', 'reflection'] });
-    // +40 for each of the two formations already seen this Measure.
-    expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(80);
+    // +40 for each of the three formations including the new Bridge.
+    expect(flat(designed, 'The Grand Design')[0]?.amount).toBe(120);
     expect(designed.aftermath.seen).toEqual(['exchange', 'reflection', 'bridge']);
     // The Corpus Hermeticum doubles Reflection with the other achievements.
     const rosetta = score(reds([0, 1, 2, 4, 5, 6]), { previousCompleted: [0], relics: ['the-rosetta-stone'] });
     expect(rosetta.achievements[0].points).toBe(600);
-    // The Compasses stays with Simple Mills.
+    // The Compasses does not apply to an Exchange.
     const slid = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m')], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], relics: ['first-principles'],
     });

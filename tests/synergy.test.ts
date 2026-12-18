@@ -83,21 +83,21 @@ describe('synergy inventory', () => {
 });
 
 describe('formation and identity relics', () => {
-  it('adds 20 per level of Simple mastery to a Simple Mill only, for The Compasses', () => {
+  it('applies The Compasses at 30 per Simple mastery level and excludes Doubles', () => {
     const simple = play(reds(['a', 'b', 'c']), { relics: ['first-principles'] });
     expect(simple.mills[0]?.multipliers).toEqual([]);
-    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Compasses', amount: 20, relic: 'first-principles' }]);
-    // 30 from the stones, 20 for Simple mastery I.
-    expect(simple.points).toBe(50);
+    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Compasses', amount: 30, relic: 'first-principles' }]);
+    // 30 from the stones, 30 for Simple mastery I.
+    expect(simple.points).toBe(60);
 
-    // At Simple III the flat is 60. It comes before the formation's own bonus
+    // At Simple III the flat is 90. It comes before the formation's own bonus
     // (Simple III: 0 + 2 × 30 = 60).
     const studied = play(reds(['a', 'b', 'c']), { relics: ['master-mason', 'first-principles'], mastery: { simple: 3 } });
     expect(studied.mills[0]?.flats.map((flat) => [flat.label, flat.amount])).toEqual([
-      ['The Compasses', 60],
+      ['The Compasses', 90],
       ['Simple Mill', 60],
     ]);
-    expect(studied.points).toBe(30 + 60 + 60);
+    expect(studied.points).toBe(30 + 90 + 60);
 
     const both = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
@@ -110,9 +110,9 @@ describe('formation and identity relics', () => {
     expect(both.mills.every((mill) => mill.total === 98)).toBe(true);
   });
 
-  it('lets The Grand Design strengthen only later actions', () => {
+  it('counts the current formation exactly once for The Grand Design', () => {
     const first = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: [] });
-    expect(first.points).toBe(30);
+    expect(first.points).toBe(70);
     const later = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: ['simple', 'linked'] });
     // 40 for each of the two formations seen.
     expect(later.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
@@ -125,9 +125,9 @@ describe('formation and identity relics', () => {
       finalAction: true,
     });
     expect(last.mills[0]?.multipliers).toEqual([{ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' }]);
-    // (30 + The Compasses 20) × 4. The bell is a mill multiplier now, not a separate award.
-    expect(last.mills[0]?.total).toBe(200);
-    expect(last.points).toBe(200);
+    // (30 + The Compasses 30) × 4. The bell is a mill multiplier now, not a separate award.
+    expect(last.mills[0]?.total).toBe(240);
+    expect(last.points).toBe(240);
     expect(last.bonuses).toHaveLength(0);
     expect(last.relics).toContain('the-ninth-bell');
 
@@ -487,15 +487,15 @@ describe('engravings and resonance relics', () => {
     });
     const mill = classic.mills.find((entry) => entry.millId === 0);
     expect(mill?.reformed).toBe(true);
-    // Anchor 8 × 4 actions stayed, Keystone 20 × 2 neighbors.
-    expect(mill?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50 + 32 + 40);
-    // Reservoir 10 + 20 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
-    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 70) * 2);
+    // Anchor 10 × 4 actions stayed, Keystone 20 × 2 neighbors.
+    expect(mill?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50 + 40 + 40);
+    // Reservoir 20 + 25 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
+    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 95) * 2);
     // Chromatic Seal 60. Palimpsest no longer adds to the stone: it raises the re-formed line ×2, whole.
     expect(mill?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 60);
     expect(mill?.multipliers).toEqual([{ label: 'Palimpsest ×2', factor: 2 }]);
     // The three stones and the Restoration's 15, doubled.
-    expect(mill?.total).toBe((122 + 240 + 70 + 15) * 2);
+    expect(mill?.total).toBe((130 + 290 + 70 + 15) * 2);
     expect(classic.aftermath.reservoir[0]).toBe(1);
     expect(classic.aftermath.seal[2]).toBe('red');
 
@@ -674,7 +674,7 @@ describe('economy, color, and movement', () => {
       ],
     });
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'crownless-fortune')?.amount).toBe(20);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(30);
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(54);
     // 3 for each of the 17 stones in the collection.
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
     // Seventeen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
@@ -1059,8 +1059,8 @@ describe('shop, services, and a played action', () => {
     const thirdIndex = second.state.hand.findIndex((entry) => entry.id === ids[2]);
     const before = second.state.actions;
     const third = placeStone(second.state, thirdIndex, 2);
-    // 30 from the stones and The Compasses' 20 at Simple I.
-    expect(third.score?.points).toBe(50);
+    // 30 from the stones and The Compasses' 30 at Simple I.
+    expect(third.score?.points).toBe(60);
     expect(third.state.actions).toBe(before + 2);
     expect(third.state.memory.accompanist).toBe(true);
     expect(third.state.instrument.knowledge).toBe(5);
@@ -1186,8 +1186,8 @@ describe('extreme builds', () => {
       ['Palimpsest ×2', 2],
     ]);
     expect(full.mills[0]?.factor).toBe(72);
-    // Only Mercury's 40 for moving in is added to the stone itself.
-    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 40);
+    // Only Mercury's 80 for restoring the line is added to the stone itself.
+    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 80);
     const quiet = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
     ], { ...base, cast: ['a,b,c'], lastAction: 'move' });
@@ -1237,17 +1237,17 @@ describe('extreme builds', () => {
     const purist = play(reds(['a', 'b', 'c']), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
-    // Each plain stone is 10 + The Unremarkable 10 (its base again) + The Unadorned 12, plus The Compasses 20. Uncut
+    // Each plain stone is 10 + The Unremarkable 10 (its base again) + The Unadorned 12, plus The Compasses 30. Uncut
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
-    expect(purist.points).toBe(3 * 32 + 20);
-    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
+    expect(purist.points).toBe(3 * 32 + 30);
+    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 30) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
     expect(sworn.relics).toContain('brotherhood');
     expect(sworn.relics).not.toContain('the-unadorned');
-    expect(sworn.points).toBe(240);
+    expect(sworn.points).toBe(270);
 
     const collector = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],
@@ -1278,9 +1278,9 @@ describe('extreme builds', () => {
     });
     // Quartz 15 × Simple IV.
     expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
-    // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × two formations seen.
+    // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × three formations including Simple.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(120);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
     expect(scored.aftermath.jasper).toHaveLength(3);
   });

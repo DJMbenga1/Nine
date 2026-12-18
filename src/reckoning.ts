@@ -481,7 +481,7 @@ export function reckon(result: ActionResult): Beat[] {
         retention: award.retention,
         position: award.position,
         points: toBig(award.exact ?? award.points),
-        road: BigInt(award.road),
+        road: BigInt(award.roadExact ?? award.road),
         rising: award.retention > 100,
         relics: [
           ...(award.bell ? [] : resonant),

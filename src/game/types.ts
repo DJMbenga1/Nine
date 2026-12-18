@@ -1301,6 +1301,7 @@ export interface ResonanceAward {
   amethyst: boolean;
   /** The Long Road's extra points. They do not propagate or feed Mesmer's Harmonica. */
   road: number;
+  roadExact?: string;
   color: MillColor;
   exact?: string;
 }

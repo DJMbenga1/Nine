@@ -64,9 +64,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(32, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(32, 2, fixed, 'exchange');
+    expect(solve(63, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(63, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(32, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(63, 8, fixed, 'exchange')).toEqual(second);
   });
 });

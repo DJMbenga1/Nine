@@ -153,13 +153,13 @@ describe('red', () => {
     const initial = ids(s);
     const plain = placeStone(s, 0, 1);
     expect(plain.score).toEqual(previewPlace(s, 0, 1));
-    expect(plain.score?.points).toBe(90);
+    expect(plain.score?.points).toBe(110);
     const offer = plain.pyre!;
     const mill = offer.lines[0].millId;
     for (const invalid of [s.hand[0], s.hand[2], s.bag[0]]) expect(offer.sacrifice(mill, invalid.id).ok).toBe(false);
     expect(offer.sacrifice(999, s.hand[1].id).ok).toBe(false);
     const paid = offer.sacrifice(mill, s.hand[1].id);
-    expect(paid.score?.points).toBe(120); // Yardstick drops from 60 to 10 before tripling.
+    expect(paid.score?.points).toBe(150); // Yardstick drops from 80 to 20 before tripling.
     expect(paid.pyre).toBeUndefined();
     expect(paid.state.ashes).toEqual([s.hand[1]]);
     expect(paid.state.hand).toHaveLength(s.hand.length);

@@ -36,7 +36,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architects-seal',
     name: 'The Natal Chart',
     rarity: 'uncommon',
-    effect: 'Each different line that has scored this Measure adds +25 points to every later direct mill this Measure.',
+    effect: 'Each different line that has scored this Measure adds +45 points to every later direct mill this Measure.',
   },
   'opening-move': {
     id: 'opening-move',
@@ -132,13 +132,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'first-principles',
     name: 'The Compasses',
     rarity: 'common',
-    effect: 'A Simple Mill gains +20 points for each mastery level of Simple Mill.',
+    effect: 'Simple Mills and Restorations that share no stone with another standing mill gain +30 points per Simple Mill mastery level.',
   },
   'the-grand-design': {
     id: 'the-grand-design',
     name: 'The Grand Design',
     rarity: 'rare',
-    effect: 'Each direct mill gains +40 points for each different formation already scored this Measure.',
+    effect: 'Each direct mill gains +40 points for each different formation scored this Measure, including its own.',
   },
   'the-ninth-bell': {
     id: 'the-ninth-bell',
@@ -344,13 +344,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-chisel',
     name: 'The Chisel',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +40 points for each engraving on its three points.',
+    effect: 'Each direct mill gains +60 points for each engraving on its three points.',
   },
   'the-long-road': {
     id: 'the-long-road',
     name: 'The Long Road',
     rarity: 'rare',
-    effect: 'A mill that receives resonance gains +60 points for each step it is from the mill that sent it: +60 for the nearest, +120 for the next. Those points do not pass on.',
+    effect: 'A mill gains 30% of the resonance it receives per hop, up to 90%. It gains at least +60 points per hop. This bonus does not travel on.',
   },
   'harmonic-crown': {
     id: 'harmonic-crown',
@@ -368,7 +368,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collector',
     name: 'The Collector',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +10 points for each different nature among your stones.',
+    effect: 'Each direct mill gains +18 points for each different nature among your stones.',
   },
   'crownless-fortune': {
     id: 'crownless-fortune',
@@ -508,7 +508,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'apprentice',
     name: 'The Apprentice',
     rarity: 'common',
-    effect: 'Each Simple Mill adds +4 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Simple Mill adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'historian': {
     id: 'historian',
@@ -664,7 +664,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'bookends',
     name: 'Bookends',
     rarity: 'common',
-    effect: 'A direct mill gains +45 points when its two end stones have the same nature and its middle stone has a different one.',
+    effect: 'A direct mill gains +30 points if both end stones share a nature, or +90 if the middle stone also differs from them.',
   },
   'crossroads': {
     id: 'crossroads',
@@ -676,7 +676,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'outer-watch',
     name: 'Outer Watch',
     rarity: 'common',
-    effect: 'A direct mill entirely on the outer ring gains +50 points.',
+    effect: 'A direct mill entirely on the outer ring gains +100 points.',
   },
   'spindle': {
     id: 'spindle',
@@ -694,13 +694,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'night-shift',
     name: 'The Midnight Oil',
     rarity: 'common',
-    effect: 'Direct mills gain +60 points with 2 actions left and +120 with 1 action left.',
+    effect: 'Direct mills gain +120 points with 2 actions left and +250 with 1 action left.',
   },
   'steady-hand': {
     id: 'steady-hand',
     name: 'Steady Hand',
     rarity: 'common',
-    effect: 'Each direct mill gains +45 points when its action is a placement and your previous scoring action was a placement too.',
+    effect: 'Each direct mill formed by placement gains +30 points, or +90 if your previous scoring action was also a placement.',
   },
   'courier': {
     id: 'courier',
@@ -712,7 +712,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'empty-sleeve',
     name: 'Empty Sleeve',
     rarity: 'common',
-    effect: 'A direct mill gains +50 points when no stone left in your hand has its color.',
+    effect: 'A direct mill gains +90 points when no stone left in your hand has its color.',
   },
   'three-pockets': {
     id: 'three-pockets',
@@ -724,19 +724,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'scarlet-seal',
     name: 'Scarlet Wax',
     rarity: 'common',
-    effect: 'A direct red mill gains +35 points for each blue stone left in your hand.',
+    effect: 'A direct red mill gains +60 points for each blue stone left in your hand.',
   },
   'indigo-seal': {
     id: 'indigo-seal',
     name: 'Indigo Wax',
     rarity: 'common',
-    effect: 'A direct blue mill gains +35 points for each green stone left in your hand.',
+    effect: 'A direct blue mill gains +60 points for each green stone left in your hand.',
   },
   'jade-seal': {
     id: 'jade-seal',
     name: 'Jade Wax',
     rarity: 'common',
-    effect: 'A direct green mill gains +35 points for each red stone left in your hand.',
+    effect: 'A direct green mill gains +60 points for each red stone left in your hand.',
   },
   'chalk': {
     id: 'chalk',
@@ -868,7 +868,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'yardstick',
     name: 'Yardstick',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains the base value of your strongest stone left in hand.',
+    effect: 'Each direct mill gains the combined base value of all stones left in hand.',
   },
   'bellows': {
     id: 'bellows',
@@ -1230,7 +1230,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'ninth-notch',
     name: 'The Ninth Notch',
     rarity: 'common',
-    effect: 'Each stone scores +10 points the first time it scores in a direct mill each Measure.',
+    effect: 'Each stone scores +20 points the first time it scores in a direct mill each Measure.',
   },
   'first-figure': {
     id: 'first-figure',

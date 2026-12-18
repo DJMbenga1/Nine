@@ -52,7 +52,7 @@ describe('The Chisel and an engraving under Dormancy', () => {
   const chisel = () => engrave(lay(run('the-chisel'), lineZero()), { 1: ['foundation'] });
 
   it('pays for an engraving on an awake point', () => {
-    expect(flat(play(chisel(), 2), 'the-chisel')).toBe(40);
+    expect(flat(play(chisel(), 2), 'the-chisel')).toBe(60);
   });
 
   it('pays nothing for the same engraving on a dormant point', () => {
@@ -63,7 +63,7 @@ describe('The Chisel and an engraving under Dormancy', () => {
 
   it('still pays for the awake engravings of a line with a dormant point', () => {
     const state = measure(engrave(chisel(), { 0: ['foundation'] }), { dormant: [1] });
-    expect(flat(play(state, 2), 'the-chisel')).toBe(40);
+    expect(flat(play(state, 2), 'the-chisel')).toBe(60);
   });
 });
 
