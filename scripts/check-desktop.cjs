@@ -33,6 +33,7 @@ async function check(browser) {
     // Resizing may put the pointer over a different point. Explicitly
     // return to the scoring move before inspecting it.
     await page.locator('.seat.scores').hover();
+    assert.ok(await page.locator('.seat.scores').evaluate(el => el === document.activeElement), 'Focus follows the preview');
     await press('i');
     const tip = await page.locator('#tip').boundingBox();
     const frame = await page.locator('.frame').boundingBox();

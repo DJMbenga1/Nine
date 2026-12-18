@@ -86,10 +86,12 @@
     }
     :root.edition-engraved .table-leaf svg { display: block; width: 100%; height: 100%; }
 
+    /* The side panel already names the Omen. Keep the top groove clear. */
+    :root.edition-engraved .table[data-omen] .board-omen { display: none; }
     /* The lower margin belongs first to the lesson, the Omen or a relic.
        Otherwise it carries the current choice and the keys that apply to it. */
     :root.edition-engraved body:not(:has(#lesson-note:not([hidden])))
-      .instrument:has(.relic-tray[hidden]):not(:has(.omen-foot)) .table-foot:not([hidden]) {
+      .instrument:has(.relic-tray[hidden]) .table-foot:not([hidden]) {
       position: absolute;
       top: calc(100% + var(--relic-space) / 2);
       translate: 0 -50%;
@@ -100,6 +102,10 @@
       color: var(--print);
       font: 400 clamp(15px, 7 * var(--pu), 21px)/1.2 var(--f-fell);
     }
+    .table-foot.seal-foot { justify-content: space-between; }
+    .table-foot.seal-foot::before { display: none; }
+    .table-foot.seal-foot div { flex-direction: column; gap: .18em; align-items: start; }
+    .table-foot.seal-foot div:last-child { align-items: end; }
     .table-foot::before {
       content: "";
       order: 1;
@@ -181,6 +187,11 @@
     :root.edition-engraved .kept-score > span { font-size: 1.3em; }
     :root.edition-engraved .kept-score .kept-reading { max-width: 4em; }
     :root.edition-engraved .kept-margin { font-size: 1.2em; }
+    :root.edition-engraved .kept-seal {
+      margin: .25em 0 .45em;
+      font: .94em/1.2 var(--f-fell);
+      color: var(--hand-ink);
+    }
     :root.edition-engraved .kept-figures dt { font-size: .77em; letter-spacing: .02em; }
     :root.edition-engraved .kept-figures dd { font-size: 1.23em; }
     :root.edition-engraved .kept-forms { gap: .65em; }
@@ -273,7 +284,7 @@
       top: -5%;
     }
 
-    :root.edition-engraved .instrument:has(.relic-tray[hidden]) .omen-foot {
+    :root.edition-engraved .instrument:has(.relic-tray[hidden]):not(:has(.table-foot:not([hidden], .seal-foot))) .omen-foot {
       display: block;
       position: absolute;
       top: calc(100% + 7px);
@@ -858,12 +869,17 @@
     :root.edition-engraved .instrument .bridge-count::after { content: " "; }
     :root.edition-engraved .instrument .bridge[data-grade="4"] :is(.bridge-label, .bridge-count, .bridge-unit),
     :root.edition-engraved .instrument .bridge[data-grade="5"] :is(.bridge-label, .bridge-count, .bridge-unit) { color: var(--rubric); }
+    :root.edition-engraved .instrument .bridge:is(.held,.slack):not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: .65em;
+    }
+    :root.edition-engraved .instrument .bridge.slack .bridge-plate { display: none; }
     :root.edition-engraved .instrument .bridge-held {
-      position: absolute;
-      left: 100%;
-      top: calc(-0.3 * var(--pu));
-      margin-left: calc(3 * var(--pu));
-      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-hand);
+      position: static;
+      transform: none;
+      margin: 0;
+      font: italic calc(6 * var(--pu)) / 1 var(--f-fell);
       letter-spacing: 0;
       color: var(--hand-ink);
     }

@@ -1,7 +1,8 @@
 /** A winning certificate is a seed, preparation and decisions. No states or random draws as input. */
 import type { PairedRole } from './paired';
 import * as game from '../../../src/game/game';
-import { BALANCE, balanceId, targetExactForRound } from '../../../src/game/defs';
+import { openingTarget, validDegree } from '../../../src/game/degrees';
+import { BALANCE, balanceId } from '../../../src/game/defs';
 import { BOARD_IDS } from '../../../src/game/board';
 import { INSTRUMENT_IDS } from '../../../src/game/instruments';
 import type { ActionResult, BoardId, GameState, InstrumentId, OrdinaryColor } from '../../../src/game/types';
@@ -23,6 +24,7 @@ export interface Step {
 export interface Setup {
   board: BoardId;
   instrument: InstrumentId;
+  degree?: number;
 }
 export const fixed: Setup = { board: 'labyrinth', instrument: 'reckoner' };
 export interface Route extends Setup {
@@ -94,16 +96,17 @@ export function apply(s: GameState, step: Step): ActionResult {
   return result;
 }
 
-export function start({ seed, board, instrument }: Setup & { seed: number }) {
+export function start({ seed, board, instrument, degree = 0 }: Setup & { seed: number }) {
   if (
     !Number.isInteger(seed) ||
     seed < 0 ||
     seed > 0xffffffff ||
+    !validDegree(degree) ||
     !BOARD_IDS.includes(board) ||
     !INSTRUMENT_IDS.includes(instrument)
   )
     throw new Error('Invalid preparation');
-  return game.createRun(seed, { board, instrument, degree: 0 });
+  return game.createRun(seed, { board, instrument, degree });
 }
 
 // Reject malformed indices and colors before passing untyped JSON to the engine.
@@ -237,7 +240,7 @@ function playRoute(route: Route, observe: Observer | undefined, noDoubles: boole
       const m = result.state.lastMeasure!;
       if (
         m.round !== measures.length + 1 ||
-        m.target !== targetExactForRound(m.round) ||
+        m.target !== openingTarget(m.round, state.degree, result.state.scoredLines.length) ||
         BigInt(m.score) < BigInt(m.target)
       ) {
         throw new Error('Missing Measure or incorrect target');

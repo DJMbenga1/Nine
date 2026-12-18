@@ -271,6 +271,10 @@
       font-size: calc(5 * var(--pu));
       line-height: calc(12.7 * var(--pu));
     }
+    :root.edition-engraved .den[data-theme="lab"] .cull-tool.done em {
+      margin-left: .35em;
+      font: italic 1em var(--f-fell);
+    }
     :root.edition-engraved .den[data-theme="lab"] .tool b { margin-left: calc(1.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .tool .object { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .tool .tool-held { display: inline-flex; gap: calc(0.6 * var(--pu)); margin-left: calc(1.4 * var(--pu)); vertical-align: middle; }
@@ -330,8 +334,8 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .notice-measure span { left: calc(5.6 * var(--pu)); top: calc(5.52 * var(--pu)); font: 400 calc(4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-measure b { left: calc(5.6 * var(--pu)); top: calc(13.6 * var(--pu)); font: 400 calc(7.4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .notice-target span { left: calc(59.6 * var(--pu)); top: calc(5.52 * var(--pu)); font: 400 calc(4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(59.6 * var(--pu)); top: calc(12.82 * var(--pu)); font: 500 calc(8.3 * var(--pu)) / 0 var(--f-bod); }
+    :root.edition-engraved .den[data-theme="lab"] .notice-target span { left: calc(69 * var(--pu)); translate: -50% 0; top: calc(5.52 * var(--pu)); font: 400 calc(4.6 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(69 * var(--pu)); translate: -50% 0; top: calc(12.82 * var(--pu)); font: 500 calc(7.6 * var(--pu)) / 0 var(--f-bod); }
     /* The rules between: a fine one after the Measure, a vermilion one before what it holds against you. */
     :root.edition-engraved .den[data-theme="lab"] .notice-target::before,
     :root.edition-engraved .den[data-theme="lab"] .notice-summary::before {
@@ -858,6 +862,33 @@
     :root.edition-engraved .den[data-theme="lab"] .sale-slip b { font: 400 calc(6 * var(--pu)) / 1.25 var(--f-sc); letter-spacing: calc(0.3 * var(--pu)); color: var(--print); }
     :root.edition-engraved .den[data-theme="lab"] .sale-slip .sale-price { font: 500 calc(6.4 * var(--pu)) / 1 var(--f-bod); color: var(--rubric); }
     :root.edition-engraved .den[data-theme="lab"] .sale-slip i { font: italic 400 calc(5 * var(--pu)) / 1.3 var(--f-fell); color: var(--print); }
+    /* A purchase replaces the purse caption briefly. Keep the detail
+       panel above it free for the next offer, even in Still mode. */
+    :root.edition-engraved .den[data-theme="lab"]:has(.sale-slip:not(.butcher-slip)) .den-purse p span {
+      visibility: hidden;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .sale-slip:not(.butcher-slip) {
+      left: calc(50% - 16 * var(--pu)) !important;
+      top: calc(50% + 109 * var(--pu)) !important;
+      width: calc(64 * var(--pu));
+      height: calc(21 * var(--pu));
+      padding: 0;
+      border: 0;
+      display: block;
+      align-content: center;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      transform: none;
+      animation: none;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .sale-slip:not(.butcher-slip) b {
+      font-size: calc(5.6 * var(--pu));
+      letter-spacing: 0;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .sale-slip:not(.butcher-slip) i {
+      color: var(--hand-ink);
+    }
     :root.edition-engraved .den[data-theme="lab"] .restock-key {
       left: calc(296 * var(--pu));
       top: calc(262 * var(--pu));

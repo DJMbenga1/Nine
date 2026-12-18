@@ -26,6 +26,15 @@ describe('seed solver', () => {
     }
   });
 
+  it('verifies the reduced targets of all three Seals on Degree IX', () => {
+    const win = solve(3, 16, { ...fixed, degree: 9 });
+    if (win.status !== 'win') throw new Error('Expected a Degree IX route');
+    expect(win.route.degree).toBe(9);
+    const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);
+    expect(seals.map(m => m.target)).toEqual(['867', '5700', '20000']);
+    expect(() => replay({ ...win.route, degree: 10 })).toThrow('Invalid preparation');
+  });
+
   it('rejects illegal, malformed, truncated and extended routes', () => {
     const win = solve(1, 16);
     if (win.status !== 'win') throw new Error('Expected a route');

@@ -1,4 +1,4 @@
-// Run with Vite and Playwright. Replay the solver's seed 1 win through the
+// Run with Vite and Playwright. Replay seed 1 or Degree IX (NINEFOLD_DEGREE=9) through the
 // engraved controls, including the Workshop and all nine Measure records.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -6,7 +6,9 @@ const { begin, debug, idle } = require('./press/screens.cjs');
 
 async function check(browser) {
   const { engine } = await import('./balance/solver/engine.mjs');
-  const win = engine.solve(1, 16);
+  const degree = Number(process.env.NINEFOLD_DEGREE || 0);
+  assert.ok([0, 9].includes(degree), 'Supported replay Degrees are 0 and 9');
+  const win = degree === 9 ? engine.solve(3, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
   assert.equal(win.status, 'win');
   const { seed, board, instrument, steps } = win.route;
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -15,10 +17,11 @@ async function check(browser) {
   // Opt into an animated run to check the actual scoring sequence at either tempo.
   const tempo = process.env.NINEFOLD_TEMPO || 'immediate';
   assert.ok(['immediate', 'brisk', 'measured'].includes(tempo));
-  await page.addInitScript(t => {
+  await page.addInitScript(({ tempo: t, degree }) => {
+    if (degree) localStorage.setItem('ninefold-degrees-v1', JSON.stringify({ 'classic/astrolabe': degree - 1 }));
     localStorage.setItem('ninefold-opened', '1');
     localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: t === 'immediate', tempo: t }));
-  }, tempo);
+  }, { tempo, degree });
   await page.goto((process.env.NINEFOLD_URL || 'http://localhost:5173/') + '?debug=1');
   await page.waitForFunction(() => window.__ninefold);
   await begin(page, seed, { board, device: instrument });
@@ -28,10 +31,14 @@ async function check(browser) {
   const act = name => click('[data-act="' + name + '"]');
   const press = key => page.keyboard.press(key);
   const game = () => page.evaluate(() => window.__ninefold.game());
+  assert.equal((await game()).degree, degree);
   let records = 0;
   async function record(round) {
     const sheet = page.locator('.kept-sheet');
     await sheet.waitFor();
+    if (degree && round % 3 === 0) {
+      assert.ok((await sheet.locator('.kept-seal').textContent()).endsWith('→ ' + win.report.measures[round - 1].target));
+    }
     // Measure the settled receipt, after the payments slide in and
     // the total returns to its printed size.
     await sheet.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
@@ -69,7 +76,14 @@ async function check(browser) {
   for (const { move: [kind, a, b] } of steps) {
     const before = await game();
     if (before.phase === 'playing') {
-      if (await page.locator('#omen-intro').isVisible()) await press('Enter');
+      if (await page.locator('#omen-intro').isVisible()) {
+        if (degree) assert.match(await page.locator('.seal-rule').innerText(), /distinct line/);
+        await press('Enter');
+        if (degree) {
+          await page.locator('.table-foot.seal-foot').waitFor();
+          assert.ok(await page.locator('#board-omen').isHidden());
+        }
+      }
       if (kind === 'move') await click('.piece[data-pos="' + a + '"]');
       else await press(String(a + 1));
       if (kind === 'discard') await press('d');
@@ -83,6 +97,7 @@ async function check(browser) {
       }), 'Board shifted in Measure ' + before.round);
       const after = await game();
       if (after.phase !== 'playing') {
+        assert.equal(after.targetExact, win.report.measures[before.round - 1].target);
         assert.equal(after.scoreExact, win.report.measures[before.round - 1].score);
         await record(before.round);
       }

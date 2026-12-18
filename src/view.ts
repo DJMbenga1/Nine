@@ -1851,7 +1851,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.hidden = !record;
     host.classList.toggle('folded', !!record?.folded);
     host.classList.toggle('arriving', opened && !prefersStill());
-    host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name) : '';
+    host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name, next.degrees) : '';
     readiness();
     // On phones the open record shares a grid cell with the board. The folded slip sits below it.
     const stage = root.querySelector('.stage');
@@ -3483,6 +3483,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const name = stone ? colorName(stone.color) + ' ' + INTRINSIC_DEFS[intrinsicOf(stone)].name
       : 'Measure ' + roman(next.round);
     const detail = stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
+    const size = sealSize(next.round, next.degrees?.level);
+    const lines = next.degrees?.lines ?? 0;
+    const seal = size && !stone && next.challenge.measure?.kind === 'omen';
+    foot.classList.toggle('seal-foot', !!seal);
+    if (seal) {
+      const change = lines >= size ? 'Seal broken' :
+        'Next distinct line lowers target to ' + formatPoints(openingTarget(next.round, next.degrees?.level, lines + 1));
+      const html = `<div><b>${name}</b><i>${points}</i></div><div><b>Seal ${roman(next.round / 3)}</b><i>${change}</i></div>`;
+      if (foot.innerHTML !== html) foot.innerHTML = html;
+      return;
+    }
     const slots = Math.min(9, next.hand.length);
     const pick = slots ? '<span><kbd>' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
     const shortcuts = (stone ? '<span class="point-key"><kbd>Enter</kbd> Confirm</span>' : pick)
@@ -4441,7 +4452,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bridge.hidden = false;
     bridge.classList.remove('punch', 'slack', 'resolved');
     bridge.classList.add('held');
-    (bridge.querySelector('#held') as HTMLElement).textContent = line;
+    // The engraved caption already includes the count.
+    (bridge.querySelector('#held') as HTMLElement).textContent = ENGRAVED ? 'Score next to continue' : line;
   }
 
   function resolveChain(chain: number) {
@@ -6276,7 +6288,7 @@ export function reckoningMarkup(record: Reckoned): string {
  */
 const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times', 7: 'seven times', 8: 'eight times', 9: 'nine times' };
 
-export function keptMarkup(record: RecordModel, boardName: string): string {
+export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pick<DegreeDisplay, 'level' | 'lines'>): string {
   const kept = record.measure;
   const n = roman(kept.round);
   const onward = record.onward === 'victory' ? 'To the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
@@ -6294,6 +6306,12 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
   const target = toBig(kept.target);
   const total = toBig(kept.score);
   const over = total - target;
+  const size = ENGRAVED && degrees ? sealSize(kept.round, degrees.level) : 0;
+  const lines = Math.min(size, degrees?.lines ?? 0);
+  const opening = size ? openingTarget(kept.round, degrees?.level) : '';
+  // Older records can lack the lines that set their target. Never infer a reduction.
+  const seal = size && lines && openingTarget(kept.round, degrees?.level, lines) === kept.target
+    ? `<p class="kept-seal">Seal ${roman(kept.round / 3)} · ${lines} distinct ${lines === 1 ? 'line' : 'lines'} · Target ${formatPoints(opening)} → ${formatPoints(kept.target)}</p>` : '';
   // How it was kept, in the measure of the target: scraped past, cleared, or overwhelmed.
   const crossing = crossingOf(total, target);
   const times = target > 0n ? total / target : 0n;
@@ -6318,6 +6336,7 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       <div class="kept-result">
         <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
         <p class="kept-margin ${crossing}">${margin}</p>
+        ${seal}
         <dl class="kept-figures">
           <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
           <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Best action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
@@ -7009,6 +7028,7 @@ function nextMeasureMarkup(model: Model, open: boolean): string {
   return noticeMarkup(upcoming, model.challenge.later, model.challenge.rules, {
     target: formatPoints(exact),
     targetFull: fullPoints(exact),
+    degree: model.degrees?.level,
     geometry: boardOf(model.boardId),
     open,
   });

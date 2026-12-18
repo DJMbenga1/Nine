@@ -78,6 +78,15 @@ export function tableControls(root: HTMLElement, cancel: () => void, preview: (p
     if (keyboard) preview(el.matches('.card') ? null : point);
   });
 
+  // When a keyboard selection continues with the mouse, Enter, Inspect
+  // and the focus ring must follow the destination being previewed.
+  root.addEventListener('pointermove', event => {
+    if (!keyboard || !active || event.buttons || event.pointerType !== 'mouse' ||
+        !document.activeElement?.matches('.face .seat, .face .piece')) return;
+    const seat = (event.target as Element).closest<HTMLButtonElement>('.face .seat, .face .piece.swap-target');
+    if (seat && seat !== document.activeElement) seat.focus({ preventScroll: true });
+  });
+
   function toHand() {
     const cards = hand();
     slot = Math.min(slot, Math.max(0, cards.length - 1));

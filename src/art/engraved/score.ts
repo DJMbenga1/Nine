@@ -80,9 +80,25 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
       const name = RELIC_DEFS[row.relic].name;
       return note.startsWith(name + ' ×') || note.startsWith(name + ' +');
     }));
-  const compact = count + extra.length > 15;
+  // Compare like-for-like contributions across a Double Mill. If either
+  // arm has its own steps, keep the two independent calculations in order.
+  const [left, right] = sections;
+  const paired = lines.length === 2 && left.rows.length > 0 && left.rows.length === right.rows.length &&
+    left.rows.every((row, i) => row.label === right.rows[i].label && row.relic === right.rows[i].relic &&
+      row.step === right.rows[i].step && row.mark.length <= 5 && right.rows[i].mark.length <= 5) &&
+    lines.every(line => signed(line.points).length <= 6) && left.rows.length + extra.length <= 12;
+  const compact = !paired && count + extra.length > 15;
   const footer = compact ? notes : extra;
   const foot = [...footer, ...(completes ? ['Completes the Measure'] : [])].map(note => `<em>${note}</em>`).join('');
+  if (paired) {
+    const values = left.rows.map((row, i) => {
+      const icon = row.relic ? `<i aria-hidden="true">${relicMedallion(row.relic)}</i>` : '';
+      const label = row.label === title + ' Breakthrough' ? 'Breakthrough' : row.label;
+      return `<tr><th scope="row">${icon}${label}</th><td>${row.mark}</td><td>${right.rows[i].mark}</td></tr>`;
+    }).join('');
+    return head + `<table class="paired-score"><thead><tr><th scope="col">Source</th><th scope="col">Line I</th><th scope="col">Line II</th></tr></thead>
+      <tbody>${values}</tbody><tfoot><tr><th scope="row">Total</th>${lines.map(line => `<td>${points(line.points)}</td>`).join('')}</tr></tfoot></table>` + foot;
+  }
   const details = sections.map(({ rows, sum }) => (compact ? '' : rows.map(entry).join('')) + sum).join('');
   return head + details + foot;
 }

@@ -23,12 +23,23 @@ describe('engraved score in the margin', () => {
     expect(second.map(r => r.mark)).toEqual(['30', '+20', '+68', '×4', '×3']);
     expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 118n], ['empty-throne', 472n]]);
     const preview = previewLines(lines, total, ['Twin Crown ×4 per line', 'Double Mill · Mastery I +68 a line', 'Practice gained'], true, 'Point II');
+    expect(preview).not.toContain('paired-score');
     expect(preview).toContain('+2592');
     expect(preview).toContain('+1176');
     expect(preview).toContain('+1416');
     expect(preview).not.toContain('per line');
     expect(preview).toContain('Practice gained');
     expect(preview).toContain('Completes the Measure');
+  });
+
+  it('compares matching sources in one row and keeps both line totals', () => {
+    const { lines: [arm] } = double();
+    const preview = previewLines([arm, arm], '2352', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');
+    expect(preview).toContain('paired-score');
+    expect(preview.match(/Twin Crown/g)).toHaveLength(1);
+    expect(preview).toContain('<td>×4</td><td>×4</td>');
+    expect(preview).toContain('<td>1176</td><td>1176</td>');
+    expect(preview).toContain('Target falls to 867');
   });
 
   it('numbers both preview grooves clear of the selected point', () => {

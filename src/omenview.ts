@@ -8,6 +8,9 @@ import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
+import { sealSize } from './game/degrees';
+import { targetExactForRound } from './game/defs';
+import { formatPoints } from './game/points';
 import { markedBy } from './game/game';
 import { alternationColor, hasColorMarks } from './game/color';
 import type { AfflictionKind, IntrinsicId, MeasureChallenge, OmenId, OmenTier, OrdinaryColor, Phase, SealKind, Stone } from './game/types';
@@ -385,6 +388,7 @@ function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: b
   const spread = engraved ? egOmenSpread(measure.omens) : null;
   const affects = [...new Set(measure.omens.flatMap((id) => OMEN_DEFS[id].affects))];
   const rules = measure.omens.map((id) => `<div class="omen-entry">${together ? `<b class="omen-name">${OMEN_DEFS[id].name}</b>` : ''}<p class="omen-rule">${omenRule(id, measure.pale, ctx)}</p></div>`).join('');
+  const goal = size ? formatPoints(targetExactForRound(measure.round)) : '';
   const observations = measure.omens.map((id) => `<p class="omen-observation">${handSet(OMEN_DEFS[id].observation, 64)}</p>`).join('');
   return `<section class="omen-page eg-omen tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
     ${spread ? `<div class="omen-under" aria-hidden="true">${spread.under}</div>` : ''}
@@ -398,7 +402,9 @@ function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: b
         <p class="omen-does-head">What it does</p>
         ${rules}
         ${legend(measure).length ? `<div class="omen-board-note">${legendMarkup(measure)}</div>` : ''}
-        <p class="omen-does-foot"><i class="omen-affects">${size ? `Seal · Each new line lowers the target (up to ${size})` : `Affects: ${affects.join(', ')}`}</i><span class="omen-target">Target <b>${target}</b></span></p>
+        ${size ? `<p class="seal-rule"><b>Seal ${roman(measure.round / 3)} · Opening target ${target}</b>
+          Each distinct line lowers the target. After ${size} lines it falls to ${goal}.</p>`
+          : `<p class="omen-does-foot"><i class="omen-affects">Affects: ${affects.join(', ')}</i><span class="omen-target">Target <b>${target}</b></span></p>`}
       </div>
       <p class="omen-go">${spread ? spread.fist : ''}<button type="button" class="key gilt omen-begin" data-act="omen-begin"><span>Begin the Measure</span></button></p>
       ${familiar ? '<p class="fine">You have met this before. A click anywhere sets the page aside.</p>' : ''}
@@ -484,6 +490,7 @@ export function plateTip(measure: MeasureChallenge, ctx: RuleContext | null = nu
 
 /** What the Workshop's strip needs beyond the Measure itself: its target, the board to draw small, and whether its rules are open. */
 export interface NoticeOptions {
+  degree?: number;
   target?: string;
   /** The target written out in full, for its title. */
   targetFull?: string;
@@ -505,7 +512,9 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   let summary: string;
   let rules = '';
   if (upcoming.kind === 'omen') {
-    summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}</i></span>`;
+    const size = ENGRAVED ? sealSize(upcoming.round, options.degree) : 0;
+    const seal = size ? ` · Seal ${roman(upcoming.round / 3)} · ${size} lines → ${formatPoints(targetExactForRound(upcoming.round))}` : '';
+    summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}${seal}</i></span>`;
     rules = upcoming.omens.map((id) => `<p class="notice-rule"><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, upcoming.pale, ctx)}</p>`).join('') + additionalMarks(upcoming);
   } else if (upcoming.kind === 'affliction') {
     const entries = legend(upcoming);

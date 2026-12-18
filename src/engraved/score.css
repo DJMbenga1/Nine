@@ -53,6 +53,30 @@
       border-top: 1px solid var(--print);
       color: var(--rubric);
     }
+    :root.edition-engraved .paired-score {
+      border-collapse: collapse;
+      font: inherit;
+      text-align: right;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    :root.edition-engraved .paired-score :is(th,td) { padding: .27em 0; }
+    :root.edition-engraved .paired-score th { font-weight: 400; }
+    :root.edition-engraved .paired-score th:first-child { text-align: left; hyphens: auto; overflow-wrap: anywhere; }
+    :root.edition-engraved .paired-score :is(thead,tfoot) { font-family: var(--f-sc); }
+    :root.edition-engraved .paired-score thead {
+      font-size: .91em;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--print);
+    }
+    :root.edition-engraved .paired-score thead th:last-child { padding-left: .45em; }
+    :root.edition-engraved .paired-score tfoot { border-block: 1px solid var(--print); color: var(--rubric); }
+    :root.edition-engraved .paired-score td {
+      font: 600 .94em/1 var(--f-gar);
+      font-variant-numeric: lining-nums tabular-nums;
+      white-space: nowrap;
+      padding-left: .34em;
+    }
+    :root.edition-engraved .paired-score i svg { width: 1.2em; height: 1.2em; vertical-align: middle; margin-right: .2em; }
     :root.edition-engraved .line-sum + .score-entry { margin-top: .58em; }
     :root.edition-engraved .score-steps {
       border-top: 3px double var(--print);
