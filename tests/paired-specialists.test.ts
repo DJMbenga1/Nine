@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { boardOf, BOARD_IDS, millsSharePosition, oppositeMill } from '../src/game/board';
 import { createRun, forceChallenge, setTarget } from '../src/game/game';
 import type { GameState, Stone } from '../src/game/types';
-import { pairedOpening, pairPatterns, pairedRoles } from '../scripts/balance/solver/paired';
-import { apply, fixed, replay, replayMiss, usedDouble } from '../scripts/balance/solver/replay';
+import { otherFormation, pairedOpening, pairPatterns, pairedRoles } from '../scripts/balance/solver/paired';
+import { Path } from '../scripts/balance/solver/play';
+import { apply, fixed, replay, replayMiss, usedDouble, usedFormation } from '../scripts/balance/solver/replay';
 import { solve } from '../scripts/balance/solver/search';
 import { stone } from './helpers';
 
@@ -100,5 +101,63 @@ describe('planning a pair of standing mills', () => {
     expect(replayMiss(nearMiss, furthest, closest).totalDoubles).toBe(0);
     expect(() => replayMiss(nearMiss, furthest, closest + 1)).toThrow('Invalid unresolved route');
     expect(() => replay(nearMiss, undefined, true)).toThrow('No Ninth victory');
+  });
+});
+
+describe('isolating Bridge and Reflection', () => {
+  it('finds offset supports when a mirrored opening would score Reflection', () => {
+    const s = table(7);
+    const paired = pairedOpening(s, 'bridge', deterministic, 0)!;
+    const isolated = pairedOpening(s, 'bridge', deterministic, 0, 'reflection')!;
+    expect(paired.state.roundFormationCounts).toMatchObject({ reflection: 1, bridge: 1 });
+    expect(isolated.state.roundFormationCounts).toMatchObject({ reflection: 0, bridge: 1, double: 0 });
+    expect(() => isolated.append(paired)).toThrow('Unchecked path');
+  });
+
+  it.each(pairedRoles)('rejects the move that scores %s even if its counters reset', (banned) => {
+    const s = table(7);
+    const plan = pairedOpening(s, 'bridge', deterministic, 0)!;
+    const path = new Path(s, true, banned);
+    for (const step of plan.steps) {
+      const before = path.state;
+      const result = apply(before, step);
+      if (result.state.formationCounts[banned]) {
+        expect(usedFormation(before, { ...result, state: before }, banned)).toBe(true);
+        expect(path.take(step.move)).toBe(false);
+        expect(path.state).toBe(before);
+        return;
+      }
+      expect(path.take(step.move)).toBe(true);
+    }
+    throw new Error('The control should have scored both formations');
+  });
+
+  it.each(pairedRoles)('replays an isolated %s win and rejects an incorrect ban', (role) => {
+    const banned = otherFormation(role);
+    const result = solve(role === 'bridge' ? 49 : 43, 1, fixed, role, true);
+    if (result.status !== 'win') throw new Error('Expected a win');
+    expect(result.route.banned).toBe(banned);
+    const report = replay(result.route, (before, step, after) => {
+      if (after.phase !== 'victory') return;
+      expect(after.formationCounts[role]).toBeGreaterThanOrEqual(6);
+      expect(after.formationCounts[banned]).toBe(0);
+      expect(after.totalDoubles).toBe(0);
+    });
+    expect(report).toEqual(result.report);
+    expect(() => replay({ ...result.route, banned: role })).toThrow('Banned ' + role);
+  });
+
+  it.each(pairedRoles)('checks the banned formation in unresolved %s routes too', (role) => {
+    const result = solve(2, 1, fixed, role, true);
+    if (result.status !== 'unresolved' || !result.nearMiss) throw new Error('Expected an unresolved route');
+    const { nearMiss, furthest, closest } = result;
+    expect(nearMiss.banned).toBe(otherFormation(role));
+    const end = replayMiss(nearMiss, furthest, closest);
+    expect(end.formationCounts[otherFormation(role)]).toBe(0);
+    expect(() => replayMiss({ ...nearMiss, banned: role }, furthest, closest)).toThrow('Banned ' + role);
+  });
+
+  it('only applies isolation to the two supported specialists', () => {
+    expect(() => solve(1, 1, fixed, 'general', true)).toThrow('Isolation requires');
   });
 });

@@ -49,6 +49,7 @@ npm run balance   # the balance lab: scripted Attempts with and without the Work
 npm run solve     # find and verify a winning route from a seed (npm run solve -- --help)
 npm run specialists -- --count 10  # compare ten bots on the same seeds with Double Mills banned
 npm run specialists -- --roles reflection,bridge --count 10  # run just the two new specialists
+npm run specialists -- --isolate --count 10  # ban Reflection for Bridge and Bridge for Reflection
 npm run build     # typecheck and write dist/
 npm run preview   # serve the production build
 ```
@@ -90,7 +91,7 @@ For archived routes, use the [original solver rules](https://github.com/DJMbenga
 
 The [seed solver and Playtest 10 results](docs/seed-solver.md) include verified winning routes for 1,100 seeds. Run `npm run solve -- --start 47 --trace 47` to see an Attempt move by move.
 
-The [Reflection and Bridge specialists](docs/reflection-bridge.md) plan pairs of standing mills on the actual board. All ten specialists play with Double Mills banned. To see one seed move by move, run `npm run solve -- --specialist reflection --board labyrinth --device reckoner --start 137 --budget 8 --trace 137`.
+The [Reflection and Bridge specialists](docs/reflection-bridge.md) plan pairs of standing mills on the actual board. All ten specialists play with Double Mills banned. The [isolation test](docs/isolated-specialists.md) also prevents each of the two specialists from scoring the other formation. To see one seed move by move, run `npm run solve -- --specialist reflection --board labyrinth --device reckoner --start 137 --budget 8 --trace 137`.
 
 On the [formation support rules](docs/no-double-mills.md), the original eight bots won 651 of 1,100 seeds at eight tries each. Adding the two new bots at the same per-bot budget brought that to 796. The [earlier extended search](docs/no-double-mills.md#the-remaining-455-seeds) used a previous version of the rules and a larger budget.
 

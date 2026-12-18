@@ -3,7 +3,8 @@ import { boardOf, type BoardGeometry } from '../../../src/game/board';
 import { lineAccepts } from '../../../src/game/challenge';
 import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, OrdinaryColor } from '../../../src/game/types';
-import { apply, usedDouble, type Move, type Step } from './replay';
+import type { PairedRole } from './paired';
+import { apply, usedDouble, usedFormation, type Move, type Step } from './replay';
 
 export type Random = () => number;
 type Preference = 'linked' | 'restoration' | 'exchange' | 'reflection' | 'bridge';
@@ -40,11 +41,18 @@ export class Path {
   constructor(
     public state: GameState,
     readonly noDoubles = false,
+    readonly banned?: PairedRole,
   ) {}
+  private blocked(result: ReturnType<typeof apply>) {
+    return (
+      (this.noDoubles && usedDouble(this.state, result)) ||
+      (this.banned && usedFormation(this.state, result, this.banned))
+    );
+  }
   take(move: Move) {
     const step: Step = { move };
     let result = apply(this.state, step);
-    if (!result.ok || (this.noDoubles && usedDouble(this.state, result))) return false;
+    if (!result.ok || this.blocked(result)) return false;
     while (result.pyre?.lines.length && result.pyre.stones.length) {
       const line = result.pyre.lines[0].millId;
       const stone = result.pyre.stones.slice().sort((a, b) => worth(a) - worth(b))[0];
@@ -66,13 +74,14 @@ export class Path {
         result = paid;
       }
     }
-    if (this.noDoubles && usedDouble(this.state, result)) return false;
+    if (this.blocked(result)) return false;
     this.state = result.state;
     this.steps.push(step);
     return true;
   }
   append(other: Path) {
     if (this.noDoubles && !other.noDoubles) throw new Error('Unchecked path in no-double search');
+    if (this.banned && this.banned !== other.banned) throw new Error('Unchecked path in isolated search');
     this.state = other.state;
     this.steps.push(...other.steps);
   }
@@ -273,6 +282,7 @@ function follow(
   noise: number,
   noDoubles = false,
   prefer?: Preference,
+  banned?: PairedRole,
 ) {
   let best: Path | undefined;
   let top = 0;
@@ -290,7 +300,7 @@ function follow(
     }
   };
   for (const move of scoringMoves(s)) {
-    const p = new Path(s, noDoubles);
+    const p = new Path(s, noDoubles, banned);
     if (p.take(move)) consider(p);
   }
   const geo = g.playGeometry(s);
@@ -302,7 +312,7 @@ function follow(
       if (used.has(from)) continue;
       used.add(from);
       if (retort.includes(from) || returns.includes(from)) {
-        const p = new Path(s, noDoubles);
+        const p = new Path(s, noDoubles, banned);
         if (
           p.take([returns.includes(from) ? 'return' : 'retort', from]) &&
           p.take(['place', p.state.hand.length - 1, from])
@@ -313,7 +323,7 @@ function follow(
       if (s.actions >= 4 && s.board.some((x) => x?.intrinsic === 'moonstone') && top < s.target - s.score) {
         for (const to of g.moveTargets(s, from)) {
           if (s.board[to]) continue;
-          const p = new Path(s, noDoubles);
+          const p = new Path(s, noDoubles, banned);
           if (!p.take(['move', from, to])) continue;
           const away = g.moveTargets(p.state, to).find((x) => x !== from && !p.state.board[x]);
           if (away != null && p.take(['move', to, away]) && p.take(['move', away, to]) && p.take(['move', to, from]))
@@ -332,7 +342,7 @@ function follow(
         continue;
       for (const to of g.moveTargets(s, from)) {
         if (s.board[to]) continue;
-        const p = new Path(s, noDoubles);
+        const p = new Path(s, noDoubles, banned);
         if (!p.take(['move', from, to])) continue;
         if (p.state.phase !== 'playing' || p.state.score > s.score) {
           consider(p);
@@ -405,7 +415,7 @@ export function finishMeasure(
       break;
     }
     if (state.actions <= 2 && g.actionPrice(state) != null && p.take(['action'])) continue;
-    const next = follow(state, pivot, rand, noise, p.noDoubles, prefer);
+    const next = follow(state, pivot, rand, noise, p.noDoubles, prefer, p.banned);
     if (next) {
       p.append(next);
       continue;

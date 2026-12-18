@@ -5,7 +5,7 @@ import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, RelicId } from '../../../src/game/types';
 import { Path, colors, finishMeasure, worth, play, type Random } from './play';
 import type { SpecialistPriorities } from './shop';
-import { pairedOpening, pairedRoles } from './paired';
+import { pairedOpening, pairedRoles, type PairedRole } from './paired';
 
 export const originalRoles = [
   'general',
@@ -316,13 +316,14 @@ export function playSpecialist(
   noise: number,
   tactical = false,
   protect = false,
+  banned?: PairedRole,
 ) {
   if (role === 'fallback') return play(s, rand, noise, true);
   if (role === 'reflection' || role === 'bridge') {
-    const start = pairedOpening(s, role, rand, noise);
+    const start = pairedOpening(s, role, rand, noise, banned);
     if (start) return finishMeasure(start, rand, noise, undefined, role);
   }
-  const path = new Path(s, true);
+  const path = new Path(s, true, banned);
   const plan = opening(s, role, rand, noise, tactical, protect);
   if (plan && !s.board.some(Boolean)) buildLine(path, plan);
   const prefer =

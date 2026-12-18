@@ -1,10 +1,12 @@
 import { BOARD_IDS } from '../../../src/game/board';
 import { INSTRUMENT_IDS } from '../../../src/game/instruments';
 import { nextRng } from '../../../src/game/rng';
+import { otherFormation, type PairedRole } from './paired';
 import { Path, play } from './play';
 import { fixed, replay, start, type Route, type Setup } from './replay';
 import { shop } from './shop';
 import { playSpecialist, priorities, type Role } from './specialists';
+export { otherFormation, pairedRoles } from './paired';
 export { originalRoles, roles } from './specialists';
 export { fixed, replay, replayMiss, describeStep } from './replay';
 export { retry } from './retry';
@@ -40,8 +42,9 @@ class Tree {
     readonly seed: number,
     readonly setup: Setup,
     readonly role?: Role,
+    readonly banned?: PairedRole,
   ) {
-    this.root = new Path(start({ seed, ...setup }), !!role);
+    this.root = new Path(start({ seed, ...setup }), !!role, banned);
   }
 
   tryRoute() {
@@ -51,17 +54,21 @@ class Tree {
     const noise = trial === 0 ? 0 : 0.95;
     const parent =
       branch && this.archive.length ? this.archive[Math.floor(rand() ** 2 * this.archive.length)].path : this.root;
-    const path = new Path(parent.state, !!this.role);
+    const path = new Path(parent.state, !!this.role, this.banned);
     path.append(parent);
     const checkpoints: Path[] = [];
     while (path.state.phase === 'playing' || path.state.phase === 'shop') {
       if (path.state.phase === 'shop') {
-        const saved = new Path(path.state, !!this.role);
+        const saved = new Path(path.state, !!this.role, this.banned);
         saved.append(path);
         checkpoints.push(saved);
-        path.append(shop(path.state, rand, noise, this.role && priorities(this.role)));
+        path.append(shop(path.state, rand, noise, this.role && priorities(this.role), false, this.banned));
       }
-      path.append(this.role ? playSpecialist(path.state, this.role, rand, noise) : play(path.state, rand, noise));
+      path.append(
+        this.role
+          ? playSpecialist(path.state, this.role, rand, noise, false, false, this.banned)
+          : play(path.state, rand, noise),
+      );
       if (path.state.phase !== 'shop') break;
     }
     const end = path.state;
@@ -88,7 +95,8 @@ function preparation(i: number) {
 }
 
 /** The reward is binary. A single replayable victory attains its exact upper bound. */
-export function solve(seed: number, budget: number, setup?: Setup | null, role?: Role) {
+export function solve(seed: number, budget: number, setup?: Setup | null, role?: Role, isolate = false) {
+  const banned = isolate ? otherFormation(role) : undefined;
   if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('Expected a positive search budget');
   const trees = new Map<Setup, Tree>();
   // For the two setup-heavy strategies, retain one representative miss for
@@ -101,13 +109,13 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
     const choice = setup ?? preparation(i);
     let tree = trees.get(choice);
     if (!tree) {
-      tree = new Tree(seed, choice, role);
+      tree = new Tree(seed, choice, role, banned);
       trees.set(choice, tree);
     }
     const path = tree.tryRoute();
     const s = path.state;
     if (s.phase === 'victory') {
-      const route: Route = { seed, ...choice, steps: path.steps };
+      const route: Route = { seed, ...choice, steps: path.steps, ...(banned && { banned }) };
       const report = replay(route, undefined, !!role);
       if (report.score !== s.runExact) throw new Error('Replay diverged for seed ' + seed);
       return { seed, status: 'win' as const, attempts: i + 1, firstStop, route, report };
@@ -117,7 +125,7 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
       (role === 'reflection' || role === 'bridge') &&
       (s.round > furthest || (s.round === furthest && s.score > closest))
     ) {
-      nearMiss = { seed, ...choice, steps: path.steps };
+      nearMiss = { seed, ...choice, steps: path.steps, ...(banned && { banned }) };
     }
     if (s.round > furthest) {
       furthest = s.round;

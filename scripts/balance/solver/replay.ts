@@ -1,4 +1,5 @@
 /** A winning certificate is a seed, preparation and decisions. No states or random draws as input. */
+import type { PairedRole } from './paired';
 import * as game from '../../../src/game/game';
 import { BALANCE, balanceId, targetExactForRound } from '../../../src/game/defs';
 import { BOARD_IDS } from '../../../src/game/board';
@@ -25,6 +26,7 @@ export interface Setup {
 }
 export const fixed: Setup = { board: 'labyrinth', instrument: 'reckoner' };
 export interface Route extends Setup {
+  banned?: PairedRole;
   seed: number;
   steps: Step[];
 }
@@ -202,6 +204,15 @@ export function usedDouble(before: GameState, result: ActionResult) {
   );
 }
 
+// Check the scoring event as well as lifetime totals. Last Rites may erase
+// a completion from the state on the very action that earned it.
+export function usedFormation(before: GameState, result: ActionResult, banned: PairedRole) {
+  if (result.state.formationCounts[banned] > before.formationCounts[banned]) return true;
+  return banned === 'bridge'
+    ? !!result.score?.mills.some((mill) => mill.formation === 'bridge')
+    : !!result.score?.achievements.some((award) => award.id === 'reflection');
+}
+
 type Observer = (before: GameState, step: Step, after: GameState, result: ActionResult) => void;
 
 function playRoute(route: Route, observe: Observer | undefined, noDoubles: boolean) {
@@ -219,7 +230,9 @@ function playRoute(route: Route, observe: Observer | undefined, noDoubles: boole
     checkMove(step.move);
     const result = apply(state, step);
     if (!result.ok) throw new Error('Illegal decision ' + index + ' ' + JSON.stringify(step));
-    if (noDoubles && usedDouble(state, result)) throw new Error('Double Mill on decision ' + index);
+    if (route.banned && usedFormation(state, result, route.banned))
+      throw new Error('Banned ' + route.banned + ' on decision ' + index);
+    if ((noDoubles || route.banned) && usedDouble(state, result)) throw new Error('Double Mill on decision ' + index);
     if (state.phase === 'playing' && (result.state.phase === 'shop' || result.state.phase === 'victory')) {
       const m = result.state.lastMeasure!;
       if (

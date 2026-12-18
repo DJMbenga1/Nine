@@ -33,7 +33,7 @@ else {
         if (result.status === 'win') break;
       }
     } else {
-      row = Object.fromEntries(roles.map((role) => [role, solve(seed, budget, fixed, role)]));
+      row = Object.fromEntries(roles.map((role) => [role, solve(seed, budget, fixed, role, workerData.plan.isolate)]));
     }
     parentPort.postMessage({ index, row });
   }
@@ -127,12 +127,17 @@ function diagnostics(role, x) {
 }
 
 async function main() {
-  const options = { help: { type: 'boolean' }, retry: { type: 'boolean' }, passes: { type: 'string' } };
+  const options = {
+    isolate: { type: 'boolean' },
+    help: { type: 'boolean' },
+    retry: { type: 'boolean' },
+    passes: { type: 'string' },
+  };
   for (const name of ['roles', 'details', 'budget', 'count', 'workers', 'out', 'csv', 'verify', 'trace', 'role'])
     options[name] = { type: 'string' };
   const { values: args } = parseArgs({ options });
   if (args.help) {
-    console.log(`npm run specialists -- [--roles reflection,bridge] [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
+    console.log(`npm run specialists -- [--isolate] [--roles reflection,bridge] [--count 1100] [--budget 8] [--workers 4] [--out routes.json.gz] [--csv results.csv]
 npm run specialists -- --verify routes.json.gz [--csv results.csv] [--trace 1 --role exchange]
   [--details focus.csv]  Replay totals for Reflection and Bridge, including their best misses.
 npm run specialists -- --retry [--passes 64,160,384,1024,2048,4096] [--count 455] [--out more.json.gz]
@@ -140,6 +145,7 @@ npm run specialists -- --retry --verify more.json.gz [--csv results.csv] [--trac
 
 Ordinary, Labyrinth + Reckoner. All bots must avoid Double Mills.
 Use --roles with comma-separated bot names, or omit it for all ten.
+--isolate runs Bridge without Reflection and Reflection without Bridge. Use --roles to select just one.
 Count takes the first N seeds from the pilot followed by the 1,000 spread seeds.
 The budget is per bot per seed. Retry shares earlier moves among the bots, runs
 only on the original unresolved seeds, and stops on the first win per seed.
@@ -156,12 +162,12 @@ A miss is unresolved. Trace indices start at 1.`);
   assert.equal(new Set(baseline.map((row) => row.seed)).size, baseline.length);
   if (args.verify)
     assert(
-      !args.roles && !args.count && !args.budget && !args.workers && !args.out && !args.passes,
+      !args.isolate && !args.roles && !args.count && !args.budget && !args.workers && !args.out && !args.passes,
       'Verification uses the stored sample',
     );
   if (args.details) assert(args.verify && !args.retry, '--details requires a specialist panel and --verify');
   if (args.retry) {
-    assert(!args.roles && !args.role && !args.budget, 'Use --passes for the shared retry search');
+    assert(!args.isolate && !args.roles && !args.role && !args.budget, 'Use --passes for the shared retry search');
     const { extend } = await import('./extend.mjs');
     const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
     return extend(args, baseline, engine, read, save, (seeds, passes) => search(seeds, { passes }, workers, url));
@@ -171,20 +177,24 @@ A miss is unresolved. Trace indices start at 1.`);
   const file = args.verify
     ? read(args.verify)
     : {
-        version: 2,
-        roles: args.roles?.split(',') ?? engine.roles,
+        version: args.isolate ? 3 : 2,
+        roles: args.roles?.split(',') ?? (args.isolate ? engine.pairedRoles : engine.roles),
+        ...(args.isolate && { isolate: true }),
         setup: fixed,
         noDoubles: true,
         count: positive(args.count ?? baseline.length, baseline.length),
         budget: positive(args.budget ?? 8, 0xffffffff),
       };
-  assert(file.version === 1 || file.version === 2);
+  assert([1, 2, 3].includes(file.version));
+  const isolate = file.version === 3;
+  assert.equal(file.isolate, isolate ? true : undefined);
   const roles = file.version === 1 ? originalRoles : file.roles;
   assert(Array.isArray(roles) && roles.length && roles.length === new Set(roles).size, 'Expected distinct bots');
   assert(
     roles.every((role) => engine.roles.includes(role)),
     'Select bots from ' + engine.roles.join(', '),
   );
+  if (isolate) assert(roles.every(isPaired), '--isolate requires reflection or bridge');
   if (args.role) assert(roles.includes(args.role), 'Select one of ' + roles.join(', '));
   assert.equal(file.noDoubles, true);
   assert.deepEqual(file.setup, fixed);
@@ -195,7 +205,7 @@ A miss is unresolved. Trace indices start at 1.`);
     const workers = positive(args.workers ?? Math.min(4, availableParallelism()), 32);
     file.results = await search(
       sample.map((x) => x.seed),
-      { budget, roles },
+      { budget, roles, isolate },
       workers,
       url,
     );
@@ -238,6 +248,7 @@ A miss is unresolved. Trace indices start at 1.`);
       const win = x.status === 'win';
       const route = win ? x.route : x.nearMiss;
       if (win || isPaired(role)) {
+        assert.equal(route.banned, isolate ? engine.otherFormation(role) : undefined);
         assert.equal(route.seed, seed);
         assert.equal(route.board, fixed.board);
         assert.equal(route.instrument, fixed.instrument);
@@ -294,6 +305,7 @@ A miss is unresolved. Trace indices start at 1.`);
   }
   if (args.out) save(args.out, gzipSync(Buffer.from(JSON.stringify(file) + '\n'), { level: 9 }));
   if (args.csv) save(args.csv, csv.join('\n') + '\n');
+  if (isolate) console.log(roles.map((role) => role + ' without ' + engine.otherFormation(role)).join(' · '));
   console.log(count + ' matched seeds · up to ' + budget + ' candidates per bot · zero Double Mills');
   console.table(
     roles.map((role) => ({

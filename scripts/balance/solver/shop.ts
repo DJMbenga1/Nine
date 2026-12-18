@@ -1,6 +1,7 @@
 import { enhancementsOf } from '../../../src/game/defs';
 import type { GameState, Stone, RelicId, EngravingId, StoneType } from '../../../src/game/types';
 import { colors, home, Path, worth, type Random } from './play';
+import type { PairedRole } from './paired';
 import type { Move } from './replay';
 
 // Heuristic priorities for building around shared points. These only rank candidate
@@ -137,8 +138,15 @@ function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriori
 }
 
 /** Peek down the real seeded restock sequence, including every fee. Re-evaluate after a purchase. */
-export function shop(s: GameState, rand: Random, noise: number, rate?: SpecialistPriorities, thrift = false) {
-  const path = new Path(s, !!rate);
+export function shop(
+  s: GameState,
+  rand: Random,
+  noise: number,
+  rate?: SpecialistPriorities,
+  thrift = false,
+  banned?: PairedRole,
+) {
+  const path = new Path(s, !!rate, banned);
   if (!thrift && noise && rand() < 0.32) {
     const n = Math.floor(rand() * 3) + 1;
     for (let j = 0; j < n; j++) if (!path.take(['restock'])) break;
@@ -146,7 +154,7 @@ export function shop(s: GameState, rand: Random, noise: number, rate?: Specialis
   for (let i = 0; i < 10; i++) {
     let best: Path | undefined;
     let rating = 0;
-    const look = new Path(path.state, !!rate);
+    const look = new Path(path.state, !!rate, banned);
     const threshold = s.round === 8 ? 0 : 11 + rand() * noise * 28;
     const restockPenalty = (thrift ? 14 : 4.8) + noise * (rand() - 0.5) * 9;
     for (let j = 0; j <= 4; j++) {
@@ -154,10 +162,10 @@ export function shop(s: GameState, rand: Random, noise: number, rate?: Specialis
         const cost = path.state.money - look.state.money;
         const net = candidate.utility - cost * restockPenalty - threshold;
         if (net <= rating) continue;
-        const pick = new Path(look.state, !!rate);
+        const pick = new Path(look.state, !!rate, banned);
         if (!pick.take(candidate.move)) continue;
         rating = net;
-        best = new Path(path.state, !!rate);
+        best = new Path(path.state, !!rate, banned);
         best.append(look);
         best.append(pick);
       }

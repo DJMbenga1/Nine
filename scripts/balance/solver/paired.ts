@@ -15,6 +15,12 @@ import { colors, Path, worth, type Random } from './play';
 export const pairedRoles = ['reflection', 'bridge'] as const;
 export type PairedRole = (typeof pairedRoles)[number];
 
+export function otherFormation(role?: string): PairedRole {
+  if (role === 'bridge') return 'reflection';
+  if (role === 'reflection') return 'bridge';
+  throw new Error('Isolation requires a Bridge or Reflection specialist');
+}
+
 interface Pattern {
   a: number;
   b: number;
@@ -68,7 +74,7 @@ interface Plan {
  * junction lets one support have a different color from the connecting mill.
  * Stained Glass, Prismatic and Looking Glass can reduce the matching draw.
  */
-function plans(s: GameState, role: PairedRole, rand: Random, noise: number) {
+function plans(s: GameState, role: PairedRole, rand: Random, noise: number, banned?: PairedRole) {
   const rules = suppressionOfState(s);
   if (role === 'reflection' && rules.spectrum) return [];
   const geo = playGeometry(s);
@@ -133,6 +139,9 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number) {
     for (const { color, n } of counts) {
       if (n < need - (mixed ? 2 : 0) || (span && !lineAccepts(geo, span.line, color, overlay))) continue;
       const tryColors = (ca: OrdinaryColor, cb: OrdinaryColor, junction?: number) => {
+        // Rank legal alternatives before spending the layout previews. A mixed
+        // pair or The Unison can still allow opposite supports without an award.
+        if (banned === 'reflection' && mirrored && ca === cb && !rules.spectrum) return;
         if (!lineAccepts(geo, a, ca, overlay) || !lineAccepts(geo, b, cb, overlay)) return;
         const order = slots
           .slice()
@@ -187,8 +196,8 @@ function plans(s: GameState, role: PairedRole, rand: Random, noise: number) {
 
 // Draw order is known, but discards still cost an action. A move must be
 // accepted by the real engine and by the Double Mill guard before it is kept.
-function assemble(s: GameState, plan: Plan) {
-  const path = new Path(s, true);
+function assemble(s: GameState, plan: Plan, banned?: PairedRole) {
+  const path = new Path(s, true, banned);
   const pending = plan.pieces.slice();
   while (pending.length && path.state.phase === 'playing') {
     const hand = path.state.hand;
@@ -208,15 +217,15 @@ function assemble(s: GameState, plan: Plan) {
   return path;
 }
 
-export function pairedOpening(s: GameState, role: PairedRole, rand: Random, noise: number) {
+export function pairedOpening(s: GameState, role: PairedRole, rand: Random, noise: number, banned?: PairedRole) {
   if (s.board.some(Boolean)) return;
   // Check a few alternatives for dynamic restrictions, wild-only lines and
   // stones which disappear on scoring. Never infer an award from geometry.
-  const ranked = plans(s, role, rand, noise);
+  const ranked = plans(s, role, rand, noise, banned);
   const candidates = ranked.slice(0, 3);
   let cleared: Path | undefined;
   for (const plan of candidates) {
-    const path = assemble(s, plan);
+    const path = assemble(s, plan, banned);
     if (path.state.roundFormationCounts[role] > s.roundFormationCounts[role]) return path;
     if (path.state.phase !== 'shop' && path.state.phase !== 'victory') continue;
     cleared ??= path;

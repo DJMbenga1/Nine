@@ -54,7 +54,7 @@ This checks the margin on those moves. It leaves earlier Measures and shopping d
 | Bridge | 143 | 151 | 18 | 10 | +8 |
 | Reflection | 57 | 66 | 29 | 20 | +9 |
 
-Faster practice gave both bots about the same number of extra wins. Reflection gained one win relative to Bridge, with 49 of its outcomes changing. That is too little evidence to recommend a practice change. The next test should separate their dependence on each other. Run the same seeds with each bot barred from scoring the other formation, while still banning Double Mills.
+Faster practice gave both bots about the same number of extra wins. Reflection gained one win relative to Bridge, with 49 of its outcomes changing. That is too little evidence to recommend a practice change. The [follow-up test](isolated-specialists.md) runs the same seeds with each bot barred from scoring the other formation, while still banning Double Mills.
 
 Neither experiment changes the playable game.
 
