@@ -1009,9 +1009,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   const dismantled = brokenCircle(query, formed, previous, geometry, bonuses, relics);
   let returning: StonePart | null = null;
-  const noteQuery = resonance.length ? stoneQuery(query, resonance[0].millId) : query;
-  for (let i = 0; i < relicCount(query, 'the-returning-note'); i++) {
-    returning = returningNote(noteQuery, resonance, geometry, new Set(formed), bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
+  const host = resonance[0];
+  const notes = relicCount(query, 'the-returning-note');
+  if (host && notes && !rules.retriggers) {
+    // A supporting line keeps the formation it scored in. A line reached
+    // only by resonance has no new formation to borrow from the sender.
+    const support = plans.find(plan => plan.support.some(side => side.id === host.millId));
+    const noteQuery = stoneQuery(query, host.millId);
+    for (let i = 0; i < notes; i++) {
+      returning = returningNote(noteQuery, host, support?.formation ?? 'simple', geometry, formedSet,
+        bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
+    }
   }
   // The receipt belongs to the bought stone, even under a borrowed face.
   // A Double, retriggers and replays can all score that stone in one action.
@@ -3286,7 +3294,8 @@ export const RETURNING_NOTE_FACTOR = 5;
 
 function returningNote(
   query: ScoreQuery,
-  resonance: readonly ResonanceAward[],
+  host: ResonanceAward,
+  formation: FormationId,
   geometry: BoardGeometry,
   formed: ReadonlySet<number>,
   bonuses: FlatBonus[],
@@ -3298,8 +3307,6 @@ function returningNote(
   removed: string[],
   shattering: Set<string>,
 ): StonePart | null {
-  if (!hasRelic(query.relics, 'the-returning-note') || resonance.length === 0 || sup(query).retriggers) return null;
-  const host = resonance[0];
   const seated = geometry.mills[host.millId]
     .map((position) => ({ position, stone: query.board[position] }))
     .filter((entry): entry is { position: number; stone: Stone } => entry.stone != null);
@@ -3321,12 +3328,12 @@ function returningNote(
   // with direct mills and other replays, including cuts lent by Hall of Mirrors.
   if (cut(query, scorer, 'unstable')) shattering.add(scorer.id);
   const lent = scorer.baseValue !== chosen.stone.baseValue;
-  const color = host.color;
-  const played = contribute(query, scorer, chosen.position, stones, {
+  const context: Contribution = {
     ability: resolved.ability,
     copied: resolved.copied,
     lent,
     engravings: false,
+    standing: true,
     double: false,
     formed,
     voids: stones.filter((stone) => intrinsicOf(stone) === 'void').length,
@@ -3334,11 +3341,12 @@ function returningNote(
     source: 'direct',
     lethal: false,
     millId: host.millId,
-    color,
-    formation: 'simple',
-    alone: false,
+    color: host.color,
+    formation,
+    alone: ![...formed].some(id => id !== host.millId && touches(query, host.millId, id)),
     prodigies: prodigyIds(query),
-  }, []);
+  };
+  const played = contribute(query, scorer, chosen.position, stones, context, []);
   if (!played.part.notes.includes('Scores again')) played.part.notes.push('Scores again');
   const note = pack(BigInt(RETURNING_NOTE_FACTOR) * toBig(played.part.exact));
   bonuses.push({ label: RELIC_DEFS['the-returning-note'].name, amount: note.n, exact: note.exact, relic: 'the-returning-note' });
@@ -3352,23 +3360,7 @@ function returningNote(
     // An Ember burns three times in all, here as in a mill, and then burns out.
     let part = played.part;
     for (let burn = 0; burn < EMBER_AGAIN; burn++) {
-      const again = contribute(query, scorer, chosen.position, stones, {
-        ability: resolved.ability,
-        copied: resolved.copied,
-        lent,
-        engravings: false,
-        double: false,
-        formed,
-        voids: stones.filter((stone) => intrinsicOf(stone) === 'void').length,
-        retrigger: true,
-        source: 'direct',
-        lethal: false,
-        millId: host.millId,
-        color,
-        formation: 'simple',
-        alone: false,
-        prodigies: prodigyIds(query),
-      }, []);
+      const again = contribute(query, scorer, chosen.position, stones, context, []);
       again.part.notes.unshift('Ember again');
       const both = pack(toBig(bonuses[bonuses.length - 1].exact) + BigInt(RETURNING_NOTE_FACTOR) * toBig(again.part.exact));
       bonuses[bonuses.length - 1] = { ...bonuses[bonuses.length - 1], amount: both.n, exact: both.exact };
