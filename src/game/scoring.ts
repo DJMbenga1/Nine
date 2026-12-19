@@ -593,8 +593,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     group.push(plan.primary, ...plan.support);
     groups.set(key, group);
   }
-  if (!rules.retriggers) for (const group of groups.values()) {
-    if (group.length > 1 || plans.length > 1) planEternalRepeats(query, geometry, group, owner);
+  if (!rules.retriggers && (plans.length > 1 || plans[0]?.support.length)) {
+    planEternalRepeats(query, geometry, [...groups.values()], owner);
   }
   const formedSet = new Set(formed);
   // A replay shares the action's spent effects and stone aftermath, but it is
@@ -1968,9 +1968,9 @@ function eternalOrigin(query: ScoreQuery, copied: boolean, position: number) {
 // Repeats stay with the target's line so it keeps its own neighbours, color,
 // multipliers and ledger entry. Only original activations can schedule repeats.
 function planEternalRepeats(
-  query: ScoreQuery, geometry: BoardGeometry, group: ScoringSlice[], owner: ReadonlyMap<number, ScoringSlice>,
+  query: ScoreQuery, geometry: BoardGeometry, groups: ScoringSlice[][], owner: ReadonlyMap<number, ScoringSlice>,
 ) {
-  for (const source of group) {
+  for (const source of groups.flat()) {
     if (!source.owned.some(pos => {
       const stone = query.board[pos];
       return stone && (intrinsicOf(stone) === 'mirror' || intrinsicOf(stone) === 'eternal');
@@ -1986,10 +1986,16 @@ function planEternalRepeats(
       if (!stone) continue;
       const ability = abilityOf(query, stone, read(index - 1), read(index + 1));
       if (ability.ability !== 'eternal') continue;
-      // The local queue handles stones owned by this line. A shared point
-      // may be credited to a different formation on the same action.
+      // Ownership decides where this stone scores, not which formations it
+      // belongs to. Reach each target once, even if both corners are shared.
+      const targets = new Set<number>();
+      for (const group of groups) {
+        if (!group.some(side => geometry.mills[side.id].includes(pos))) continue;
+        for (const side of group) for (const point of geometry.mills[side.id]) targets.add(point);
+      }
+      // The local queue handles stones owned by this line.
       const origin = eternalOrigin(query, ability.copied, pos);
-      for (const position of new Set(group.flatMap(side => geometry.mills[side.id]))) {
+      for (const position of targets) {
         const target = owner.get(position);
         if (target && target !== source) target.repeats.push({ position, origin });
       }

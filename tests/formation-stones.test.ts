@@ -100,6 +100,17 @@ describe('formation stones', () => {
     expect(counts(result, [8, 9, 10, 16, 17, 18])).toEqual([2, 2, 2, 2, 2, 2]);
   });
 
+  it.each([0, 6])('a shared Eternal at %i reaches both formations once per target', pos => {
+    const board = emptyBoard();
+    const points = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18];
+    for (const p of points) board[p] = stone({
+      id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue', intrinsic: p === pos ? 'eternal' : 'stone',
+    });
+    const result = play([], [2, 4, 8], {}, { board, spectrumAwarded: true, spectrumMills: [6, 10, 2] });
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(counts(result, points)).toEqual(points.map(p => p === pos ? 1 : 2));
+  });
+
   it('keeps Mirror on its original line and prevents recursive repeats', () => {
     const result = play(ring, [0, 1, 2], { 1: 'eternal', 2: 'mirror', 4: 'ruby', 5: 'gold' });
     expect(counts(result, ring)).toEqual([3, 2, 2, 3, 3, 3, 3, 3]);

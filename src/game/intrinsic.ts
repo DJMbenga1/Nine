@@ -74,7 +74,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'eternal',
     name: 'Eternal',
     rarity: 'legendary',
-    ability: 'Every other stone in this formation scores again once, even on an older line. Count shared stones once. These repeats cannot start another repeat.',
+    ability: 'Every other stone in any formation this Eternal completes or supports scores again once. Count shared stones once. These repeats cannot start another repeat.',
   },
   phantom: {
     id: 'phantom',

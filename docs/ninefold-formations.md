@@ -32,7 +32,7 @@ Count each occupied point once per action before explicit repeats. A closing lin
 
 A stone on a supporting line scores with its own neighbors and color. Gold pays $1, Pearl grows after each score, and Malachite can offer its investment once per Measure. A Mirror reads its own line. A Void checks for other Voids on its own line. A Crown or Moonstone needs a newly formed mill through it. Eclipse needs to be placed or slid to form that mill.
 
-Each Eternal, including a Mirror copying one, gives every other stone in its formation one extra score. The Last Word adds another repeat per copy. An Eternal repeat cannot start further repeats, even from an Ember or a second Eternal. The Guttering Fire suppresses repeats.
+Each Eternal, including a Mirror copying one, gives every other stone in its formation one extra score. If the Eternal belongs to two formations completed together, it reaches both and repeats each shared stone only once. The Last Word adds another repeat per copy. An Eternal repeat cannot start further repeats, even from an Ember or a second Eternal. The Guttering Fire suppresses repeats.
 
 For example, close the last side of a Perfect Ring of eight 10-point stones with one Eternal on an older side. The eight scores and seven repeats give 150 points. At Mastery I the ring pays 1,000. The closing line sends 150 into the network. At 50% retention, the other sides receive 75, 75 and 37 for a total of **1,337**. Receiving resonance alone never scores a stone again.
 
