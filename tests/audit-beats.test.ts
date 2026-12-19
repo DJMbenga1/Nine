@@ -71,7 +71,7 @@ describe('a level a relic grants moves the practice line on with it (K104)', () 
     state.mastery = { ...state.mastery, simple: 2 };
     const result = placeStone(state, 0, 18);
     expect(result.score?.mills.map(m => m.formation)).toEqual(['spectrum', 'double']);
-    expect(reckon(result).filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Line score', 'Double Mill']);
+    expect(reckon(result).filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Stone Score', 'Double Mill']);
     const beat = masteryOf(reckon(result));
     // The line the action made earned practice without a level of its own; the Pact raised it after.
     const quiet = beat.practice.filter((gain) => gain.to === gain.from && beat.granted.some((grant) => grant.id === gain.id));

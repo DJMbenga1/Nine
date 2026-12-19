@@ -140,7 +140,7 @@ import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLin
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
-import { cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport, type InventoryReport } from './game/workshop';
@@ -4155,7 +4155,7 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const boardLines = score.mills.filter(mill => !isDirectFormation(mill.formation));
   if (boardLines.length) {
     const subtotal = boardLines.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
-    compact.splice(1, 0, `Line score ${signed(String(subtotal))}`);
+    compact.splice(1, 0, `${STONE_SCORE} ${signed(String(subtotal))}`);
   }
   const label = compact.join('\n');
   const effects = relicForecast(score, game);

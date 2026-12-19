@@ -2,7 +2,7 @@ import { FORMATION_DEFS, RELIC_DEFS, isDirectFormation } from '../../game/defs';
 import { formatPoints, toBig } from '../../game/points';
 import type { BoardGeometry } from '../../game/board';
 import type { RelicId } from '../../game/types';
-import { cascadeOf, type MillBeat } from '../../reckoning';
+import { STONE_SCORE, cascadeOf, type MillBeat } from '../../reckoning';
 import { roman } from '../notebook';
 import { relicMedallion } from '../sigils';
 
@@ -118,7 +118,8 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
     : lines.length === 2 && lines.every(line => line.formation === 'restoration') ? '2 Restorations' : title;
   const head = `<small>${point}</small><header>${heading}${mastery}</header><strong>+${formatPoints(total)}</strong>`;
   const sections = lines.map((line, i) => {
-    const label = lines.length > 1 ? 'Line ' + roman(i + 1) : 'Line total';
+    const label = lines.length > 1 ? 'Line ' + roman(i + 1)
+      : isDirectFormation(line.formation) ? 'Line total' : STONE_SCORE;
     const sum = `<div class="line-sum"><span>${label}</span><b>${signed(line.points)}</b></div>`;
     return { rows: previewEntries(line), sum };
   });
@@ -160,8 +161,9 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
 
 export function scoreStage(parent: Element, beat: MillBeat, index: number, count: number) {
   const stage = document.createElement('div');
-  const title = count > 1 ? `Line ${roman(index)} of ${roman(count)}` : 'Line score';
+  const title = count > 1 ? `Line ${roman(index)} of ${roman(count)}` : STONE_SCORE;
   const mastery = beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
+  const totalLabel = isDirectFormation(beat.formation) ? 'Line total' : STONE_SCORE;
   const rows = lineEntries(beat);
   stage.className = 'score-card score-live' + (rows.length <= 3 ? ' concise' : '');
   stage.innerHTML = `<header>${title}${mastery}</header><div class="score-steps"></div><div class="score-math"></div>`;
@@ -176,7 +178,7 @@ export function scoreStage(parent: Element, beat: MillBeat, index: number, count
     const value = points(next);
     const formula = active?.before != null ? `${points(active.before)} ${active.mark} = ${value}` : '';
     math.textContent = formula && formula.length <= 20 ? formula :
-      (next === beat.points && step !== 'stones' ? 'Line total' : 'Subtotal') + '  ' + value;
+      (next === beat.points && step !== 'stones' ? totalLabel : 'Subtotal') + '  ' + value;
     math.classList.toggle('long', math.textContent.length > 14);
     const start = Math.max(0, Math.min(at - 2, rows.length - limit));
     if (first !== start) {

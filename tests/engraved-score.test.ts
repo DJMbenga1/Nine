@@ -58,6 +58,8 @@ describe('engraved score in the margin', () => {
     const lines = beats.filter(b => b.kind === 'mill');
     const preview = previewLines(lines, played.score!.exact, ['Perfect Ring · Mastery I +1000'], false, 'Point II');
     expect(preview).toContain('<header>Perfect Ring</header>');
+    expect(preview).toContain('Stone Score</span>');
+    expect(lines[0]).toMatchObject({ name: 'Stone Score', shout: 'STONE SCORE' });
     expect(preview.match(/\+1000/g)).toHaveLength(1);
     expect(preview).not.toContain('Restoration');
     expect(beats.filter(b => b.kind === 'formation')).toMatchObject([{ id: 'perfect-ring', points: 1000n }]);

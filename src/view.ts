@@ -98,7 +98,7 @@ import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import type { RelicLink } from './reliclinks';
-import { cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type MillBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -6174,7 +6174,7 @@ export function reckoningMarkup(record: Reckoned): string {
         const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
         const again = beat.formation === 'restoration' ? ', formed again' : '';
         rows.push(`<li class="r-mill"><h3>${heading} <span>${lineName(beat.color)}${again}${shape}${mastery}</span></h3>
-          <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
+          <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">${BOARD_FORMATIONS.includes(beat.formation) ? STONE_SCORE : 'the line'}</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
       case 'formation': {
