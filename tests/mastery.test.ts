@@ -155,10 +155,10 @@ describe('formation values', () => {
     const table = Object.fromEntries(FORMATION_IDS.map((id) => [id, [FORMATION_DEFS[id].practice, FORMATION_DEFS[id].base, FORMATION_DEFS[id].perLevel]]));
     expect(table).toEqual({
       simple: [5, 0, 30],
-      linked: [3, 38, 56],
+      linked: [3, 40, 55],
       restoration: [4, 15, 40],
-      double: [3, 56, 56],
-      exchange: [3, 105, 119],
+      double: [3, 55, 55],
+      exchange: [3, 105, 120],
       bridge: [2, 150, 165],
       spectrum: [3, 375, 450],
       reflection: [3, 300, 450],
@@ -170,7 +170,7 @@ describe('formation values', () => {
     expect(formationBonus('restoration', 1)).toBe(15);
     expect(formationBonus('restoration', 3)).toBe(95);
     expect(formationBonus('restoration', 9)).toBe(335);
-    expect(formationBonus('linked', 2)).toBe(94);
+    expect(formationBonus('linked', 2)).toBe(95);
     expect(formationBonus('linked', 3)).toBe(150);
     expect(formationBonus('perfect-ring', 40)).toBe(1000 + 39 * 1000);
     expect(formationBonus('simple', 1000)).toBe(999 * 30);
@@ -213,8 +213,8 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES.double.layout);
     expect(scored.mills.map((mill) => mill.formation)).toEqual(['double', 'double']);
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
-    // 30 in stones and the Level I Double bonus of 56 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([86, 86]);
+    // 30 in stones and the Level I Double bonus of 55 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([85, 85]);
   });
 
   it('gives two Perfect Rings closed at once two practice', () => {
@@ -398,13 +398,13 @@ describe('Omens and mastery', () => {
 
   it('pays owned mastery and its breakthrough without an Omen', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned);
-    // (30 + Double V 280) × 3 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([930, 930]);
+    // (30 + Double V 275) × 3 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([915, 915]);
   });
 
   it('treats every formation as mastery I under The False Geometry, and silences its breakthrough', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['false-geometry']);
-    expect(scored.mills.map((mill) => mill.total)).toEqual([86, 86]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([85, 85]);
     expect(scored.mills.every((mill) => !mill.multipliers.some((m) => m.breakthrough))).toBe(true);
     // The Double Mill was still made: it earns its practice.
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
@@ -442,7 +442,7 @@ describe('Omens and mastery', () => {
     const played = placeStone(omened, 0, 0);
     // Double I on each line, and no breakthrough, under the Omen.
     for (const mill of played.score!.mills) {
-      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(56);
+      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(55);
       expect(mill.multipliers.some((m) => m.breakthrough)).toBe(false);
     }
     expect(played.state.mastery.double).toBe(6);
@@ -486,7 +486,7 @@ describe('breakthroughs', () => {
 
   it('applies once to each line of a Double Mill', () => {
     const scored = scoreOf(FIXTURES.double.layout, { breakthroughs: { double: 1 } });
-    expect(scored.mills.map((mill) => mill.total)).toEqual([172, 172]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([170, 170]);
     for (const mill of scored.mills) expect(mill.multipliers.filter((m) => m.breakthrough === 'double')).toHaveLength(1);
     expect(scored.mills[0].multipliers[0].label).toBe('Double Mill Breakthrough ×2');
   });
@@ -503,7 +503,7 @@ describe('breakthroughs', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, breakthroughs: { 'perfect-ring': 3 } });
     const ring = scored.achievements.find((award) => award.id === 'perfect-ring')!;
     expect(ring).toMatchObject({ points: 4000, base: 1000, breakthrough: 4 });
-    expect(scored.mills[0].total).toBe(68);
+    expect(scored.mills[0].total).toBe(70);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
     expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
     const reflection = scoreOf(FIXTURES.reflection.layout, { ...FIXTURES.reflection.patch, breakthroughs: { reflection: 2 } });
@@ -573,7 +573,7 @@ describe('the study bay', () => {
 
   it('counts an Advanced Study per Double Mill line, including the Corpus and the current tier once', () => {
     const bonus = studyBonuses('double', 5, 8, 2, true);
-    expect(bonus).toEqual({ from: 1680, to: 2688, factor: 3 });
+    expect(bonus).toEqual({ from: 1650, to: 2640, factor: 3 });
   });
 
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {

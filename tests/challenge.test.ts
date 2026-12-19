@@ -593,7 +593,7 @@ describe('Afflictions', () => {
 
   it('Insulation: resonance does not pass through an insulated point', () => {
     expect(chain().resonance.map((award) => award.millId)).toEqual([12, 4, 5]);
-    expect(chain([], { insulated: [9] }).resonance.map((award) => [award.millId, award.points])).toEqual([[12, 54]]);
+    expect(chain([], { insulated: [9] }).resonance.map((award) => [award.millId, award.points])).toEqual([[12, 55]]);
     expect(chain([], { insulated: [1] }).resonance).toEqual([]);
   });
 
@@ -698,7 +698,7 @@ describe('Lesser Omens', () => {
       { previousCompleted: [12], relics: ['perpetuity'] },
       ['waning'],
     );
-    expect(perpetual.resonance[0].points).toBe(67);
+    expect(perpetual.resonance[0].points).toBe(68);
   });
 
   it('The Pale Stone silences one nature, and a Mirror cannot copy it', () => {

@@ -349,7 +349,7 @@ it('allows a stacked Royal Double to beat 100,000 before Unstable shatters', () 
   const preview = previewPlace(state,0,1)!;
   // Royal ×3, Sovereign ×4 and Unstable ×7 multiply the center stone.
   // Crown ×2, Twin Crown ×4 and Empty Throne ×3 multiply both lines.
-  const line = (60 * 3 * 4 * 7 + 20 + 56) * 2 * 4 * 3;
+  const line = (60 * 3 * 4 * 7 + 20 + 55) * 2 * 4 * 3;
   // Astrolabe adds 20 before the second line’s whole-mill multipliers.
   const second = line + 20 * 2 * 4 * 3;
   expect(preview.mills.map(m => m.total)).toEqual([line, second]);

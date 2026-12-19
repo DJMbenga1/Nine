@@ -22,9 +22,9 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | --- | --- | --- | --- | --- |
 | Simple Mill | 5 | +0 | +30 | per line |
 | Restoration | 4 | +15 | +40 | per line |
-| Linked Mill | 3 | +38 | +56 | per line |
-| Double Mill | 3 | +56 | +56 | per line |
-| Exchange | 3 | +105 | +119 | per line |
+| Linked Mill | 3 | +40 | +55 | per line |
+| Double Mill | 3 | +55 | +55 | per line |
+| Exchange | 3 | +105 | +120 | per line |
 | Bridge | 2 | +150 | +165 | per line |
 | Reflection | 3 | +300 | +450 | once a Measure |
 | Spectrum | 3 | +375 | +450 | once a Measure |
@@ -95,6 +95,8 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 ## The Ledger
 
 The Ledger lists formations by the bonus currently printed in each entry. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately. Entries with equal bonuses keep their starting order. The Codex uses the starting order throughout.
+
+The Engraved Ledger shows the bonus per mill, line, Measure or ring. It lists the practice earned and the increase per mastery level. The Double Mill entry also shows the combined bonus for two lines before multipliers. During play, Reflection and Spectrum show when they have already scored this Measure, and Perfect Ring tracks how many rings have scored.
 
 Each entry shows the following information.
 

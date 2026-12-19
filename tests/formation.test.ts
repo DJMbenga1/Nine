@@ -62,10 +62,10 @@ describe('formations', () => {
     expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
     expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
     expect(scored.mills.find((mill) => mill.millId === 3)?.multipliers).toEqual([]);
-    // Each line 30 + the level-1 Double Mill 56 = 86; the reformed one ×2 for Ouroboros.
-    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(172);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(86);
-    expect(scored.points).toBe(258);
+    // Each line 30 + the level-1 Double Mill 55 = 85; the reformed one ×2 for Ouroboros.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(170);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(85);
+    expect(scored.points).toBe(255);
   });
 
   it('links only when a new mill shares a stone with a mill that is still standing', () => {
@@ -81,7 +81,7 @@ describe('formations', () => {
     );
     expect(linked.mills).toHaveLength(1);
     expect(linked.mills[0]?.formation).toBe('linked');
-    expect(linked.points).toBe(102);
+    expect(linked.points).toBe(105);
 
     const apart = line(
       [
@@ -157,11 +157,11 @@ describe('formations', () => {
     const first = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2] });
     expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
     expect(first.mills[0]?.formation).toBe('linked');
-    expect(first.points).toBe(1153);
+    expect(first.points).toBe(1157);
 
     const repeat = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2], ringsAwarded: [true, false, false] });
     expect(repeat.achievements).toEqual([]);
-    expect(repeat.points).toBe(153);
+    expect(repeat.points).toBe(157);
 
     const broken = line(
       [
@@ -186,10 +186,10 @@ describe('formations', () => {
       ],
       { previousCompleted: [0], mastery: { linked: 5 } },
     );
-    // Linked pays 38 + 4 × 56 = 262. The mill scores 292 and retains 70%.
-    // The pulse adds 204.
-    expect(formationBonus('linked', 5)).toBe(262);
-    expect(linked.points).toBe(496);
+    // Linked pays 40 + 4 × 55 = 260. The mill scores 290 and retains 70%.
+    // The pulse adds 203.
+    expect(formationBonus('linked', 5)).toBe(260);
+    expect(linked.points).toBe(493);
 
     const restored = line(
       [
@@ -260,7 +260,7 @@ describe('formations', () => {
     expect(preview?.mills[0]?.formation).toBe('linked');
     expect(preview?.points).toBe(placed.score?.points);
     expect(placed.state.formationCounts.linked).toBe(1);
-    expect(placed.state.score).toBe(102);
+    expect(placed.state.score).toBe(105);
   });
 
   it('holds a cleared round until the player ends it, and paying out lowers the clear bonus', () => {

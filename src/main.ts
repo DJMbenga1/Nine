@@ -3560,6 +3560,11 @@ function present(): Model {
     ledgerOpen: session.ledgerOpen,
     mastery: formationLevels(game?.mastery, 1),
     formationCounts: formationLevels(game?.formationCounts, 0),
+    boardAwards: game?.phase === 'playing' ? {
+      spectrum: game.spectrumAwarded,
+      reflection: !!game.reflectionAwarded,
+      rings: game.ringsAwarded,
+    } : undefined,
     holdRound: !!game?.holdRound,
     canEndRound: !!game && game.phase === 'playing' && holdsMeasure(game) && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,

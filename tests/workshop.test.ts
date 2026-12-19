@@ -209,9 +209,9 @@ describe('workshop', () => {
     expect(placed.state.phase).toBe('playing');
     const linked = placeStone(placed.state, placed.state.hand.findIndex((stone) => stone.id === reds[4]), 7);
     expect(linked.score?.mills[0]?.flats).toContainEqual({ label: 'Astrolabe', amount: 20 });
-    expect(linked.score?.mills[0]?.total).toBe(108);
-    expect(linked.score?.resonance[0]?.points).toBe(54);
-    expect(linked.score?.points).toBe(162);
+    expect(linked.score?.mills[0]?.total).toBe(110);
+    expect(linked.score?.resonance[0]?.points).toBe(55);
+    expect(linked.score?.points).toBe(165);
   });
 
   it('draws a shorter bag and refuses a discard when nothing is waiting', () => {

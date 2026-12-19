@@ -150,8 +150,8 @@ describe('nine formations', () => {
     expect(formationBonus('reflection', 1)).toBe(300);
     expect(formationBonus('reflection', 2)).toBe(750);
     expect(formationBonus('reflection', 3)).toBe(1200);
-    // (105 + 2 × 119), doubled by the Corpus Hermeticum.
-    expect(formationBonus('exchange', 3, true)).toBe(686);
+    // (105 + 2 × 120), doubled by the Corpus Hermeticum.
+    expect(formationBonus('exchange', 3, true)).toBe(690);
   });
 });
 
@@ -206,8 +206,8 @@ describe('Exchange', () => {
     expect(away.state.completedMills).toEqual([]);
     const back = moveStone(away.state, 10, 2);
     expect(back.score?.mills.map(m => [m.formation, m.reformed, m.total])).toEqual([
-      ['double', true, 86],
-      ['double', true, 86],
+      ['double', true, 85],
+      ['double', true, 85],
     ]);
     expect(back.practice).toMatchObject([{ id: 'double', earned: 1, need: 3 }]);
   });
@@ -817,7 +817,7 @@ describe('Formation support', () => {
     const pool = FORMATION_IDS.slice();
     const bonus = (id: keyof typeof FORMATION_DEFS) => formationBonus(id, id === 'simple' ? 7 : id === 'linked' ? 3 : 1);
     const order = formationRows(bonus).flat();
-    expect(order.map(bonus)).toEqual([15, 56, 105, 150, 150, 180, 300, 375, 1000]);
+    expect(order.map(bonus)).toEqual([15, 55, 105, 150, 150, 180, 300, 375, 1000]);
     expect(order.slice(3, 5)).toEqual(['linked', 'bridge']);
     expect(FORMATION_IDS).toEqual(pool);
   });
@@ -826,13 +826,13 @@ describe('Formation support', () => {
     const entries: [number, Stone][] = [...reds([0, 1, 3, 4]), [2, red('shared', { type: 'lapis' })]];
     const linked = { previousCompleted: [0], scoredLines: [0] };
     const paid = score(entries, linked);
-    expect(paid.mills[0].total).toBe(88);
-    expect(paid.resonance[0].points).toBe(44);
-    expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(68);
+    expect(paid.mills[0].total).toBe(90);
+    expect(paid.resonance[0].points).toBe(45);
+    expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(70);
     expect(score(entries, { ...linked, scoredLines: [0, 1] }).mills[0].total).toBe(45);
-    expect(score(entries).mills.map(m => m.total)).toEqual([86, 86]);
+    expect(score(entries).mills.map(m => m.total)).toEqual([85, 85]);
     entries[4][1].enhancements = ['lapis'];
-    expect(score(entries, linked).mills[0].total).toBe(148);
+    expect(score(entries, linked).mills[0].total).toBe(150);
   });
 
   it('Lapis ignores an Exchange even when the new line touches a standing mill', () => {

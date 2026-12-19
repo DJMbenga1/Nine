@@ -19,14 +19,14 @@ describe('engraved score in the margin', () => {
   it('keeps the two arms separate and applies the instrument before the named relics', () => {
     const { lines, total } = double();
     const [first, second] = lines.map(lineEntries);
-    expect(first.map(r => r.mark)).toEqual(['30', '+56', '×4', '×3']);
-    expect(second.map(r => r.mark)).toEqual(['30', '+20', '+56', '×4', '×3']);
-    expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 106n], ['empty-throne', 424n]]);
-    const preview = previewLines(lines, total, ['Twin Crown ×4 per line', 'Double Mill · Mastery I +56 a line', 'Practice gained'], true, 'Point II');
+    expect(first.map(r => r.mark)).toEqual(['30', '+55', '×4', '×3']);
+    expect(second.map(r => r.mark)).toEqual(['30', '+20', '+55', '×4', '×3']);
+    expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 105n], ['empty-throne', 420n]]);
+    const preview = previewLines(lines, total, ['Twin Crown ×4 per line', 'Double Mill · Mastery I +55 a line', 'Practice gained'], true, 'Point II');
     expect(preview).not.toContain('paired-score');
-    expect(preview).toContain('+2304');
-    expect(preview).toContain('+1032');
-    expect(preview).toContain('+1272');
+    expect(preview).toContain('+2280');
+    expect(preview).toContain('+1020');
+    expect(preview).toContain('+1260');
     expect(preview).not.toContain('per line');
     expect(preview).toContain('Practice gained');
     expect(preview).toContain('Completes the Measure');
@@ -34,11 +34,11 @@ describe('engraved score in the margin', () => {
 
   it('compares matching sources in one row and keeps both line totals', () => {
     const { lines: [arm] } = double();
-    const preview = previewLines([arm, arm], '2064', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');
+    const preview = previewLines([arm, arm], '2040', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');
     expect(preview).toContain('paired-score');
     expect(preview.match(/Twin Crown/g)).toHaveLength(1);
     expect(preview).toContain('<td>×4</td><td>×4</td>');
-    expect(preview).toContain('<td>1032</td><td>1032</td>');
+    expect(preview).toContain('<td>1020</td><td>1020</td>');
     expect(preview).toContain('Target falls to 867');
   });
 
@@ -53,7 +53,7 @@ describe('engraved score in the margin', () => {
     const preview = previewLines([line], String(line.points), [], false, 'Point II');
     expect(preview).toContain('Stones</span><b>60');
     expect(preview).toContain('The Temple Step</span><b>+96');
-    expect(preview).toContain('Line total</span><b>+212');
+    expect(preview).toContain('Line total</span><b>+211');
   });
 
   it('keeps one-sided bonuses in order on a crowded Double Mill', () => {

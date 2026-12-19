@@ -106,8 +106,8 @@ describe('formation and identity relics', () => {
     expect(both.double).toBe(true);
     expect(both.mills.every((mill) => mill.formation === 'double')).toBe(true);
     expect(both.relics).not.toContain('first-principles');
-    // 30 from the stones and the Double Mill's 56 on each line.
-    expect(both.mills.every((mill) => mill.total === 86)).toBe(true);
+    // 30 from the stones and the Double Mill's 55 on each line.
+    expect(both.mills.every((mill) => mill.total === 85)).toBe(true);
   });
 
   it('counts the current formation exactly once for The Grand Design', () => {
@@ -131,12 +131,12 @@ describe('formation and identity relics', () => {
     expect(last.bonuses).toHaveLength(0);
     expect(last.relics).toContain('the-ninth-bell');
 
-    // Every mill the last action completes rings: a Double Mill is ×4 on each line, (30 + Double 56) × 4.
+    // Every mill the last action completes rings: a Double Mill is ×4 on each line, (30 + Double 55) × 4.
     const pair = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
       [3, piece('d')], [4, piece('e')],
     ], { relics: ['the-ninth-bell'], finalAction: true });
-    expect(pair.mills.map((mill) => mill.total)).toEqual([344, 344]);
+    expect(pair.mills.map((mill) => mill.total)).toEqual([340, 340]);
 
     // Any earlier action, however many lines the Measure has already scored, is not the last.
     const earlier = play(reds(['a', 'b', 'c']), { relics: ['the-ninth-bell'], finalAction: false, scoredLines: [1, 2, 3, 4, 5] });
@@ -165,7 +165,7 @@ describe('formation and identity relics', () => {
     expect(apart.points).toBe(100);
 
     // Mill 3 stands through point 0 and touches the new mill 0: neither The Anchorite's Cell nor Onyx answers.
-    // 30 from the stones and the Linked Mill's 38.
+    // 30 from the stones and the Linked Mill's 40.
     const touching = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
       [6, piece('d')], [7, piece('e')],
@@ -174,7 +174,7 @@ describe('formation and identity relics', () => {
     expect(touching.mills[0]?.multipliers).toEqual([]);
     expect(touching.relics).not.toContain('isolation');
     expect(touching.mills[0]?.parts.find((part) => part.stoneId === 'a')?.notes.some((note) => note.includes('Onyx'))).toBe(false);
-    expect(touching.mills[0]?.total).toBe(68);
+    expect(touching.mills[0]?.total).toBe(70);
   });
 
   it('doubles the mastery bonus at every level and leaves resonance retention alone', () => {
@@ -186,9 +186,9 @@ describe('formation and identity relics', () => {
     };
     const plain = play([...standing, ...fresh], query);
     const doubled = play([...standing, ...fresh], { ...query, relics: ['the-rosetta-stone'] });
-    // Linked III pays 38 + 2 × 56 = 150, doubled to 300.
+    // Linked III pays 40 + 2 × 55 = 150, doubled to 300.
     expect(formationBonus('linked', 3, true)).toBe(300);
-    expect(formationBonus('linked', 1, true)).toBe(76);
+    expect(formationBonus('linked', 1, true)).toBe(80);
     expect(formationBonus('restoration', 1, true)).toBe(30);
     expect(doubled.mills[0]?.flats.find((flat) => flat.label.startsWith('Linked'))?.amount).toBe(300);
     // Both kept at Linked III's 60%: (30 + 150) and (30 + 300).
@@ -460,8 +460,8 @@ describe('acquired enhancements', () => {
     expect(hopped.resonance[0]?.retention).toBe(170);
     expect(hopped.resonance[0]?.amethyst).toBe(true);
     expect(hopped.resonance[0]?.conductor).toBe(true);
-    // The Linked Mill's 68 kept at 170%.
-    expect(hopped.resonance[0]?.points).toBe(115);
+    // The Linked Mill's 70 kept at 170%.
+    expect(hopped.resonance[0]?.points).toBe(119);
     expect(hopped.relics).toContain('chromatic-bridge');
   });
 });
@@ -527,7 +527,9 @@ describe('engravings and resonance relics', () => {
     ];
     const plain = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road'] });
     const crowned = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road', 'harmonic-crown'] });
-    expect(crowned.resonance[0]?.points).toBe((plain.resonance[0]?.points ?? 0) * 3);
+    // The Monochord triples the 85-point pulse before the 50% retention rounds down.
+    expect(plain.resonance[0]?.points).toBe(42);
+    expect(crowned.resonance[0]?.points).toBe(127);
     expect(crowned.resonance[0]?.road).toBe(plain.resonance[0]?.road);
     expect(crowned.aftershock).toBe((crowned.resonance[0]?.points ?? 0) * 2);
     expect(crowned.resonance[0]?.road).toBe(60);
@@ -556,11 +558,11 @@ describe('engravings and resonance relics', () => {
     const crowned = play(linked, { previousCompleted: [0], relics: ['harmonic-crown'] });
     expect(crowned.double).toBe(false);
     expect(crowned.mills.map((mill) => mill.formation)).toEqual(['linked']);
-    // The mill still scores 30 + Linked 38; only the pulse it sends is tripled, then kept at 50%.
-    expect(crowned.mills[0]?.total).toBe(68);
-    expect(plain.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 34]]);
-    expect(crowned.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 102]]);
-    expect(crowned.points).toBe(68 + 102);
+    // The mill still scores 30 + Linked 40; only the pulse it sends is tripled, then kept at 50%.
+    expect(crowned.mills[0]?.total).toBe(70);
+    expect(plain.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 35]]);
+    expect(crowned.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 105]]);
+    expect(crowned.points).toBe(70 + 105);
     expect(crowned.relics).toContain('harmonic-crown');
 
     // A Simple Mill is neither a Double nor a Linked Mill.
@@ -588,17 +590,17 @@ describe('engravings and resonance relics', () => {
     const extraReds: [number, Stone][] = [16, 17, 18].map((pos) => [pos, piece(`x${pos}`)]);
     const hop = (result: ReturnType<typeof play>) => result.resonance.map((award) => [award.millId, award.retention, award.points]);
 
-    // The Linked Mill sends 68.
-    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 34]]);
+    // The Linked Mill sends 70.
+    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 35]]);
     // Red and blue: +60.
     const two = play(linked, { previousCompleted: [0], relics: ['chromatic-bridge'] });
-    expect(hop(two)).toEqual([[0, 110, 74]]);
+    expect(hop(two)).toEqual([[0, 110, 77]]);
     expect(two.relics).toContain('chromatic-bridge');
     // Red, blue and green: +90, though the green mill is nowhere on the path.
     const three = play([...linked, ...greens], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] });
-    expect(hop(three)).toEqual([[0, 140, 95]]);
+    expect(hop(three)).toEqual([[0, 140, 98]]);
     // A second red mill adds no color.
-    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 74]]);
+    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 77]]);
 
     // With no recipient the bridge carries nothing and does not light.
     const lone = play(reds(['a', 'b', 'c']), { relics: ['chromatic-bridge'] });

@@ -10,7 +10,7 @@ describe('matched specialists', () => {
     restoration: 1,
     linked: 65,
     exchange: 1,
-    small: 2,
+    small: 4,
     relics: 6,
     monochrome: 145,
     fallback: 27,

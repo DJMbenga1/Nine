@@ -939,9 +939,8 @@ export interface FormationDef {
 }
 
 /**
- * The nine formations, in the order the Ledger and the Codex keep them: three rows of three. The
- * first row is a line on its own or beside another, the second the craft of one action, the third the
- * board as a whole. The values are the first playtest's: they are kept for human playtesting.
+ * The nine formations. Both the starting bonus and the gain per level are multiples of five.
+ * The Ledger and Codex arrange them for display with formationRows.
  */
 export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
   simple: {
@@ -958,8 +957,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Linked Mill',
     shout: 'LINKED MILL',
     requirement: 'Form a mill that shares a stone with another standing mill.',
-    base: 38,
-    perLevel: 56,
+    base: 40,
+    perLevel: 55,
     practice: 3,
   },
   restoration: {
@@ -976,8 +975,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
     requirement: 'Form two mills with one action.',
-    base: 56,
-    perLevel: 56,
+    base: 55,
+    perLevel: 55,
     practice: 3,
   },
   exchange: {
@@ -986,7 +985,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     shout: 'EXCHANGE',
     requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
     base: 105,
-    perLevel: 119,
+    perLevel: 120,
     practice: 3,
   },
   bridge: {

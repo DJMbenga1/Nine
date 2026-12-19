@@ -76,7 +76,7 @@ import { openingTarget, sealSize } from './game/degrees';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
-import { egCaseLeaf, egLedgerLeaf } from './art/engraved/plates/ledger';
+import { egCaseLeaf, egLedgerLeaf, egLedgerSketch } from './art/engraved/plates/ledger';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
@@ -284,6 +284,8 @@ export interface Model {
   /** Practice, studies, grants and breakthroughs, every entry filled (src/game/mastery.ts). */
   progress: FormationProgress;
   formationCounts: FormationLevels;
+  /** Board bonuses already collected in the active Measure. */
+  boardAwards?: { spectrum: boolean; reflection: boolean; rings: readonly boolean[] };
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
@@ -6407,7 +6409,7 @@ function standingOf(model: Model, id: FormationId): Standing {
   };
 }
 
-/** "+135", "+100 per line", "+350 award": a formation's bonus at a level, as the Ledger prints it. */
+/** A formation’s bonus at a level, including the unit for a Double Mill. */
 function bonusText(id: FormationId, level: number, rosetta: boolean | number = false): string {
   const amount = formationBonus(id, level, rosetta);
   const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
@@ -6437,6 +6439,60 @@ function levelMark(id: FormationId, level: number, practice: number, need: numbe
   return `<span class="level-mark" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${FORMATION_DEFS[id].name}: mastery ${roman(level)}, practice ${practice} of ${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
 }
 
+/** The first two board formations pay once. A Perfect Ring can still pay for each other ring. */
+function collectedThisMeasure(id: FormationId, awards: Model['boardAwards']): string {
+  if (!awards) return '';
+  if (id === 'spectrum' || id === 'reflection') return awards[id] ? 'Scored this Measure' : '';
+  if (id !== 'perfect-ring') return '';
+  const count = awards.rings.filter(Boolean).length;
+  return count ? `${count} of ${awards.rings.length} rings this Measure` : '';
+}
+
+/** The printed bonus precedes breakthroughs, which apply to the entire line or board formation. */
+export function engravedLedgerDetails(id: FormationId, now: Standing, rule: string, awards?: Model['boardAwards']): string {
+  const worth = ledgerBonus(id, now);
+  const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
+    : BOARD_FORMATIONS.includes(id) ? 'per Measure' : 'per mill';
+  const amount = (value: number) => `+${value > 99999 ? formatPoints(value) : fullPoints(value)}`;
+  const current = formationBonus(id, now.level, now.rosetta);
+  const gain = formationBonus(id, now.level + 1, now.rosetta) - current;
+  const factor = now.factor > 1 ? `<b class="factor">×${now.factor}</b>` : '';
+  const collected = collectedThisMeasure(id, awards);
+  const scored = now.completions === 1 ? 'Scored once' : `Scored ${now.completions} times`;
+  let note = now.completions ? `<p class="count">${scored}</p>` : '';
+  if (collected) note = `<p class="count paid">${collected}</p>`;
+  if (now.suppressed) {
+    note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
+  }
+  if (id === 'double') {
+    rule = 'Form two or more mills in one action.';
+    if (!now.forgotten) rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
+  } else if (id === 'perfect-ring') {
+    rule = 'Complete all four sides of a ring. Each ring scores once per Measure.';
+  } else if (id === 'simple') {
+    rule = 'Form a mill that shares no stones with any other mill.';
+  }
+  return `<p class="worth${id === 'double' ? ' double-worth' : ''}${worth >= 10000 ? ' long-worth' : ''}">
+      <b class="bonus">${amount(worth)}</b><span class="unit">${unit}</span>${now.suppressed ? '' : factor}
+    </p>
+    <p class="practice-line">Practice&nbsp;<b>${now.practice}/${now.need}</b>${now.suppressed ? '' : `<span><b>${amount(gain)}</b> per level</span>`}</p>
+    ${note}
+    <p class="rule">${rule}</p>`;
+}
+
+function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, rule: string): string {
+  const board = BOARD_FORMATIONS.includes(id);
+  const worth = ledgerBonus(id, now);
+  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
+  const owned = bonusText(id, now.level, now.rosetta);
+  const factor = now.suppressed ? 1 : now.factor;
+  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  return `<p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
+      <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
+      ${note ? `<p class="omen-note">${note}</p>` : ''}
+      <p class="rule">${rule}</p>`;
+}
+
 /**
  * One formation in the Ledger. Its mastery, the bonus that brings and its breakthrough stand largest;
  * then the practice toward the next level, how often it has been completed, what else the level gives,
@@ -6446,23 +6502,15 @@ function levelMark(id: FormationId, level: number, practice: number, need: numbe
 function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boolean): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
-  const board = BOARD_FORMATIONS.includes(id);
-  const worth = ledgerBonus(id, now);
-  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
-  const owned = bonusText(id, now.level, now.rosetta);
-  const factor = now.suppressed ? 1 : now.factor;
-  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  const rule = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model)
+    ? 'Stand two mills directly opposite each other. With The Dichroscope their ordinary colors may differ.'
+    : def.requirement;
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
-    <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
+    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
-      <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
-      <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
-      ${note ? `<p class="omen-note">${note}</p>` : ''}
-      <p class="rule">${id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model)
-        ? 'Stand two mills directly opposite each other. With The Dichroscope their ordinary colors may differ.'
-        : def.requirement}</p>
+      ${ENGRAVED ? engravedLedgerDetails(id, now, rule, model.boardAwards) : paintedLedgerDetails(model, id, now, rule)}
     </div>
   </article>`;
 }
@@ -6478,7 +6526,8 @@ function formationTip(model: Model, id: FormationId): string {
   const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
   const line = `<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${note ? `<p class="omen-note">${note}</p>` : ''}`;
+  const detail = ENGRAVED && id === 'double' ? '<p>Closing two or more lines together earns one Double Mill practice, even if those lines have scored before.</p>' : '';
+  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${detail}${note ? `<p class="omen-note">${note}</p>` : ''}`;
 }
 
 /** The formation furthest developed, by levels above I and breakthroughs held; none before any is. */
@@ -6507,8 +6556,8 @@ function ledgerMarkup(model: Model): string {
   // The engraved edition lays the Ledger on a folding plate of its own, over plate II.
   return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf(pages)}</div>` : ''}
     <div class="page left">
-      <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
-      <h2 class="hand-title">Formations${underline(11, true)}</h2>
+      ${ENGRAVED ? '<div class="ledger-heading">' : ''}<p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
+      <h2 class="hand-title">Formations${underline(11, true)}</h2>${ENGRAVED ? '<button type="button" class="ledger-close" data-act="close-ledger" aria-label="Close Formations">Close</button></div>' : ''}
       ${left}
     </div>
     <div class="spine" aria-hidden="true"></div>

@@ -238,6 +238,14 @@ const svgOf = (className: string, body: string) => plate(SW, SH, body, { classNa
 let ledgerDrawn = '';
 let ledgerOrder = '';
 
+/** On a narrow page each entry takes its own illustration from the folded plate. */
+export function egLedgerSketch(id: FormationId, index: number): string {
+  const { cols, rows, cell } = LEDGER;
+  const x = cols[Math.floor(index / 3)] + cell.dx;
+  const y = rows[index % 3] + cell.dy;
+  return `<svg class="sketch" viewBox="${x} ${y} ${cell.w} ${cell.h}" aria-hidden="true"><use href="#ledger-fig-${id}"/></svg>`;
+}
+
 /** The leaf under the Formation Ledger: a plate folded in three, opened out over plate II. */
 export function egLedgerLeaf(pages = FORMATION_ROWS): string {
   const order = pages.flat().join(',');
@@ -267,9 +275,11 @@ export function egLedgerLeaf(pages = FORMATION_ROWS): string {
       const x = cols[p] + cell.dx;
       const y = rows[i] + cell.dy;
       out += hatchShadow(x, y, cell.w, cell.h, sub(r), 1.3);
+      out += `<g id="ledger-fig-${id}">`;
       out += `<rect x="${x}" y="${y}" width="${cell.w}" height="${cell.h}" fill="${MARK}"/>`;
       out += figure(id, x, y, cell.w, cell.h, sub(r));
       out += ruled(x, y, cell.w, cell.h, { width: 0.6, double: true, inset: 1.2 });
+      out += '</g>';
       out += figLabel(x + cell.w - 1, y - 1.6, String(n), 4);
       if (i > 0) out += lines(`M${cols[p]} ${rows[i] - 2}H${cols[p] + colW}`, 0.3, PRINT);
     });
