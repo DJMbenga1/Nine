@@ -44,7 +44,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'ember',
     name: 'Ember',
     rarity: 'uncommon',
-    ability: 'When it scores, it scores three times. Then it burns out: it leaves the board until the Measure ends.',
+    ability: 'Ember scores three times, then leaves the board until the Measure ends. An Eternal repeat adds one score.',
   },
   trickster: {
     id: 'trickster',
@@ -56,25 +56,25 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'Copies a neighbor’s scoring ability and borrows its base value if higher. Tries the previous stone first. Never copies another Mirror.',
+    ability: 'Copies a neighbor’s scoring ability and borrows its base value if higher. Looks along its own line, trying the previous stone first. Never copies another Mirror.',
   },
   crown: {
     id: 'crown',
     name: 'Crown',
     rarity: 'rare',
-    ability: 'A mill formed through a Crown scores ×2 when the Crown is in two standing mills at once.',
+    ability: 'Each new mill through this Crown scores ×2 if the Crown stands in two mills. A Crown on an older side alone gives no multiplier.',
   },
   void: {
     id: 'void',
     name: 'Void',
     rarity: 'rare',
-    ability: 'Triples its own points when it is the only Void in its mill. It can glide.',
+    ability: 'Triples its own points if it is the only Void on its line, even in a larger formation. It can glide.',
   },
   eternal: {
     id: 'eternal',
     name: 'Eternal',
     rarity: 'legendary',
-    ability: 'When it scores in a direct mill, every other stone in that mill scores again, once. Those extra scorings make no stone score again.',
+    ability: 'Every other stone in this formation scores again once, even on an older line. Count shared stones once. These repeats cannot start another repeat.',
   },
   phantom: {
     id: 'phantom',
@@ -86,7 +86,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'moonstone',
     name: 'Moonstone',
     rarity: 'rare',
-    ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next direct mill through a Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Charges last until the Measure ends.`,
+    ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next mill formed through this Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Older lines spend no charges. Unused charges expire at the end of the Measure.`,
   },
   malachite: {
     id: 'malachite',
@@ -98,7 +98,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'eclipse',
     name: 'Eclipse',
     rarity: 'legendary',
-    ability: 'When it is placed or slid to form a direct mill, it absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down. They leave the board until the Measure ends.',
+    ability: 'Only when placed or slid to form a mill, Eclipse absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down. They leave the board until the Measure ends.',
   },
 };
 

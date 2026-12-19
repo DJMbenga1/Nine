@@ -24,7 +24,7 @@ describe('Paracelsus’s Three Principles', () => {
     const score = evaluateTransition(q);
     expect(score.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
     expect(score.principles?.map(m => m.color)).toEqual(['red', 'blue', 'green']);
-    expect(score.points).toBe(30 + 375 + 90);
+    expect(score.points).toBe(90 + 375 + 90);
     expect(score.mills).toHaveLength(1);
     expect(score.double).toBe(false);
     expect(score.resonance).toEqual([]);
@@ -41,7 +41,7 @@ describe('Paracelsus’s Three Principles', () => {
     }).principles?.map(m => m.millId);
     expect(choose(['9007199254740992', '', '9007199254740993'])).toEqual([2, 4, 8]);
     expect(choose(['400', '', '400'])).toEqual([0, 4, 8]);
-    expect(evaluateTransition({ ...q, previousCompleted: [4, 8] }).aftermath.lastDirect?.[0]).toBe('30');
+    expect(evaluateTransition({ ...q, previousCompleted: [4, 8] }).aftermath.lastDirect?.[0]).toBe('90');
   });
 
   it('respects silenced relics, blocked Spectrum, direct-score limits and retrigger bans', () => {
@@ -59,10 +59,19 @@ describe('Paracelsus’s Three Principles', () => {
     board[16]!.intrinsic = 'moonstone';
     board[18]!.intrinsic = 'ember';
     const score = evaluateTransition({ ...q, board, moon: { p16: 2 } });
-    expect(score.mills[0].total).toBe(200);
+    expect(score.mills[0].total).toBe(440);
     expect(score.principles?.[2].total).toBe(50);
     expect(score.aftermath.moonSpent).toEqual(['p16']);
     expect(score.removed).toEqual(['p18']);
+  });
+
+  it('leaves the charges of an older Spectrum stone intact through the replay', () => {
+    const q = spectrum();
+    q.board[0]!.intrinsic = 'moonstone';
+    const result = evaluateTransition({ ...q, moon: { p0: 2 } });
+    expect(result.mills[0].total).toBe(90);
+    expect(result.principles?.[0].total).toBe(30);
+    expect(result.aftermath.moonSpent).toBeUndefined();
   });
 
   it('replays a new line without paying for its discovery again', () => {
@@ -139,9 +148,9 @@ describe('Paracelsus’s Three Principles', () => {
     expect(result.score!.principles?.every(m => m.parts.length === 3)).toBe(true);
     expect(result.score!.principles?.some(m => m.flats.some(f => f.relic === 'the-censer'))).toBe(false);
     expect(result.state.money).toBe(4 + 3 + 1 + 1);
-    expect(result.state.board[0]?.baseValue).toBe(20);
+    expect(result.state.board[0]?.baseValue).toBe(30);
     expect(result.state.spectrumAwarded).toBe(true);
-    expect(result.practice?.map(x => x.id)).toEqual(['simple', 'spectrum']);
+    expect(result.practice?.map(x => x.id)).toEqual(['spectrum']);
     expect(result.investment!.invest(['p8'])!.state.board[8]?.baseValue).toBe(20);
     const beats = reckon(result);
     const replays = beats.filter(b => b.kind === 'mill' && b.relics.includes('three-principles'));

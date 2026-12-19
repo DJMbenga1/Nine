@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_IDS, boardOf, completeMillIds, inversionOf, emptyBoard, type BoardGeometry } from '../src/game/board';
 import {
   BALANCE,
+  BOARD_FORMATIONS,
   DIRECT_FORMATIONS,
   FORMATION_DEFS,
   FORMATION_IDS,
@@ -212,7 +213,7 @@ describe('Exchange', () => {
     expect(back.score?.double).toBe(false);
     expect(back.score?.mills.map(m => [m.formation, m.reformed, m.total])).toEqual([
       ['restoration', true, 45],
-      ['restoration', true, 45],
+      ['restoration', true, 35],
     ]);
     expect(back.practice).toMatchObject([{ id: 'restoration', earned: 1, practice: 1, need: 4 }]);
     expect(progressOf(back.state).practice).toMatchObject({ double: 1, restoration: 1 });
@@ -228,8 +229,8 @@ describe('Exchange', () => {
     state.progress.practice.restoration = 3;
     state.progress.breakthroughs.restoration = 1;
     const played = placeStone(state, 0, 0);
-    // Each line gets (30 in stones + 95 at Restoration III) × 2.
-    expect(played.score?.mills.map(m => m.total)).toEqual([250, 250]);
+    // Restoration III adds 95 to each line. The shared stone pays on the first.
+    expect(played.score?.mills.map(m => m.total)).toEqual([250, 230]);
     expect(played.practice).toMatchObject([{ id: 'restoration', earned: 1, from: 3, to: 4, practice: 0 }]);
     expect(progressOf(played.state).practice.double).toBe(0);
   });
@@ -401,7 +402,7 @@ describe('Reflection', () => {
   it('pays for two distinct opposing mills of one color and highlights both', () => {
     const result = score(pair, { previousCompleted: [0] });
     expect(result.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 300 }]);
-    expect(result.points).toBe(30 + 300);
+    expect(result.points).toBe(60 + 300);
     expect(result.highlight.map(line => line.millId).sort()).toEqual([0, 2]);
     expect(score(reds([0, 1, 2, 12, 13, 14]), { previousCompleted: [0] }).achievements).toEqual([]);
     expect(score([...reds([0, 1, 2]), [4, blue('a')], [5, blue('b')], [6, blue('c')]]).achievements).toEqual([]);
@@ -456,7 +457,7 @@ describe('Reflection', () => {
       { id: 'reflection', mills: [0, 2], points: 300 }, { id: 'reflection', mills: [12, 14], points: 300 },
     ]);
     expect(paid.score?.diptych?.map(line => line.millId)).toEqual([2, 14]);
-    expect(paid.practice?.map(g => [g.id, g.earned])).toEqual([['double', 1], ['reflection', 2]]);
+    expect(paid.practice?.map(g => [g.id, g.earned])).toEqual([['reflection', 2]]);
     expect(paid.state.roundFormationCounts.reflection).toBe(2);
     expect(paid.state.relicGrowth?.['the-memory-glass']).toBe(80);
     expect(totalOf(reckon(paid))).toBe(BigInt(paid.score!.exact));
@@ -486,14 +487,14 @@ describe('Reflection', () => {
     });
     const paid = placeStone(start, 0, 6);
     expect(paid.score).toEqual(previewPlace(start, 0, 6));
-    expect(paid.score?.mills).toMatchObject([{ formation: 'reflection', reformed: true, total: 60 }]);
+    expect(paid.score?.mills).toMatchObject([{ formation: 'reflection', reformed: true, total: 120 }]);
     expect(paid.score?.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 300 }]);
     expect(paid.score?.diptych?.map(m => m.millId)).toEqual([0]);
     expect(paid.state.relicGrowth?.['the-memory-glass']).toBe(40);
     expect(paid.practice?.map(g => [g.id, g.earned])).toEqual([['reflection', 1]]);
     expect(paid.state.roundFormationCounts).toMatchObject({ restoration: 0, reflection: 1 });
     expect(paid.state.reflectionAwarded).toBe(true);
-    expect(totalOf(reckon(paid))).toBe(390n);
+    expect(totalOf(reckon(paid))).toBe(450n);
     const again = moveStone(moveStone(paid.state, 5, 13).state, 13, 5);
     expect(again.score?.achievements).toEqual([]);
     expect(again.score?.diptych).toBeUndefined();
@@ -508,8 +509,8 @@ describe('Reflection', () => {
       relics: ['first-figure', 'first-principles'],
     };
     const paid = score(pair, query);
-    expect(paid.mills).toMatchObject([{ formation: 'reflection', total: 30, flats: [], multipliers: [] }]);
-    expect(paid.points).toBe(2430);
+    expect(paid.mills).toMatchObject([{ formation: 'reflection', total: 60, flats: [], multipliers: [] }]);
+    expect(paid.points).toBe(2460);
     expect(paid.firstFigure?.id).toBe('reflection');
     expect(paid.aftermath.seen).toEqual(['reflection']);
     const seal = { seals: [{ kind: 'ancient', pos: 5, open: false }] } as never;
@@ -518,24 +519,24 @@ describe('Reflection', () => {
     expect(blocked.mills[0].formation).toBe('restoration');
     expect(sealsOpenedBy(seal, blocked)).toHaveLength(1);
     const forgotten = score(pair, query, ['great-forgetting']);
-    expect(forgotten.points).toBe(30);
+    expect(forgotten.points).toBe(60);
     expect(completionsOf(forgotten)).toEqual([{ id: 'reflection', count: 1 }]);
   });
 
   it('uses Reflection mastery on Quartz without doubling the stone or granting Restoration', () => {
     const withQuartz: [number, Stone][] = [...pair, [5, red('quartz', { type: 'quartz', baseValue: 30 })]];
     const paid = score(withQuartz, { previousCompleted: [0], scoredLines: [0, 2], mastery: { reflection: 2, restoration: 7 } });
-    expect(paid.mills[0].total).toBe(80); // 10 + (30 + 2 × 15) + 10
-    expect(paid.points).toBe(830);
+    expect(paid.mills[0].total).toBe(110); // 40 + (30 + 2 × 15) + 10
+    expect(paid.points).toBe(860);
   });
 
   it('keeps Restoration on an unrelated line that closes alongside a new Reflection', () => {
     const paid = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0], scoredLines: [0, 2, 4] });
     expect(paid.mills).toMatchObject([
-      { millId: 2, formation: 'reflection', total: 30 },
+      { millId: 2, formation: 'reflection', total: 60 },
       { millId: 4, formation: 'restoration', total: 45 },
     ]);
-    expect(paid.points).toBe(375);
+    expect(paid.points).toBe(405);
     expect(completionsOf(paid)).toEqual([{ id: 'restoration', count: 1 }, { id: 'reflection', count: 1 }]);
   });
 
@@ -561,7 +562,7 @@ describe('Reflection', () => {
     const colors: [number, Stone][] = [...reds([0, 1, 2]), [8, blue('a')], [9, blue('b')], [10, blue('c')], [16, green('d')], [17, green('e')], [18, green('f')]];
     const query: Partial<ScoreQuery> = { previousCompleted: [0, 4], scoredLines: [0, 4, 8], relics: ['three-principles', 'threefold-pact'] };
     const restored = score(colors, query);
-    expect(restored.mills[0]).toMatchObject({ formation: 'spectrum', total: 30 });
+    expect(restored.mills[0]).toMatchObject({ formation: 'spectrum', total: 90 });
     expect(completionsOf(restored)).toEqual([{ id: 'spectrum', count: 1 }]);
     expect(restored.principles?.find(m => m.color === 'green')?.total).toBe(30);
     expect(restored.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
@@ -572,7 +573,7 @@ describe('Reflection', () => {
     });
     expect(extra.mills).toMatchObject([
       { millId: 6, formation: 'restoration', total: 45 },
-      { millId: 8, formation: 'spectrum', total: 30 },
+      { millId: 8, formation: 'spectrum', total: 90 },
     ]);
     const again = score(colors, { ...query, spectrumAwarded: true });
     expect(again.achievements).toEqual([]);
@@ -588,9 +589,9 @@ describe('Reflection', () => {
   it('needs three unused lines for each Spectrum, even when the original trio still stands', () => {
     const start = table({
       ...allRed([0, 1, 2, 4, 5]), 8: 'blue', 9: 'blue', 10: 'blue', 12: 'blue', 13: 'blue',
-      16: 'green', 17: 'green', 20: 'green', 21: 'green',
+      16: 'green', 17: 'green', 20: 'green',
     }, ['green', 'red', 'blue', 'green'], {
-      scoredLines: [0, 4, 10], patch: { relics: ['rainbow', 'three-principles'], bag: [] },
+      scoredLines: [0, 4, 9], patch: { relics: ['rainbow', 'three-principles'], bag: [] },
     });
     const first = placeStone(start, 0, 18);
     expect(first.score?.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
@@ -600,22 +601,38 @@ describe('Reflection', () => {
       expect(pair.score?.achievements.map(a => a.id)).toEqual(['reflection']);
       expect(pair.state.roundFormationCounts.spectrum).toBe(1);
     }
-    const preview = previewPlace(bluePair.state, 0, 22);
-    const second = placeStone(bluePair.state, 0, 22);
+    const preview = previewPlace(bluePair.state, 0, 19);
+    const second = placeStone(bluePair.state, 0, 19);
     expect(second.score).toEqual(preview);
     expect(second.score?.achievements).toEqual([
-      { id: 'spectrum', mills: [2, 6, 10], points: 375 },
-      { id: 'reflection', mills: [8, 10], points: 300 },
+      { id: 'spectrum', mills: [2, 6, 9], points: 375 },
     ]);
     expect(second.score?.principles).toHaveLength(3);
-    expect(second.practice?.map(g => g.id)).toEqual(['spectrum', 'reflection']);
-    expect(second.state.roundFormationCounts).toMatchObject({ spectrum: 2, reflection: 3, restoration: 0 });
-    expect(second.state.mastery.reflection).toBe(2);
+    expect(second.practice?.map(g => g.id)).toEqual(['spectrum']);
+    expect(second.state.roundFormationCounts).toMatchObject({ spectrum: 2, reflection: 2, restoration: 0 });
+    expect(second.state.mastery.reflection).toBe(1);
     expect(second.state.board.filter(s => s?.color === 'prismatic')).toHaveLength(1);
-    expect(second.state.spectrumMills).toEqual([0, 4, 8, 2, 6, 10]);
+    expect(second.state.spectrumMills).toEqual([0, 4, 8, 2, 6, 9]);
     const next = leaveShop(setTarget(second.state, 0));
     expect(next.spectrumMills).toBeUndefined();
     expect(next.reflectionPairs).toBeUndefined();
+  });
+
+  it('uses the other new line for Spectrum when Reflection claims the first', () => {
+    const start = table({
+      ...allRed([8, 9, 10]), 16: 'blue', 17: 'blue', 18: 'blue',
+      1: 'green', 2: 'green', 4: 'green', 5: 'green', 6: 'green', 7: 'green',
+    }, ['green'], {
+      scoredLines: [2, 4, 8], patch: { spectrumAwarded: true, spectrumMills: [6, 10, 2] },
+    });
+    const paid = placeStone(start, 0, 0);
+    expect(paid.score).toEqual(previewPlace(start, 0, 0));
+    expect(paid.score?.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(paid.score?.achievements).toEqual([
+      { id: 'reflection', mills: [0, 2], points: 300 },
+      { id: 'spectrum', mills: [4, 8, 3], points: 375 },
+    ]);
+    expect(paid.practice?.map(g => g.id).sort()).toEqual(['reflection', 'spectrum']);
   });
 
   it('can finish two Spectrums together and triggers Threefold Pact and Three Principles for each', () => {
@@ -654,9 +671,9 @@ describe('Reflection', () => {
     const close = moveStone(state, 9, 1);
     expect(close.state.board[1]?.id).toBe(middle);
     expect(close.score).toEqual(previewMove(state, 9, 1));
-    expect(close.score?.mills).toMatchObject([{ formation: 'perfect-ring', total: 30 }]);
+    expect(close.score?.mills).toMatchObject([{ formation: 'perfect-ring', total: 80 }]);
     expect(close.score?.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
-    expect(totalOf(reckon(close))).toBe(1030n);
+    expect(totalOf(reckon(close))).toBe(1080n);
     expect(close.practice?.map(g => [g.id, g.earned])).toEqual([['perfect-ring', 1]]);
     expect(close.state.roundFormationCounts).toMatchObject({ restoration: 0, 'perfect-ring': 1 });
     expect(close.state.ringsAwarded[0]).toBe(true);
@@ -679,9 +696,9 @@ describe('Reflection', () => {
     expect(paid.practice?.map(g => [g.id, g.earned])).toEqual([['perfect-ring', 1]]);
     expect(paid.state.ringsAwarded[0]).toBe(true);
     expect(paid.state.formationCounts).toMatchObject({ restoration: 0, 'perfect-ring': 1, reflection: 0 });
-    expect(totalOf(reckon(paid))).toBe(2060n);
+    expect(totalOf(reckon(paid))).toBe(2080n);
     const again = score(ring, { previousCompleted: [1, 2], scoredLines: [0, 1, 2, 3], ringsAwarded: paid.state.ringsAwarded });
-    expect(again.points).toBe(90);
+    expect(again.points).toBe(80);
     expect(again.achievements).toEqual([]);
     const later = score([...ring, ...reds([8, 9, 10])], { previousCompleted: [0, 1, 2, 3], scoredLines: [0, 1, 2, 3] });
     expect(later.achievements).toEqual([]);
@@ -691,7 +708,7 @@ describe('Reflection', () => {
     const ring = reds([0, 1, 2, 3, 4, 5, 6, 7]);
     for (const scoredLines of [[1, 2], [0, 1, 2]]) {
       const paid = score(ring, { previousCompleted: [1, 2], scoredLines, relics: ['the-silver-diptych'] });
-      expect(paid.mills.map(m => m.formation)).toEqual(['double', 'double']);
+      expect(paid.mills.map(m => m.formation)).toEqual(['perfect-ring', 'perfect-ring']);
       expect(paid.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
       expect(paid.diptych).toBeUndefined();
     }
@@ -773,25 +790,25 @@ describe('The Dichroscope', () => {
     expect(canOwn(bought.state.relics, id)).toBe(false);
   });
 
-  it('preserves the colors for Spectrum and The Opposition while the Diptych and Memory Glass respond to Reflection', () => {
+  it('gives Reflection priority over Spectrum and preserves colors for The Opposition', () => {
     const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 8: 'green', 9: 'green', 10: 'green' }, ['blue'], {
       scoredLines: [0, 4], patch: { relics: [id, 'the-opposition', 'the-silver-diptych', 'the-memory-glass'], firstMillScored: true },
     });
     const forecast = previewPlace(start, 0, 6);
     const paid = placeStone(start, 0, 6);
     expect(paid.score).toEqual(forecast);
-    expect(paid.score?.achievements.map(a => a.id)).toEqual(['spectrum', 'reflection']);
+    expect(paid.score?.achievements.map(a => a.id)).toEqual(['reflection']);
     expect(paid.score?.highlight).toEqual(expect.arrayContaining([
-      { millId: 0, color: 'red' }, { millId: 2, color: 'blue' }, { millId: 4, color: 'green' },
+      { millId: 0, color: 'red' }, { millId: 2, color: 'blue' },
     ]));
     expect(paid.score?.opposition?.map(m => m.millId)).toEqual([0]);
     expect(paid.score?.diptych?.map(m => m.millId)).toEqual([0]);
-    expect(paid.score?.points).toBe(30 + 375 + 300 + 30 + 30);
+    expect(paid.score?.points).toBe(60 + 300 + 30 + 30);
     expect(paid.relicGrowth).toEqual([{ relic: 'the-memory-glass', amount: 40, total: 40 }]);
-    expect(paid.practice?.map(g => g.id)).toEqual(['simple', 'spectrum', 'reflection']);
+    expect(paid.practice?.map(g => g.id)).toEqual(['reflection']);
     const beats = reckon(paid);
     expect(beats.find(b => b.kind === 'formation' && b.id === 'reflection')).toMatchObject({ relics: [id] });
-    expect(totalOf(beats)).toBe(765n);
+    expect(totalOf(beats)).toBe(420n);
   });
 
   it('accepts resolved wilds but still requires opposite mills in ordinary colors', () => {
@@ -801,7 +818,7 @@ describe('The Dichroscope', () => {
     expect(score(trinity, { ...query, relics: [id, 'trinity'] }).achievements).toEqual([]);
     expect(score([...reds([0, 1, 2]), [12, blue('a')], [13, blue('b')], [14, blue('c')]], query).achievements).toEqual([]);
     const same = score(reds([0, 1, 2, 4, 5, 6]), query);
-    expect(same.points).toBe(330);
+    expect(same.points).toBe(360);
     expect(same.relics).not.toContain(id);
     for (const omen of ['hollow', 'unison'] as const) expect(score(pair, query, [omen]).achievements, omen).toEqual([]);
   });
@@ -812,7 +829,7 @@ describe('The Dichroscope', () => {
     });
     const closed = editMeasure(start, m => ({ ...m, omens: ['closed-eye'] }));
     const underEye = placeStone(closed, 0, 6);
-    expect(underEye.score?.points).toBe(30 * 3 + 300);
+    expect(underEye.score?.points).toBe(60 * 3 + 300);
     expect(activeRelics(underEye.state)).toEqual([id]);
     expect(placeStone(underEye.state, 1, 10).score?.mills[0].factor).toBe(1);
     const first = placeStone(start, 0, 6);
@@ -842,12 +859,12 @@ describe('The Silver Diptych', () => {
     expect(paid.score?.achievements).toContainEqual({ id: 'reflection', points: 750, mills: [0, 2] });
     expect(paid.score?.diptych).toMatchObject([{ millId: 2, total: 70, reformed: false }]);
     expect(paid.score?.money.some(g => g.stoneId === 'b4')).toBe(true);
-    expect(paid.score?.points).toBe(30 + 750 + 70);
+    expect(paid.score?.points).toBe(100 + 750 + 70);
     expect(paid.state.memory.replayedLines).toEqual([2]);
-    expect(paid.state.formationCounts).toMatchObject({ simple: 1, reflection: 1, restoration: 0 });
-    expect(paid.practice?.map(g => g.id)).toEqual(['simple', 'reflection']);
+    expect(paid.state.formationCounts).toMatchObject({ simple: 0, reflection: 1, restoration: 0 });
+    expect(paid.practice?.map(g => g.id)).toEqual(['reflection']);
     const beats = reckon(paid);
-    expect(beats.filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Simple Mill', 'The Silver Diptych']);
+    expect(beats.filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Mill', 'The Silver Diptych']);
     expect(totalOf(beats)).toBe(BigInt(paid.score!.exact));
     const span = placeStone(paid.state, 1, 3);
     expect(span.score?.mills[0].formation).toBe('bridge');
@@ -860,7 +877,7 @@ describe('The Silver Diptych', () => {
     const closed = editMeasure(start, m => ({ ...m, omens: ['closed-eye'] }));
     const paid = placeStone(closed, 0, 6);
     expect(paid.score?.diptych?.map(m => m.millId)).toEqual([0, 0]);
-    expect(paid.score?.points).toBe(390);
+    expect(paid.score?.points).toBe(420);
     expect(activeRelics(paid.state)).not.toContain(id);
     expect(score(pair, { relics: [id], previousCompleted: [0], reflectionAwarded: true }).diptych).toBeUndefined();
     expect(score(pair, { relics: [id] }).diptych?.map(m => m.millId)).toEqual([0]);
@@ -934,9 +951,9 @@ describe('Equilibrium, the rare relic', () => {
     const pair = reds([0, 1, 2, 4, 5, 6]);
     const paid = score(pair, { previousCompleted: [0], breakthroughs: { reflection: 1 },
       equilibriumActive: true, relics: ['equilibrium', 'the-tripod'] });
-    expect(paid.mills[0].total).toBe(90);
+    expect(paid.mills[0].total).toBe(180);
     expect(paid.achievements[0].points).toBe(600);
-    expect(paid.points).toBe((90 + 600) * 3);
+    expect(paid.points).toBe((180 + 600) * 3);
   });
 });
 
@@ -992,7 +1009,7 @@ describe('a relic for each new formation', () => {
     const pair = reds([0, 1, 2, 4, 5, 6]);
     const steady = score(pair, { previousCompleted: [0], relics: ['the-tripod'] });
     expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 3, relic: 'the-tripod' }]);
-    expect(steady.points).toBe(90 + 300);
+    expect(steady.points).toBe(180 + 300);
     const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
     expect(tripled(later, 'The Delphic Tripod')).toHaveLength(1);
     expect(tripled(score(apart, { relics: ['the-tripod'], reflectionAwarded: true }), 'The Delphic Tripod')).toEqual([]);
@@ -1098,22 +1115,43 @@ describe('the nine formations together', () => {
     expect(a.reflectionAwarded).toBe(true);
   });
 
-  it('lays out any formation one action short, on every board, for the debug panel', () => {
-    for (const boardId of BOARD_IDS) {
-      for (const id of FORMATION_IDS) {
-        const state = debugLayout(table({}, [], { boardId }), id);
-        const geometry = boardOf(boardId);
-        const found: string[] = [];
+  it.each(BOARD_IDS)('scores each debug formation exclusively on %s', boardId => {
+    const geometry = boardOf(boardId);
+    for (const id of FORMATION_IDS) {
+      // Give even Simple Mill a visible bonus and every possible runner-up a breakthrough.
+      const start = table({}, [], { boardId });
+      const state = debugLayout({
+        ...start, mastery: emptyFormationLevels(3),
+        progress: { ...progressOf(start), breakthroughs: emptyFormationLevels(1) },
+      }, id);
+      const play = () => {
         for (let pos = 0; pos < geometry.points.length; pos++) {
           const preview = previewPlace(state, 0, pos);
-          if (preview) found.push(...preview.mills.map((mill) => mill.formation), ...preview.achievements.map((award) => award.id));
+          if (preview?.mills.some(m => m.formation === id)) return { preview, result: placeStone(state, 0, pos) };
           for (const to of geometry.neighbors[pos]) {
             const moved = previewMove(state, pos, to);
-            if (moved) found.push(...moved.mills.map((mill) => mill.formation), ...moved.achievements.map((award) => award.id));
+            if (moved?.mills.some(m => m.formation === id)) return { preview: moved, result: moveStone(state, pos, to) };
           }
         }
-        expect(found, `${boardId} ${id}`).toContain(id);
+        throw new Error(`No completion for ${id} on ${boardId}`);
+      };
+      const { preview, result } = play();
+      expect(result.score, id).toEqual(preview);
+      const boardAward = BOARD_FORMATIONS.includes(id);
+      const bonus = formationBonus(id, 3);
+      expect(preview.mills.map(m => m.formation), id).toEqual(id === 'double' ? [id, id] : [id]);
+      for (const mill of preview.mills) {
+        // Discovery can pay on the second side of a Double Mill.
+        const bonuses = mill.flats.filter(f => f.label !== 'Astrolabe');
+        const breakthroughs = mill.multipliers.filter(m => m.breakthrough);
+        expect(bonuses.map(f => [f.label, f.amount]), id).toEqual(boardAward ? [] : [[FORMATION_DEFS[id].name, bonus]]);
+        expect(breakthroughs.map(m => [m.breakthrough, m.factor]), id).toEqual(boardAward ? [] : [[id, 2]]);
       }
+      expect(preview.achievements.map(a => [a.id, a.points]), id).toEqual(boardAward ? [[id, 2 * bonus]] : []);
+      expect(result.practice?.map(g => [g.id, g.earned]), id).toEqual([[id, 1]]);
+      const counts = { ...emptyFormationLevels(0), [id]: 1 };
+      expect(result.state.formationCounts, id).toEqual(counts);
+      expect(result.state.roundFormationCounts, id).toEqual(counts);
     }
   });
 });
@@ -1132,13 +1170,13 @@ describe('Formation support', () => {
     const entries: [number, Stone][] = [...reds([0, 1, 3, 4]), [2, red('shared', { type: 'lapis' })]];
     const linked = { previousCompleted: [0], scoredLines: [0] };
     const paid = score(entries, linked);
-    expect(paid.mills[0].total).toBe(90);
-    expect(paid.resonance[0].points).toBe(45);
-    expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(70);
+    expect(paid.mills[0].total).toBe(110);
+    expect(paid.resonance[0].points).toBe(55);
+    expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(90);
     expect(score(entries, { ...linked, scoredLines: [0, 1] }).mills[0].total).toBe(45);
-    expect(score(entries).mills.map(m => m.total)).toEqual([85, 85]);
+    expect(score(entries).mills.map(m => m.total)).toEqual([85, 75]);
     entries[4][1].enhancements = ['lapis'];
-    expect(score(entries, linked).mills[0].total).toBe(150);
+    expect(score(entries, linked).mills[0].total).toBe(170);
   });
 
   it('Lapis ignores an Exchange even when the new line touches a standing mill', () => {
@@ -1172,7 +1210,7 @@ describe('Formation support', () => {
   });
 
   it('The Abutments ignore disjoint ends of a single connected chain', () => {
-    const chain = table(allRed([0, 1, 2, 3, 4, 5]), ['red'], { patch: { relics: ['the-abutments'] } });
+    const chain = table(allRed([0, 1, 2, 3, 4, 5]), ['red'], { patch: { reflectionAwarded: true, relics: ['the-abutments'] } });
     const paid = placeStone(chain, 0, 6);
     expect(paid.score?.mills[0].formation).toBe('linked');
     expect(paid.state.actions).toBe(chain.actions - 1);
@@ -1181,13 +1219,13 @@ describe('Formation support', () => {
   it('The Memory Glass grows after a Reflection and carries its bonus to later direct mills', () => {
     const state = table(allRed([0, 1, 2, 4, 5]), ['red', 'red'], { patch: { relics: ['the-memory-glass'] } });
     const pair = placeStone(state, 0, 6);
-    expect(pair.score?.points).toBe(330);
+    expect(pair.score?.points).toBe(360);
     expect(pair.relicGrowth).toEqual([{ relic: 'the-memory-glass', amount: 40, total: 40 }]);
     const span = placeStone(pair.state, 1, 3);
     expect(flat(span.score!, 'The Memory Glass')).toEqual([{ label: 'The Memory Glass', amount: 40, relic: 'the-memory-glass' }]);
     expect(span.state.relicGrowth?.['the-memory-glass']).toBe(40);
     const later = placeStone({ ...state, relicGrowth: restartRound(span.state).relicGrowth }, 0, 6);
-    expect(later.score?.points).toBe(370);
+    expect(later.score?.points).toBe(400);
     expect(later.state.relicGrowth?.['the-memory-glass']).toBe(80);
   });
 });

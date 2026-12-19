@@ -189,7 +189,7 @@ it('Infusion grows all three partners on a Restoration and Discovery pays only o
 
 it('Empowered rewards a Double and Royal triples a forged stone at 60', () => {
   const state = setup('empowered',[0,2,9,17]);
-  expect(previewPlace(state,0,1)?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([100,100]);
+  expect(previewPlace(state,0,1)?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([100, undefined]);
   const royal = setup('royal');
   royal.hand[0].baseValue = 60;
   expect(previewPlace(royal,0,1)?.points).toBe(200);
@@ -315,8 +315,8 @@ it('rewards developing Quartz in a Double and growing a multi-inscribed stone', 
   const state = setup('spring',[0,2,9,17]);
   state.hand[0] = stone({id:'gem',baseValue:30,type:'quartz',enhancements:['ruby'],intrinsic:'ruby'});
   const result = placeStone(state,0,1);
-  expect(result.score?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([90,90]);
-  expect(result.state.board[1]?.baseValue).toBe(70);
+  expect(result.score?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([90, undefined]);
+  expect(result.state.board[1]?.baseValue).toBe(50);
 });
 
 it('doubles Opal only with two distinct partner inscriptions', () => {
@@ -351,7 +351,7 @@ it('allows a stacked Royal Double to beat 100,000 before Unstable shatters', () 
   // Crown ×2, Twin Crown ×4 and Empty Throne ×3 multiply both lines.
   const line = (60 * 3 * 4 * 7 + 20 + 55) * 2 * 4 * 3;
   // Astrolabe adds 20 before the second line’s whole-mill multipliers.
-  const second = line + 20 * 2 * 4 * 3;
+  const second = (20 + 55 + 20) * 2 * 4 * 3;
   expect(preview.mills.map(m => m.total)).toEqual([line, second]);
   expect(preview.points).toBe(line + second);
   const played = placeStone(state,0,1);

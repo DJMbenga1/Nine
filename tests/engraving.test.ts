@@ -164,10 +164,10 @@ describe('board engravings', () => {
       { 0: ['infusion'] },
     );
     expect(scored.mills).toHaveLength(2);
-    expect(scored.mills.every((mill) => mill.parts.find((part) => part.stoneId === 'gem')?.amount === 10)).toBe(true);
-    // Growth +6 and Infusion +7, once for each of the two lines.
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 12 }]);
-    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 14 }]);
+    expect(scored.mills.flatMap(m => m.parts).filter(p => p.stoneId === 'gem').map(p => p.amount)).toEqual([10]);
+    // The shared stone earns one growth and one Infusion.
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 7 }]);
   });
 
   it('treats a prismatic point as a temporary wild and keeps the stone color', () => {

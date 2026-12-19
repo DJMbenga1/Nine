@@ -25,31 +25,30 @@ function game(...relics: RelicId[]) {
 describe('The Conjunction', () => {
   const cross = () => query({ 0: 'prismatic', 1: 'red', 2: 'red', 6: 'blue', 7: 'blue' }, 'the-conjunction');
 
-  it('plays the shared stone three times in each color, including a simultaneous Double', () => {
+  it('plays the shared stone three times total, including a simultaneous Double', () => {
     expect(RELIC_DEFS['the-conjunction'].rarity).toBe('rare');
     const q = cross();
     q.board[0]!.intrinsic = 'gold';
     const score = evaluateTransition(q);
     expect(score.mills.map(m => m.color)).toEqual(['red', 'blue']);
-    expect(score.money.filter(g => g.stoneId === 's0')).toHaveLength(6);
-    for (const m of score.mills) {
-      expect(m.parts).toHaveLength(5);
-      expect(m.parts.filter(p => p.position === 0)).toHaveLength(3);
-      expect(m.parts.filter(p => p.notes.includes('The Conjunction'))).toHaveLength(2);
-    }
+    expect(score.money.filter(g => g.stoneId === 's0')).toHaveLength(3);
+    const parts = score.mills.flatMap(m => m.parts);
+    expect(parts).toHaveLength(7);
+    expect(parts.filter(p => p.position === 0)).toHaveLength(3);
+    expect(parts.filter(p => p.notes.includes('The Conjunction'))).toHaveLength(2);
     const later = evaluateTransition({ ...q, previousCompleted: [0] });
     expect(later.mills).toHaveLength(1);
-    expect(later.mills[0].parts).toHaveLength(5);
+    expect(later.mills[0].parts).toHaveLength(7);
   });
 
   it('stacks additively with Twin Roads, and respects color and retrigger restrictions', () => {
     const q = cross();
-    expect(evaluateTransition({ ...q, relics: [...q.relics, 'crossroads'] }).mills.map(m => m.parts.length)).toEqual([6, 6]);
+    expect(evaluateTransition({ ...q, relics: [...q.relics, 'crossroads'] }).mills.map(m => m.parts.length)).toEqual([6, 3]);
     for (const omen of ['extinguished', 'hollow'] as const) {
       expect(evaluateTransition({ ...q, challenge: { suppression: suppressionOf([omen]) } }).relics).not.toContain('the-conjunction');
     }
     q.board[6]!.color = q.board[7]!.color = 'red';
-    expect(evaluateTransition(q).mills.map(m => m.parts.length)).toEqual([3, 3]);
+    expect(evaluateTransition(q).mills.map(m => m.parts.length)).toEqual([3, 2]);
     q.board[0]!.color = 'red';
     q.board[6]!.color = 'blue';
     q.board[7]!.color = 'green';
@@ -169,7 +168,7 @@ describe('The Opposition', () => {
     expect(s.principles).toHaveLength(3);
     expect(s.opposition).toHaveLength(1);
     expect(s.aftermath.lastLineColor).toEqual({ 2: 'blue' });
-    expect(s.points).toBe(375 + 5 * 30);
+    expect(s.points).toBe(375 + 7 * 30);
   });
 
   it('works for every distinct opposite pair on all boards', () => {

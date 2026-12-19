@@ -51,13 +51,13 @@ describe('resonance', () => {
 
   it('sends half the new mill through each shared stone and rounds down', () => {
     const scored = chain();
-    expect(scored.mills[0]?.total).toBe(100);
+    expect(scored.mills[0]?.total).toBe(120);
     expect(scored.resonance.map((award) => [award.millId, award.distance, award.points])).toEqual([
-      [12, 1, 50],
-      [4, 2, 25],
-      [5, 3, 12],
+      [12, 1, 60],
+      [4, 2, 30],
+      [5, 3, 15],
     ]);
-    expect(scored.points).toBe(187);
+    expect(scored.points).toBe(225);
     expect(scored.money).toEqual([]);
     expect(scored.rubyGains).toEqual([]);
   });
@@ -71,7 +71,7 @@ describe('resonance', () => {
 
   it('caps the percentage on The Long Road at three hops and keeps it out of the pulse and Harmonica', () => {
     const scored = line([0, 1, 2, 9, 17, 8, 10, 11, 12, 3, 19].map(p => [p, red(String(p))]), {
-      previousCompleted: [12, 4, 5, 13], reflectionAwarded: true, millUpgrade: 15930,
+      previousCompleted: [12, 4, 5, 13], reflectionAwarded: true, millUpgrade: 15910,
       relics: ['the-long-road', 'the-long-road', 'aftershock'],
     });
     expect(scored.resonance.map(a => [a.points, a.road])).toEqual([
@@ -85,7 +85,7 @@ describe('resonance', () => {
     const scored = chain({
       engravings: [['bell']], relics: ['the-long-road', ...Array(50).fill('opening-move')],
     });
-    const pulse = 100n * 3n ** 50n;
+    const pulse = 120n * 3n ** 50n;
     const road = pulse * 3n / 10n;
     expect(scored.resonance).toHaveLength(3);
     for (const award of scored.resonance) {
@@ -98,8 +98,8 @@ describe('resonance', () => {
 
   it('rounds each Swell copy down on the retained share before passing the pulse on', () => {
     const scored = chain({ millUpgrade: 19, engravings: [[], ['amplifying-seal', 'amplifying-seal']] });
-    // 59 retained, then two copies each add 120 + 5.
-    expect(scored.resonance.map(a => a.points)).toEqual([309, 154, 77]);
+    // 69 retained, then two copies each add 120 + 6.
+    expect(scored.resonance.map(a => a.points)).toEqual([321, 160, 80]);
   });
 
   it('does not let a restoration start a pulse unless The Second Serpent is owned', () => {
@@ -141,8 +141,8 @@ describe('resonance', () => {
     expect(scored.resonance.map((award) => award.millId)).toEqual([12]);
     expect(scored.resonance[0]?.sourceId).toBe(3);
     expect(scored.resonance[0]?.distance).toBe(2);
-    // Double gives 85, then the pulse halves to 42 and 21.
-    expect(scored.resonance[0]?.points).toBe(21);
+    // The second arm sends 75, halved to 37 and 18.
+    expect(scored.resonance[0]?.points).toBe(18);
     expect(scored.resonance.some((award) => award.millId === 0)).toBe(false);
   });
 
@@ -151,7 +151,7 @@ describe('resonance', () => {
     const plain = line(outer, { previousCompleted: [0, 1, 2] });
     const far = plain.resonance.find((award) => award.millId === 1);
     expect(far?.path).toEqual([3, 0, 1]);
-    expect(far?.points).toBe(17);
+    expect(far?.points).toBe(20);
 
     const conducted = line(outer, {
       previousCompleted: [0, 1, 2],
@@ -159,8 +159,8 @@ describe('resonance', () => {
     });
     const better = conducted.resonance.find((award) => award.millId === 1);
     expect(better?.path).toEqual([3, 0, 1]);
-    // 35 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
-    expect(better?.points).toBe(28);
+    // The Conductor retains 80% of 40.
+    expect(better?.points).toBe(32);
     expect(better?.conductor).toBe(true);
     expect(better?.retention).toBe(80);
   });
@@ -169,22 +169,22 @@ describe('resonance', () => {
     const sealed = chain({
       engravings: Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['conductor' as const, 'amplifying-seal' as const] : [])),
     });
-    // 100 × (50 + 30)% = 80, then Swell adds 8 + 120 with at least three standing mills.
+    // Retain 96 of 120, then add 9 + 120 for Swell.
     expect(sealed.resonance[0]).toEqual(expect.objectContaining({
       millId: 12,
-      points: 208,
+      points: 225,
       retention: 80,
       conductor: true,
       seal: true,
     }));
 
     const grown = chain({ relics: ['perpetuity', 'amplifier'] });
-    expect(grown.resonance.map((award) => award.points)).toEqual([165, 272, 448]);
+    expect(grown.resonance.map((award) => award.points)).toEqual([198, 326, 537]);
     expect(grown.resonance[0]?.retention).toBe(165);
     const mastered = chain({ mastery: { linked: 11 } });
     expect(mastered.resonance[0]?.retention).toBe(100);
-    // 60 in stone values plus 40 for Linked and ten levels at 55.
-    expect(mastered.mills[0]?.total).toBe(650);
+    // 80 in stone values plus 40 for Linked and ten levels at 55.
+    expect(mastered.mills[0]?.total).toBe(670);
 
     const amplified = chain({ relics: ['amplifier'] });
     expect(amplified.resonance[0]?.retention).toBe(90);
@@ -192,8 +192,8 @@ describe('resonance', () => {
 
   it('pays aftershock twice more for the farthest recipient and ignores a pulse that fades to nothing', () => {
     const shocked = chain({ relics: ['aftershock'] });
-    expect(shocked.aftershock).toBe(24);
-    expect(shocked.points).toBe(211);
+    expect(shocked.aftershock).toBe(30);
+    expect(shocked.points).toBe(255);
 
     // A 15-point Restoration sends 30. At half retention the fourth line receives 1.
     // Reflection is already earned so only resonance and the aftershock are added.
@@ -249,10 +249,10 @@ describe('resonance', () => {
       { previousCompleted: [0], relics: ['isolation'] },
     );
     expect(linked.mills[0]?.multipliers).toEqual([]);
-    expect(linked.points).toBe(105);
+    expect(linked.points).toBe(135);
   });
 
-  it('keeps spectrum and a golden stone on the receiving mill out of the pulse', () => {
+  it('scores Spectrum stones and their cuts once while keeping the award out of the pulse', () => {
     const scored = line(
       [
         [0, stone({ id: 'a', color: 'red' })],
@@ -267,11 +267,11 @@ describe('resonance', () => {
       { previousCompleted: [12, 6] },
     );
     expect(scored.achievements).toEqual([{ id: 'spectrum', mills: [0, 12, 6], points: 375 }]);
-    expect(scored.mills[0]?.total).toBe(70);
-    expect(scored.resonance.map((award) => award.points)).toEqual([35]);
-    expect(scored.points).toBe(480);
-    expect(scored.money).toEqual([]);
-    expect(scored.rubyGains).toEqual([]);
+    expect(scored.mills[0]?.total).toBe(80);
+    expect(scored.resonance.map((award) => award.points)).toEqual([40]);
+    expect(scored.points).toBe(495);
+    expect(scored.money).toEqual([{ source: 'Gilded', amount: 1, position: 9, stoneId: 'c' }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'd', amount: 6 }]);
   });
 
   it('matches the preview and counts resonance before the round can end', () => {
@@ -287,11 +287,11 @@ describe('resonance', () => {
     const index = state.hand.findIndex((entry) => entry.id === reds[4]);
     const preview = previewPlace(state, index, 7);
     const placed = placeStone(state, index, 7);
-    expect(preview?.points).toBe(105);
-    expect(preview?.resonance[0]?.points).toBe(35);
+    expect(preview?.points).toBe(135);
+    expect(preview?.resonance[0]?.points).toBe(45);
     expect(placed.score?.points).toBe(preview?.points);
     expect(placed.outcome).toBe('win');
     expect(placed.state.phase).toBe('shop');
-    expect(placed.state.score).toBe(105);
+    expect(placed.state.score).toBe(135);
   });
 });

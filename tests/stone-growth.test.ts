@@ -92,6 +92,6 @@ it('allows a first red harvest on a previously scored line and triples a third-c
   const live = editMeasure(state, m => ({ ...m, omens: ['extinguished'] }));
   const result = placeStone(live, 0, 1);
   expect(result.score?.mills.map(m => m.factor)).toEqual([3, 3]);
-  expect(result.score?.mills.map(m => m.parts.length)).toEqual([3, 3]);
+  expect(result.score?.mills.map(m => m.parts.length)).toEqual([3, 2]);
   expect(result.state.board[1]?.baseValue).toBe(16);
 });

@@ -408,7 +408,7 @@ export function reckon(result: ActionResult): Beat[] {
   };
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
-    const count = score.mills.filter((mill) => mill.formation === 'double').length;
+    const count = score.mills.filter((mill) => !mill.crooked).length;
     const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych') => {
       const names = formationName(mill.formation, count);
       const bonus = mill.flats.find(flat => flat.label === names.name);

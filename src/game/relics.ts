@@ -292,7 +292,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     natureGift: 'eternal',
     name: 'The Last Word',
     rarity: 'legendary',
-    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its mill scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, a plain Stone becomes an Eternal.',
+    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its formation scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, a plain Stone becomes an Eternal.',
   },
   'the-inheritance': {
     id: 'the-inheritance',
@@ -692,7 +692,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crossroads',
     name: 'The Twin Roads',
     rarity: 'common',
-    effect: 'In a Double Mill, the shared stone scores twice in each mill.',
+    effect: 'In a Double Mill, the shared stone scores once more on each line, for three scores in all.',
   },
   'outer-watch': {
     id: 'outer-watch',

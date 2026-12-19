@@ -12,9 +12,9 @@ describe('matched specialists', () => {
     exchange: 1,
     small: 4,
     relics: 6,
-    monochrome: 145,
+    monochrome: 8,
     fallback: 27,
-    reflection: 12,
+    reflection: 16,
     bridge: 1,
     spectrum: 5,
   };

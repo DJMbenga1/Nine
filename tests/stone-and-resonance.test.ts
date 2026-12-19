@@ -156,7 +156,7 @@ describe('Chalcedony', () => {
     const back = chalcedonyStone(first, 1).state;
     expect(back.actions).toBe(first.actions);
     expect(back.score).toBe(first.score);
-    expect(back.hand.at(-1)).toMatchObject({ id: s.hand[0].id, baseValue: 30 });
+    expect(back.hand.at(-1)).toMatchObject({ id: s.hand[0].id, baseValue: 20 });
     expect(back.completedMills).toEqual([]);
     expect(chalcedonyTargets(back)).toEqual([0]);
     const again = placeStone(back, back.hand.length - 1, 1);

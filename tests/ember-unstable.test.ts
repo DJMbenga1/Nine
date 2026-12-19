@@ -48,7 +48,7 @@ describe('Ember with Unstable', () => {
     const result = placeStone(game, 0, 1);
     const score = result.score!;
     const hits = score.mills.map(m => m.parts.filter(p => p.position === 1));
-    expect(hits.map(parts => parts.length)).toEqual([9, 3]);
+    expect(hits.map(parts => parts.length)).toEqual([9, 0]);
     expect(hits.flat().every(p => p.amount === 490)).toBe(true);
     expect(result.state.relicGrowth?.bellows).toBe(12);
     expect(score.removed).toEqual([game.hand[0].id]);
