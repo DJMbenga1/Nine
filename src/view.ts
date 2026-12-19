@@ -4803,10 +4803,10 @@ function colorSwatch(color: Color, capitalized = false, count?: number): string 
   const name = colorName(color);
   const label = capitalized ? name[0].toUpperCase() + name.slice(1) : name;
   const ink = color === 'prismatic'
-    ? `<span class="red">${label.slice(0, 3)}</span><span class="green">${label.slice(3, 6)}</span><span class="blue">${label.slice(6)}</span>`
+    ? `<span class="red">${label.slice(0, 3)}</span><span class="blue">${label.slice(3, 6)}</span><span class="green">${label.slice(6)}</span>`
     : label;
   const tally = count != null && color === 'prismatic'
-    ? `<span class="prism-count"><span class="red">${count}</span><span class="green" aria-hidden="true" data-count="${count}"></span><span class="blue" aria-hidden="true" data-count="${count}"></span></span>`
+    ? `<span class="prism-count"><span class="red">${count}</span><span class="blue" aria-hidden="true" data-count="${count}"></span><span class="green" aria-hidden="true" data-count="${count}"></span></span>`
     : count;
   return `<i class="swatch ${color}">${tally == null ? '' : tally + ' '}${ink}</i>`;
 }

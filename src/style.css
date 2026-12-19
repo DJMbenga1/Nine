@@ -3992,8 +3992,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prism-count > span { grid-area: 1 / 1; }
 .prism-count [data-count]::before { content: attr(data-count); }
 .prism-count .red { clip-path: inset(0 0 60%); }
-.prism-count .green { clip-path: inset(40% 0 40%); }
-.prism-count .blue { clip-path: inset(60% 0 0); }
+.prism-count .blue { clip-path: inset(40% 0 40%); }
+.prism-count .green { clip-path: inset(60% 0 0); }
 :root:not(.edition-engraved) .tray .swatch.prismatic .red { color: #ffb8ae; }
 :root:not(.edition-engraved) .tray .swatch.prismatic .green { color: #acf5cb; }
 :root:not(.edition-engraved) .tray .swatch.prismatic .blue { color: #bddaff; }
