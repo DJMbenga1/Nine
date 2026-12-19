@@ -686,7 +686,13 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 .piece.lift { transform: translate(-50%, -66%) rotate(-3deg); z-index: 4; }
 .piece.lift .stone-shadow { transform: translate(5px, 11px); opacity: 0.35; }
-.piece.hot { transform: translate(-50%, -62%) scale(1.07); z-index: 4; }
+.piece.hot {
+  transform: translate(-50%, -62%) scale(1.07);
+  transition-duration: 0ms; /* Lift on the first frame, then ease back down. */
+  outline: 2px solid var(--oxblood);
+  border-radius: 50%;
+  z-index: 4;
+}
 .piece.pop { animation: settle 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes settle {
   0% { transform: translate(-50%, -64%) scale(1.14) rotate(4deg); }

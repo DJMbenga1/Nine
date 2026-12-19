@@ -3,32 +3,56 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const base = process.env.NINEFOLD_URL || 'http://localhost:5173/';
 
-async function play(formation) {
-  const { createRun, allStones, grantEngraving, previewPlace, standingLineColors } = await import('/src/game/game.ts');
+const cases = [
+  { formation: 'simple', points: [0, 1], to: 2 },
+  { formation: 'simple', points: [1, 2], to: 0, ember: true },
+  { formation: 'restoration', points: [0, 1], to: 2 },
+  { formation: 'exchange', points: [0, 2, 8, 9, 10], from: 9, to: 1, scoring: [0, 1, 2] },
+  { formation: 'double', points: [0, 2, 9, 17], to: 1 },
+  { formation: 'linked', points: [0, 1, 2, 3], to: 4 },
+  { formation: 'reflection', points: [0, 1, 2, 4, 6], to: 5 },
+  { formation: 'bridge', points: [6, 7, 0, 22, 23, 16], to: 15 },
+  { formation: 'spectrum', points: [0, 1, 2, 8, 9, 10, 16, 17], to: 18 },
+  { formation: 'perfect-ring', points: [1, 2, 3, 4, 5, 6, 7], to: 0 },
+  { formation: 'simple', points: [0, 5], to: 2, glass: true, scoring: [0, 1, 2] },
+  { formation: 'linked', points: [0, 2, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 6, 7] },
+  { formation: 'perfect-ring', points: [0, 2, 3, 4, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 3, 4, 5, 6, 7] },
+];
+
+async function play({ formation, points, from, to, glass, ember }) {
+  const { createRun, allStones, grantEngraving, previewPlace, previewMove, standingLineColors } = await import('/src/game/game.ts');
   const { asOrdinary, arrange } = await import('/tests/helpers.ts');
   const game = asOrdinary(createRun(17, { challenges: false, keepsakes: false }));
   const pieces = allStones(game);
-  const points = { simple: [0, 5], linked: [0, 2, 5, 6], 'perfect-ring': [0, 2, 3, 4, 5, 6] }[formation];
-  const to = formation === 'simple' ? 2 : 7;
-  for (const stone of pieces) stone.color = 'red';
-  // Point 1 reflects point 5. Give it enough value to win The Returning Note.
-  pieces[points.indexOf(5)].baseValue = 40;
-  if (formation === 'perfect-ring') pieces[points.length].intrinsic = 'eternal';
-  const state = grantEngraving(arrange(game, {
+  for (const [i, stone] of pieces.entries()) {
+    stone.color = formation === 'spectrum' ? ['red', 'blue', 'green'][Math.floor(i / 3)] ?? 'red' : 'red';
+  }
+  if (ember) pieces[points.length].intrinsic = 'ember';
+  if (glass) {
+    // Point 1 reflects point 5. Give it enough value to win The Returning Note.
+    pieces[points.indexOf(5)].baseValue = 40;
+    if (formation === 'perfect-ring') pieces[points.length].intrinsic = 'eternal';
+  }
+  let state = arrange(game, {
     hand: [pieces[points.length].id],
     board: Object.fromEntries(points.map((pos, i) => [pos, pieces[i].id])),
-    relics: formation === 'linked' ? ['the-returning-note'] : [],
+    relics: glass && formation === 'linked' ? ['the-returning-note', 'the-returning-note'] : [],
     target: 999999, firstMillScored: true,
-  }), 1, 'looking-glass');
+  });
+  if (glass) state = grantEngraving(state, 1, 'looking-glass');
   state.completedMills = standingLineColors(state).map(line => line.millId);
-  state.scoredLines = state.completedMills.slice();
-  const score = previewPlace(state, 0, to);
+  state.scoredLines = formation === 'restoration' ? [0] : state.completedMills.slice();
+  const score = from == null ? previewPlace(state, 0, to) : previewMove(state, from, to);
   window.__ninefold.adopt(() => state);
   const seen = [];
   let previous;
   const observer = new MutationObserver(() => {
     const hot = document.querySelector('.piece.hot, .reflection.hot');
-    if (hot && hot !== previous && getComputedStyle(hot).opacity === '1') seen.push(Number(hot.dataset.pos));
+    if (hot && hot !== previous) {
+      const style = getComputedStyle(hot);
+      // A placement animation or a slow transition can mask the scoring lift.
+      if (style.opacity === '1' && Math.abs(new DOMMatrix(style.transform).a) > 1) seen.push(Number(hot.dataset.pos));
+    }
     previous = hot;
   });
   observer.observe(document.querySelector('#world'), { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -36,8 +60,16 @@ async function play(formation) {
     observer.disconnect();
     return { seen, stuck: !!document.querySelector('.piece.hot, .reflection.hot'), total: String(window.__ninefold.shown()) };
   };
-  window.__ninefold.act('place', 0, to);
-  return { formation: score.mills[0].formation, exact: score.exact };
+  window.__ninefold.act(from == null ? 'place' : 'move', from ?? 0, to);
+  // Brisk playback groups long runs of repeats into one strike per stone.
+  const order = score.mills.flatMap(mill => {
+    const positions = mill.parts.map(part => part.position);
+    return positions.length > 6 ? [...new Set(positions)] : positions;
+  });
+  for (const bonus of score.bonuses) {
+    if (bonus.relic === 'the-returning-note') order.push(score.returning.position);
+  }
+  return { formations: score.mills.map(m => m.formation), order, exact: score.exact };
 }
 
 async function check(browser, edition) {
@@ -57,18 +89,18 @@ async function check(browser, edition) {
   await page.keyboard.press('Space');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => !document.querySelector('#world').inert && !window.__ninefold.busy());
-  for (const [formation, positions] of Object.entries({
-    simple: [0, 1, 2],
-    linked: [0, 7, 6, 1, 2, 1],
-    'perfect-ring': [0, 7, 6, 1, 2, 3, 4, 5],
-  })) {
-    const preview = await page.evaluate(play, formation);
-    assert.equal(preview.formation, formation);
+  for (const test of cases) {
+    const preview = await page.evaluate(play, test);
+    assert.ok(preview.formations.length && preview.formations.every(id => id === test.formation));
+    const expected = test.scoring ?? [...test.points, test.to];
+    assert.deepEqual(new Set(preview.order), new Set(expected));
+    if (test.ember) assert.deepEqual(preview.order, [0, 0, 0, 1, 2]);
+    if (test.glass && test.formation === 'linked') assert.deepEqual(preview.order, [0, 7, 6, 1, 2, 1, 1]);
     await page.waitForFunction(() => !window.__ninefold.busy() &&
-      String(window.__ninefold.shown()) === String(window.__ninefold.game().scoreExact));
+      String(window.__ninefold.shown()) === String(window.__ninefold.game().scoreExact), null, { timeout: 60000 });
     const result = await page.evaluate(() => window.finishPlayback());
-    assert.deepEqual(result, { seen: positions, stuck: false, total: preview.exact }, edition + ' ' + formation);
-    console.log(edition, formation, result);
+    assert.deepEqual(result, { seen: preview.order, stuck: false, total: preview.exact }, edition + ' ' + test.formation);
+    console.log(edition, test.formation, JSON.stringify(result));
   }
   assert.deepEqual(errors, []);
   await page.close();
@@ -77,7 +109,7 @@ async function check(browser, edition) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    for (const edition of ['engraved', 'painted']) await check(browser, edition);
+    await Promise.all(['engraved', 'painted'].map(edition => check(browser, edition)));
   } finally {
     await browser.close();
   }

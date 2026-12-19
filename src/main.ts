@@ -1850,6 +1850,9 @@ async function playAction(result: ActionResult) {
     counter.watch = { at: target, fire: () => { view.crossTarget(kind); sound.cross(kind); } };
   }
   if (score && score.mills.length > 0) {
+    // The placement animation also owns transform. Release it before the
+    // first scoring lift, even when the placed stone plays first.
+    session.pop = null;
     // The persistent tier colours the timbre; the physical answer (notes, jolt, rivets) is the action's own.
     sound.mill({ double: score.double, tier, surge: reading.share, count: score.mills.length,
       color: score.mills[0].color, reformed: score.mills.some(m => m.reformed) });
@@ -2293,6 +2296,14 @@ function formingLines(game: GameState, pos: number): number[] {
   return out;
 }
 
+// Consecutive activations of the same stone need a visible release between
+// strikes. Otherwise both paints leave the same highlight on the board.
+async function releaseStone() {
+  session.hot = null;
+  paint();
+  await hold(120);
+}
+
 /** One running figure per engraved mill. Stone strikes build the base,
  * then each relic turns the same wheel. The last hit holds the exact award. */
 async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, bell: boolean) {
@@ -2314,6 +2325,10 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       let subtotal = 0n;
       for (const [i, touch] of touches.entries()) {
         if (session.hurry) return;
+        if (session.hot === touch.stoneId) {
+          await releaseStone();
+          if (session.hurry) return;
+        }
         session.hot = touch.stoneId;
         paint();
         const scales = stoneSteps(touch, (fast ? 4 : 7) - at.stoneFactors);
@@ -2467,6 +2482,10 @@ async function playBeat(beat: Beat, at: Playback) {
         let i = 0;
         for (const touch of touches) {
           if (session.hurry) break;
+          if (session.hot === touch.stoneId) {
+            await releaseStone();
+            if (session.hurry) break;
+          }
           session.hot = touch.stoneId;
           const point = board.points[touch.position];
           const scales = stoneSteps(touch, (fast ? 4 : 7) - at.stoneFactors);
@@ -2476,7 +2495,10 @@ async function playBeat(beat: Beat, at: Playback) {
           sound.stoneNote(touch.color, at.touch++, point.x, touch.quiet);
           view.floatAt(point.x, point.y, label, `${tone} touch`);
           paint();
-          await pace((scales.length ? 340 : 80) * scale * quicken(i++));
+          // Leave enough time for the lift even late in a brisk Spectrum.
+          if (scales.length) await pace(340 * scale * quicken(i));
+          else await hold(150 * quicken(i, .75));
+          i++;
           for (const step of scales) {
             if (session.hurry) break;
             view.fade('.touch');
@@ -2486,6 +2508,7 @@ async function playBeat(beat: Beat, at: Playback) {
           }
         }
         session.hot = null;
+        paint();
       }
       const center = millCenter(beat.millId, board);
       const own = beatLevel(beat.points, at);
@@ -2654,7 +2677,7 @@ async function playBeat(beat: Beat, at: Playback) {
       paint();
       deliver(from.x, from.y);
       await pace(200 * scale);
-      session.hot = null;
+      if (beat.position != null && session.hot) await releaseStone();
       return;
     }
     case 'instrument': {
