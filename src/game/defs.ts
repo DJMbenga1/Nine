@@ -609,13 +609,13 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   empowered: {
     id: 'empowered',
     name: 'Empowered',
-    effect: 'The stone here gains +30 points in each direct mill, or +90 in each line of a Double.',
+    effect: 'The stone here gains +30 points in a direct mill, or +90 in a Double. A shared stone gains this bonus once.',
     price: 4,
   },
   gilded: {
     id: 'gilded',
     name: 'Coffer',
-    effect: 'Earn $2 whenever the stone on this point scores. It scores its points as usual.',
+    effect: 'Earn $2 each time the stone here scores, including repeats.',
     price: 4,
   },
   royal: {
@@ -633,7 +633,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The stone here gains +7 base per direct mill. On a repeated line both partners gain +7 base too.',
+    effect: 'The stone here gains +7 base when it scores directly, once even if shared. Both partners on each rebuilt line gain +7 base too.',
     price: 5,
   },
   momentum: {
@@ -651,7 +651,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'Gain +20 points here per distinct line scored this Measure, this one included. Each new line here after the first scoring action earns $2.',
+    effect: 'Gain +20 points here per distinct line scored this Measure, this one included. After the first scoring action, earn $2 for each new line scored here, including both lines of a Double.',
     price: 4,
   },
   conductor: {

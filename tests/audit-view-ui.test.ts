@@ -160,7 +160,7 @@ describe("K122: a stone's tip and the Trickster", () => {
     model.engravings[0] = ['empowered', 'empowered', 'empowered', 'reservoir', 'reservoir', 'amplifying-seal', 'amplifying-seal'];
     const tip = positionTip(model, 0);
     expect(tip).toContain('Gains +20 points, plus +40');
-    expect(tip).toContain('gains +90 points in each direct mill, or +270');
+    expect(tip).toContain('gains +90 points in a direct mill, or +270 in a Double. A shared stone gains this bonus once.');
     expect(tip).toContain('gains +40 points, plus +50 for each earlier');
     expect(tip).toContain('Per copy · After retention, this junction adds 10%');
   });
@@ -174,7 +174,17 @@ describe("K122: a stone's tip and the Trickster", () => {
     expect(tip).toContain('Gains +80 points when its own move forms a mill, or +160');
     expect(tip).toContain('Gain +20 points per action');
     expect(tip).toContain('Gain +40 points here per distinct line');
-    expect(tip).toContain('earns $4');
+    expect(tip).toContain('earn $4 for each new line scored here');
+  });
+
+  it('shows stacked Coffer and Infusion amounts for repeat scores and rebuilt partners', () => {
+    const model = tableModel({});
+    model.board[0] = plain('a');
+    model.engravings[0] = ['gilded', 'gilded', 'infusion', 'infusion'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('Earn $4 each time the stone here scores, including repeats.');
+    expect(tip).toContain('gains +14 base when it scores directly, once even if shared.');
+    expect(tip).toContain('Both partners on each rebuilt line gain +14 base too.');
   });
 
   it('shows the last ordinary scoring color only on Contrast points', () => {

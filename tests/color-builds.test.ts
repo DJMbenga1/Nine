@@ -160,6 +160,7 @@ describe('red', () => {
     const result = placeStone(s, 0, 1);
     const held = result.state.hand.find(stone => stone.id === s.hand[1].id);
     expect(held).toMatchObject({ color: 'prismatic', baseValue: s.hand[1].baseValue + 5 });
+    expect(result.pyre).toBeDefined();
     const offer = result.pyre!;
     expect(offer.sacrifice(offer.lines[0].millId, s.hand[1].id).ok).toBe(true);
   });

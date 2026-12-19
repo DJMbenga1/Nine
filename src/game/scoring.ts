@@ -794,15 +794,25 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     money.push(...activated.money);
     for (const [stoneId, amount] of activated.growth) rubyMap.set(stoneId, (rubyMap.get(stoneId) ?? 0) + amount);
     for (const [stoneId, amount] of activated.innate) innateMap.set(stoneId, (innateMap.get(stoneId) ?? 0) + amount);
-    if (reformed && activated.infusion.size) {
-      for (const pos of line) {
-        const partner = stoneAt(query, pos);
-        if (!partner || dormantAt(query, pos)) continue;
-        const cuts = line.reduce((n, at) => {
-          const donor = stoneAt(query, at);
-          return n + (donor && donor !== partner && activated.infusion.has(donor.id) ? copies(activeMarksAt(query, at), 'infusion') : 0);
-        }, 0);
-        if (cuts) addGain(infusionMap, partner.id, 7 * cuts);
+    // A shared point scores its stone once, but each line through it can
+    // earn Discovery money or pass Infusion to that line's own partners.
+    const discoveredLine = activationQuery.firstMillScored && !activationQuery.scoredLines.includes(millId);
+    if (reformed || discoveredLine) for (const position of line) {
+      const stone = query.board[position];
+      if (!stone) continue;
+      const marks = activeMarksAt(query, position);
+      if (discoveredLine && marks.includes('discovery')) {
+        money.push({ source: 'Discovery', amount: 2 * copies(marks, 'discovery'), stoneId: stone.id, position });
+        if (plan && !plan.primary.owned.includes(position)) hits.push({ position, id: 'discovery' });
+      }
+      if (reformed && !stone.spectral && marks.includes('infusion')) {
+        if (!activated.infusion.has(stone.id)) hits.push({ position, id: 'infusion' });
+        for (const pos of line) {
+          const partner = stoneAt(query, pos);
+          if (pos !== position && partner && !dormantAt(query, pos)) {
+            addGain(infusionMap, partner.id, 7 * copies(marks, 'infusion'));
+          }
+        }
       }
     }
     for (const [stoneId, amount] of activated.infusion) infusionMap.set(stoneId, (infusionMap.get(stoneId) ?? 0) + amount);
@@ -2577,11 +2587,8 @@ function contribute(
     }
   }
   if (has('golden')) purse.push({ source: named('golden', 'Gilded'), amount: count('golden') * (struck ? 2 : 1), stoneId: stone.id, position });
-  if (context.engravings && marks.includes('discovery') && !query.scoredLines.includes(context.millId) && query.firstMillScored) {
-    purse.push({ source: 'Discovery', amount: 2 * copies(marks, 'discovery'), stoneId: stone.id, position });
-  }
   let infusion = 0;
-  if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2 * copies(marks, 'gilded'), stoneId: stone.id, position });
+  if (marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2 * copies(marks, 'gilded'), stoneId: stone.id, position });
   if (!context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
 
   return {

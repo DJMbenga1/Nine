@@ -344,3 +344,34 @@ describe('The Grand Design on simultaneous formations', () => {
     expect(result.mills.map(m => m.flats.find(f => f.relic === 'the-grand-design')?.amount)).toEqual([40, 40]);
   });
 });
+
+describe('engraving payouts across formations', () => {
+  it('pays Coffer for all three supporting Ember scores and the one Eternal repeat', () => {
+    const result = play(ring, [0, 1, 2], { 1: 'ember', 7: 'eternal' }, {
+      engravings: [[], ['gilded', 'gilded', 'echo']],
+    });
+    expect(counts(result, [1])).toEqual([4]);
+    expect(result.money.filter(g => g.source === 'Coffer').map(g => g.amount)).toEqual([4, 4, 4, 4]);
+    expect(result.removed).toEqual(['1']);
+  });
+
+  it('pays Discovery on both new lines through a shared stone but scores that stone once', () => {
+    const patch = { engravings: [['discovery' as const]], scoredLines: [5] };
+    const points = [0, 1, 2, 6, 7];
+    const result = play(points, [], {}, patch);
+    expect(counts(result, [0])).toEqual([1]);
+    expect(result.money.map(g => g.amount)).toEqual([2, 2]);
+    expect(play(points, [], {}, { ...patch, scoredLines: [0] }).money.map(g => g.amount)).toEqual([2]);
+    expect(play(points, [], {}, { ...patch, firstMillScored: false }).money).toEqual([]);
+  });
+
+  it('keeps Discovery cash off a previously unscored standing support', () => {
+    const result = play(ring, [0, 1, 2], {}, { scoredLines: [1, 2], engravings: [[], ['discovery']] });
+    expect(result.money).toEqual([]);
+  });
+
+  it('spreads Infusion to the partners on a rebuilt second arm without growing the corner twice', () => {
+    const result = play([0, 1, 2, 6, 7], [], {}, { scoredLines: [3], engravings: [['infusion']] });
+    expect(result.infusionGains.map(g => [g.stoneId, g.amount]).sort()).toEqual([['0', 7], ['6', 7], ['7', 7]]);
+  });
+});

@@ -7385,7 +7385,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       case 'doppelganger': return 'Use the Doppelgänger button to pick a model before you move. Its original stays on the board.';
       case 'keystone': return picking.pos == null ? '' : 'With every neighbor occupied, this point adds +' + 20 * geometry.neighbors[picking.pos].length + '.';
       case 'anchor': return 'A Workshop reservation takes priority. The Living Board can keep this stone on the board instead.';
-      case 'gilded': return 'Two direct scores here repay the price.';
+      case 'gilded': return 'Two scores here repay the price. An Eternal repeat counts.';
       case 'prismatic': return 'Cross two colors here to finish two mills at once.';
       default: return '';
     }
