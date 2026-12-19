@@ -1,7 +1,7 @@
 import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
-import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
+import { matchesHandColor, ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
@@ -1002,7 +1002,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const redMills = mills.filter(mill => mill.color === 'red');
   if (redMills.length && hasRelic(query.relics, 'bloodline')) {
     for (const stone of query.hand ?? []) {
-      if (stone.color === 'red') share(stone, 5 * redMills.length, 'bloodline');
+      if (matchesHandColor(stone, 'red')) share(stone, 5 * redMills.length, 'bloodline');
     }
   }
   // Resolve the first line in scoring order, before growth or transfers from the same action.
@@ -2575,10 +2575,10 @@ function flatBonuses(
       case 'hall-of-mirrors': if (stones.some(s => intrinsicOf(s) === 'mirror')) amount = 20; break;
       case 'night-shift': amount = query.actionsLeft === 1 ? 250 : query.actionsLeft === 2 ? 120 : 0; break;
       case 'steady-hand': if (query.action === 'place') amount = query.lastAction === 'place' ? 90 : 30; break;
-      case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => stone.color === color)) amount = 90; break;
-      case 'scarlet-seal': if (color === 'red') amount = 60 * hand.filter(stone => stone.color === 'blue').length; break;
-      case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => stone.color === 'green').length; break;
-      case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => stone.color === 'red').length; break;
+      case 'empty-sleeve': if (isOrdinaryColor(color) && !hand.some(stone => matchesHandColor(stone, color))) amount = 90; break;
+      case 'scarlet-seal': if (color === 'red') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'blue')).length; break;
+      case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'green')).length; break;
+      case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'red')).length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
@@ -2646,7 +2646,8 @@ function flatBonuses(
   if (hasRelic(query.relics, 'the-unplayed') && isOrdinaryColor(color)) {
     const wildIds = wildIdsOf(query);
     const waiting = (query.hand ?? []).filter((stone) => (
-      stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions)
+      stone.color === 'prismatic' ||
+      (stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions))
     )).length;
     if (waiting > 0) flats.push({ label: RELIC_DEFS['the-unplayed'].name, amount: 30 * waiting, relic: 'the-unplayed' });
   }

@@ -176,11 +176,28 @@ describe('flat bonuses on a direct mill', () => {
     expect(discardPockets({ ...state, hand: full.hand }, [1, 2, 3]).ok).toBe(false);
   });
 
-  it('a Prismatic left in hand counts as neither red for Empty Sleeve nor blue for Scarlet Wax', () => {
-    const state = lay(run(['empty-sleeve', 'scarlet-seal']), { 0: 'red', 2: 'red' }, ['red', 'prismatic']);
-    const score = previewPlace(state, 0, 1);
-    expect(flat(score, 'empty-sleeve')).toBe(90);
-    expect(flat(score, 'scarlet-seal')).toBe(0);
+  it('counts a held Prismatic once for each matching hand bonus and blocks Empty Sleeve', () => {
+    const cases: [Color, RelicId][] = [['red', 'scarlet-seal'], ['blue', 'indigo-seal'], ['green', 'jade-seal']];
+    for (const [color, wax] of cases) {
+      const state = lay(run(['empty-sleeve', 'the-unplayed', wax]), { 0: color, 2: color }, [color, 'prismatic']);
+      const score = previewPlace(state, 0, 1);
+      expect(flat(score, 'empty-sleeve')).toBe(0);
+      expect(flat(score, 'the-unplayed')).toBe(30);
+      expect(flat(score, wax)).toBe(60);
+      expect(placeStone(state, 0, 1).score).toEqual(score);
+    }
+  });
+
+  it('fills one missing pocket per Prismatic without reusing a slot or changing discarded colors', () => {
+    const state = lay(run(['three-pockets']), {}, ['red', 'red', 'prismatic', 'prismatic']);
+    expect(discardPockets(state, [0, 1, 2]).ok).toBe(false);
+    expect(discardPockets(state, [0, 2, 2]).ok).toBe(false);
+    expect(discardPockets(state, [0, 2, 9]).ok).toBe(false);
+    const result = discardPockets(state, [0, 2, 3]);
+    expect(result.ok).toBe(true);
+    expect(result.state.discard.map(s => s.color)).toEqual(['red', 'prismatic', 'prismatic']);
+    const short = lay(run(['three-pockets']), {}, ['red', 'red', 'prismatic']);
+    expect(discardPockets(short, [0, 1, 2]).ok).toBe(false);
   });
 
   it('Scarlet, Indigo and Jade Wax: +60 for each stone of the next color left in the hand', () => {

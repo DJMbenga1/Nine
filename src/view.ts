@@ -4750,7 +4750,7 @@ function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, m
 function stoneAbility(innate: IntrinsicId, color: Color): string {
   const ability = INTRINSIC_DEFS[innate].ability;
   if (color !== 'prismatic') return ability;
-  const wild = 'Wild. Counts as any color in a mill.';
+  const wild = 'Counts as any color.';
   return innate === 'stone' ? wild : `${wild} ${ability}`;
 }
 
@@ -5419,7 +5419,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
       ${noted('stones', `
-      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
+      <p>Every stone has a color, red, blue or green, or now and then prismatic, which counts as any color in your hand and in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
       ${slip('slip-three-views')}${noted('stones-natures', `
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `

@@ -1,5 +1,5 @@
 import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
-import { entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
+import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
@@ -976,15 +976,21 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   return discardBatch(state, [handIndex], [pick]);
 }
 
+// Each Prismatic can fill one missing color, even when several are selected.
+function coversPocketColors(stones: readonly Stone[]): boolean {
+  const missing = COLORS.filter(color => !stones.some(stone => stone.color === color));
+  return missing.length <= stones.filter(stone => stone.color === 'prismatic').length;
+}
+
 export function pocketsReady(state: GameState): boolean {
   return state.phase === 'playing' && state.actions > 0 && state.bag.length >= 3 &&
-    relicReady(state, 'three-pockets') && COLORS.every(color => state.hand.some(stone => stone.color === color));
+    relicReady(state, 'three-pockets') && coversPocketColors(state.hand);
 }
 
 /** Each selected slot discards in order. All three share one step, including its final verdict. */
 export function discardPockets(state: GameState, slots: readonly number[], picks: readonly number[] = []): ActionResult {
-  if (!pocketsReady(state) || slots.length !== 3 || slots.some(i => !Number.isInteger(i)) ||
-      !COLORS.every(color => slots.some(i => state.hand[i]?.color === color)) ||
+  if (!pocketsReady(state) || slots.length !== 3 || new Set(slots).size !== 3 ||
+      slots.some(i => !Number.isInteger(i) || !state.hand[i]) || !coversPocketColors(slots.map(i => state.hand[i])) ||
       picks.length > 3 || picks.some(i => i !== 0 && i !== 1)) return fail(state, 'bad-target');
   return discardBatch(state, slots, picks);
 }
@@ -2980,7 +2986,7 @@ function commit(
   // No draw is eligible to be sacrificed. Replaying the action also recomputes
   // hand bonuses, payouts, growth, resonance and the verdict with the chosen stone gone.
   const pyres = options.pyres ?? [];
-  const pyreStones = score.mills.length ? unplayed.filter(stone => stone.color === 'red') : [];
+  const pyreStones = score.mills.length ? unplayed.filter(stone => matchesHandColor(stone, 'red')) : [];
   // If a scoring restriction now rules out a line, never take its offering.
   if (pyres.some(p => !score.mills.some(m => m.millId === p.millId && m.hits.some(hit => hit.id === 'pyre')))) {
     return fail(state, 'bad-target');

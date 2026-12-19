@@ -72,12 +72,12 @@ describe('K31: a new stone in the case shows Whetstone\'s edge', () => {
     expect(tip()).toContain('No ability');
     stone.color = 'prismatic';
     for (const html of [detail(), tip()]) {
-      expect(html).toContain('Counts as any color in a mill');
+      expect(html).toContain('Counts as any color.');
       expect(html).not.toContain('No ability');
     }
     stone.intrinsic = 'ember';
     for (const html of [detail(), tip()]) {
-      expect(html).toContain('Counts as any color in a mill');
+      expect(html).toContain('Counts as any color.');
       expect(html).toContain('scores three times');
     }
   });

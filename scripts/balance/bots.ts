@@ -216,10 +216,13 @@ function legal(state: GameState): Act[] {
     // Preserve strong duplicates unless The Pelican will return the strongest doubled.
     const pelican = activeRelics(state).includes('the-pelican') && !state.memory.discards?.length;
     const slots = state.hand.map((_, i) => i).sort((a,b) => state.hand[a].baseValue - state.hand[b].baseValue);
-    const batch = COLORS.map(color => slots.find(i => state.hand[i].color === color)!);
+    const prisms = slots.filter(i => state.hand[i].color === 'prismatic');
+    const batch = COLORS.map(color => slots.find(i => state.hand[i].color === color) ?? prisms.shift()!);
     if (pelican) {
-      const first = slots.reverse().find(i => state.hand[i].color !== 'prismatic')!;
-      batch.splice(batch.findIndex(i => state.hand[i].color === state.hand[first].color), 1);
+      const first = slots[slots.length - 1];
+      const replace = batch.includes(first) ? batch.indexOf(first)
+        : batch.findIndex(i => state.hand[i].color === state.hand[first].color);
+      batch.splice(replace < 0 ? 0 : replace, 1);
       batch.unshift(first);
     }
     acts.push({ kind: 'discard', hand: batch[0], batch });

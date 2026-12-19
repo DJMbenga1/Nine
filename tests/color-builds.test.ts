@@ -154,6 +154,16 @@ describe('red', () => {
     expect(result.state.board.slice(0, 3).map(x => x?.baseValue)).toEqual([1, 118, 1]);
   });
 
+  it('lets Bloodline grow a held Prismatic and The Pyre accept it without recoloring it', () => {
+    const s = grantEngraving(line('red', ['bloodline']), 1, 'pyre');
+    s.hand[1].color = 'prismatic';
+    const result = placeStone(s, 0, 1);
+    const held = result.state.hand.find(stone => stone.id === s.hand[1].id);
+    expect(held).toMatchObject({ color: 'prismatic', baseValue: s.hand[1].baseValue + 5 });
+    const offer = result.pyre!;
+    expect(offer.sacrifice(offer.lines[0].millId, s.hand[1].id).ok).toBe(true);
+  });
+
   it('offers only unplayed red stones, scores before drawing, and returns the offering next Measure', () => {
     const s = grantEngraving(line('red', ['yardstick', 'bloodline', 'the-censer']), 1, 'pyre');
     s.hand[1].baseValue = 60;

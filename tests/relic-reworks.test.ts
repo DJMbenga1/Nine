@@ -131,6 +131,15 @@ it('teaches swaps without replacing a stone’s nature and forgets them next Mea
   expect(leaveShop(setTarget(second, 0)).memory.understudies).toBeUndefined();
 });
 
+it('offers the Prismatic slot in Three Pockets and previews a complete set', () => {
+  const state = run('three-pockets');
+  state.hand[2].color = 'prismatic';
+  const tray = (slots: number[]) => relicTray(state, { kind: 'pockets', slots, picks: [] }, null);
+  expect(tray([0, 1])?.choices.find(c => c.arg === 'slot:2')?.label).toContain('prismatic');
+  expect(tray([0, 1, 2])?.choices.find(c => c.arg === 'confirm')?.note).toBe('-1 action');
+  expect(discardPockets(state, [0, 1, 2]).ok).toBe(true);
+});
+
 it('Three Pockets resolves each choice, including last-action refunds, before ending the Measure', () => {
   const s = run('three-pockets','the-curator','the-kaleidoscope','the-censer','the-inkwell','the-pelican');
   s.actions = 1;

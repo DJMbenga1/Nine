@@ -3742,7 +3742,8 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       const index = Number(value);
       if (command === 'confirm') return settle(discardPockets(game, slots, picks), 'Three Pockets');
       if (command === 'slot' && game.hand[index]) {
-        const rest = slots.filter(i => game.hand[i].color !== game.hand[index].color);
+        const color = game.hand[index].color;
+        const rest = slots.filter(i => i !== index && (color === 'prismatic' || game.hand[i].color !== color));
         session.relicMode = { kind: 'pockets', slots: slots.includes(index) ? rest : [...rest, index], picks: [] };
       } else if (command === 'pick') session.relicMode = { ...mode, picks: [...picks, index] };
       else session.relicMode = { kind: 'pockets', slots: [], picks: [] };

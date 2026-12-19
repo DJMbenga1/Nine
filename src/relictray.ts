@@ -351,9 +351,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       const { slots, picks } = mode;
       const offer = slots.length === 3 ? pocketOffer(state, picks) : [];
       if (slots.length < 3) {
-        prompt = 'Three Pockets · Choose one of each color · ' + slots.length + ' of 3';
+        prompt = 'Three Pockets · Choose one of each color · Prismatic fills one · ' + slots.length + ' of 3';
         state.hand.forEach((stone, i) => {
-          if (stone.color === 'prismatic') return;
           const chosen = slots.includes(i);
           const nature = intrinsicOf(stone);
           const label = (chosen ? '✓ ' : '') + (i + 1) + ' · ' + stone.color;

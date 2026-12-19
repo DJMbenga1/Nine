@@ -25,6 +25,11 @@ export function isOrdinaryColor(color: string | null | undefined): color is Ordi
   return color === 'red' || color === 'blue' || color === 'green';
 }
 
+// In-hand color checks leave the stone's own color intact for inventory and discard effects.
+export function matchesHandColor(stone: Stone, color: OrdinaryColor): boolean {
+  return stone.color === color || stone.color === 'prismatic';
+}
+
 export function isWildStone(stone: Stone, positional = false, wildId = false, inscriptions = true): boolean {
   return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
 }
