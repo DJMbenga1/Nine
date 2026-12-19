@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_IDS, boardOf, completeMillIds, inversionOf, emptyBoard, type BoardGeometry } from '../src/game/board';
 import {
   BALANCE,
+  BOARD_FORMATIONS,
   DIRECT_FORMATIONS,
   FORMATION_DEFS,
   FORMATION_IDS,
@@ -1114,22 +1115,43 @@ describe('the nine formations together', () => {
     expect(a.reflectionAwarded).toBe(true);
   });
 
-  it('lays out any formation one action short, on every board, for the debug panel', () => {
-    for (const boardId of BOARD_IDS) {
-      for (const id of FORMATION_IDS) {
-        const state = debugLayout(table({}, [], { boardId }), id);
-        const geometry = boardOf(boardId);
-        const found: string[] = [];
+  it.each(BOARD_IDS)('scores each debug formation exclusively on %s', boardId => {
+    const geometry = boardOf(boardId);
+    for (const id of FORMATION_IDS) {
+      // Give even Simple Mill a visible bonus and every possible runner-up a breakthrough.
+      const start = table({}, [], { boardId });
+      const state = debugLayout({
+        ...start, mastery: emptyFormationLevels(3),
+        progress: { ...progressOf(start), breakthroughs: emptyFormationLevels(1) },
+      }, id);
+      const play = () => {
         for (let pos = 0; pos < geometry.points.length; pos++) {
           const preview = previewPlace(state, 0, pos);
-          if (preview) found.push(...preview.mills.map((mill) => mill.formation), ...preview.achievements.map((award) => award.id));
+          if (preview?.mills.some(m => m.formation === id)) return { preview, result: placeStone(state, 0, pos) };
           for (const to of geometry.neighbors[pos]) {
             const moved = previewMove(state, pos, to);
-            if (moved) found.push(...moved.mills.map((mill) => mill.formation), ...moved.achievements.map((award) => award.id));
+            if (moved?.mills.some(m => m.formation === id)) return { preview: moved, result: moveStone(state, pos, to) };
           }
         }
-        expect(found, `${boardId} ${id}`).toContain(id);
+        throw new Error(`No completion for ${id} on ${boardId}`);
+      };
+      const { preview, result } = play();
+      expect(result.score, id).toEqual(preview);
+      const boardAward = BOARD_FORMATIONS.includes(id);
+      const bonus = formationBonus(id, 3);
+      expect(preview.mills.map(m => m.formation), id).toEqual(id === 'double' ? [id, id] : [id]);
+      for (const mill of preview.mills) {
+        // Discovery can pay on the second side of a Double Mill.
+        const bonuses = mill.flats.filter(f => f.label !== 'Astrolabe');
+        const breakthroughs = mill.multipliers.filter(m => m.breakthrough);
+        expect(bonuses.map(f => [f.label, f.amount]), id).toEqual(boardAward ? [] : [[FORMATION_DEFS[id].name, bonus]]);
+        expect(breakthroughs.map(m => [m.breakthrough, m.factor]), id).toEqual(boardAward ? [] : [[id, 2]]);
       }
+      expect(preview.achievements.map(a => [a.id, a.points]), id).toEqual(boardAward ? [[id, 2 * bonus]] : []);
+      expect(result.practice?.map(g => [g.id, g.earned]), id).toEqual([[id, 1]]);
+      const counts = { ...emptyFormationLevels(0), [id]: 1 };
+      expect(result.state.formationCounts, id).toEqual(counts);
+      expect(result.state.roundFormationCounts, id).toEqual(counts);
     }
   });
 });
