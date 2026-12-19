@@ -27,7 +27,7 @@ function sheet(result: ActionResult) {
 }
 
 describe('scoring previews and receipts', () => {
-  it('marks both lines restored when a Crown returns from The Retort to make the same Double Mill', () => {
+  it('lists two Restorations when a Crown returns from The Retort to the same pair of lines', () => {
     const game = line();
     game.relics = ['the-retort'];
     game.hand[0].intrinsic = 'crown';
@@ -36,11 +36,11 @@ describe('scoring previews and receipts', () => {
     expect(sheet(first)).not.toContain('· Restored');
     const back = retortStone(first.state, 1).state;
     const again = placeStone(back, back.hand.length - 1, 1);
-    expect(again.score!.mills.map(m => m.formation)).toEqual(['double', 'double']);
+    expect(again.score!.mills.map(m => m.formation)).toEqual(['restoration', 'restoration']);
     const receipt = sheet(again);
-    expect(receipt).toContain(`Double Mill · Restored ${again.score!.exact}`);
-    expect(receipt.match(/Double Mill · Restored a green line/g)).toHaveLength(2);
-    expect(receipt).not.toContain('formed again');
+    expect(receipt).toContain(`Restoration ${again.score!.exact}`);
+    expect(receipt.match(/Restoration a green line, formed again/g)).toHaveLength(2);
+    expect(receipt).not.toContain('Double Mill');
   });
 
   it('marks only the previously scored line and leaves a single Restoration unchanged', () => {

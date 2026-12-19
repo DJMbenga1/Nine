@@ -112,7 +112,8 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
   const level = lines[0].mastery;
   const mastery = level && lines.every(line => line.mastery === level && line.name === title)
     ? ` · Mastery ${roman(level)}` : '';
-  const head = `<small>${point}</small><header>${title}${mastery}</header><strong>+${formatPoints(total)}</strong>`;
+  const heading = lines.length === 2 && lines.every(line => line.formation === 'restoration') ? '2 Restorations' : title;
+  const head = `<small>${point}</small><header>${heading}${mastery}</header><strong>+${formatPoints(total)}</strong>`;
   const sections = lines.map((line, i) => {
     const label = lines.length > 1 ? 'Line ' + roman(i + 1) : 'Line total';
     const sum = `<div class="line-sum"><span>${label}</span><b>${signed(line.points)}</b></div>`;

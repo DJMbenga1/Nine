@@ -32,6 +32,20 @@ describe('engraved score in the margin', () => {
     expect(preview).toContain('Completes the Measure');
   });
 
+  it('shows both Restoration bonuses when neither line is new', () => {
+    const { game } = double();
+    game.scoredLines = [0, 12];
+    game.relics = ['twin-crown', 'ouroboros'];
+    const played = placeStone(game, 0, 1);
+    const lines = reckon(played).filter(b => b.kind === 'mill');
+    const preview = previewLines(lines, played.score!.exact, [], false, 'Point II');
+    expect(preview).toContain('2 Restorations · Mastery I');
+    expect(preview).toContain('Restoration</th><td>+15</td><td>+15</td>');
+    expect(preview).toContain('Ouroboros</th><td>×2</td><td>×2</td>');
+    expect(preview).not.toContain('Twin Crown');
+    expect(played.score?.points).toBe(180);
+  });
+
   it('compares matching sources in one row and keeps both line totals', () => {
     const { lines: [arm] } = double();
     const preview = previewLines([arm, arm], '2040', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');

@@ -27,7 +27,7 @@ describe('seed solver', () => {
   });
 
   it('verifies the reduced targets of all three Seals on Degree IX', () => {
-    const win = solve(3, 16, { ...fixed, degree: 9 });
+    const win = solve(3, 32, { ...fixed, degree: 9 });
     if (win.status !== 'win') throw new Error('Expected a Degree IX route');
     expect(win.route.degree).toBe(9);
     const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);

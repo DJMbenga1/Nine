@@ -5309,6 +5309,8 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
+const MILL_PAIR_RULE = 'Form two mills at once. If either line is new this Measure, you score a Double Mill. If both lines have already scored this Measure, you score two Restorations and earn one Restoration practice.';
+
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
@@ -5431,7 +5433,8 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
-      <p>Each formation starts at mastery I. Each direct formation earns one practice per action, even when a Double Mill scores on two lines. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
+      <p>Each formation starts at mastery I. Each direct formation earns one practice per action. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
+      <p>${MILL_PAIR_RULE}</p>
       ${noted('formations-breakthrough', `
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
@@ -6464,9 +6467,8 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, rule: stri
   if (now.suppressed) {
     note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
   }
-  if (id === 'double') {
-    rule = 'Form two or more mills in one action.';
-    if (!now.forgotten) rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
+  if (id === 'double' && !now.forgotten) {
+    rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
   } else if (id === 'perfect-ring') {
     rule = 'Complete all four sides of a ring. Each ring scores once per Measure.';
   } else if (id === 'simple') {
@@ -6526,7 +6528,7 @@ function formationTip(model: Model, id: FormationId): string {
   const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
   const line = `<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  const detail = ENGRAVED && id === 'double' ? '<p>Closing two or more lines together earns one Double Mill practice, even if those lines have scored before.</p>' : '';
+  const detail = ENGRAVED && (id === 'double' || id === 'restoration') ? `<p>${MILL_PAIR_RULE}</p>` : '';
   return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${detail}${note ? `<p class="omen-note">${note}</p>` : ''}`;
 }
 

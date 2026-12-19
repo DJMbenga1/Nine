@@ -48,8 +48,8 @@ The first row is a line on its own or beside another. The second is the craft of
 
 Each scoring line takes one name, the first that fits:
 
-1. **Double Mill.** Two or more eligible lines in one action. The simultaneous rules and naming are as they were, including for lines that already scored.
-2. **Restoration.** The line scored earlier this Measure.
+1. **Double Mill.** Two eligible straight lines in one action, at least one of which has yet to score this Measure. Three or more straight lines still use Double Mill mastery.
+2. **Restoration.** The line scored earlier this Measure. Closing two such lines together scores two Restorations and earns one Restoration practice.
 3. **Exchange.**
 4. **Bridge.**
 5. **Linked Mill.**

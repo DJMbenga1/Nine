@@ -497,7 +497,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // A crooked mill never counts toward a Double Mill: it is named as if it formed alone, and the
   // straight mills beside it count only one another.
   const together = eligible.filter((id) => !isCrooked(geometry, id));
-  const double = together.length >= 2;
+  // A pair of returning lines scores two Restorations. A new line keeps the whole pair a
+  // Double Mill, and larger simultaneous formations keep their usual rules.
+  const restoredPair = together.length === 2 && together.every(id => already.has(id));
+  const double = together.length >= 2 && !restoredPair;
   const occupied = query.board.filter((_, pos) => stoneAt(query, pos)).length;
   const relics = new Set<RelicId>();
   const money: MoneyGain[] = [];

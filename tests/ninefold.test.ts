@@ -40,6 +40,7 @@ import {
   setTarget,
 } from '../src/game/game';
 import { formationsScored } from '../src/game/instruments';
+import { progressOf } from '../src/game/mastery';
 import { suppressionOf } from '../src/game/omens';
 import { disjointTriple, evaluateTransition, linksStanding, type ScoreQuery } from '../src/game/scoring';
 import { sealsOpenedBy, SEAL_DEFS } from '../src/game/challenge';
@@ -198,18 +199,53 @@ describe('Exchange', () => {
     expect(again.state.formationCounts.restoration).toBe(2);
   });
 
-  it('scores a returning Weaver stone as a Double Mill when it restores both lines together', () => {
+  it('scores two Restorations but earns one practice when a Weaver stone slides back into both lines', () => {
     const state = table(allRed([0, 1, 3, 4]), ['red'], { boardId: 'weaver', patch: { relics: [] } });
     const first = placeStone(state, 0, 2);
     expect(first.score?.double).toBe(true);
     const away = moveStone(first.state, 2, 10);
     expect(away.state.completedMills).toEqual([]);
+    const preview = previewMove(away.state, 10, 2);
     const back = moveStone(away.state, 10, 2);
+    expect(preview?.double).toBe(false);
+    expect(essence(preview)).toEqual(essence(back.score));
+    expect(back.score?.double).toBe(false);
     expect(back.score?.mills.map(m => [m.formation, m.reformed, m.total])).toEqual([
-      ['double', true, 85],
-      ['double', true, 85],
+      ['restoration', true, 45],
+      ['restoration', true, 45],
     ]);
-    expect(back.practice).toMatchObject([{ id: 'double', earned: 1, need: 3 }]);
+    expect(back.practice).toMatchObject([{ id: 'restoration', earned: 1, practice: 1, need: 4 }]);
+    expect(progressOf(back.state).practice).toMatchObject({ double: 1, restoration: 1 });
+    expect(back.state.formationCounts).toMatchObject({ double: 1, restoration: 2 });
+    expect(back.state.roundFormationCounts).toMatchObject({ double: 1, restoration: 2 });
+    expect(back.state).toMatchObject({ totalDoubles: 1, roundDoubles: 1 });
+  });
+
+  it('uses Restoration mastery for both lines before granting the next level', () => {
+    const state = table(allRed([1, 2, 6, 7]), ['red'], { scoredLines: [0, 3], patch: { relics: [] } });
+    state.mastery.restoration = 3;
+    state.progress = progressOf(state);
+    state.progress.practice.restoration = 3;
+    state.progress.breakthroughs.restoration = 1;
+    const played = placeStone(state, 0, 0);
+    // Each line gets (30 in stones + 95 at Restoration III) × 2.
+    expect(played.score?.mills.map(m => m.total)).toEqual([250, 250]);
+    expect(played.practice).toMatchObject([{ id: 'restoration', earned: 1, from: 3, to: 4, practice: 0 }]);
+    expect(progressOf(played.state).practice.double).toBe(0);
+  });
+
+  it.each([0, 3])('keeps one Double Mill practice when only line %i has scored this Measure', (old) => {
+    const state = table(allRed([1, 2, 6, 7]), ['red'], { scoredLines: [old], patch: { relics: [] } });
+    const preview = previewPlace(state, 0, 0);
+    const played = placeStone(state, 0, 0);
+    expect(essence(preview)).toEqual(essence(played.score));
+    expect(played.score?.double).toBe(true);
+    expect(played.score?.mills.map(m => [m.millId, m.formation, m.reformed])).toEqual([
+      [0, 'double', old === 0],
+      [3, 'double', old === 3],
+    ]);
+    expect(played.practice).toMatchObject([{ id: 'double', earned: 1, need: 3 }]);
+    expect(played.state.formationCounts).toMatchObject({ double: 1, restoration: 0 });
   });
 
   it('keeps Double Mill when the slide completes two lines at once', () => {

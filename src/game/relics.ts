@@ -30,7 +30,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'twin-crown',
     name: 'Twin Crown',
     rarity: 'rare',
-    effect: 'When one action forms two or more mills, each of them scores ×4.',
+    effect: 'Each line of a Double Mill, Triple Mill or higher scores ×4.',
   },
   'architects-seal': {
     id: 'architects-seal',

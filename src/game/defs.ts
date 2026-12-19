@@ -43,7 +43,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   crown: {
     type: 'crown',
     name: 'Sovereign',
-    ability: 'Scores ×4 its own points when its action forms two or more mills.',
+    ability: 'Scores ×4 its own points in a Double Mill, Triple Mill or higher.',
     special: true,
   },
   emerald: {
@@ -965,7 +965,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Break a mill that has already scored this Measure, then form it again.',
+    requirement: 'Reform a line that scored this Measure. Restoring two at once earns one practice.',
     base: 15,
     perLevel: 40,
     practice: 4,
@@ -974,7 +974,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'double',
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
-    requirement: 'Form two mills with one action.',
+    requirement: 'Form two mills at once, at least one new this Measure.',
     base: 55,
     perLevel: 55,
     practice: 3,

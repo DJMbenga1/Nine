@@ -4,11 +4,11 @@ import { fixed, replay, retry } from '../scripts/balance/solver/search';
 describe('shared search without Double Mills', () => {
   it('stops at the first verified win and replays from the original seed', () => {
     const seed = 41;
-    expect(retry(seed, 1)).toMatchObject({ status: 'unresolved', attempts: 1 });
+    expect(retry(seed, 3)).toMatchObject({ status: 'unresolved', attempts: 3 });
     const win = retry(seed, 8);
     if (win.status !== 'win') throw new Error('Expected a winning continuation');
-    expect(win.attempts).toBe(2);
-    expect(retry(seed, 2)).toEqual(win);
+    expect(win.attempts).toBe(4);
+    expect(retry(seed, 4)).toEqual(win);
     expect(win.route).toMatchObject({ seed, ...fixed });
     const report = replay(win.route, undefined, true);
     expect(report).toEqual(win.report);
