@@ -75,9 +75,9 @@ describe('instruments', () => {
       instrument: { id: 'astrolabe', discovery: 20, chimes: 0, knowledge: 0, wildIds: [] },
     });
     expect(scored.mills.map((mill) => mill.millId)).toEqual([0, 3]);
-    // 30 + Double Mill 68 + Astrolabe 20, then 30 + 68 + 40.
-    expect(scored.mills[0]?.total).toBe(118);
-    expect(scored.mills[1]?.total).toBe(138);
+    // 30 + Double Mill 56 + Astrolabe 20, then 30 + 56 + 40.
+    expect(scored.mills[0]?.total).toBe(106);
+    expect(scored.mills[1]?.total).toBe(126);
     expect(scored.instrument.discovery).toBe(60);
   });
 

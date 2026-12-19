@@ -77,9 +77,9 @@ describe('scoring', () => {
       [7, red('d')],
     ]);
     expect(scored.double).toBe(true);
-    // Each line: the Sovereign 10 ×4 = 40, plus 10 + 10, plus the level-1 Double Mill 68 = 128.
-    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([128, 128]);
-    expect(scored.points).toBe(256);
+    // Each line: the Sovereign 10 ×4 = 40, plus 10 + 10, plus the level-1 Double Mill 56 = 116.
+    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([116, 116]);
+    expect(scored.points).toBe(232);
     const crownParts = scored.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'shared'));
     expect(crownParts).toHaveLength(2);
     expect(crownParts.every((part) => part.amount === 40)).toBe(true);
@@ -95,10 +95,10 @@ describe('scoring', () => {
       [6, red('c')],
       [7, red('d')],
     ]);
-    // Its own line: 10 + 40 (Sovereign ×4) + 10 + Double 68 = 128; the other: 30 + Double 68 = 98.
-    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(128);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(98);
-    expect(scored.points).toBe(226);
+    // Its own line: 10 + 40 (Sovereign ×4) + 10 + Double 56 = 116; the other: 30 + Double 56 = 86.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(116);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(86);
+    expect(scored.points).toBe(202);
   });
 
   it('pays mercury only when that stone moved into the mill', () => {
@@ -245,10 +245,10 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ];
-    // Each line 128 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
+    // Each line 116 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
     expect(stacked.mills.every((mill) => mill.factor === 12)).toBe(true);
-    expect(stacked.points).toBe(3072);
+    expect(stacked.points).toBe(2784);
 
     const first = line(
       [
@@ -377,8 +377,8 @@ describe('scoring', () => {
       ],
       { relics: ['merchants-coin'] },
     );
-    // Each line 30 + Double Mill 68; the coins stay out of it.
-    expect(scored.points).toBe(196);
+    // Each line 30 + Double Mill 56; the coins stay out of it.
+    expect(scored.points).toBe(172);
     expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
     // The Faithful Obol no longer pays for a line, not even the Measure's first.
     expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([]);
@@ -433,8 +433,8 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ]);
-    // Both lines read the base 14: 14 + 10 + 10 + Double 68. Growth then adds 6 for each line.
-    expect(scored.mills.every((mill) => mill.total === 102)).toBe(true);
+    // Both lines read the base 14: 14 + 10 + 10 + Double 56. Growth then adds 6 for each line.
+    expect(scored.mills.every((mill) => mill.total === 90)).toBe(true);
     expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 12 }]);
   });
 
@@ -451,9 +451,9 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 128 (see the corner above) + The Natal Chart 45 for the one line already scored.
+    // Each line: 116 (see the corner above) + The Natal Chart 45 for the one line already scored.
     expect(both.mills.every((mill) => mill.flats.some((flat) => flat.relic === 'architects-seal' && flat.amount === 45))).toBe(true);
-    expect(both.points).toBe(346);
+    expect(both.points).toBe(322);
 
     const crowded = line(
       [
@@ -466,7 +466,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(crowded.points).toBe(256);
+    expect(crowded.points).toBe(232);
 
     const sparse = line(
       [
@@ -478,8 +478,8 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    // Empty Throne ×3 on each line of 128.
-    expect(sparse.points).toBe(768);
+    // Empty Throne ×3 on each line of 116.
+    expect(sparse.points).toBe(696);
   });
 
   it('matches previews to the action, including a reform', () => {

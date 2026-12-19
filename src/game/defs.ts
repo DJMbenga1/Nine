@@ -976,8 +976,8 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
     requirement: 'Form two mills with one action.',
-    base: 68,
-    perLevel: 68,
+    base: 56,
+    perLevel: 56,
     practice: 3,
   },
   exchange: {

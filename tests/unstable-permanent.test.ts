@@ -7,7 +7,7 @@ import { reckon, totalOf } from '../src/reckoning';
 import { arrange, asOrdinary } from './helpers';
 
 describe('Unstable lasts one scoring action', () => {
-  it('keeps the 1,136,720-point Double Mill, then loses the Pearl and both its inscriptions', () => {
+  it('keeps the 1,134,800-point Double Mill, then loses the Pearl and both its inscriptions', () => {
     const rack: RelicId[] = ['the-collector', 'crossroads', 'crossroads', 'counterweight', 'double-or-nothing',
       'the-menagerie', 'the-unremarkable', 'philosophers-cabinet', 'the-single-cut'];
     const start = asOrdinary(createRun(1, { keepsakes: false, challenges: false, degree: 4, instrument: 'automaton' }));
@@ -27,12 +27,12 @@ describe('Unstable lasts one scoring action', () => {
     const result = placeStone(ready, 0, 0);
     const score = result.score!;
     expect(score).toEqual(preview);
-    expect(score.mills.map(m => [m.raw, m.factor, m.total])).toEqual([[28416, 36, 1022976], [28436, 4, 113744]]);
-    expect(score.points).toBe(1136720);
+    expect(score.mills.map(m => [m.raw, m.factor, m.total])).toEqual([[28368, 36, 1021248], [28388, 4, 113552]]);
+    expect(score.points).toBe(1134800);
     expect(score.shattered).toEqual([pearl.id]);
     expect(score.rubyGains).toContainEqual(expect.objectContaining({ stoneId: pearl.id, amount: 100 }));
     const beats = reckon(result);
-    expect(totalOf(beats)).toBe(1136720n);
+    expect(totalOf(beats)).toBe(1134800n);
     expect(beats.some(b => b.kind === 'growth' && b.stones.some(s => s.stoneId === pearl.id))).toBe(false);
     expect(result.state.phase).toBe('shop');
     const survivors = allStones(ready).filter(s => s.id !== pearl.id).map(s => s.id).sort();

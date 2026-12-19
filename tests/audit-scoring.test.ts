@@ -88,7 +88,7 @@ describe('scoring audit fixes', () => {
         expect(name).toBe('Simple Mill');
       } else {
         expect(name).toBe('Double Mill');
-        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 68 }));
+        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 56 }));
       }
     }
     // Three straight mills together are still a Triple Mill.
@@ -104,7 +104,7 @@ describe('scoring audit fixes', () => {
     const result = score({ 0: 'red', 1: 'red', 2: 'red', 6: 'red', 7: 'red' }, { relics: ['the-crooked-rule'] });
     const stats = emptyStats();
     tally(stats, {}, { motion: { kind: 'place' }, score: result } as unknown as ActionResult);
-    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 136 });
+    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 112 });
     expect(stats.formations.simple).toMatchObject({ count: 1, bonus: 0 });
   });
 

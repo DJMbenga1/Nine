@@ -23,12 +23,14 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Simple Mill | 5 | +0 | +30 | per line |
 | Restoration | 4 | +15 | +40 | per line |
 | Linked Mill | 3 | +38 | +56 | per line |
-| Double Mill | 3 | +68 | +68 | per line |
+| Double Mill | 3 | +56 | +56 | per line |
 | Exchange | 3 | +105 | +119 | per line |
 | Bridge | 2 | +150 | +165 | per line |
 | Reflection | 3 | +300 | +450 | once a Measure |
 | Spectrum | 3 | +375 | +450 | once a Measure |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
+
+Closing one previously scored line again earns Restoration. Closing two together earns the Double Mill bonus on each line and one Double Mill practice. Both lines still count as reformed for relics such as Ouroboros.
 
 Reflection requires two different mills of the same color that map onto each other under a half turn about the center. With The Dichroscope the two mills may have different ordinary colors. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
 

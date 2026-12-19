@@ -198,6 +198,20 @@ describe('Exchange', () => {
     expect(again.state.formationCounts.restoration).toBe(2);
   });
 
+  it('scores a returning Weaver stone as a Double Mill when it restores both lines together', () => {
+    const state = table(allRed([0, 1, 3, 4]), ['red'], { boardId: 'weaver', patch: { relics: [] } });
+    const first = placeStone(state, 0, 2);
+    expect(first.score?.double).toBe(true);
+    const away = moveStone(first.state, 2, 10);
+    expect(away.state.completedMills).toEqual([]);
+    const back = moveStone(away.state, 10, 2);
+    expect(back.score?.mills.map(m => [m.formation, m.reformed, m.total])).toEqual([
+      ['double', true, 86],
+      ['double', true, 86],
+    ]);
+    expect(back.practice).toMatchObject([{ id: 'double', earned: 1, need: 3 }]);
+  });
+
   it('keeps Double Mill when the slide completes two lines at once', () => {
     // Weaver: the north file stood; its stone at 1 slides to the corner 0 and closes outer west and the
     // northwest diagonal together.
@@ -803,7 +817,7 @@ describe('Formation support', () => {
     const pool = FORMATION_IDS.slice();
     const bonus = (id: keyof typeof FORMATION_DEFS) => formationBonus(id, id === 'simple' ? 7 : id === 'linked' ? 3 : 1);
     const order = formationRows(bonus).flat();
-    expect(order.map(bonus)).toEqual([15, 68, 105, 150, 150, 180, 300, 375, 1000]);
+    expect(order.map(bonus)).toEqual([15, 56, 105, 150, 150, 180, 300, 375, 1000]);
     expect(order.slice(3, 5)).toEqual(['linked', 'bridge']);
     expect(FORMATION_IDS).toEqual(pool);
   });
@@ -816,7 +830,7 @@ describe('Formation support', () => {
     expect(paid.resonance[0].points).toBe(44);
     expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(68);
     expect(score(entries, { ...linked, scoredLines: [0, 1] }).mills[0].total).toBe(45);
-    expect(score(entries).mills.map(m => m.total)).toEqual([98, 98]);
+    expect(score(entries).mills.map(m => m.total)).toEqual([86, 86]);
     entries[4][1].enhancements = ['lapis'];
     expect(score(entries, linked).mills[0].total).toBe(148);
   });

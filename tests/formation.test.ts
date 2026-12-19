@@ -62,10 +62,10 @@ describe('formations', () => {
     expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
     expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
     expect(scored.mills.find((mill) => mill.millId === 3)?.multipliers).toEqual([]);
-    // Each line 30 + the level-1 Double Mill 68 = 98; the reformed one ×2 for Ouroboros.
-    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(196);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(98);
-    expect(scored.points).toBe(294);
+    // Each line 30 + the level-1 Double Mill 56 = 86; the reformed one ×2 for Ouroboros.
+    expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(172);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(86);
+    expect(scored.points).toBe(258);
   });
 
   it('links only when a new mill shares a stone with a mill that is still standing', () => {

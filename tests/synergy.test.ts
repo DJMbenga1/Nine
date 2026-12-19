@@ -106,8 +106,8 @@ describe('formation and identity relics', () => {
     expect(both.double).toBe(true);
     expect(both.mills.every((mill) => mill.formation === 'double')).toBe(true);
     expect(both.relics).not.toContain('first-principles');
-    // 30 from the stones and the Double Mill's 68 on each line.
-    expect(both.mills.every((mill) => mill.total === 98)).toBe(true);
+    // 30 from the stones and the Double Mill's 56 on each line.
+    expect(both.mills.every((mill) => mill.total === 86)).toBe(true);
   });
 
   it('counts the current formation exactly once for The Grand Design', () => {
@@ -131,12 +131,12 @@ describe('formation and identity relics', () => {
     expect(last.bonuses).toHaveLength(0);
     expect(last.relics).toContain('the-ninth-bell');
 
-    // Every mill the last action completes rings: a Double Mill is ×4 on each line, (30 + Double 68) × 4.
+    // Every mill the last action completes rings: a Double Mill is ×4 on each line, (30 + Double 56) × 4.
     const pair = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
       [3, piece('d')], [4, piece('e')],
     ], { relics: ['the-ninth-bell'], finalAction: true });
-    expect(pair.mills.map((mill) => mill.total)).toEqual([392, 392]);
+    expect(pair.mills.map((mill) => mill.total)).toEqual([344, 344]);
 
     // Any earlier action, however many lines the Measure has already scored, is not the last.
     const earlier = play(reds(['a', 'b', 'c']), { relics: ['the-ninth-bell'], finalAction: false, scoredLines: [1, 2, 3, 4, 5] });

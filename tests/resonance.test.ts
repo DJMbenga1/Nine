@@ -141,8 +141,8 @@ describe('resonance', () => {
     expect(scored.resonance.map((award) => award.millId)).toEqual([12]);
     expect(scored.resonance[0]?.sourceId).toBe(3);
     expect(scored.resonance[0]?.distance).toBe(2);
-    // Double gives 98, then the pulse halves to 49 and 24.
-    expect(scored.resonance[0]?.points).toBe(24);
+    // Double gives 86, then the pulse halves to 43 and 21.
+    expect(scored.resonance[0]?.points).toBe(21);
     expect(scored.resonance.some((award) => award.millId === 0)).toBe(false);
   });
 

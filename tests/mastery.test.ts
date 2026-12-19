@@ -157,7 +157,7 @@ describe('formation values', () => {
       simple: [5, 0, 30],
       linked: [3, 38, 56],
       restoration: [4, 15, 40],
-      double: [3, 68, 68],
+      double: [3, 56, 56],
       exchange: [3, 105, 119],
       bridge: [2, 150, 165],
       spectrum: [3, 375, 450],
@@ -213,8 +213,8 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES.double.layout);
     expect(scored.mills.map((mill) => mill.formation)).toEqual(['double', 'double']);
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
-    // 30 in stones and the Level I Double bonus of 68 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([98, 98]);
+    // 30 in stones and the Level I Double bonus of 56 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([86, 86]);
   });
 
   it('gives two Perfect Rings closed at once two practice', () => {
@@ -398,13 +398,13 @@ describe('Omens and mastery', () => {
 
   it('pays owned mastery and its breakthrough without an Omen', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned);
-    // (30 + Double V 340) × 3 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([1110, 1110]);
+    // (30 + Double V 280) × 3 on each line.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([930, 930]);
   });
 
   it('treats every formation as mastery I under The False Geometry, and silences its breakthrough', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['false-geometry']);
-    expect(scored.mills.map((mill) => mill.total)).toEqual([98, 98]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([86, 86]);
     expect(scored.mills.every((mill) => !mill.multipliers.some((m) => m.breakthrough))).toBe(true);
     // The Double Mill was still made: it earns its practice.
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
@@ -442,7 +442,7 @@ describe('Omens and mastery', () => {
     const played = placeStone(omened, 0, 0);
     // Double I on each line, and no breakthrough, under the Omen.
     for (const mill of played.score!.mills) {
-      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(68);
+      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(56);
       expect(mill.multipliers.some((m) => m.breakthrough)).toBe(false);
     }
     expect(played.state.mastery.double).toBe(6);
@@ -486,7 +486,7 @@ describe('breakthroughs', () => {
 
   it('applies once to each line of a Double Mill', () => {
     const scored = scoreOf(FIXTURES.double.layout, { breakthroughs: { double: 1 } });
-    expect(scored.mills.map((mill) => mill.total)).toEqual([196, 196]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([172, 172]);
     for (const mill of scored.mills) expect(mill.multipliers.filter((m) => m.breakthrough === 'double')).toHaveLength(1);
     expect(scored.mills[0].multipliers[0].label).toBe('Double Mill Breakthrough ×2');
   });
@@ -573,7 +573,7 @@ describe('the study bay', () => {
 
   it('counts an Advanced Study per Double Mill line, including the Corpus and the current tier once', () => {
     const bonus = studyBonuses('double', 5, 8, 2, true);
-    expect(bonus).toEqual({ from: 2040, to: 3264, factor: 3 });
+    expect(bonus).toEqual({ from: 1680, to: 2688, factor: 3 });
   });
 
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {
