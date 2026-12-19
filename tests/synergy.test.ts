@@ -590,15 +590,15 @@ describe('engravings and resonance relics', () => {
     const extraReds: [number, Stone][] = [16, 17, 18].map((pos) => [pos, piece(`x${pos}`)]);
     const hop = (result: ReturnType<typeof play>) => result.resonance.map((award) => [award.millId, award.retention, award.points]);
 
-    // The Linked Mill sends 70.
-    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 35]]);
+    // Spectrum sends the 30 stone points. A two-color Linked Mill sends 70.
+    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 15]]);
     // Red and blue: +60.
     const two = play(linked, { previousCompleted: [0], relics: ['chromatic-bridge'] });
     expect(hop(two)).toEqual([[0, 110, 77]]);
     expect(two.relics).toContain('chromatic-bridge');
     // Red, blue and green: +90, though the green mill is nowhere on the path.
     const three = play([...linked, ...greens], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] });
-    expect(hop(three)).toEqual([[0, 140, 98]]);
+    expect(hop(three)).toEqual([[0, 140, 42]]);
     // A second red mill adds no color.
     expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 77]]);
 

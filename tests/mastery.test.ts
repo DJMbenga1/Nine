@@ -228,7 +228,6 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, FIXTURES['perfect-ring'].patch);
     expect(scored.resonance.length).toBeGreaterThan(0);
     expect(completionsOf(scored)).toEqual([
-      { id: 'linked', count: 1 },
       { id: 'perfect-ring', count: 1 },
     ]);
   });
@@ -417,7 +416,7 @@ describe('Omens and mastery', () => {
     const award = ring.achievements.find((entry) => entry.id === 'perfect-ring');
     expect(award?.points).toBe(0);
     expect(award?.breakthrough).toBeUndefined();
-    expect(completionsOf(ring).map((entry) => entry.id)).toEqual(['linked', 'perfect-ring']);
+    expect(completionsOf(ring).map((entry) => entry.id)).toEqual(['perfect-ring']);
   });
 
   it('gives nothing for a formation an Omen prevents', () => {
@@ -503,7 +502,7 @@ describe('breakthroughs', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, breakthroughs: { 'perfect-ring': 3 } });
     const ring = scored.achievements.find((award) => award.id === 'perfect-ring')!;
     expect(ring).toMatchObject({ points: 4000, base: 1000, breakthrough: 4 });
-    expect(scored.mills[0].total).toBe(70);
+    expect(scored.mills[0].total).toBe(30);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
     expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
     const reflection = scoreOf(FIXTURES.reflection.layout, { ...FIXTURES.reflection.patch, breakthroughs: { reflection: 2 } });

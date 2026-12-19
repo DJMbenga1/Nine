@@ -135,9 +135,10 @@ describe('formations', () => {
       [17, stone({ id: 'wild', type: 'prism', color: 'red' })],
       [18, stone({ id: 'h', color: 'green' })],
     ];
-    // Three ordinary colors alone no longer earn a second board award.
-    const first = line(board, { previousCompleted: [0, 4] });
+    // Even a mastered Simple Mill with a breakthrough gives way to Spectrum.
+    const first = line(board, { previousCompleted: [0, 4], mastery: { simple: 5 }, breakthroughs: { simple: 2 } });
     expect(first.mills[0]?.color).toBe('green');
+    expect(first.mills[0]?.formation).toBe('spectrum');
     expect(first.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
     expect(first.mills[0]?.total).toBe(30);
     expect(first.points).toBe(405);
@@ -156,8 +157,13 @@ describe('formations', () => {
     ];
     const first = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2] });
     expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
-    expect(first.mills[0]?.formation).toBe('linked');
-    expect(first.points).toBe(1157);
+    expect(first.mills[0]?.formation).toBe('perfect-ring');
+    expect(first.points).toBe(1067);
+    // Only the line resonates. Retention follows Perfect Ring mastery.
+    const trained = line(outer, { previousCompleted: [0, 1, 2], mastery: { linked: 4, 'perfect-ring': 2 } });
+    expect(trained.mills[0]?.total).toBe(30);
+    expect(trained.resonance.map(r => r.points).sort((a, b) => a - b)).toEqual([8, 16, 16]);
+    expect(trained.points).toBe(2070);
 
     const repeat = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2], ringsAwarded: [true, false, false] });
     expect(repeat.achievements).toEqual([]);

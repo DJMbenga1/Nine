@@ -559,7 +559,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     };
   }
 
-  // An earned board award replaces Restoration on the lines that completed it.
+  // An earned board award takes priority on the lines that completed it.
   // A replay of a standing line cannot complete a new board formation.
   const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
   const { awards: achievements, byLine } = boardAchievements(query, formed, geometry, rosetta, relics, completedNow);
@@ -578,7 +578,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const bent = isCrooked(geometry, millId);
     const simultaneous = double && !bent && !replay;
     const { formation: direct, linked, joins, leaves } = classifyMill(millId, simultaneous, reformed, shape);
-    const formation = direct === 'restoration' ? byLine.get(millId) ?? direct : direct;
+    const formation = byLine.get(millId) ?? direct;
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
     const activationQuery = stoneQuery(query, millId);
@@ -772,8 +772,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       reformed,
       formation,
       linked,
-      ...(joins ? { joins } : {}),
-      ...(leaves ? { leaves } : {}),
+      ...(formation === 'bridge' && joins ? { joins } : {}),
+      ...(formation === 'exchange' && leaves ? { leaves } : {}),
       ...(penalties.length ? { penalties } : {}),
       ...(boost ? { boost: { ...boost } } : {}),
       ...(isCrooked(geometry, millId) ? { crooked: true } : {}),
@@ -1517,8 +1517,8 @@ function formationName(id: FormationId, count = 2): string {
  * A mill's formation as its action names it, and as its bonus is labelled: a Double or Triple Mill is
  * named for the straight mills formed together, and a crooked one beside them is not one of them.
  */
-export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation'>[], id: FormationId): string {
-  return formationName(id, mills.filter((mill) => mill.formation === 'double').length);
+export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation' | 'crooked'>[], id: FormationId): string {
+  return formationName(id, mills.filter((mill) => !mill.crooked).length);
 }
 
 /**
@@ -1585,7 +1585,7 @@ function clustersOf(lines: readonly number[], touch: (a: number, b: number) => b
 }
 
 /**
- * Determine the direct formation before applying any board award that replaces Restoration.
+ * Determine the direct formation before applying a higher-priority board award.
  * A line is linked whenever it shares a stone with a mill that stood before and after the action.
  */
 function classifyMill(
@@ -1717,8 +1717,8 @@ function boardAchievements(
   completedNow: readonly number[],
 ) {
   const awards: BoardAchievement[] = [];
-  // Multiple independent awards can pay. For effects that read one line's mastery,
-  // the more specific pattern wins, with Perfect Ring above Reflection above Spectrum.
+  // A scoring line belongs to one award. Ring closure excludes Reflection on
+  // that ring, then Spectrum can use any remaining new lines and standing support.
   const byLine = new Map<number, BoardAchievementId>();
   if (!completedNow.length) return { awards, byLine };
   const rules = sup(query);
@@ -1733,13 +1733,6 @@ function boardAchievements(
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     };
   };
-  const sets = rules.spectrum ? [] : spectrumSets(query, formed, geometry, completedNow);
-  for (const mills of sets) {
-    for (const id of mills) if (completedNow.includes(id)) byLine.set(id, 'spectrum');
-    const points = bonusOf(query, 'spectrum', rosetta);
-    if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
-    awards.push(award('spectrum', points, { mills }));
-  }
   // A ring needs a stone at every point and a side completed on this action.
   const seated = new Set(query.seats ?? []);
   const closedRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
@@ -1759,19 +1752,27 @@ function boardAchievements(
     }
   }
   const freshRings = closedRings.filter(ring => !query.ringsAwarded?.[ring]);
-  if (!freshRings.length) return { awards, byLine };
-  const order = [...(query.rings ?? [])];
-  const base = bonusOf(query, 'perfect-ring', rosetta);
-  if (rosetta && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
-  const crowned = hasRelic(query.relics, 'crown-of-rings');
-  for (const ring of freshRings) {
-    const place = order.length + 2;
-    order.push(ring);
-    const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
-    // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
-    if (crowned && points !== base) relics.add('crown-of-rings');
-    for (const id of geometry.rings[ring]) if (completedNow.includes(id)) byLine.set(id, 'perfect-ring');
-    awards.push(award('perfect-ring', points, { ring }));
+  if (freshRings.length) {
+    const order = [...(query.rings ?? [])];
+    const base = bonusOf(query, 'perfect-ring', rosetta);
+    if (rosetta && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
+    const crowned = hasRelic(query.relics, 'crown-of-rings');
+    for (const ring of freshRings) {
+      const place = order.length + 2;
+      order.push(ring);
+      const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
+      // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
+      if (crowned && points !== base) relics.add('crown-of-rings');
+      for (const id of geometry.rings[ring]) if (completedNow.includes(id)) byLine.set(id, 'perfect-ring');
+      awards.push(award('perfect-ring', points, { ring }));
+    }
+  }
+  const sets = rules.spectrum ? [] : spectrumSets(query, formed, geometry, completedNow, byLine);
+  for (const mills of sets) {
+    for (const id of mills) if (completedNow.includes(id)) byLine.set(id, 'spectrum');
+    const points = bonusOf(query, 'spectrum', rosetta);
+    if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
+    awards.push(award('spectrum', points, { mills }));
   }
   return { awards, byLine };
 }
@@ -1782,6 +1783,7 @@ function boardAchievements(
  */
 function spectrumSets(
   query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, completedNow: readonly number[],
+  claimed: ReadonlyMap<number, BoardAchievementId>,
 ): number[][] {
   if (formed.length < 3 || (query.spectrumAwarded && !query.spectrumMills)) return [];
   const lines: Record<OrdinaryColor, number[]> = { red: [], blue: [], green: [] };
@@ -1793,7 +1795,7 @@ function spectrumSets(
   const count = () => Math.min(lines.red.length, lines.blue.length, lines.green.length);
   for (const id of formed) if (!completedNow.includes(id)) add(id);
   const before = count();
-  for (const id of completedNow) add(id);
+  for (const id of completedNow) if (!claimed.has(id)) add(id);
   const sets: number[][] = [];
   for (let i = before; i < count(); i++) sets.push(ORDINARY_COLORS.map(color => lines[color][i]));
   return sets;

@@ -1244,7 +1244,7 @@ export interface MillBreakdown {
   exact?: string;
   /** Whether this line scored earlier this Measure, regardless of its current formation. */
   reformed: boolean;
-  /** A board formation can replace Restoration. Its bonus and practice live on the award. */
+  /** A board formation takes priority over a direct formation. Its bonus and practice live on the award. */
   formation: FormationId;
   /**
    * The line's shape, whatever its formation: it shares a stone with a mill that stood before the

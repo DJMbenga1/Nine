@@ -151,7 +151,7 @@ describe('resonance', () => {
     const plain = line(outer, { previousCompleted: [0, 1, 2] });
     const far = plain.resonance.find((award) => award.millId === 1);
     expect(far?.path).toEqual([3, 0, 1]);
-    expect(far?.points).toBe(17);
+    expect(far?.points).toBe(7);
 
     const conducted = line(outer, {
       previousCompleted: [0, 1, 2],
@@ -159,8 +159,8 @@ describe('resonance', () => {
     });
     const better = conducted.resonance.find((award) => award.millId === 1);
     expect(better?.path).toEqual([3, 0, 1]);
-    // 35 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
-    expect(better?.points).toBe(28);
+    // 15 arrives on line 0; the Conductor keeps 50 + 30 = 80% of it.
+    expect(better?.points).toBe(12);
     expect(better?.conductor).toBe(true);
     expect(better?.retention).toBe(80);
   });
@@ -267,9 +267,9 @@ describe('resonance', () => {
       { previousCompleted: [12, 6] },
     );
     expect(scored.achievements).toEqual([{ id: 'spectrum', mills: [0, 12, 6], points: 375 }]);
-    expect(scored.mills[0]?.total).toBe(70);
-    expect(scored.resonance.map((award) => award.points)).toEqual([35]);
-    expect(scored.points).toBe(480);
+    expect(scored.mills[0]?.total).toBe(30);
+    expect(scored.resonance.map((award) => award.points)).toEqual([15]);
+    expect(scored.points).toBe(420);
     expect(scored.money).toEqual([]);
     expect(scored.rubyGains).toEqual([]);
   });

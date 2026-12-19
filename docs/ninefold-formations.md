@@ -14,7 +14,7 @@ On Classic, place six red stones along the outer north and south sides, then six
 
 Each set of three standing mills, one red, one blue and one green, earns 375 points at Mastery I and one practice. Each line can contribute to one Spectrum per Measure. A line stays used even if it breaks or changes color. When several lines qualify for one color, a standing line takes priority over one just completed. Board order breaks ties.
 
-Every new set triggers Three Principles and Threefold Pact. The Rainbow triggers only on the first Spectrum each Measure. The same line can help earn both Spectrum and Reflection.
+Every new set triggers Three Principles and Threefold Pact. The Rainbow triggers only on the first Spectrum each Measure. A line that earns Reflection can support Spectrum on a later action.
 
 ## When a mill returns
 
@@ -62,16 +62,24 @@ The first row is a line on its own or beside another. The second is the craft of
 
 ### One name to a line
 
-Each scoring line takes one name, the first that fits:
+Each scoring line earns one formation bonus and practice for that formation alone. Check new board awards first, in order of priority.
+
+1. **Perfect Ring** claims the sides that close the ring.
+2. **Reflection** claims the newly completed lines in an eligible opposite pair.
+3. **Spectrum** uses standing lines and any remaining newly completed lines.
+
+Each board award pays once, even when two lines finish it together. Stones and applicable effects still score on each line. The line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse.
+
+For each line left over, use the first match below.
 
 1. **Double Mill.** Two eligible straight lines in one action, at least one of which has yet to score this Measure. Three or more straight lines still use Double Mill mastery.
-2. **Restoration.** The line scored earlier this Measure. A new board award that the line completes takes priority. If two Restorations remain, each earns its own bonus and together they earn one Restoration practice.
+2. **Restoration.** The line scored earlier this Measure. If two Restorations remain, each earns its own bonus and together they earn one Restoration practice.
 3. **Exchange.**
 4. **Bridge.**
 5. **Linked Mill.**
 6. **Simple Mill.**
 
-Spectrum, Reflection and Perfect Ring each pay once per award, even when two returning lines complete the same pattern. Only the returning lines that complete that pattern give up Restoration. All other line formations keep their usual bonuses and practice.
+For example, if two fresh lines close together and one completes Spectrum, the other still earns Double Mill. If both close the same Perfect Ring, the action earns one Perfect Ring award and one Perfect Ring practice.
 
 Previews and commits call the same function (`evaluateTransition`), with the same inputs. `previewMove` passes the stone's starting point, just as the commit does.
 

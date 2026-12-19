@@ -141,7 +141,7 @@ describe('Paracelsus’s Three Principles', () => {
     expect(result.state.money).toBe(4 + 3 + 1 + 1);
     expect(result.state.board[0]?.baseValue).toBe(20);
     expect(result.state.spectrumAwarded).toBe(true);
-    expect(result.practice?.map(x => x.id)).toEqual(['simple', 'spectrum']);
+    expect(result.practice?.map(x => x.id)).toEqual(['spectrum']);
     expect(result.investment!.invest(['p8'])!.state.board[8]?.baseValue).toBe(20);
     const beats = reckon(result);
     const replays = beats.filter(b => b.kind === 'mill' && b.relics.includes('three-principles'));
