@@ -73,7 +73,9 @@ describe('Workshop descriptions leave combinations to the player', () => {
       shop: { ...game.shop!, relics: [{ id: 'furnace', sold: false }, { id: 'second-creation', sold: false }] },
     });
     const furnace = detailFor(model, { kind: 'relic', offer: 0 });
-    expect(ruleOf(furnace)).toBe(RELIC_DEFS.furnace.effect);
+    expect(ruleOf(furnace)).toContain('No eligible plain Stone in your bag.');
+    const eligible = detailFor({ ...model, stones: [game.bag[0]] }, { kind: 'relic', offer: 0 });
+    expect(ruleOf(eligible)).toContain('Choose a plain Stone to become an Ember.');
     expect(furnace).not.toMatch(/kin-bag|Works with/);
     expect(ruleOf(detailFor(model, { kind: 'relic', offer: 1 }))).toContain('Adds 1 stone.');
   });

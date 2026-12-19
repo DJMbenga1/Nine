@@ -1,4 +1,4 @@
-import type { Rarity, RelicId } from './types';
+import type { NatureGift, Rarity, RelicId } from './types';
 
 export interface RelicDef {
   id: RelicId;
@@ -7,6 +7,13 @@ export interface RelicDef {
   fullName?: string;
   rarity: Rarity;
   effect: string;
+  /** Nature conferred on acquisition, before the starting deal or by choice in the Workshop. */
+  natureGift?: NatureGift['nature'];
+}
+
+export function relicNatureGift(relic: RelicId): NatureGift | undefined {
+  const nature = RELIC_DEFS[relic].natureGift;
+  if (nature) return { relic, nature, count: relic === 'royal-blood' ? 2 : 1 };
 }
 
 /** Relic offers roll rarity first. Weights sum to 100. */
@@ -240,45 +247,52 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'second-life': {
     id: 'second-life',
+    natureGift: 'ember',
     name: 'The Rekindling',
     rarity: 'uncommon',
-    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. Unstable still destroys it. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. Unstable still destroys it. When you gain this relic, a plain Stone becomes an Ember.',
   },
   'hall-of-mirrors': {
     id: 'hall-of-mirrors',
+    natureGift: 'mirror',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, a plain Stone becomes a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
+    natureGift: 'gold',
     name: 'The Chrysopoeia',
     rarity: 'uncommon',
-    effect: 'A Gold stone earns twice as much from its ability. When you gain this relic, your weakest plain Stone becomes Gold.',
+    effect: 'A Gold stone earns twice as much from its ability. When you gain this relic, a plain Stone becomes Gold.',
   },
   redoubled: {
     id: 'redoubled',
+    natureGift: 'ruby',
     name: 'The Rubedo',
     rarity: 'rare',
-    effect: 'Triples the base value a Pearl gains from its ability. When you gain this relic, your weakest plain Stone becomes a Pearl.',
+    effect: 'Triples the base value a Pearl gains from its ability. When you gain this relic, a plain Stone becomes a Pearl.',
   },
   'sleight-of-hand': {
     id: 'sleight-of-hand',
+    natureGift: 'trickster',
     name: 'Sleight of Hand',
     rarity: 'rare',
-    effect: 'Each direct mill with a Trickster in it gains +30 points, or +60 when a Trickster\'s swap formed it. When you gain this relic, your weakest plain Stone becomes a Trickster.',
+    effect: 'Each direct mill with a Trickster in it gains +30 points, or +60 when a Trickster\'s swap formed it. When you gain this relic, a plain Stone becomes a Trickster.',
   },
   'spirit-lantern': {
     id: 'spirit-lantern',
+    natureGift: 'phantom',
     name: 'Spirit Lantern',
     rarity: 'rare',
-    effect: 'Each direct mill with a Phantom\'s ghost in it gains +80 points. When you gain this relic, your weakest plain Stone becomes a Phantom.',
+    effect: 'Each direct mill with a Phantom\'s ghost in it gains +80 points. When you gain this relic, a plain Stone becomes a Phantom.',
   },
   'the-last-word': {
     id: 'the-last-word',
+    natureGift: 'eternal',
     name: 'The Last Word',
     rarity: 'legendary',
-    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its mill scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, your weakest plain Stone becomes an Eternal.',
+    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its mill scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, a plain Stone becomes an Eternal.',
   },
   'the-inheritance': {
     id: 'the-inheritance',
@@ -560,39 +574,45 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'understudy': {
     id: 'understudy',
+    natureGift: 'trickster',
     name: 'The Understudy',
     rarity: 'uncommon',
-    effect: 'A stone swapped by a Trickster can swap like one for the rest of the Measure. When you gain this relic, your weakest plain Stone becomes a Trickster.',
+    effect: 'A stone swapped by a Trickster can swap like one for the rest of the Measure. When you gain this relic, a plain Stone becomes a Trickster.',
   },
   'haunted-ground': {
     id: 'haunted-ground',
+    natureGift: 'phantom',
     name: 'Haunted Ground',
     rarity: 'rare',
-    effect: 'A Phantom\'s ghost stays on its point for 3 actions after the slide, instead of 1. When you gain this relic, your weakest plain Stone becomes a Phantom.',
+    effect: 'A Phantom\'s ghost stays on its point for 3 actions after the slide, instead of 1. When you gain this relic, a plain Stone becomes a Phantom.',
   },
   'furnace': {
     id: 'furnace',
+    natureGift: 'ember',
     name: 'The Furnace',
     rarity: 'uncommon',
-    effect: 'When an Ember burns out, its base value is split as base value between the other two stones of the first mill it scored in. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'When an Ember burns out, its base value is split as base value between the other two stones of the first mill it scored in. When you gain this relic, a plain Stone becomes an Ember.',
   },
   'royal-blood': {
     id: 'royal-blood',
+    natureGift: 'ruby',
     name: 'The Split Pearl',
     rarity: 'uncommon',
-    effect: 'When a Pearl gains base value from its ability, another Pearl gains half as much, rounded down. When you gain this relic, your two weakest plain Stones become Pearls.',
+    effect: 'When a Pearl gains base value from its ability, another Pearl gains half as much, rounded down. When you gain this relic, two plain Stones become Pearls.',
   },
   'kings-decree': {
     id: 'kings-decree',
+    natureGift: 'crown',
     name: 'King\'s Decree',
     rarity: 'rare',
-    effect: 'A Crown also doubles a mill formed through it when a point next to the Crown belongs to another standing mill. When you gain this relic, your weakest plain Stone becomes a Crown.',
+    effect: 'A Crown also doubles a mill formed through it when a point next to the Crown belongs to another standing mill. When you gain this relic, a plain Stone becomes a Crown.',
   },
   'looking-glass': {
     id: 'looking-glass',
+    natureGift: 'mirror',
     name: 'Dee\'s Black Mirror',
     rarity: 'uncommon',
-    effect: 'When a Mirror borrows a base value, it doubles that value for scoring. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'When a Mirror borrows a base value, it doubles that value for scoring. When you gain this relic, a plain Stone becomes a Mirror.',
   },
   'common-man': {
     id: 'common-man',
@@ -638,15 +658,17 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'event-horizon': {
     id: 'event-horizon',
+    natureGift: 'void',
     name: 'The Bottomless Drawer',
     rarity: 'rare',
-    effect: 'When you cull a stone, a Void in your bag gains its base value. When you gain this relic, your weakest plain Stone becomes a Void.',
+    effect: 'When you cull a stone, a Void in your bag gains its base value. When you gain this relic, a plain Stone becomes a Void.',
   },
   'fools-gold': {
     id: 'fools-gold',
+    natureGift: 'gold',
     name: 'Fool\'s Gold',
     rarity: 'common',
-    effect: 'Earn $3 when you discard a Gold stone. When you gain this relic, your weakest plain Stone becomes Gold.',
+    effect: 'Earn $3 when you discard a Gold stone. When you gain this relic, a plain Stone becomes Gold.',
   },
   'compound-interest': {
     id: 'compound-interest',
@@ -838,7 +860,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'undertome',
     name: 'The Undertome',
     rarity: 'uncommon',
-    effect: 'When you cull a stone whose nature is not Stone, a plain Stone in your bag takes that nature, if there is one.',
+    effect: 'When you cull a stone with a special nature, choose a plain Stone in your bag to inherit it, if available.',
   },
   'offering': {
     id: 'offering',
@@ -872,9 +894,10 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'bellows': {
     id: 'bellows',
+    natureGift: 'ember',
     name: 'Bellows',
     rarity: 'uncommon',
-    effect: 'Each Ember that burns out adds +12 points to every later direct mill, for the rest of the Attempt. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'Each Ember that burns out adds +12 points to every later direct mill, for the rest of the Attempt. When you gain this relic, a plain Stone becomes an Ember.',
   },
   'counterweight': {
     id: 'counterweight',
@@ -938,9 +961,10 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'timekeeper': {
     id: 'timekeeper',
+    natureGift: 'eternal',
     name: 'Timekeeper',
     rarity: 'legendary',
-    effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, your weakest plain Stone becomes an Eternal.',
+    effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, a plain Stone becomes an Eternal.',
   },
   'colorblind': {
     id: 'colorblind',
@@ -1252,10 +1276,11 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'moneylenders-stone': {
     id: 'moneylenders-stone',
+    natureGift: 'malachite',
     name: "Moneylender's Stone",
     fullName: "The Moneylender's Stone",
     rarity: 'rare',
-    effect: 'Malachite investments cost $3 per stone. When you gain this relic, your weakest eligible plain Stone becomes Malachite.',
+    effect: 'Malachite investments cost $3 per stone. When you gain this relic, a plain Stone becomes Malachite.',
   },
   'the-penumbra': {
     id: 'the-penumbra',

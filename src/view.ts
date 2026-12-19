@@ -1,3 +1,4 @@
+import { relicNatureGift } from './game/relics';
 import { contributions, oddities } from './keeperBook';
 import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
@@ -57,7 +58,7 @@ import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
-import type { LedgerEntry } from './game/types';
+import type { LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
 import { radiance, victoryCrest } from './art/engraved/radiance';
@@ -104,7 +105,7 @@ import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
-import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
@@ -292,7 +293,9 @@ export interface Model {
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null; pair?: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
+  picking: null | { kind: 'stone'; offer: number }
+    | (NatureGift & { kind: 'nature'; selected: string[]; focused?: string; purchase?: { offer: number; bonus: boolean } })
+    | { kind: 'engraving'; offer: number; pos: number | null; pair?: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -447,6 +450,8 @@ export interface Hooks {
   buyStone(offer: number): void;
   buyStock(offer: number): void;
   chooseStone(id: string): void;
+  chooseNatureStone(id: string): void;
+  confirmNature(): void;
   /** A relic from the case, or with `bonus` one the Omen earned (or The Appraiser's), kept apart from it. */
   buyRelic(offer: number, bonus?: boolean): void;
   buyEngraving(offer: number): void;
@@ -934,6 +939,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
     else if (act === 'choose-stone') hooks.chooseStone(actEl.dataset.id ?? '');
+    else if (act === 'nature-stone') hooks.chooseNatureStone(actEl.dataset.id ?? '');
+    else if (act === 'confirm-nature') hooks.confirmNature();
     else if (act === 'debug-seed') hooks.debugSeed(readNumber('#dbg-seed'));
     else if (act === 'debug-money') hooks.debugMoney(readNumber('#dbg-money'));
     else if (act === 'debug-relic') {
@@ -3654,6 +3661,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (next.bagOpen) return page('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.picking) return page('book-mode', ledgerMarkup(next));
+    if (next.picking?.kind === 'nature') {
+      const { focused } = next.picking;
+      const scroll = overlay.querySelector('.felt-grid')?.scrollTop ?? 0;
+      show('tray-mode service-mode', naturePickMarkup(next));
+      const grid = overlay.querySelector('.felt-grid');
+      if (grid && focused) grid.scrollTop = scroll;
+      const target = focused ? `[data-act="nature-stone"][data-id="${CSS.escape(focused)}"]` : '#nature-title';
+      overlay.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+      return;
+    }
     if (next.picking?.kind === 'stone') {
       show('tray-mode', stonePickMarkup(next));
       overlay.querySelector<HTMLButtonElement>('.pick')?.focus({ preventScroll: true });
@@ -5022,6 +5039,7 @@ function standKey(host: HTMLElement, selector: string | null): HTMLElement | nul
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
+  if (picking.kind === 'nature') return `nature:${picking.relic}:${picking.nature}:${picking.count}:${picking.purchase?.offer ?? 'gift'}:${picking.selected.join(',')}`;
   if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}:${picking.crucible?.inscription ?? ''}:${picking.crucible?.to ?? ''}`;
   if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}:${picking.pair ?? ''}`;
   return `stone:${picking.offer}`;
@@ -6675,6 +6693,12 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   const held = copies(model.relics, id);
   const n = held + Number(buying);
   let effect = RELIC_DEFS[id].effect;
+  const gift = buying && relicNatureGift(id);
+  if (gift) {
+    const count = Math.min(gift.count, model.stones.filter(stone => canGainNature(stone)).length);
+    const choice = count ? naturePrompt(gift.nature, count) + '.' : 'No eligible plain Stone in your bag.';
+    effect = effect.replace(/When you gain this relic, .+$/, choice);
+  }
   if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} ${model.relics.length === 1 ? 'copy' : 'copies'}.`;
   if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} ${model.stones.length === 1 ? 'stone' : 'stones'}.`;
   if (n > 1) {
@@ -7215,6 +7239,47 @@ function denMarkup(theme: WorkshopTheme): string {
     <svg class="snatch" id="snatch" aria-hidden="true"></svg>
     <div class="drops" id="drops" aria-hidden="true"></div>
   </section>`;
+}
+
+function naturePrompt(nature: NatureGift['nature'], count: number): string {
+  const name = INTRINSIC_DEFS[nature].name;
+  const amount = count === 1 ? 'a plain Stone' : count === 2 ? 'two plain Stones' : `${count} plain Stones`;
+  const result = nature === 'gold' || nature === 'malachite' ? name
+    : count > 1 ? `${name}s` : `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+  return `Choose ${amount} to become ${result}`;
+}
+
+export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible'>): string {
+  const pick = model.picking;
+  if (pick?.kind !== 'nature') return '';
+  const relic = RELIC_DEFS[pick.relic];
+  const nature = INTRINSIC_DEFS[pick.nature];
+  const price = pick.purchase ? ` · $${relicPrice(pick.relic)}` : '';
+  const cards = model.eligible.map(stone => {
+    const chosen = pick.selected.includes(stone.id);
+    const result = chosen ? { ...stone, intrinsic: pick.nature, rarity: nature.rarity } : stone;
+    return `<button type="button" class="pick${chosen ? ' chosen' : ''}" data-act="nature-stone" data-id="${stone.id}"
+      aria-pressed="${chosen}" aria-label="${pickName(result)}" ${stoneAttrs(result)}>
+      ${stoneSvg(result)}<span>${colorName(stone.color)} ${chipLabel(result)} · ${stone.baseValue}</span>
+    </button>`;
+  }).join('');
+  return `<div class="tray service-tray inscription-tray nature-tray" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="nature-title">
+    <header class="tray-head">
+      <div class="tray-die">${relicMedallion(pick.relic)}</div>
+      <div><p class="hand-eyebrow">${relic.name}${price}</p>
+        <h2 class="hand-title" id="nature-title" tabindex="-1">${naturePrompt(pick.nature, pick.count)}</h2>
+        <p class="hand-note">Color, base value and inscriptions stay the same.</p>
+      </div>
+    </header>
+    <div class="felt-grid">${cards}</div>
+    <div class="tray-actions">
+      ${pick.purchase ? keyButton('cancel-pick', 'Cancel') : ''}
+      <span class="nature-count" role="status">${pick.selected.length} of ${pick.count} selected</span>
+      <button type="button" class="key gilt" data-act="confirm-nature" ${pick.selected.length === pick.count ? '' : 'disabled'}>
+        <span>${pick.purchase ? 'Buy relic' : 'Confirm'}${price}</span>
+      </button>
+    </div>
+  </div>`;
 }
 
 export function stonePickMarkup(model: Model): string {

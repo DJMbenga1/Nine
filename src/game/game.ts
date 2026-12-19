@@ -46,10 +46,10 @@ import {
 } from './defs';
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
-import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS } from './relics';
+import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
 import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
-import { MALACHITE_PRICE, MOON_CHARGES, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
+import { MALACHITE_PRICE, MOON_CHARGES, canGainNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
@@ -80,6 +80,7 @@ import type {
   FormationId,
   MasteryGrant,
   Motion,
+  NatureGift,
   PracticeGain,
   RelicGain,
   RelicId,
@@ -1460,10 +1461,9 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
       const heir = allStones(next).find((stone) => stone.id === crucible.to);
       if (heir) next = replaceStone(next, inscribe(heir, crucible.inscription));
     }
-    for (const relic of state.relics) if (relic === 'undertome' && intrinsicOf(target) !== 'stone') {
-      const heir = next.bag.find(s => intrinsicOf(s) === 'stone');
-      if (heir) next = replaceStone(next, { ...heir, intrinsic: intrinsicOf(target), rarity: rarityOf(intrinsicOf(target)) });
-    }
+    const nature = intrinsicOf(target);
+    const heirs = copies(state.relics, 'undertome');
+    if (heirs && nature !== 'stone') next = giveNature(next, { relic: 'undertome', nature, count: heirs });
     next = grow(next, 'ashes-to-ashes', 15);
     const ransom = 7 * copies(state.relics, 'ransom');
     if (ransom) next = interestOn({ ...next, money: next.money + ransom }, ransom);
@@ -1541,7 +1541,7 @@ export function restockShop(state: GameState): ActionResult {
 }
 
 export function leaveShop(state: GameState): GameState {
-  if (state.phase !== 'shop') return state;
+  if (state.phase !== 'shop' || pendingNature(state)) return state;
   if (!state.memory.purchased) state = grow(state, 'miser', 20);
   const round = state.round + 1;
   if (state.lesson && round > 3) {
@@ -1638,10 +1638,7 @@ export function grantRelic(state: GameState, id: RelicId): GameState {
   return bringNature(next, id);
 }
 
-/**
- * Some relics bring the stone they need. On arrival, the lowest-value eligible Stones change nature
- * without changing the bag size. The Colorless Crown changes color instead.
- */
+/** Some relics bring the nature they need. The Colorless Crown changes color instead. */
 function bringNature(state: GameState, id: RelicId): GameState {
   if (id === 'the-colorless-crown') {
     // The plainest stone of an ordinary color turns clear.
@@ -1651,33 +1648,65 @@ function bringNature(state: GameState, id: RelicId): GameState {
     if (!plain) return state;
     // For good: a stone The Great Work turned this Measure no longer goes back to its own color.
     const transmuted = state.memory.transmuted?.filter((entry) => entry.id !== plain.id);
-    return remap(state, (stone) => {
+    const next = remap(state, (stone) => {
       if (stone.id !== plain.id) return stone;
       const mask = stone.borrowed;
       if (!mask) return { ...stone, color: 'prismatic' };
       return { ...stone, borrowed: { ...mask, original: { ...mask.original, color: 'prismatic' } } };
     }, transmuted ? { memory: { ...state.memory, transmuted } } : {});
+    // A second Smuggler gift can turn the last eligible stone prismatic.
+    if (next.pendingNatures?.length) next.pendingNatures = remainingGifts(next, next.pendingNatures);
+    return next;
   }
-  const gifts: Partial<Record<RelicId, Stone['intrinsic']>> = {
-    timekeeper: 'eternal', bellows: 'ember', 'the-last-word': 'eternal', 'hall-of-mirrors': 'mirror',
-    'sleight-of-hand': 'trickster', 'spirit-lantern': 'phantom',
-    'second-life': 'ember', redoubled: 'ruby', 'gilded-lineage': 'gold',
-    understudy: 'trickster', 'haunted-ground': 'phantom', 'kings-decree': 'crown',
-    'looking-glass': 'mirror', 'royal-blood': 'ruby', furnace: 'ember',
-    'event-horizon': 'void', 'fools-gold': 'gold', 'moneylenders-stone': 'malachite',
-  };
-  const nature = gifts[id];
-  if (!nature) return state;
-  const collection = allStones(state);
-  // A special stone stranded in a two-stone color cannot make a natural opening mill.
-  const opening = state.startingRelic === id && !state.hand.length && state.round === 1;
-  const shortColor = (stone: Stone) => opening && collection.filter(s => s.color === stone.color).length < 3;
-  const plain = collection
-    .filter((stone) => intrinsicOf(stone) === 'stone' && stone.color !== 'prismatic')
-    .sort((a, b) => Number(shortColor(a)) - Number(shortColor(b)) || a.baseValue - b.baseValue || a.id.localeCompare(b.id))
-    .slice(0, id === 'royal-blood' ? 2 : 1);
+  const gift = relicNatureGift(id);
+  return gift ? giveNature(state, gift) : state;
+}
+
+/** The Undertome inherits into any plain stone in the bag, including prismatic stones. */
+export function natureTargets(state: GameState, relic: RelicId): Stone[] {
+  const inherited = relic === 'undertome';
+  return (inherited ? state.bag : allStones(state)).filter(stone => canGainNature(stone, inherited));
+}
+
+function remainingGifts(state: GameState, gifts: NatureGift[]): NatureGift[] {
+  return gifts.filter(item => natureTargets(state, item.relic).length > 0);
+}
+
+function transformStones(state: GameState, nature: NatureGift['nature'], stones: Stone[]): GameState {
+  return remap(state, stone => stones.includes(stone) ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone);
+}
+
+function giveNature(state: GameState, gift: NatureGift): GameState {
+  const plain = natureTargets(state, gift.relic);
   if (!plain.length) return state;
-  return remap(state, (stone) => (plain.includes(stone) ? { ...stone, intrinsic: nature, rarity: rarityOf(nature) } : stone));
+  if (state.pendingNatures) return { ...state, pendingNatures: [...state.pendingNatures, gift] };
+
+  if (gift.relic !== 'undertome') {
+    const opening = state.startingRelic === gift.relic && !state.hand.length && state.round === 1;
+    // Keep the seeded opening playable even when a color has only two stones.
+    const collection = allStones(state);
+    const shortColor = (stone: Stone) => opening && collection.filter(s => s.color === stone.color).length < 3;
+    plain.sort((a, b) => Number(shortColor(a)) - Number(shortColor(b)) || a.baseValue - b.baseValue || a.id.localeCompare(b.id));
+  }
+  return transformStones(state, gift.nature, plain.slice(0, gift.count));
+}
+
+/** Recheck after each choice. Several relics can arrive at once and share the same pool. */
+export function pendingNature(state: GameState): NatureGift | undefined {
+  const gift = state.pendingNatures?.[0];
+  if (!gift) return;
+  const count = Math.min(gift.count, natureTargets(state, gift.relic).length);
+  if (count) return { ...gift, count };
+}
+
+export function chooseNature(state: GameState, ids: readonly string[]): GameState {
+  const gift = pendingNature(state);
+  if (!gift || ids.length !== gift.count || new Set(ids).size !== gift.count) return state;
+  const chosen = natureTargets(state, gift.relic).filter(stone => ids.includes(stone.id));
+  if (chosen.length !== gift.count) return state;
+  const next = transformStones(state, gift.nature, chosen);
+  next.pendingNatures = remainingGifts(next, state.pendingNatures!.slice(1));
+  return next;
 }
 
 export function upgradeStone(state: GameState, stoneId: string, type: StoneType): GameState {

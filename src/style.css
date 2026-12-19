@@ -4073,13 +4073,21 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .service-review [data-act="confirm-service"] { width: 100%; }
 }
 .service-review .hand-note { text-wrap: pretty; }
+.nature-tray .nature-count { margin-right: auto; }
+@media (max-width: 460px) {
+  .nature-tray .tray-actions { gap: 6px; justify-content: space-between; }
+  .nature-tray .nature-count { order: -1; width: 100%; text-align: center; }
+}
+.nature-tray .pick.chosen,
 .service-review .crucible-pick .pick.chosen { outline: 2px solid currentColor; outline-offset: -3px; }
+.nature-tray .pick.chosen::after,
 .service-review .crucible-pick .pick.chosen::after {
   content: "✓";
   grid-area: 1 / 1;
   justify-self: end;
   font-size: 17px;
 }
+.nature-tray .pick.chosen .stone-art,
 .service-review .crucible-pick .pick.chosen .stone-art { grid-area: 1 / 1; }
 @media (min-width: 680px) and (max-height: 580px) {
   .service-review:has(.crucible-pick) {

@@ -9,7 +9,8 @@ import {
   ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES,
 } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
-import type { FormationProgress, GameState, Shop, Stone } from './game/types';
+import { relicNatureGift } from './game/relics';
+import type { FormationProgress, GameState, IntrinsicId, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -131,6 +132,15 @@ function validRecord(record: Reckoned, points: number): boolean {
   }
 }
 
+function validNatureGift(game: GameState, relic: RelicId, nature: IntrinsicId, count: number): boolean {
+  if (!game.relics.includes(relic) || !Number.isSafeInteger(count) || count < 1) return false;
+  if (relic === 'undertome') {
+    return nature !== 'stone' && INTRINSIC_IDS.includes(nature) && count <= game.relics.filter(id => id === relic).length;
+  }
+  const gift = relicNatureGift(relic);
+  return !!gift && gift.nature === nature && gift.count === count;
+}
+
 export function loadAttempt(): Attempt | null {
   try {
     const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
@@ -157,6 +167,8 @@ export function loadAttempt(): Attempt | null {
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)
       || game.board.length !== boardOf(game.boardId).points.length
       || !game.relics.every(id => RELIC_IDS.includes(id))
+      || (game.pendingNatures !== undefined && (!Array.isArray(game.pendingNatures)
+        || !game.pendingNatures.every(({ relic, nature, count }) => validNatureGift(game, relic, nature, count))))
       || game.engravings.length !== game.board.length
       || !game.engravings.every(list => Array.isArray(list) && list.every(id => Object.hasOwn(ENGRAVING_DEFS, id)))
       || (game.phase === 'shop' && !validShop(game.shop))) return null;

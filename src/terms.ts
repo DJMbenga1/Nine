@@ -102,10 +102,10 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Color', means: 'Red, blue, green or prismatic. Red, blue and green are the ordinary colors.' },
       { term: 'Wild', means: 'Counts as any one color in a mill. A prismatic stone is always wild.' },
-      { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember, Trickster, Mirror, Moonstone, Crown, Void, Eternal, Phantom or Eclipse. Every nature but Stone has an ability.' },
+      { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember, Trickster, Mirror, Moonstone, Malachite, Crown, Void, Eternal, Phantom or Eclipse. Every nature but Stone has an ability.' },
       { term: 'Charge', means: 'What a Moonstone gathers from slides that form no mill, two at most. Its next direct mill spends them all.' },
       { term: 'Plain Stone', means: 'A stone whose nature is Stone.' },
-      { term: 'Weakest plain Stone', means: 'Your plain Stone of an ordinary color with the lowest base value. A relic that changes a stone when you gain it changes this one. For a starting relic, a stone of a color you own at least three of is chosen first.' },
+      { term: 'Changing a nature', means: 'When a relic gives a stone a new nature, choose a plain Stone of an ordinary color. The Undertome also accepts prismatic Stones. A starting relic chooses automatically, favoring a color you have at least three of, then the lowest base value.' },
       { term: 'Rarity', means: 'Common, uncommon, rare or legendary. A stone\'s bezel and a relic\'s rim show it.' },
       { term: 'Inscription', means: 'A mark cut into a stone in the Workshop. It goes wherever the stone goes. A stone can have several.' },
       { term: 'Uninscribed', means: 'Having no inscription.' },

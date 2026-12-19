@@ -1,7 +1,7 @@
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
-import { createRun, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
+import { chooseNature, createRun, grantRelic, pendingNature, setTarget, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
 import { reckon, totalOf } from '../src/reckoning';
 import { createPlaylog } from '../src/playlog';
 
@@ -48,6 +48,21 @@ describe('saved Attempt', () => {
     saveAttempt(null);
     expect(desktop.size).toBe(0);
     expect(storage.has(browserKey)).toBe(true);
+  });
+
+  it('resumes a free nature choice once and rejects a mismatched nature', () => {
+    const run = attempt();
+    const game = grantRelic({ ...setTarget(run.game, 0), pendingNatures: [] }, 'royal-blood');
+    expect(saveAttempt({ ...run, game })).toBe(true);
+    const resumed = loadAttempt()!.game;
+    expect(pendingNature(resumed)).toEqual({ relic: 'royal-blood', nature: 'ruby', count: 2 });
+    const ids = resumed.bag.filter(s => s.intrinsic === 'stone' && s.color !== 'prismatic').slice(0, 2).map(s => s.id);
+    const chosen = chooseNature(resumed, ids);
+    expect(saveAttempt({ ...run, game: chosen })).toBe(true);
+    expect(loadAttempt()!.game.pendingNatures).toEqual([]);
+    game.pendingNatures![0].nature = 'ember';
+    expect(saveAttempt({ ...run, game })).toBe(true);
+    expect(loadAttempt()).toBeNull();
   });
 
   it('resumes a lesson from the actual board without resetting the hand', () => {

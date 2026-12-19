@@ -52,6 +52,9 @@ import {
   buyStone,
   challengeFor,
   chooseCrucible,
+  chooseNature,
+  natureTargets,
+  pendingNature,
   closedNow,
   continueEndless,
   createRun,
@@ -426,6 +429,7 @@ const view = createView(app, {
     if (!saved) return toStudy();
     endAttempt();
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
+    game.pendingNatures ??= [];
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
     session.reckoning = saved.lastAction ?? null;
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
@@ -781,11 +785,49 @@ const view = createView(app, {
   },
   buyRelic(offer, bonus = false) {
     const game = session.game;
-    if (!game || game.phase !== 'shop' || session.restocking) return;
+    if (!game || game.phase !== 'shop' || session.restocking || session.picking) return;
     const result = buyRelic(game, offer, bonus);
     if (!result.ok) return;
+    const gift = pendingNature(result.state);
+    const item = bonus ? game.shop?.bonus?.[offer] : game.shop?.relics[offer];
+    // Preview the purchase without charging. A separate Cabinet gift is revealed only after buying.
+    if (gift && item?.id === gift.relic) {
+      session.picking = { kind: 'nature', ...gift, selected: [], purchase: { offer, bonus } };
+      sound.page();
+      paint();
+      return;
+    }
     session.game = result.state;
     sold(bonus ? 'bonus' : 'relic', offer);
+  },
+  chooseNatureStone(id) {
+    const pick = session.picking;
+    const game = session.game;
+    if (!game || pick?.kind !== 'nature' || !natureTargets(game, pick.relic).some(stone => stone.id === id)) return;
+    const selected = pick.selected.includes(id) ? pick.selected.filter(x => x !== id)
+      : [...pick.selected, id].slice(-pick.count);
+    session.picking = { ...pick, selected, focused: id };
+    sound.lift();
+    paint();
+  },
+  confirmNature() {
+    const game = session.game;
+    const pick = session.picking;
+    if (!game || pick?.kind !== 'nature') return;
+    const { purchase } = pick;
+    const bought = purchase ? buyRelic(game, purchase.offer, purchase.bonus) : null;
+    if (bought && !bought.ok) return;
+    const source = bought?.state ?? game;
+    if (pendingNature(source)?.relic !== pick.relic) return;
+    const chosen = chooseNature(source, pick.selected);
+    if (chosen === source) return;
+    session.picking = null;
+    session.game = chosen;
+    if (purchase) sold(purchase.bonus ? 'bonus' : 'relic', purchase.offer);
+    else {
+      sound.acquire(rarityOf(pick.nature));
+      paint();
+    }
   },
   buyService(offer) {
     const game = session.game;
@@ -833,7 +875,7 @@ const view = createView(app, {
     sold('service', picking.offer);
   },
   cancelPick() {
-    if (session.cutting) return;
+    if (session.cutting || (session.picking?.kind === 'nature' && !session.picking.purchase)) return;
     if (session.picking) sound.setDown();
     session.picking = null;
     paint();
@@ -1332,7 +1374,7 @@ window.addEventListener('keydown', (event) => {
       return;
     } else if (session.ledgerOpen) session.ledgerOpen = false;
     else if (session.picking) {
-      if (session.cutting) return;
+      if (session.cutting || (session.picking.kind === 'nature' && !session.picking.purchase)) return;
       session.picking = null;
     } else if (session.screen === 'play') return openMenu();
     else return;
@@ -1550,7 +1592,9 @@ function startRun(lesson?: GameState) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  session.game = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
+  const dealt = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
+  // The keepsake has already chosen its stone and reserved it for the opening hand.
+  session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
   playlog.lesson = !!lesson;
   playlogCopied = 'ready';
@@ -3206,6 +3250,11 @@ function paintLesson() {
 }
 
 function paint() {
+  // Free relics, cull inheritances and resumed choices wait until the Measure record closes.
+  if (session.game && session.screen === 'play' && !session.animating && !session.record && !session.picking) {
+    const gift = pendingNature(session.game);
+    if (gift) session.picking = { kind: 'nature', ...gift, selected: [] };
+  }
   if (session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
@@ -3920,6 +3969,7 @@ function workshopRelic(game: GameState, relic: RelicId, arg: string) {
 }
 
 function eligibleStones(game: GameState | null): Stone[] {
+  if (game && session.picking?.kind === 'nature') return sortStones(natureTargets(game, session.picking.relic));
   if (!game?.shop || session.picking?.kind !== 'stone') return [];
   const type = game.shop.stones[session.picking.offer]?.type;
   if (!type) return [];
@@ -4275,7 +4325,7 @@ function sortStones(stones: Stone[]): Stone[] {
 function playing(): boolean {
   return !!session.game && session.game.phase === 'playing' && !session.animating && session.screen === 'play' && !introShowing()
     && !session.menu && !session.reveal && session.inspect == null && !session.bagOpen
-    && !session.ledgerOpen && !session.sheetOpen && !session.caseOpen && !session.curating;
+    && !session.ledgerOpen && !session.sheetOpen && !session.caseOpen && !session.curating && !session.picking;
 }
 
 /* ───────────── Omens ───────────── */

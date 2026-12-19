@@ -105,6 +105,11 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
 
 export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
 
+/** Nature-granting relics accept ordinary colors. Only the Undertome can pass a nature to a prism. */
+export function canGainNature(stone: Stone, inherited = false): boolean {
+  return intrinsicOf(stone) === 'stone' && (inherited || stone.color !== 'prismatic');
+}
+
 export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; price: number }[] = [
   { rarity: 'common', weight: 45, price: 3 },
   { rarity: 'uncommon', weight: 35, price: 5 },

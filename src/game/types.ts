@@ -1018,6 +1018,12 @@ export interface MasteryGrant {
   relic: RelicId;
 }
 
+export interface NatureGift {
+  relic: RelicId;
+  nature: Exclude<IntrinsicId, 'stone'>;
+  count: number;
+}
+
 export interface GameState {
   ledger?: LedgerEntry[];
   lesson?: { gift?: RelicId };
@@ -1093,6 +1099,8 @@ export interface GameState {
   holdRound: boolean;
   relics: RelicId[];
   startingRelic?: RelicId;
+  /** Interactive Attempts queue nature choices here. Headless play uses the deterministic defaults. */
+  pendingNatures?: NatureGift[];
   relicsAcquired: RelicId[];
   /** Next persistent id number. Starting stones use s01 through s15. */
   nextStoneId: number;
