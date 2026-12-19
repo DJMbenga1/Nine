@@ -10,7 +10,7 @@ import { copies, isDirectFormation } from './game/defs';
 import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { suppressionFor } from './game/challenge';
 import { formatPoints, toBig } from './game/points';
-import { RETURNING_NOTE_FACTOR, simultaneousName, simultaneousShout } from './game/scoring';
+import { RETURNING_NOTE_FACTOR, monochordApplies, simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
   ActionResult,
@@ -143,7 +143,7 @@ export interface ResonanceBeat {
   rising: boolean;
   relics: RelicId[];
 }
-export interface AftershockBeat { kind: 'aftershock'; millId: number; points: bigint; relics: RelicId[] }
+export interface AftershockBeat { kind: 'aftershock'; millId: number; color: MillColor; points: bigint; relics: RelicId[] }
 export interface BonusBeat {
   page?: LedgerEntry[];
   kind: 'bonus';
@@ -235,7 +235,7 @@ export type Beat =
 export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
 
 const INSTRUMENT_FLATS = new Set(['Astrolabe', 'Balance', 'Reckoner']);
-const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'resonant-wire', 'ouroboric-echo'];
+const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'resonant-wire', 'chromatic-bridge'];
 
 /** Points a beat adds to the score. Zero for growth, money, fates and the challenge. */
 export function pointsOf(beat: Beat): bigint {
@@ -490,6 +490,14 @@ export function reckon(result: ActionResult): Beat[] {
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
     for (const award of order) {
+      // Different arms can win different recipients. A Bell bypasses the
+      // graph and never inherits its multipliers or retention bonuses.
+      const source = score.mills.find(mill => mill.millId === award.sourceId);
+      const pulse = award.bell ? [] : resonant.slice();
+      if (!award.bell && source) {
+        if (source.reformed && score.relics.includes('ouroboric-echo')) pulse.push('ouroboric-echo');
+        if (monochordApplies(source) && score.relics.includes('harmonic-crown')) pulse.push('harmonic-crown');
+      }
       beats.push({
         kind: 'resonance',
         millId: award.millId,
@@ -504,7 +512,7 @@ export function reckon(result: ActionResult): Beat[] {
         road: BigInt(award.roadExact ?? award.road),
         rising: award.retention > 100,
         relics: [
-          ...(award.bell ? [] : resonant),
+          ...pulse,
           ...(award.thread ? ['the-invisible-thread' as const] : []),
           ...(award.road > 0 ? ['the-long-road' as const] : []),
           ...(award.half ? [award.half] : []),
@@ -517,7 +525,7 @@ export function reckon(result: ActionResult): Beat[] {
       const farthest = order.reduce((best, award) => (
         award.distance > best.distance || (award.distance === best.distance && award.millId < best.millId) ? award : best
       ));
-      beats.push({ kind: 'aftershock', millId: farthest.millId, points: aftershock, relics: ['aftershock'] });
+      beats.push({ kind: 'aftershock', millId: farthest.millId, color: farthest.color, points: aftershock, relics: ['aftershock'] });
     }
 
     let pageIndex = 0;

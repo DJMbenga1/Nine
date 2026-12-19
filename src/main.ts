@@ -2455,7 +2455,17 @@ async function playBeat(beat: Beat, at: Playback) {
   }
   // The Ninth Bell rings once an action, with the first line its ×4 multiplied.
   const bell = !quick && beat.kind === 'mill' && !at.heard.has('the-ninth-bell') && beat.multipliers.some((mult) => mult.relic === 'the-ninth-bell');
-  await lightRelics(beat, at);
+  // Clear the last pulse before a bonus takes over the board. Light
+  // resonance relics only once the incoming path is in place below.
+  const pulse = beat.kind === 'resonance' || beat.kind === 'aftershock';
+  if (pulse || previous === 'resonance' || previous === 'aftershock') {
+    session.banner = session.bannerNote = null;
+    session.shake = false;
+    session.lit = [];
+    session.glow = [];
+    session.flash = [];
+  }
+  if (!pulse) await lightRelics(beat, at);
   const deliver = (x: number, y: number) => {
     const points = pointsOf(beat);
     at.cursor += points;
@@ -2599,10 +2609,18 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'resonance': {
       await connect(beat.path, beat.color, at.tier);
-      session.glow = beat.path.map((id) => ({ id, color: beat.color }));
+      // An Aqueduct or a wild junction can connect differently colored mills.
+      session.glow = beat.path.map(id => ({
+        id, color: at.result.score?.highlight.find(line => line.millId === id)?.color ?? beat.color,
+      }));
       session.lit = [beat.position];
+      await lightRelics(beat, at);
+      // Keep all contributing medals lit together, including on later hops
+      // when their individual sounds and tethers have already played.
+      session.flash = beat.relics;
       const center = millCenter(beat.millId, board);
-      const source = beat.relics.includes('the-invisible-thread') ? RELIC_DEFS['the-invisible-thread'].name : 'Resonance';
+      const source = beat.aqueduct ? 'Resonance · The Aqueduct'
+        : beat.relics.includes('the-invisible-thread') ? RELIC_DEFS['the-invisible-thread'].name : 'Resonance';
       if (quick) {
         gist(at, source, beat.points);
         if (beat.road > 0n) gist(at, RELIC_DEFS['the-long-road'].name, beat.road);
@@ -2620,6 +2638,9 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'aftershock': {
+      // A distance tie goes to the lower mill id, not the last pulse shown.
+      session.glow = [{ id: beat.millId, color: beat.color }];
+      await lightRelics(beat, at);
       const center = millCenter(beat.millId, board);
       if (quick) gist(at, RELIC_DEFS.aftershock.name, beat.points);
       else {

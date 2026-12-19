@@ -5,11 +5,18 @@ const base = process.env.NINEFOLD_URL || 'http://localhost:5173/';
 
 // For mixed actions each group names the lit lines through the direct
 // strikes, followed by each relic replay in playback order.
+const pulseRelics = ['harmonic-crown', 'chromatic-bridge', 'the-long-road'];
 const cases = [
   { formation: 'reflection', second: 'double', points: [1, 2, 4, 5, 6, 7], to: 0,
-    eternal: 0, emberAt: 7, relics: ['the-silver-diptych'], groups: [[0, 2], [3], [2]] },
+    eternal: 0, emberAt: 7, relics: ['the-silver-diptych', ...pulseRelics, 'aftershock'],
+    paths: [[2, 3]], harmonica: 2, groups: [[0, 2], [3], [2]] },
   { formation: 'spectrum', second: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
-    eternal: 18, emberAt: 19, relics: ['three-principles'], groups: [[0, 4, 8], [9], [0], [4], [8]] },
+    eternal: 18, emberAt: 19, relics: ['three-principles', ...pulseRelics, 'aftershock'],
+    channels: [[16, 0], [20, 8]], paths: [[4, 9], [0, 8, 9]], harmonica: 0, groups: [[0, 4, 8], [9], [0], [4], [8]] },
+  // Equal distances. The Harmonica repeats line 0, though line 4 plays last.
+  { formation: 'spectrum', second: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
+    eternal: 18, emberAt: 19, relics: ['three-principles', ...pulseRelics, 'aftershock'],
+    channels: [[19, 0], [20, 8]], paths: [[0, 9], [4, 9]], harmonica: 0, groups: [[0, 4, 8], [9], [0], [4], [8]] },
   { formation: 'reflection', second: 'spectrum', points: [1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18], to: 0,
     eternal: 7, emberAt: 1, groups: [[0, 2], [3, 4, 8]] },
   { formation: 'simple', points: [0, 1], to: 2 },
@@ -27,7 +34,7 @@ const cases = [
   { formation: 'perfect-ring', points: [0, 2, 3, 4, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 3, 4, 5, 6, 7] },
 ];
 
-async function play({ formation, second, points, from, to, glass, ember, emberAt, eternal, relics }) {
+async function play({ formation, second, points, from, to, glass, ember, emberAt, eternal, relics, channels, paths }) {
   const { createRun, allStones, grantEngraving, previewPlace, previewMove, standingLineColors } = await import('/src/game/game.ts');
   const { asOrdinary, arrange } = await import('/tests/helpers.ts');
   const game = asOrdinary(createRun(17, { challenges: false, keepsakes: false }));
@@ -59,20 +66,35 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
     state.spectrumAwarded = true;
     state.spectrumMills = [6, 10, 2];
   }
+  if (channels) {
+    state.aqueducts = channels;
+    for (const pos of channels.flat()) state = grantEngraving(state, pos, 'aqueduct');
+  }
   const score = from == null ? previewPlace(state, 0, to) : previewMove(state, from, to);
   window.__ninefold.adopt(() => state);
   const seen = [];
   const lights = [];
+  const pulses = [];
+  const glowingLines = () => [...document.querySelectorAll('.mill.glow')].map(el => {
+    const id = Number(el.id.slice(5));
+    const color = score.highlight.find(line => line.millId === id)?.color;
+    return el.classList.contains(color) ? id : el.getAttribute('class');
+  });
   let previous;
   const observer = new MutationObserver(() => {
+    if (paths) {
+      const title = document.querySelector('.shout')?.textContent + ' ' + document.querySelector('.banner-note')?.textContent;
+      const name = title.match(/Resonance · The Aqueduct|Resonance|Mesmer's Harmonica/i)?.[0].toLowerCase();
+      if (name) {
+        const medals = [...document.querySelectorAll('.medal.flash')].map(el => el.dataset.relic).sort();
+        const frame = { name, glow: glowingLines(), medals };
+        if (JSON.stringify(frame) !== JSON.stringify(pulses.at(-1))) pulses.push(frame);
+      }
+    }
     const hot = document.querySelector('.piece.hot, .reflection.hot');
     if (hot && hot !== previous) {
       if (second) {
-        const glow = [...document.querySelectorAll('.mill.glow')].map(el => {
-          const id = Number(el.id.slice(5));
-          const color = score.highlight.find(line => line.millId === id)?.color;
-          return el.classList.contains(color) ? id : el.getAttribute('class');
-        });
+        const glow = glowingLines();
         const flashes = [...document.querySelectorAll('.mill.fig-double')].map(el => Number(el.id.slice(5)));
         const detail = document.querySelector('.score-live header') ?? document.querySelector('.banner-note');
         lights.push({ glow, flashes, detail: detail?.textContent ?? '' });
@@ -83,10 +105,10 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
     }
     previous = hot;
   });
-  observer.observe(document.querySelector('#world'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.querySelector('#world'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   window.finishPlayback = () => {
     observer.disconnect();
-    return { seen, lights, stuck: !!document.querySelector('.piece.hot, .reflection.hot'), total: String(window.__ninefold.shown()) };
+    return { seen, lights, pulses, stuck: !!document.querySelector('.piece.hot, .reflection.hot'), total: String(window.__ninefold.shown()) };
   };
   window.__ninefold.act(from == null ? 'place' : 'move', from ?? 0, to);
   // Brisk playback groups long runs of repeats into one strike per stone.
@@ -129,7 +151,14 @@ async function check(browser, edition) {
     if (test.glass && test.formation === 'linked') assert.deepEqual(preview.order, [0, 7, 6, 1, 2, 1, 1]);
     await page.waitForFunction(() => !window.__ninefold.busy() &&
       String(window.__ninefold.shown()) === String(window.__ninefold.game().scoreExact), null, { timeout: 60000 });
-    const { lights, ...result } = await page.evaluate(() => window.finishPlayback());
+    const { lights, pulses, ...result } = await page.evaluate(() => window.finishPlayback());
+    if (test.paths) {
+      const name = test.channels ? 'resonance · the aqueduct' : 'resonance';
+      assert.deepEqual(pulses, [
+        ...test.paths.map(glow => ({ name, glow, medals: [...pulseRelics].sort() })),
+        { name: "mesmer's harmonica", glow: [test.harmonica], medals: ['aftershock'] },
+      ]);
+    }
     if (test.second) {
       assert.equal(preview.strikes.length, test.groups.length);
       const expectedLights = preview.strikes.flatMap((strikes, i) => strikes.map(() => test.groups[i]));

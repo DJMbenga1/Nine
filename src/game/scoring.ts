@@ -2970,6 +2970,11 @@ function forgeTransfers(query: ScoreQuery, mills: MillBreakdown[], geometry: Boa
   return [...changes].map(([position, amount]) => ({ position, amount, stoneId: query.board[position]!.id }));
 }
 
+/** Only a pulse from one of these lines receives The Monochord's multiplier. */
+export function monochordApplies(mill: MillBreakdown): boolean {
+  return mill.formation === 'double' || linksStanding(mill);
+}
+
 function resolveResonance(
   query: ScoreQuery,
   mills: readonly MillBreakdown[],
@@ -2982,7 +2987,6 @@ function resolveResonance(
   if (sup(query).resonance) return [];
   const echo = hasRelic(query.relics, 'ouroboric-echo');
   const harmonic = hasRelic(query.relics, 'harmonic-crown');
-  const amplified = (mill: MillBreakdown) => mill.formation === 'double' || linksStanding(mill);
   // The Painted Span: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size * relicCount(query, 'chromatic-bridge') : 0;
@@ -2994,7 +2998,7 @@ function resolveResonance(
   const recipients = new Map<number, ResonanceAward>();
   for (const source of mills) {
     // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
-    const crown = harmonic && amplified(source);
+    const crown = harmonic && monochordApplies(source);
     const pulse = sourcePulse(source, echo ? relicCount(query, 'ouroboric-echo') : 0, crown ? relicCount(query, 'harmonic-crown') : 0);
     const retention = globalRetention(query, source.formation) + bridge + wire;
     const reached = pulse ? propagate(query, source.millId, pulse, retention, formed, receivers, geometry) : [];
@@ -3026,7 +3030,7 @@ function resolveResonance(
   const graph = awards.filter(award => !award.bell);
   if (graph.some(award => award.thread)) relics.add('the-invisible-thread');
   if (graph.length && bridge > 0) relics.add('chromatic-bridge');
-  if (harmonic && graph.some(award => mills.some(m => m.millId === award.sourceId && amplified(m)))) {
+  if (harmonic && graph.some(award => mills.some(m => m.millId === award.sourceId && monochordApplies(m)))) {
     relics.add('harmonic-crown');
   }
   // Only the winning pulse pays. The Long Road uses the actual received share,

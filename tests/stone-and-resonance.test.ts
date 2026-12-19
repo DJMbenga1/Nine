@@ -204,6 +204,28 @@ function standing(s: GameState) {
   return s;
 }
 
+describe('resonance playback on mixed formations', () => {
+  it('credits only the source relics of each winning pulse', () => {
+    const s = line('ouroboric-echo', 'harmonic-crown', 'chromatic-bridge', 'the-long-road', 'aftershock');
+    s.board.fill(null);
+    for (const pos of [1, 2, 4, 5, 6, 7, 9, 17]) s.board[pos] = stone({ id: 'p' + pos });
+    s.board[1]!.baseValue = 85;
+    s.board[7]!.baseValue = 20;
+    standing(s);
+    s.scoredLines = [0, ...s.completedMills];
+    const result = placeStone(s, 0, 0);
+    expect(result.score?.mills.map(m => m.formation)).toEqual(['reflection', 'double']);
+    const beats = reckon(result);
+    const pulses = beats.filter(b => b.kind === 'resonance');
+    expect(pulses.map(b => [b.sourceId, b.relics])).toEqual([
+      [3, ['chromatic-bridge', 'harmonic-crown', 'the-long-road']],
+      [0, ['chromatic-bridge', 'ouroboric-echo', 'the-long-road']],
+    ]);
+    expect(beats.filter(b => b.kind === 'mill').flatMap(b => b.relics)).toEqual([]);
+    expect(beats.find(b => b.kind === 'aftershock')).toMatchObject({ millId: 2, color: 'red' });
+  });
+});
+
 describe('The Aqueduct and The Resonant Wire', () => {
   it('installs a persistent link for $6, moves with the Sigil and grants no slide', () => {
     const s = setTarget(line('the-wandering-sigil'), 0);
