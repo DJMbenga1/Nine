@@ -13,7 +13,7 @@
  * that scores nothing, a forced Omen effect, a restock or a visit to the Workshop does not. Common
  * things (a Simple Mill, a stone placed from the hand) count for less than rarer, deliberate ones.
  */
-import { enhancementsOf, hasRelic } from './defs';
+import { enhancementsOf, hasRelic, isDirectFormation } from './defs';
 import { intrinsicOf } from './intrinsic';
 import { progressOf } from './mastery';
 import { linksStanding } from './scoring';
@@ -113,7 +113,7 @@ export function observe(
   for (const stone of board) if (stone) byId.set(stone.id, stone);
 
   for (const mill of score.mills) {
-    add(seen, { [mill.formation]: 1 }, config.formation[mill.formation]);
+    if (isDirectFormation(mill.formation)) add(seen, { [mill.formation]: 1 }, config.formation[mill.formation]);
     // A Bridge is linked in shape, and an Exchange is whichever its new line is.
     if (mill.formation === 'simple' || (mill.formation === 'exchange' && !mill.linked)) add(seen, { isolated: 1 }, config.geometry);
     else if (mill.formation === 'double' || linksStanding(mill)) add(seen, { shared: 1 }, config.geometry);

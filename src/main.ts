@@ -37,7 +37,7 @@ import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Sett
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
 import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
-import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, targetForRound, useBalance } from './game/defs';
+import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, isDirectFormation, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { actionFormationName, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
@@ -3035,7 +3035,7 @@ function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
       view.figure('bridge', [beat.millId], beat.joins);
       return;
     default:
-      view.figure(beat.formation, [beat.millId]);
+      if (isDirectFormation(beat.formation)) view.figure(beat.formation, [beat.millId]);
   }
 }
 
@@ -4200,6 +4200,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   const names: string[] = [];
   if (step.kind === 'place' && compassPlacement(game, step.hand)) names.push('The Compass · Free placement');
   for (const mill of score.mills) {
+    if (!isDirectFormation(mill.formation)) continue;
     const name = actionFormationName(score.mills, mill.formation);
     if (named.has(name)) continue;
     named.add(name);

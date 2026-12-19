@@ -1,4 +1,5 @@
 // Reproduce with the commands in docs/strategy-audit.md. No game settings are overridden in live play.
+import { isDirectFormation } from '../../src/game/defs';
 import { BOARD_IDS } from '../../src/game/boards';
 import { INSTRUMENT_IDS } from '../../src/game/instruments';
 import { allStones, createRun, endRound, holdsMeasure, leaveShop, moveStone, moveTargets, previewMove, restockShop, setChallenges } from '../../src/game/game';
@@ -119,10 +120,11 @@ function finish(opening: GameState, plan = false) {
     if (a.discard) count('discard', 1 + (a.additionalDiscards?.length ?? 0));
     for (const d of [a.discard, ...(a.additionalDiscards ?? [])]) d?.relics.forEach(id => used.add(id));
     a.score?.relics.forEach(id => used.add(id));
+    for (const award of a.score?.achievements ?? []) count(award.id);
     for (const m of a.score?.mills ?? []) {
       count('mills');
       count(m.color);
-      count(m.formation);
+      if (isDirectFormation(m.formation)) count(m.formation);
       if (m.parts.some(p => inscribed.has(p.stoneId))) count('inscription');
       if (m.parts.some(p => p.color === 'prismatic' || p.type === 'prism') || m.hits.some(h => h.id === 'prismatic')) count('wild');
       if (m.reformed) count('repeat');

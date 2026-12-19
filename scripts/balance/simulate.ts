@@ -1,7 +1,7 @@
 /**
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
-import { BALANCE, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { BALANCE, FORMATION_IDS, STUDY_LEVELS, isDirectFormation, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { progressOf } from '../../src/game/mastery';
 import { actionFormationName } from '../../src/game/scoring';
 import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
@@ -164,7 +164,13 @@ export function tally(stats: PlayStats, measure: Record<string, number>, result:
     measure[key] = (measure[key] ?? 0) + 1;
     stats.peak[key] = Math.max(stats.peak[key] ?? 0, measure[key]);
   };
+  // Count each board award once, including any stone points from lines it took over.
+  for (const award of score.achievements) note(award.id, award.base ?? award.points, award.points, award.breakthrough ? award.points - (award.base ?? award.points) : 0);
   for (const mill of score.mills) {
+    if (!isDirectFormation(mill.formation)) {
+      stats.formations[mill.formation].points += Number(mill.exact ?? mill.total);
+      continue;
+    }
     // The flat named for its formation: a crooked mill beside a Double is not one of its lines.
     const label = actionFormationName(score.mills, mill.formation);
     const bonus = mill.flats.filter((flat) => flat.label === label && !flat.relic).reduce((sum, flat) => sum + flat.amount, 0);
@@ -173,7 +179,6 @@ export function tally(stats: PlayStats, measure: Record<string, number>, result:
     const factor = mill.multipliers.find((entry) => entry.breakthrough)?.factor ?? 1;
     note(mill.formation, bonus, total, factor > 1 ? total - total / factor : 0);
   }
-  for (const award of score.achievements) note(award.id, award.base ?? award.points, award.points, award.breakthrough ? award.points - (award.base ?? award.points) : 0);
 }
 
 export interface AttemptRecord {

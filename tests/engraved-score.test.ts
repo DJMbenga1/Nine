@@ -46,6 +46,23 @@ describe('engraved score in the margin', () => {
     expect(played.score?.points).toBe(180);
   });
 
+  it('shows a new Perfect Ring above the returning line and keeps the board bonus visible once', () => {
+    const { game } = double();
+    game.relics = [];
+    game.board.fill(null);
+    for (const pos of [0, 2, 3, 4, 5, 6, 7]) game.board[pos] = stone({ id: 's' + pos });
+    game.completedMills = [1, 2, 3];
+    game.scoredLines = [0, 1, 2, 3];
+    const played = placeStone(game, 0, 1);
+    const beats = reckon(played);
+    const lines = beats.filter(b => b.kind === 'mill');
+    const preview = previewLines(lines, played.score!.exact, ['Perfect Ring · Mastery I +1000'], false, 'Point II');
+    expect(preview).toContain('<header>Perfect Ring</header>');
+    expect(preview.match(/\+1000/g)).toHaveLength(1);
+    expect(preview).not.toContain('Restoration');
+    expect(beats.filter(b => b.kind === 'formation')).toMatchObject([{ id: 'perfect-ring', points: 1000n }]);
+  });
+
   it('compares matching sources in one row and keeps both line totals', () => {
     const { lines: [arm] } = double();
     const preview = previewLines([arm, arm], '2040', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');

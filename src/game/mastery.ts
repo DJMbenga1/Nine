@@ -25,7 +25,7 @@
  *
  * Everything here is pure: it reads a state and returns a new one.
  */
-import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationBonus, formationLevels, nextBreakthrough, type BreakthroughDef } from './defs';
+import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationBonus, formationLevels, isDirectFormation, nextBreakthrough, type BreakthroughDef } from './defs';
 import type { ActionScore, FormationId, FormationLevels, FormationProgress, GameState, MasteryGrant, PracticeGain, RelicId } from './types';
 
 export function emptyProgress(): FormationProgress {
@@ -111,8 +111,10 @@ export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>
 export function completionsOf(score: ActionScore | null | undefined): { id: FormationId; count: number }[] {
   if (!score) return [];
   const counts = new Map<FormationId, number>();
-  // The Crooked Rule: a crooked mill earns no practice.
-  for (const mill of score.mills) if (!mill.crooked) counts.set(mill.formation, 1);
+  // Board formations earn practice through their award, even when they replace two Restorations.
+  for (const mill of score.mills) {
+    if (!mill.crooked && isDirectFormation(mill.formation)) counts.set(mill.formation, 1);
+  }
   for (const award of score.achievements) counts.set(award.id, (counts.get(award.id) ?? 0) + 1);
   return FORMATION_IDS.filter((id) => counts.has(id)).map((id) => ({ id, count: counts.get(id) ?? 0 }));
 }

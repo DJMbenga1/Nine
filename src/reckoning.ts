@@ -1,4 +1,4 @@
-import { copies } from './game/defs';
+import { copies, isDirectFormation } from './game/defs';
 /**
  * The reckoning: an action's resolved score, read back as the beats the table plays out.
  *
@@ -18,7 +18,6 @@ import type {
   Color,
   BoardAchievementId,
   DiscardRecord,
-  DirectFormation,
   EngravingHit,
   FlatBonus,
   FormationId,
@@ -68,7 +67,7 @@ export interface MillBeat {
   kind: 'mill';
   millId: number;
   color: MillColor;
-  formation: DirectFormation;
+  formation: FormationId;
   /** "Linked Mill", or "Triple Mill" when several lines closed at once. */
   name: string;
   shout: string;
@@ -378,7 +377,9 @@ function findStone(state: ActionResult['state'], id: string): Stone | null {
   return null;
 }
 
-function formationName(formation: DirectFormation, count: number): { name: string; shout: string } {
+function formationName(formation: FormationId, count: number): { name: string; shout: string } {
+  // The board award has its own beat. This step shows only the line's points.
+  if (!isDirectFormation(formation)) return { name: 'Mill', shout: 'MILL' };
   if (formation === 'double') return { name: simultaneousName(count), shout: simultaneousShout(count) };
   return { name: FORMATION_DEFS[formation].name, shout: FORMATION_DEFS[formation].shout };
 }
@@ -432,7 +433,7 @@ export function reckon(result: ActionResult): Beat[] {
         factor: mill.factor,
         penalties: mill.penalties?.slice() ?? [],
         boost: mill.boost ? { ...mill.boost } : null,
-        mastery: levelOf(mill.formation),
+        mastery: isDirectFormation(mill.formation) ? levelOf(mill.formation) : null,
         bonus: bonus?.exact ?? bonus?.amount ?? 0,
         breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
         raw: stones + flats,

@@ -1,4 +1,4 @@
-import { copies } from './defs';
+import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
@@ -497,8 +497,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // A crooked mill never counts toward a Double Mill: it is named as if it formed alone, and the
   // straight mills beside it count only one another.
   const together = eligible.filter((id) => !isCrooked(geometry, id));
-  // A pair of returning lines scores two Restorations. A new line keeps the whole pair a
-  // Double Mill, and larger simultaneous formations keep their usual rules.
+  // A pair of returning lines is classified individually. A new line keeps the whole
+  // pair a Double Mill, and larger simultaneous formations keep their usual rules.
   const restoredPair = together.length === 2 && together.every(id => already.has(id));
   const double = together.length >= 2 && !restoredPair;
   const occupied = query.board.filter((_, pos) => stoneAt(query, pos)).length;
@@ -556,6 +556,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       scoredLines: repeat ? [...inscriptionLines, id] : inscriptionLines,
     };
   }
+
+  // An earned board award replaces Restoration on the lines that completed it.
+  // A replay of a standing line cannot complete a new board formation.
+  const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
+  const { awards: achievements, byLine } = boardAchievements(query, formed, geometry, rosetta, relics, completedNow);
+
   // A replay shares the action's spent effects and stone aftermath, but it is
   // neither another placement nor a newly formed line.
   const scoreMill = (millId: number, query: ScoreQuery, replay = false): MillBreakdown => {
@@ -569,7 +575,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const hits: EngravingHit[] = [];
     const bent = isCrooked(geometry, millId);
     const simultaneous = double && !bent && !replay;
-    const { formation, linked, joins, leaves } = classifyMill(millId, simultaneous, reformed, shape);
+    const { formation: direct, linked, joins, leaves } = classifyMill(millId, simultaneous, reformed, shape);
+    const formation = direct === 'restoration' ? byLine.get(millId) ?? direct : direct;
     const alone = !formed.some((other) => other !== millId && touch(millId, other));
     const wed = marriageOf(query, line);
     const activationQuery = stoneQuery(query, millId);
@@ -609,10 +616,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
     if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
-    const bonus = bonusOf(query, formation, rosetta);
-    if (bonus !== 0n) flats.push({ label: formationName(formation, together.length), amount: publish(bonus),
-      ...(bonus > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(bonus) } : {}) });
-    if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
+    // Board bonuses and their breakthroughs are paid once on the award itself.
+    if (isDirectFormation(formation)) {
+      const bonus = bonusOf(query, formation, rosetta);
+      if (bonus !== 0n) flats.push({ label: formationName(formation, together.length), amount: publish(bonus),
+        ...(bonus > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(bonus) } : {}) });
+      if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
+    }
     const multipliers = multiplierList(query, peers, line, occupied, simultaneous, reformed, alone, !!reflected, formation, wilds, collection.length, color);
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
     if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
@@ -676,7 +686,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (palimpsest > 1 && !query.relicsSpent?.includes('the-palimpsest')) multipliers.push({ label: RELIC_DEFS['the-palimpsest'].name, factor: palimpsest, relic: 'the-palimpsest' });
     // The formation's breakthrough multiplies the whole line, stones and bonus alike: once for each
     // line, a Double Mill's included. It is read first, as the formation's own beat.
-    const secret = breakthroughOf(query, formation);
+    const secret = isDirectFormation(formation) ? breakthroughOf(query, formation) : 1;
     if (secret > 1) multipliers.unshift({ label: `${breakthroughLabel(formation, together.length)} ×${secret}`, factor: secret, breakthrough: formation });
     const parts = activated.parts;
     const stoneExact = parts.reduce((sum, part) => sum + toBig(part.exact ?? part.amount), 0n);
@@ -780,10 +790,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
   }
 
-  // A restored line can complete a board formation for the first time. Replaying
-  // a line that was already standing does not complete it again.
-  const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
-  const achievements = completedNow.length ? boardAchievements(query, formed, geometry, rosetta, relics, completedNow) : [];
   if (reflected?.mixed && relics.has('the-tripod')) relics.add('the-dichroscope');
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
@@ -913,7 +919,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // A direct formation is read before any accompanying board awards.
   let firstFigure: ActionScore['firstFigure'];
   if (!query.firstFigure && hasRelic(query.relics, 'first-figure')) {
-    const id = mills.find(mill => !mill.crooked)?.formation ?? achievements[0]?.id;
+    const id = mills.find(mill => !mill.crooked && isDirectFormation(mill.formation))?.formation ?? achievements[0]?.id;
     if (id) {
       firstFigure = { id, extra: relicCount(query, 'first-figure') };
       relics.add('first-figure');
@@ -1495,7 +1501,7 @@ export function simultaneousShout(count: number): string {
   return simultaneousName(count).toUpperCase();
 }
 
-function formationName(id: DirectFormation, count = 2): string {
+function formationName(id: FormationId, count = 2): string {
   if (id === 'double') return simultaneousName(count);
   return FORMATION_DEFS[id].name;
 }
@@ -1504,7 +1510,7 @@ function formationName(id: DirectFormation, count = 2): string {
  * A mill's formation as its action names it, and as its bonus is labelled: a Double or Triple Mill is
  * named for the straight mills formed together, and a crooked one beside them is not one of them.
  */
-export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation'>[], id: DirectFormation): string {
+export function actionFormationName(mills: readonly Pick<MillBreakdown, 'formation'>[], id: FormationId): string {
   return formationName(id, mills.filter((mill) => mill.formation === 'double').length);
 }
 
@@ -1572,9 +1578,8 @@ function clustersOf(lines: readonly number[], touch: (a: number, b: number) => b
 }
 
 /**
- * A line's formation, by priority: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple
- * Mill. One formation names each line; they never stack. The line is linked, whatever it is named,
- * when it shares a stone with a mill that stood before the action and stands after it.
+ * Determine the direct formation before applying any board award that replaces Restoration.
+ * A line is linked whenever it shares a stone with a mill that stood before and after the action.
  */
 function classifyMill(
   millId: number,
@@ -1694,8 +1699,12 @@ function boardAchievements(
   rosetta: boolean,
   relics: Set<RelicId>,
   completedNow: readonly number[],
-): BoardAchievement[] {
+) {
   const awards: BoardAchievement[] = [];
+  // Multiple independent awards can pay. For effects that read one line's mastery,
+  // the more specific pattern wins, with Perfect Ring above Reflection above Spectrum.
+  const byLine = new Map<number, BoardAchievementId>();
+  if (!completedNow.length) return { awards, byLine };
   const rules = sup(query);
   // A board formation's breakthrough multiplies its own award, after every other change to it.
   const award = (id: BoardAchievementId, base: bigint, extra: Partial<BoardAchievement> = {}): BoardAchievement => {
@@ -1708,7 +1717,9 @@ function boardAchievements(
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     };
   };
-  if (!rules.spectrum && !query.spectrumAwarded && completesSpectrum(query, formed, geometry, completedNow)) {
+  const spectrum = rules.spectrum || query.spectrumAwarded ? [] : spectrumLines(query, formed, geometry, completedNow);
+  if (spectrum.length) {
+    for (const id of spectrum) byLine.set(id, 'spectrum');
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push(award('spectrum', points));
@@ -1727,11 +1738,12 @@ function boardAchievements(
       const points = bonusOf(query, 'reflection', rosetta);
       if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
       if (reflected.mixed) relics.add('the-dichroscope');
+      for (const id of reflected.mills) if (completedNow.includes(id)) byLine.set(id, 'reflection');
       awards.push(award('reflection', points, { mills: reflected.mills }));
     }
   }
   const freshRings = closedRings.filter(ring => !query.ringsAwarded?.[ring]);
-  if (!freshRings.length) return awards;
+  if (!freshRings.length) return { awards, byLine };
   const order = [...(query.rings ?? [])];
   const base = bonusOf(query, 'perfect-ring', rosetta);
   if (rosetta && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
@@ -1742,15 +1754,17 @@ function boardAchievements(
     const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
     // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
     if (crowned && points !== base) relics.add('crown-of-rings');
+    for (const id of geometry.rings[ring]) if (completedNow.includes(id)) byLine.set(id, 'perfect-ring');
     awards.push(award('perfect-ring', points, { ring }));
   }
-  return awards;
+  return { awards, byLine };
 }
 
-function completesSpectrum(
+/** Only the mills supplying a missing color complete Spectrum. */
+function spectrumLines(
   query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, completedNow: readonly number[],
-): boolean {
-  if (formed.length < 3) return false;
+): number[] {
+  if (formed.length < 3) return [];
   const colors = new Set<OrdinaryColor>();
   const standing = new Set<OrdinaryColor>();
   for (const id of formed) {
@@ -1759,8 +1773,11 @@ function completesSpectrum(
     colors.add(color);
     if (!completedNow.includes(id)) standing.add(color);
   }
-  // At least one scoring line must supply a missing color.
-  return colors.size === ORDINARY_COLORS.length && standing.size < colors.size;
+  if (colors.size !== ORDINARY_COLORS.length || standing.size === colors.size) return [];
+  return completedNow.filter(id => {
+    const color = lineColor(query, id, geometry);
+    return isOrdinaryColor(color) && !standing.has(color);
+  });
 }
 
 function formedRings(formed: readonly number[], geometry: BoardGeometry): number[] {
@@ -1864,7 +1881,7 @@ function activateMill(
   line: readonly number[],
   stones: readonly (Stone | null)[],
   color: MillColor,
-  formation: DirectFormation,
+  formation: FormationId,
   double: boolean,
   alone: boolean,
   formed: ReadonlySet<number>,
@@ -2118,7 +2135,7 @@ interface Contribution {
   lethal: boolean;
   millId: number;
   color: MillColor;
-  formation: DirectFormation;
+  formation: FormationId;
   alone: boolean;
   prodigies: ReadonlySet<string>;
   /** Inscriptions The Chymical Wedding lets this stone use as its own. */
@@ -2317,8 +2334,10 @@ function contribute(
     }
   }
 
-  if (has('quartz') && base >= 30 && rules.formations !== 'forgotten' &&
-      context.formation !== 'simple' && context.formation !== 'restoration') scale(2, named('quartz', 'Quartz ×2'), count('quartz'));
+  if (has('quartz') && base >= 30 && rules.formations !== 'forgotten' && isDirectFormation(context.formation) &&
+      context.formation !== 'simple' && context.formation !== 'restoration') {
+    scale(2, named('quartz', 'Quartz ×2'), count('quartz'));
+  }
   if (has('opal') && otherCuts(stone, stones) >= 2) scale(2, named('opal', 'Opal ×2'), count('opal'));
   if (context.ability === 'void' && voidAlone(stone, context.voids)) scale(3, 'Void ×3');
   if (has('crown') && context.double) scale(4, named('crown', 'Sovereign ×4'), count('crown'));
@@ -2634,7 +2653,7 @@ function multiplierList(
   reformed: boolean,
   solitary: boolean,
   reflected: boolean,
-  formation: DirectFormation,
+  formation: FormationId,
   wilds: readonly boolean[],
   collectionSize: number,
   color: string,
@@ -2832,7 +2851,7 @@ export function wireRetention(standing: number, count: number): number {
   return Math.min(30, 15 * Math.max(0, standing - 1)) * count;
 }
 
-function globalRetention(query: ScoreQuery, formation: DirectFormation): number {
+function globalRetention(query: ScoreQuery, formation: FormationId): number {
   // Each level of the formation's effective mastery keeps five more points of the pulse.
   const level = sup(query).formations === 'forgotten' ? 1 : masteryLevel(query, formation);
   let retention = standardRetention(level);
@@ -3191,7 +3210,7 @@ export function amberGrowth(query: ScoreQuery, ashes: readonly string[] = [], re
 function noteJasper(
   query: ScoreQuery,
   line: readonly number[],
-  formation: DirectFormation,
+  formation: FormationId,
   jasperUsed: Set<string>,
   jasperGains: RubyGain[],
 ): void {

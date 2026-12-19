@@ -41,6 +41,7 @@ import {
   hasRelic,
   inheritanceBonus,
   inscriptionPrice,
+  isDirectFormation,
   targetExactForRound,
   targetForRound,
 } from './defs';
@@ -3702,7 +3703,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   const counted = new Set<FormationId>();
   for (const mill of score.mills) {
     const id = mill.formation;
-    if (id === 'double' && counted.has(id)) continue;
+    if (!isDirectFormation(id) || (id === 'double' && counted.has(id))) continue;
     counted.add(id);
     formationCounts[id] += 1;
     roundFormationCounts[id] += 1;

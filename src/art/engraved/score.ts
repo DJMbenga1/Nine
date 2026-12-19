@@ -1,4 +1,4 @@
-import { RELIC_DEFS } from '../../game/defs';
+import { FORMATION_DEFS, RELIC_DEFS, isDirectFormation } from '../../game/defs';
 import { formatPoints, toBig } from '../../game/points';
 import type { BoardGeometry } from '../../game/board';
 import type { RelicId } from '../../game/types';
@@ -112,7 +112,10 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
   const level = lines[0].mastery;
   const mastery = level && lines.every(line => line.mastery === level && line.name === title)
     ? ` · Mastery ${roman(level)}` : '';
-  const heading = lines.length === 2 && lines.every(line => line.formation === 'restoration') ? '2 Restorations' : title;
+  const formation = lines[0].formation;
+  const heading = !isDirectFormation(formation) && lines.every(line => line.formation === formation)
+    ? FORMATION_DEFS[formation].name
+    : lines.length === 2 && lines.every(line => line.formation === 'restoration') ? '2 Restorations' : title;
   const head = `<small>${point}</small><header>${heading}${mastery}</header><strong>+${formatPoints(total)}</strong>`;
   const sections = lines.map((line, i) => {
     const label = lines.length > 1 ? 'Line ' + roman(i + 1) : 'Line total';

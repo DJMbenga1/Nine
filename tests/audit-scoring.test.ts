@@ -108,6 +108,14 @@ describe('scoring audit fixes', () => {
     expect(stats.formations.simple).toMatchObject({ count: 1, bonus: 0 });
   });
 
+  it('counts both returning sides in the points of one Perfect Ring in the balance lab', () => {
+    const result = score({ 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red', 7: 'red' },
+      { previousCompleted: [1, 2], scoredLines: [0, 1, 2, 3] });
+    const stats = emptyStats();
+    tally(stats, {}, { score: result } as ActionResult);
+    expect(stats.formations).toEqual({ 'perfect-ring': { count: 1, bonus: 1000, points: 1060, breakthrough: 0 } });
+  });
+
   it('a slide that scores only The Broken Circle\'s points is counted as the largest action', () => {
     let state = setTarget(lay(run('the-living-board', 'the-broken-circle'), { 0: stone({ id: 'b0' }), 1: stone({ id: 'b1' }) }, [{ color: 'red' }]), 10);
     state = placeStone(state, 0, 2).state; // 30, and the Measure is complete.

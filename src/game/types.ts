@@ -327,7 +327,7 @@ export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration' | 'exchange' | 'bridge';
 
-/** Formations awarded for the board as a whole, beside a line's own formation. */
+/** Formations awarded once for the board pattern, even if several lines complete it. */
 export type BoardAchievementId = 'spectrum' | 'reflection' | 'perfect-ring';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
@@ -1241,8 +1241,10 @@ export interface MillBreakdown {
   raw: number;
   total: number;
   exact?: string;
+  /** Whether this line scored earlier this Measure, regardless of its current formation. */
   reformed: boolean;
-  formation: DirectFormation;
+  /** A board formation can replace Restoration. Its bonus and practice live on the award. */
+  formation: FormationId;
   /**
    * The line's shape, whatever its formation: it shares a stone with a mill that stood before the
    * action and still stands. Every Linked Mill and Bridge is linked; an Exchange may be. Omitted on

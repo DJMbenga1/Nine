@@ -965,7 +965,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Reform a scored line this Measure. Unclaimed board bonuses apply. Two at once earn one practice.',
+    requirement: 'Reform a scored line this Measure. A new board formation takes priority.',
     base: 15,
     perLevel: 40,
     practice: 4,
@@ -1037,7 +1037,7 @@ export function formationRows(points: (id: FormationId) => number = id => FORMAT
 
 export const FORMATION_ROWS = formationRows();
 
-/** The six formations that name a scoring line. Spectrum, Reflection and Perfect Ring are awarded beside them. */
+/** The six formations whose bonuses are paid directly on scoring lines. */
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
 
 /** The four formations Threefold Pact raises, as its text names them. */
@@ -1058,6 +1058,10 @@ export function exactFormationBonus(id: FormationId, level: number, rosetta: boo
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */
 export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'reflection', 'perfect-ring'];
+
+export function isDirectFormation(id: FormationId): id is DirectFormation {
+  return !BOARD_FORMATIONS.includes(id);
+}
 
 /**
  * Standard resonance retention for a line of this formation's mastery, before relics and engravings:

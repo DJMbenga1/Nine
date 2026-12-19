@@ -17,6 +17,7 @@
  * so a strong action in a modest build wakes the board, and the hundredth large action of a powerful
  * build does not shake it as hard as the first.
  */
+import { isDirectFormation } from './game/defs';
 import type { ActionScore, BoardAchievementId, DirectFormation } from './game/types';
 import type { Tempo } from './settings';
 import type { Tier } from './strain';
@@ -97,7 +98,7 @@ export function shapeOf(score: ActionScore | null | undefined, extra: { kept?: b
   return {
     points,
     mills: score.mills.length,
-    formations: score.mills.map((mill) => mill.formation),
+    formations: score.mills.map((mill) => mill.formation).filter(isDirectFormation),
     board: score.achievements.map((award) => award.id),
     factor,
     depth,

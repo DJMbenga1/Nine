@@ -30,7 +30,9 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Spectrum | 3 | +375 | +450 | once a Measure |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
-Closing one previously scored line again earns Restoration. When two lines close together, check their scoring history for this Measure. If either line is new, both receive the Double Mill bonus and the action earns one Double Mill practice. If both have scored, each receives its own Restoration bonus and the action earns one Restoration practice. Relics such as Ouroboros still recognize each reformed line.
+When two lines close together, check their scoring history for this Measure. If either is new, both receive the Double Mill bonus and the action earns one Double Mill practice.
+
+Rebuilding a scored line normally earns Restoration. If the line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for points, breakthroughs and practice. Two returning sides that close one new ring earn one Perfect Ring practice. Close the same two sides again this Measure and you earn two Restoration bonuses and one Restoration practice. Relics such as Ouroboros still recognize each reformed line.
 
 Reflection requires two different mills of the same color that map onto each other under a half turn about the center. With The Dichroscope the two mills may have different ordinary colors. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
 

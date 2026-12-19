@@ -8,9 +8,11 @@ Two distinct standing mills of the same color must coincide after a half turn ab
 
 The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
-A restored mill earns its Restoration bonus and practice. If it completes a Reflection, Spectrum or Perfect Ring that has yet to score this Measure, you also earn that formation’s bonus and practice. Reflection and Spectrum each score once per Measure. Each ring can score once per Measure.
+### When a mill returns
 
-For example, make a mill on the north side, slide its middle stone out, and build the other three sides. Sliding the stone back earns Restoration and Perfect Ring. Breaking and restoring the same side again earns only Restoration.
+When rebuilding a scored line earns a new Reflection, Spectrum or Perfect Ring, that formation replaces Restoration for both points and practice. The stones still score. Reflection and Spectrum each score once per Measure. Each ring can score once per Measure.
+
+Make a mill on the north side, slide its middle stone out, and build the other three sides. Slide the stone back. With three ordinary 10-point stones at Mastery I and no other effects, you score 30 for the stones and 1,000 for the Perfect Ring. You earn one Perfect Ring practice. Repeat the slide in the same Measure and you score 30 for the stones and 15 for Restoration, with one Restoration practice.
 
 ## Formation support
 
@@ -55,13 +57,13 @@ The first row is a line on its own or beside another. The second is the craft of
 Each scoring line takes one name, the first that fits:
 
 1. **Double Mill.** Two eligible straight lines in one action, at least one of which has yet to score this Measure. Three or more straight lines still use Double Mill mastery.
-2. **Restoration.** The line scored earlier this Measure. Closing two such lines together scores two Restorations and earns one Restoration practice.
+2. **Restoration.** The line scored earlier this Measure. A new board award that the line completes takes priority. If two Restorations remain, each earns its own bonus and together they earn one Restoration practice.
 3. **Exchange.**
 4. **Bridge.**
 5. **Linked Mill.**
 6. **Simple Mill.**
 
-Names never stack. Spectrum, Equilibrium and Perfect Ring are board achievements. They are awarded beside the line's name, in that order, and do not replace it.
+Spectrum, Reflection and Perfect Ring each pay once per award, even when two returning lines complete the same pattern. Only the returning lines that complete that pattern give up Restoration. All other line formations keep their usual bonuses and practice.
 
 Previews and commits call the same function (`evaluateTransition`), with the same inputs. `previewMove` passes the stone's starting point, just as the commit does.
 
@@ -72,7 +74,7 @@ Move a stone out of a standing mill, breaking it, and complete in the same actio
 - **Movement only.** A placement never qualifies.
 - **The stone must leave a mill.** The moved stone's starting point must lie on a line that stood before the action and no longer stands. At least one mill breaks.
 - **Breaking more than one mill adds nothing.** The award is paid once.
-- **No farming.** A line that already scored this Measure is a Restoration, however it was rebuilt. Sliding A→B scores an Exchange; sliding back to A is a Restoration; sliding to B again is a Restoration.
+- **No farming.** A line can earn Exchange only once each Measure. Sliding back to a scored line earns Restoration unless it completes a new board award.
 - **Restrictions hold.** Fixed, bound and severed stones, Stillness, the Great Forgetting and False Geometry act on an Exchange as on any other move or line.
 - **Structure is kept.** An Exchange that lands beside another standing mill is still structurally linked (the `linked` flag on the breakdown). The Monochord, the Harmonic Seal and the affinity readings treat it as Linked (see below).
 
@@ -87,7 +89,7 @@ Complete a mill that has not scored, joining two previously separate standing mi
 - **One award per line.** When several pairs qualify, the line is one Bridge. The breakdown reports the first pair, and resonance follows every supporting mill as it would for a Linked Mill.
 - **Ordinary connections stay Linked.** A single connection, or a connection inside a structure that is already connected, is a Linked Mill.
 - **A Bridge is structurally Linked.** It sends resonance like a Linked Mill. Resonance keeps its share by the Bridge's own mastery, so Bridge and Resonance add together without a duplicate or a block.
-- **A line that scored earlier is a Restoration.** Two new lines at once are a Double Mill.
+- **A line that scored earlier cannot earn Bridge.** Two new lines at once are a Double Mill.
 
 ### Equilibrium
 
@@ -278,7 +280,7 @@ Bridge's average bonus can read below 60 because one Omen removes every formatio
 **Early Measures.** The ceiling practitioners (every action of every Measure) score about 10% more in Measure I. A full board of twelve actions often holds three disjoint lines. Without the Workshop, still nobody keeps the Ninth (0 of 144).
 
 **Exploits checked**
-- **Exchange farming.** An already-scored line is a Restoration. Tested at game level, back and forth.
+- **Exchange farming.** An already-scored line cannot earn Exchange again. Tested at game level, back and forth.
 - **Bridge farming.** A Bridge needs a line that never scored, so each line can be a Bridge at most once a Measure.
 - **Double counting.** Several pairs give one Bridge, and several broken mills give one Exchange.
 - **Equilibrium.** Once a Measure. Restarting a Measure resets it with the rest of the Measure.
