@@ -30,7 +30,7 @@ All permanent growth lasts for the current Attempt. The rack shows accumulated b
 | Relic | Rarity | Effect |
 | --- | --- | --- |
 | The Apprentice | Common | Each Simple Mill permanently adds 2 points to future direct mills. |
-| The Historian | Uncommon | Each distinct direct formation scored per Measure permanently adds 5 points to future direct mills. |
+| The Historian | Uncommon | Each distinct direct formation scored per Measure permanently adds 8 points to future direct mills. |
 | The Scavenger | Uncommon | Each discard permanently adds 3 points to direct mills. |
 | The Miser | Uncommon | Leave the Workshop without a purchase to permanently add 20 points to direct mills. Restocks are allowed. |
 | Last Rites | Legendary | Once per Attempt, replay a failed Measure with five extra actions. The Hollow silences this relic. |

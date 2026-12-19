@@ -122,11 +122,11 @@ describe('Last Rites begins the Measure again, and what the failed try brought s
     expect(replayed.replayed).toBe(true);
     expect(replayed.state.score).toBe(0);
     expect(replayed.state.actions).toBe(state.openingActions + 5);
-    // The Gilded stone's pay and The Historian's +5 for a first Simple Mill are not lost.
+    // The Gilded stone's pay and The Historian's +8 for a first Simple Mill are not lost.
     expect(replayed.state.money).toBeGreaterThan(state.money);
     expect(replayed.state.money).toBe(lost.state.money);
-    expect(replayed.state.relicGrowth?.historian).toBe(5);
-    expect(lost.state.relicGrowth?.historian).toBe(5);
+    expect(replayed.state.relicGrowth?.historian).toBe(8);
+    expect(lost.state.relicGrowth?.historian).toBe(8);
     // And the replay is a fresh Measure: its once-a-Measure memory starts again.
     expect(replayed.state.memory.seen).toEqual([]);
     expect(allStones(replayed.state).length).toBe(allStones(state).length);

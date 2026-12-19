@@ -161,10 +161,10 @@ describe('K228: relic growth from an action is reported, played and written', ()
       board: { 0: s('r1'), 1: s('r2') },
     });
     const result = ok(placeStone(state, 0, 2));
-    expect(result.state.relicGrowth).toEqual({ apprentice: 8, historian: 5 });
+    expect(result.state.relicGrowth).toEqual({ apprentice: 8, historian: 8 });
     expect(result.relicGrowth).toEqual([
       { relic: 'apprentice', amount: 8, total: 8 },
-      { relic: 'historian', amount: 5, total: 5 },
+      { relic: 'historian', amount: 8, total: 8 },
     ]);
     const beats = reckon(result);
     const growth = beats.find((beat): beat is GrowthBeat => beat.kind === 'growth' && !!beat.relicGains?.length);

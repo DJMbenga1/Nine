@@ -528,7 +528,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'historian',
     name: 'The Historian',
     rarity: 'uncommon',
-    effect: 'Each different formation you score with a direct mill in a Measure adds +5 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each different formation you score with a direct mill in a Measure adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'scavenger': {
     id: 'scavenger',

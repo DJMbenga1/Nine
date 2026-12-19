@@ -66,15 +66,15 @@ describe('growing relics and colors', () => {
     expect(first.score).toEqual(previewPlace(state, 0, 2));
     expect(first.score?.points).toBe(90);
     expect(first.state.board[0]?.baseValue).toBe(13);
-    expect(first.state.relicGrowth).toEqual({ apprentice: 8, historian: 5 });
-    expect(relicMarks(first.state).historian?.figure).toBe('+5');
+    expect(first.state.relicGrowth).toEqual({ apprentice: 8, historian: 8 });
+    expect(relicMarks(first.state).historian?.figure).toBe('+8');
     const quiet = discardStone(first.state, 0).state;
     expect(quiet.memory.shattered).toBe(true);
     const next = leaveShop(setTarget(quiet, 0));
     expect(next.relicGrowth).toEqual(first.state.relicGrowth);
     expect(next.memory.shattered).toBeFalsy();
     state.relicGrowth = next.relicGrowth;
-    expect(previewPlace(state, 0, 2)?.points).toBe(129);
+    expect(previewPlace(state, 0, 2)?.points).toBe(138);
     const hollow = editMeasure(state, m => ({ ...m, omens: ['hollow'] }));
     expect(previewPlace(hollow, 0, 2)?.points).toBe(30);
   });

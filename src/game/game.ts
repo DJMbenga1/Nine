@@ -3181,7 +3181,7 @@ function commit(
   if (relics.includes('apprentice')) next = grow(next, 'apprentice', 8 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
-    next = grow(next, 'historian', fresh.size * 5);
+    next = grow(next, 'historian', fresh.size * 8);
   }
   if (clock) next = rewardSurvivor(state, next);
   const relicGrowth = relicsGrown(state, next);
