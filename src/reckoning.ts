@@ -94,7 +94,7 @@ export interface MillBeat {
   reformed: boolean;
   /** The instrument added to this line from inside it. */
   instrument: boolean;
-  /** Bridge: the two mills it joined. Exchange: the mills the moved stone left. Otherwise empty. */
+  /** Linked Mill and Bridge record their partners. Exchange records the mills left behind. */
   joins: number[];
   leaves: number[];
   relics: RelicId[];

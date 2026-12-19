@@ -76,6 +76,60 @@ describe('formation stones', () => {
     expect(result.investment?.stones.map(s => s.stone.id)).toEqual([stones[4].id]);
   });
 
+  it('banks Jasper once for an older ring stone even at a corner repeated by Eternal', () => {
+    const run = asOrdinary(createRun(114, { challenges: false, keepsakes: false }));
+    const stones = allStones(run);
+    for (const stone of stones) stone.color = 'red';
+    stones[2].type = 'jasper';
+    stones[7].intrinsic = 'eternal';
+    const state = arrange(run, {
+      board: Object.fromEntries(ring.slice(0, 7).map(p => [p, stones[p].id])),
+      hand: [stones[7].id], scoredLines: [0, 1, 2], target: 99999, relics: [],
+    });
+    const key = stones[2].id + ':perfect-ring';
+    const preview = previewPlace(state, 0, 7);
+    expect(preview?.aftermath.jasper).toEqual([{ stoneId: stones[2].id, label: 'Jasper', amount: 15, key }]);
+    expect(state.memory.jasper).not.toContain(key);
+    const result = placeStone(state, 0, 7);
+    expect(result.score).toEqual(preview);
+    expect(result.state.memory.jasper).toContain(key);
+    expect(result.state.board[2]?.baseValue).toBe(stones[2].baseValue + 15);
+  });
+
+  it('respects prior Jasper growth on a supporting line and stacks fresh copies', () => {
+    const board = emptyBoard();
+    for (const p of [0, 1, 2, 3, 4]) board[p] = stone({
+      id: String(p), type: p < 2 ? 'jasper' : 'ordinary', enhancements: p === 1 ? ['jasper'] : [],
+    });
+    const result = play([], [0], {}, { board, jasper: ['0:linked', '1:simple'] });
+    expect(result.aftermath.jasper).toEqual([{ stoneId: '1', label: 'Jasper', amount: 30, key: '1:linked' }]);
+  });
+
+  it('highlights only the Linked Mill partner used for scoring when resonance is silent', () => {
+    const result = play([6, 7, 0, 1, 2, 9, 17, 16, 18, 22, 23, 15], [0, 3, 8, 11, 12], {}, {
+      challenge: { suppression: suppressionOf(['great-silence']) },
+    });
+    expect(result.mills[0].formation).toBe('linked');
+    expect(result.mills[0].joins).toEqual([3]);
+    expect(result.highlight.map(line => line.millId)).toEqual([15, 3]);
+    expect(counts(result, [6, 0, 22, 16])).toEqual([1, 1, 0, 0]);
+  });
+
+  it('distinguishes the scoring partner from neighbors receiving resonance alone', () => {
+    const result = play([6, 7, 0, 1, 2, 9, 17, 16, 18, 22, 23, 15], [0, 3, 8, 11, 12], {});
+    expect(result.highlight.filter(line => !line.resonanceOnly).map(line => line.millId)).toEqual([15, 3]);
+    expect(result.highlight.find(line => line.millId === 11)?.resonanceOnly).toBe(true);
+    expect(result.resonance.some(award => award.millId === 3)).toBe(true);
+  });
+
+  it('highlights both Bridge partners even without resonance', () => {
+    const result = play([6, 7, 0, 22, 23, 16, 15], [3, 11], {}, {
+      challenge: { suppression: suppressionOf(['great-silence']) },
+    });
+    expect(result.resonance).toHaveLength(0);
+    expect(result.highlight.map(line => line.millId)).toEqual([15, 3, 11]);
+  });
+
   it('uses all three colors in Spectrum, keeping unrelated mills outside the repeats', () => {
     const points = [0, 1, 2, 8, 9, 10, 16, 17, 18];
     const board = emptyBoard();

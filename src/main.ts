@@ -2446,8 +2446,10 @@ async function playBeat(beat: Beat, at: Playback) {
       session.banner = ENGRAVED ? null : beat.shout;
       session.bannerNote = ENGRAVED ? null : masteryLine(beat.mastery, beat.bonus, beat.breakthrough, beat.formation === 'double');
       session.shake = beat.formation === 'double';
-      // A Bridge lights the two mills it joined; an Exchange, the line the stone left, gap and all.
-      session.glow = [beat.millId, ...beat.joins, ...beat.leaves].map((id) => ({ id, color: beat.color }));
+      // A wild junction can connect partners of different colors.
+      session.glow = [beat.millId, ...beat.joins, ...beat.leaves].map(id => ({
+        id, color: at.result.score?.highlight.find(line => line.millId === id)?.color ?? beat.color,
+      }));
       if (!quick) figureOf(beat, at);
       if (!quick && (beat.formation === 'exchange' || beat.formation === 'bridge')) sound.figure(beat.formation);
       session.lit = [...new Set(beat.hits.map((hit) => hit.position))];
@@ -3007,7 +3009,7 @@ function signed(amount: number | string): string {
 
 /**
  * A formation's own figure on the grooves: a Simple Mill pulses; a Linked Mill's light runs into the
- * mills it touches; a Restoration rekindles; a Double Mill lights both lines at once; an Exchange
+ * partner it scored with; a Restoration rekindles; a Double Mill lights both lines at once; an Exchange
  * carries light from the line abandoned to the line made; a Bridge lights the two mills it joined.
  */
 function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
@@ -3016,13 +3018,9 @@ function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
     case 'double':
       view.figure('double', at.result.score?.mills.filter((mill) => !mill.crooked).map((mill) => mill.millId) ?? fresh);
       return;
-    case 'linked': {
-      const line = at.board.mills[beat.millId];
-      const touching = (at.result.state.completedMills ?? [])
-        .filter((id) => !fresh.includes(id) && at.board.mills[id]?.some((pos) => line.includes(pos)));
-      view.figure('linked', [beat.millId], touching);
+    case 'linked':
+      view.figure('linked', [beat.millId], beat.joins);
       return;
-    }
     case 'exchange':
       view.figure('exchange', [beat.millId], beat.leaves);
       return;
@@ -4110,14 +4108,14 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     : session.selectedPos != null ? moveStone(game, session.selectedPos, session.hover)
     : null);
   const stone = played?.snapshot?.board[session.hover] ?? (step ? game.board[step.lead] : session.selectedHand != null ? game.hand[session.selectedHand] : game.board[session.selectedPos ?? -1]);
-  const lines = score?.highlight.length ? score.highlight : score?.mills ?? [];
+  const lines = score?.highlight.length ? score.highlight.filter(line => !line.resonanceOnly) : score?.mills ?? [];
   const direct = new Set(lines.map((mill) => mill.millId));
   // Lines reached only by resonance are drawn apart from the lines the action closes itself.
   const echo: Model['echo'] = [];
   for (const award of score?.resonance ?? []) {
     for (const id of award.path) {
       if (direct.has(id) || echo.some((line) => line.id === id)) continue;
-      echo.push({ id, color: score?.mills.find((mill) => mill.millId === award.sourceId)?.color ?? 'red' });
+      echo.push({ id, color: score?.highlight.find(line => line.millId === id)?.color ?? 'red' });
     }
   }
   return {

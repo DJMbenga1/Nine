@@ -1252,7 +1252,7 @@ export interface MillBreakdown {
    * breakdowns built before it was recorded.
    */
   linked?: boolean;
-  /** A Bridge: the two standing mills it joined. */
+  /** The standing partner of a Linked Mill or both partners of a Bridge. */
   joins?: number[];
   /** An Exchange: the standing mills the moved stone left, broken by the move. */
   leaves?: number[];
@@ -1278,6 +1278,8 @@ export interface MillBoost {
 }
 
 export interface LineHighlight {
+  /** Receives a pulse without contributing stones to the formation. */
+  resonanceOnly?: boolean;
   millId: number;
   color: MillColor;
 }

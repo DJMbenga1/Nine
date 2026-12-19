@@ -802,6 +802,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const id of activated.removed) if (!removed.includes(id)) removed.push(id);
     for (const id of activated.relics) relics.add(id);
     noteJasper(query, line, formation, jasperUsed, jasperGains);
+    // Jasper tracks formation membership. Its stone/formation key deduplicates
+    // corners shared by multiple sides, including those scored on another line.
+    for (const support of plan?.support ?? []) {
+      noteJasper(query, geometry.mills[support.id], formation, jasperUsed, jasperGains);
+    }
 
     const rawPacked = pack(rawExact);
     const totalPacked = pack(totalExact);
@@ -821,6 +826,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       formation,
       linked,
       ...(formation === 'bridge' && joins ? { joins } : {}),
+      ...(formation === 'linked' && plan?.support.length ? { joins: plan.support.map(side => side.id) } : {}),
       ...(formation === 'exchange' && leaves ? { leaves } : {}),
       ...(penalties.length ? { penalties } : {}),
       ...(boost ? { boost: { ...boost } } : {}),
@@ -1872,21 +1878,22 @@ function highlightLines(
   resonance: readonly ResonanceAward[],
   geometry: BoardGeometry,
 ): LineHighlight[] {
-  const lines = new Map<number, MillColor>();
-  for (const mill of mills) lines.set(mill.millId, mill.color);
+  const lines = new Map<number, LineHighlight>();
+  for (const { millId, color } of mills) lines.set(millId, { millId, color });
   const rings = new Set(
     achievements.filter((award) => award.id === 'perfect-ring' && award.ring != null).map((award) => award.ring as number),
   );
-  const extra: number[] = [];
+  const extra = mills.flatMap(mill => mill.joins ?? []);
   for (const award of achievements) if (award.mills) extra.push(...award.mills);
   for (const ring of rings) extra.push(...geometry.rings[ring]);
-  for (const award of resonance) extra.push(award.millId);
-  for (const millId of extra) {
-    if (lines.has(millId)) continue;
+  function include(millId: number, resonanceOnly = false) {
+    if (lines.has(millId)) return;
     const color = lineColor(query, millId, geometry);
-    if (color) lines.set(millId, color);
+    if (color) lines.set(millId, resonanceOnly ? { millId, color, resonanceOnly } : { millId, color });
   }
-  return [...lines.entries()].map(([millId, color]) => ({ millId, color }));
+  for (const id of extra) include(id);
+  for (const award of resonance) include(award.millId, true);
+  return [...lines.values()];
 }
 
 function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
