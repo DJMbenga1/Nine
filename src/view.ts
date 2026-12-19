@@ -5328,8 +5328,6 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-const MILL_PAIR_RULE = 'Close two lines together and you earn a Double Mill if either is new this Measure. Two returning lines normally score two Restorations and earn one practice. If a returning line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for both points and practice.';
-
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
@@ -5453,7 +5451,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>Each formation starts at mastery I. Each direct formation earns one practice per action. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
-      <p>${MILL_PAIR_RULE}</p>
+      <p>Close two lines together and you earn a Double Mill if either is new this Measure. Two returning lines normally score two Restorations and earn one practice. If a returning line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for both points and practice.</p>
       ${noted('formations-breakthrough', `
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Check line formations in this order. Double Mill comes first, followed by Restoration, Exchange, Bridge, Linked Mill and Simple Mill. A new board formation can replace Restoration. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
@@ -6476,8 +6474,21 @@ function collectedThisMeasure(id: FormationId, awards: Model['boardAwards']): st
   return count ? `${count} of ${awards.rings.length} rings this Measure` : '';
 }
 
+/** The Ledger describes the move or shape. Scoring exceptions are in the Codex. */
+const LEDGER_RULES: Record<FormationId, string> = {
+  simple: 'Form a mill that shares no stones with another mill.',
+  linked: 'Form a mill that shares a stone with another mill.',
+  restoration: 'Break a mill and reform it.',
+  double: 'Form two mills at once.',
+  exchange: 'Move a stone out of one mill to form another.',
+  bridge: 'Connect two separate mills with a third.',
+  reflection: 'Form two mills of the same color directly opposite each other.',
+  spectrum: 'Have a red, a blue and a green mill at once.',
+  'perfect-ring': 'Complete all four sides of a ring.',
+};
+
 /** The printed bonus precedes breakthroughs, which apply to the entire line or board formation. */
-export function engravedLedgerDetails(id: FormationId, now: Standing, rule: string, awards?: Model['boardAwards']): string {
+export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: Model['boardAwards'], dichroscope = false): string {
   const worth = ledgerBonus(id, now);
   const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
     : id === 'reflection' ? 'per pair' : id === 'spectrum' ? 'per set' : 'per mill';
@@ -6492,12 +6503,11 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, rule: stri
   if (now.suppressed) {
     note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
   }
+  let rule = id === 'reflection' && dichroscope
+    ? 'Form two mills directly opposite each other. Their colors can differ.'
+    : LEDGER_RULES[id];
   if (id === 'double' && !now.forgotten) {
     rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
-  } else if (id === 'perfect-ring') {
-    rule = 'Complete all four sides once per Measure. This takes priority over Reflection on that ring.';
-  } else if (id === 'simple') {
-    rule = 'Form a mill that shares no stones with any other mill.';
   }
   return `<p class="worth${id === 'double' ? ' double-worth' : ''}${worth >= 10000 ? ' long-worth' : ''}">
       <b class="bonus">${amount(worth)}</b><span class="unit">${unit}</span>${now.suppressed ? '' : factor}
@@ -6507,7 +6517,10 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, rule: stri
     <p class="rule">${rule}</p>`;
 }
 
-function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, rule: string): string {
+function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean): string {
+  const rule = dichroscope
+    ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
+    : FORMATION_DEFS[id].requirement;
   const board = BOARD_FORMATIONS.includes(id);
   const worth = ledgerBonus(id, now);
   const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
@@ -6529,15 +6542,14 @@ function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, rule
 function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boolean): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
-  const rule = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model)
-    ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
-    : def.requirement;
+  const dichroscope = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model);
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
     <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
-      ${ENGRAVED ? engravedLedgerDetails(id, now, rule, model.boardAwards) : paintedLedgerDetails(model, id, now, rule)}
+      ${ENGRAVED ? engravedLedgerDetails(id, now, model.boardAwards, dichroscope)
+        : paintedLedgerDetails(model, id, now, dichroscope)}
     </div>
   </article>`;
 }
@@ -6553,8 +6565,7 @@ function formationTip(model: Model, id: FormationId): string {
   const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
   const line = `<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
-  const detail = ENGRAVED && (id === 'double' || id === 'restoration') ? `<p>${MILL_PAIR_RULE}</p>` : '';
-  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${detail}${note ? `<p class="omen-note">${note}</p>` : ''}`;
+  return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${note ? `<p class="omen-note">${note}</p>` : ''}`;
 }
 
 /** The formation furthest developed, by levels above I and breakthroughs held; none before any is. */

@@ -6,17 +6,27 @@ import type { FormationId } from '../src/game/types';
 type Standing = Parameters<typeof engravedLedgerDetails>[1];
 const awards = { spectrum: 0, reflection: 2, rings: [true, false, true] };
 
-function entry(id: FormationId, changes: Partial<Standing> = {}, paid?: typeof awards) {
+function entry(id: FormationId, changes: Partial<Standing> = {}, paid?: typeof awards, dichroscope = false) {
   const def = FORMATION_DEFS[id];
   const now = {
     level: 1, effective: changes.level ?? 1, forgotten: false, suppressed: false,
     tier: 0, factor: breakthroughFactor(changes.tier ?? 0), practice: 0, need: def.practice,
     completions: 0, rosetta: 0, ...changes,
   };
-  return engravedLedgerDetails(id, now, def.requirement, paid).replace(/<[^>]+>|&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  return engravedLedgerDetails(id, now, paid, dichroscope).replace(/<[^>]+>|&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 describe('Engraved formation ledger', () => {
+  it('describes the formation in plain language and leaves scoring exceptions to the Codex', () => {
+    for (const id of FORMATION_IDS) {
+      expect(entry(id)).not.toMatch(/measure|priority|replaces|already scored/i);
+    }
+    expect(entry('restoration')).toContain('Break a mill and reform it.');
+    expect(entry('perfect-ring')).toContain('Complete all four sides of a ring.');
+    expect(entry('reflection')).toContain('same color');
+    expect(entry('reflection', {}, awards, true)).toContain('Their colors can differ.');
+  });
+
   it('labels every bonus and shows practice and the gain for each level', () => {
     for (const id of FORMATION_IDS) {
       const text = entry(id);
