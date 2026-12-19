@@ -995,7 +995,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Join two separate standing mills with a new mill. Score all seven stones.',
     base: 150,
     perLevel: 165,
-    practice: 2,
+    practice: 3,
   },
   spectrum: {
     id: 'spectrum',
@@ -1004,7 +1004,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     requirement: 'Stand one red, one blue and one green mill. Score up to nine distinct stones. Each line counts toward one set per Measure.',
     base: 375,
     perLevel: 450,
-    practice: 3,
+    practice: 2,
   },
   reflection: {
     id: 'reflection',

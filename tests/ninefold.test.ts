@@ -610,7 +610,7 @@ describe('Reflection', () => {
     expect(second.score?.principles).toHaveLength(3);
     expect(second.practice?.map(g => g.id)).toEqual(['spectrum']);
     expect(second.state.roundFormationCounts).toMatchObject({ spectrum: 2, reflection: 2, restoration: 0 });
-    expect(second.state.mastery.reflection).toBe(1);
+    expect(second.state.mastery).toMatchObject({ reflection: 1, spectrum: 2 });
     expect(second.state.board.filter(s => s?.color === 'prismatic')).toHaveLength(1);
     expect(second.state.spectrumMills).toEqual([0, 4, 8, 2, 6, 9]);
     const next = leaveShop(setTarget(second.state, 0));
@@ -651,7 +651,7 @@ describe('Reflection', () => {
       { id: 'spectrum', mills: [4, 8, 0] }, { id: 'spectrum', mills: [6, 10, 3] },
     ]);
     expect(paid.score?.principles).toHaveLength(6);
-    expect(paid.practice?.find(g => g.id === 'spectrum')).toMatchObject({ earned: 2, practice: 2 });
+    expect(paid.practice?.find(g => g.id === 'spectrum')).toMatchObject({ earned: 2, practice: 0, need: 2, from: 1, to: 2 });
     expect(paid.state.actions).toBe(start.actions - 1 + 2);
     expect(paid.state.mastery).toMatchObject({ simple: 3, linked: 3, restoration: 3, double: 3 });
     expect(totalOf(beats)).toBe(BigInt(paid.score!.exact));

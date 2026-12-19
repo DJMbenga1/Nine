@@ -164,6 +164,16 @@ describe('formation stones', () => {
     expect(result.highlight.map(line => line.millId)).toEqual([15, 3, 11]);
   });
 
+  it('scores all nine stones of a Spectrum including the two standing mills', () => {
+    const points = [0, 1, 2, 8, 9, 10, 16, 17, 18];
+    const board = emptyBoard();
+    for (const p of points) board[p] = stone({ id: String(p), color: p < 8 ? 'red' : p < 16 ? 'blue' : 'green' });
+    const result = play([], [0, 4], {}, { board });
+    expect(counts(result, points)).toEqual(points.map(() => 1));
+    expect(result.mills[0].total).toBe(90);
+    expect(result.points).toBe(90 + 375);
+  });
+
   it('uses all three colors in Spectrum, keeping unrelated mills outside the repeats', () => {
     const points = [0, 1, 2, 8, 9, 10, 16, 17, 18];
     const board = emptyBoard();

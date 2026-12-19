@@ -14,6 +14,10 @@ On Classic, place six red stones along the outer north and south sides, then six
 
 Each set of three standing mills, one red, one blue and one green, earns 375 points at Mastery I and one practice. Each line can contribute to one Spectrum per Measure. A line stays used even if it breaks or changes color. When several lines qualify for one color, a standing line takes priority over one just completed. Board order breaks ties.
 
+Two Spectrums raise mastery by one level. Each level adds 450 points to the bonus.
+
+Three separate mills score all nine stones, including the six on the two standing mills. With nine ordinary 10-point stones and no other effects, a Mastery I Spectrum scores 90 Stone Score plus 375 bonus points for a total of 465. If two mills share a wild, that stone scores once.
+
 Every new set triggers Three Principles and Threefold Pact. The Rainbow triggers only on the first Spectrum each Measure. A line that earns Reflection can support Spectrum on a later action.
 
 ## Which stones score

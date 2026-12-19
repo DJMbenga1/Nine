@@ -25,9 +25,9 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Linked Mill | 3 | +40 | +55 | per line |
 | Double Mill | 3 | +55 | +55 | per line |
 | Exchange | 3 | +105 | +120 | per line |
-| Bridge | 2 | +150 | +165 | per line |
+| Bridge | 3 | +150 | +165 | per line |
 | Reflection | 3 | +300 | +450 | once per opposite pair per Measure |
-| Spectrum | 3 | +375 | +450 | per set of three unused lines |
+| Spectrum | 2 | +375 | +450 | per set of three unused lines |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
 Each scoring line has one formation. A new Perfect Ring takes priority over Reflection, then Spectrum. The winning board award replaces the direct bonus, breakthrough and practice. The line still sends resonance from its own points using the winning formation’s mastery.
@@ -133,7 +133,9 @@ Buying one lays a card over the Workshop: the formation, the change, and for a b
 
 Version 1 attempts carry Equilibrium mastery, practice, breakthroughs, studies, Workshop offers and the current Measure’s award flag into Reflection. Previous receipts retain their original names and scores. Version 2 stores Equilibrium as a separate relic. Version 3 converts four-practice Linked Mill levels to three-practice levels in the current game and the Measure restart snapshot. Earned practice carries over, and the conversion leaves purchased and granted levels intact.
 
-A run saved before this change has no `progress`. `progressOf` fills it in: no practice yet, every level above I counted as studied, and no breakthroughs. Old shop offers without a `type` are Standard Studies. Old saves load and play on.
+Version 4 keeps the number of Spectrum and Bridge completions in the current game and the Measure restart snapshot. Every two Spectrums and every three Bridges now earn a level. Studies, relic grants, breakthroughs and past scores stay unchanged.
+
+A run saved before mastery was introduced has no `progress`. `progressOf` fills it in: no practice yet, every level above I counted as studied, and no breakthroughs. Old shop offers without a `type` are Standard Studies. Old saves load and play on.
 
 ## Balance lab
 

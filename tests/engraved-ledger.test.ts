@@ -34,6 +34,7 @@ describe('Engraved formation ledger', () => {
       expect(text).toMatch(/^\+[\d,]+ per (mill|line|pair|set|ring) Practice 0\/\d ·?\s*\+[\d,]+ per level/);
     }
     expect(entry('linked')).toContain('+40 per mill Practice 0/3 +55 per level');
+    expect(entry('bridge')).toContain('+150 per mill Practice 0/3 +165 per level');
   });
 
   it('distinguishes a line from the combined bonus and a whole-line multiplier', () => {
@@ -47,7 +48,7 @@ describe('Engraved formation ledger', () => {
   it('reports only board bonuses already scored in this Measure', () => {
     expect(entry('reflection', {}, awards)).toContain('+300 per pair Practice 0/3 +450 per level 2 pairs this Measure');
     expect(entry('spectrum', { completions: 1 }, awards)).toContain('Scored once');
-    expect(entry('spectrum', {}, { ...awards, spectrum: 1 })).toContain('+375 per set Practice 0/3 +450 per level 1 set this Measure');
+    expect(entry('spectrum', {}, { ...awards, spectrum: 1 })).toContain('+375 per set Practice 0/2 +450 per level 1 set this Measure');
     expect(entry('perfect-ring', {}, awards)).toContain('+1,000 per ring Practice 0/1 +1,000 per level 2 of 3 rings this Measure');
     expect(entry('perfect-ring')).not.toContain('rings this Measure');
   });

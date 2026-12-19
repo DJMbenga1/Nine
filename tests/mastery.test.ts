@@ -159,8 +159,8 @@ describe('formation values', () => {
       restoration: [4, 15, 40],
       double: [3, 55, 55],
       exchange: [3, 105, 120],
-      bridge: [2, 150, 165],
-      spectrum: [3, 375, 450],
+      bridge: [3, 150, 165],
+      spectrum: [2, 375, 450],
       reflection: [3, 300, 450],
       'perfect-ring': [1, 1000, 1000],
     });
@@ -307,10 +307,10 @@ describe('practice', () => {
     const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
     const gain = practiceFrom(blank(), scored).find((entry) => entry.id === 'perfect-ring')!;
     expect(gain).toEqual({ id: 'perfect-ring', earned: 2, practice: 0, need: 1, from: 1, to: 3 });
-    // Simulate a batch of two completions with two of three practice already earned.
-    const state = withProgress(blank(), (p) => { p.practice.spectrum = 2; });
-    const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 150 }, { id: 'spectrum' as const, points: 150 }], mills: [] };
-    expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 3, from: 1, to: 2 }]);
+    // Two Spectrum awards at 1/2 advance one level and leave one practice.
+    const state = withProgress(blank(), (p) => { p.practice.spectrum = 1; });
+    const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 375 }, { id: 'spectrum' as const, points: 375 }], mills: [] };
+    expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 2, from: 1, to: 2 }]);
   });
 
   it('applies a level reached to the next action, not to the one that reached it', () => {
@@ -710,11 +710,11 @@ describe('the study bay', () => {
 describe('relic-granted mastery', () => {
   it('raises Bridge mastery for The Keystone and keeps the practice already earned', () => {
     let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
-    state = withProgress(state, (p) => { p.practice.bridge = 1; });
+    state = withProgress(state, (p) => { p.practice.bridge = 2; });
     const result = placeStone(state, 0, 3);
     expect(result.score?.mills[0].formation).toBe('bridge');
-    // One practice reached Bridge II; The Keystone adds a level after it.
-    expect(result.practice).toEqual([{ id: 'bridge', earned: 1, practice: 0, need: 2, from: 1, to: 2 }]);
+    // The third practice reaches Bridge II before The Keystone adds a level.
+    expect(result.practice).toEqual([{ id: 'bridge', earned: 1, practice: 0, need: 3, from: 1, to: 2 }]);
     expect(result.granted).toEqual([{ id: 'bridge', from: 2, to: 3, relic: 'the-keystone' }]);
     expect(result.state.mastery.bridge).toBe(3);
     expect(result.state.progress?.granted.bridge).toBe(1);
@@ -739,13 +739,13 @@ describe('relic-granted mastery', () => {
   it('gives a Measure begun again back what it taught, and keeps what was bought', () => {
     let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
     state = study(state, 'linked', 1);
-    state = withProgress(state, (p) => { p.breakthroughs.linked = 1; p.practice.bridge = 1; });
+    state = withProgress(state, (p) => { p.breakthroughs.linked = 1; p.practice.bridge = 2; });
     state = { ...state, measureStart: snapshot(state) };
     const played = placeStone(state, 0, 3).state;
     expect(played.mastery.bridge).toBe(3);
     const undone = forget(played);
     expect(undone.mastery.bridge).toBe(1);
-    expect(undone.progress?.practice.bridge).toBe(1);
+    expect(undone.progress?.practice.bridge).toBe(2);
     expect(undone.mastery.linked).toBe(2);
     expect(undone.progress?.breakthroughs.linked).toBe(1);
     // A Measure begun again through the game gives the same back.

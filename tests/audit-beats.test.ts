@@ -55,8 +55,8 @@ describe('a level a relic grants moves the practice line on with it (K104)', () 
     const state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { relics: ['the-keystone'], reflectionAwarded: true });
     const result = placeStone(state, 0, 3);
     const beat = masteryOf(reckon(result));
-    // One practice of two, still at I by practice; The Keystone then grants II.
-    expect(beat.practice).toEqual([{ id: 'bridge', earned: 1, practice: 1, need: 2, from: 1, to: 1 }]);
+    // Bridge stays at I with one of three practice before The Keystone grants II.
+    expect(beat.practice).toEqual([{ id: 'bridge', earned: 1, practice: 1, need: 3, from: 1, to: 1 }]);
     expect(beat.granted).toEqual([{ id: 'bridge', from: 1, to: 2, relic: 'the-keystone' }]);
     expect(result.state.mastery.bridge).toBe(2);
     expect(progressOf(result.state).practice.bridge).toBe(1);

@@ -145,6 +145,41 @@ describe('saved Attempt', () => {
     expect(loadAttempt()).toEqual(resumed);
   });
 
+  it('keeps Spectrum and Bridge completions when resuming or restarting an older Measure', () => {
+    const run = attempt();
+    const game = run.game;
+    // Two of each on entry, with a Spectrum study and a Bridge level from The Keystone.
+    const start = game.measureStart!.progress;
+    start.practice.spectrum = 2;
+    start.practised.bridge = 1;
+    start.studied.spectrum = 1;
+    start.granted.bridge = 1;
+    // Five Spectrums and four Bridges by the time the game was saved.
+    const now = game.progress!;
+    now.practised.spectrum = 1;
+    now.practice.spectrum = 2;
+    now.practised.bridge = 2;
+    now.studied.spectrum = 1;
+    now.granted.bridge = 1;
+    game.mastery.spectrum = 3;
+    game.mastery.bridge = 4;
+    saveAttempt(run);
+    const [key, raw] = [...storage.entries()][0];
+    storage.set(key, JSON.stringify({ ...JSON.parse(raw), version: 3 }));
+
+    const resumed = loadAttempt()!;
+    expect(resumed.game.mastery).toMatchObject({ spectrum: 4, bridge: 3 });
+    expect(resumed.game.progress).toMatchObject({
+      practice: { spectrum: 1, bridge: 1 }, practised: { spectrum: 2, bridge: 1 },
+      studied: { spectrum: 1 }, granted: { bridge: 1 },
+    });
+    const restarted = restartRound(resumed.game);
+    expect(restarted.mastery).toMatchObject({ spectrum: 3, bridge: 2 });
+    expect(restarted.progress?.practice).toMatchObject({ spectrum: 0, bridge: 2 });
+    saveAttempt(resumed);
+    expect(loadAttempt()).toEqual(resumed);
+  });
+
   it('restores the standard target in a saved Hollow Ninth without restarting it', () => {
     const run = attempt();
     const game = run.game;
@@ -263,7 +298,7 @@ describe('saved Attempt', () => {
   it('ignores damaged or incompatible saves and handles blocked storage', () => {
     saveAttempt(attempt());
     const [key] = storage.keys();
-    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 4, attempt: attempt() })]) {
+    for (const value of ['{', '{"version":1}', JSON.stringify({ version: 5, attempt: attempt() })]) {
       storage.set(key, value);
       expect(loadAttempt()).toBeNull();
     }
