@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { emptyBoard } from '../src/game/board';
+import { completionsOf } from '../src/game/mastery';
+import { suppressionOf } from '../src/game/omens';
+import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
+import type { ActionScore, IntrinsicId } from '../src/game/types';
+import { allStones, createRun, placeStone, previewPlace } from '../src/game/game';
+import { reckon, totalOf } from '../src/reckoning';
+import { arrange, asOrdinary, stone } from './helpers';
+
+const ring = [0, 1, 2, 3, 4, 5, 6, 7];
+
+function play(points: number[], previousCompleted: number[], natures: Record<number, IntrinsicId>, patch: Partial<ScoreQuery> = {}) {
+  const board = emptyBoard();
+  for (const p of points) board[p] = stone({ id: String(p), intrinsic: natures[p] ?? 'stone' });
+  return evaluateTransition({
+    board, previousCompleted, scoredLines: previousCompleted, action: 'place', relics: [],
+    movedStoneId: null, firstMillScored: true, millUpgrade: 0, ...patch,
+  });
+}
+
+function counts(score: ActionScore, points: number[]) {
+  const parts = score.mills.flatMap(m => m.parts);
+  return points.map(pos => parts.filter(p => p.position === pos).length);
+}
+
+describe('formation stones', () => {
+  it.each([
+    { points: [0, 1, 2, 3, 4], before: [0], id: 'linked' },
+    { points: [0, 1, 2, 3, 4], before: [], id: 'double' },
+    { points: [0, 1, 2, 4, 5, 6], before: [0], id: 'reflection' },
+    { points: [6, 7, 0, 22, 23, 16, 15], before: [3, 11], id: 'bridge' },
+    { points: ring, before: [0, 1, 2], id: 'perfect-ring' },
+    { points: ring, before: [1, 2], id: 'perfect-ring' },
+  ])('one Eternal at any point in $id repeats every other stone once', ({ points, before, id }) => {
+    for (const pos of points) {
+      const scored = play(points, before, { [pos]: 'eternal' });
+      expect(completionsOf(scored)).toEqual([{ id, count: 1 }]);
+      expect(counts(scored, points)).toEqual(points.map(p => p === pos ? 1 : 2));
+    }
+  });
+
+  it('counts eight ring stones and seven repeats, then sends one pulse from the closing line', () => {
+    const result = play(ring, [0, 1, 2], { 2: 'eternal' });
+    expect(result.mills.map(m => m.total)).toEqual([150]);
+    expect(result.resonance.map(r => r.points).sort((a, b) => a - b)).toEqual([37, 75, 75]);
+    expect(result.points).toBe(1337);
+  });
+
+  it('scores every ring stone when The Narrow Door allows only one closing line', () => {
+    const result = play(ring, [1, 2], { 3: 'eternal' }, { challenge: { suppression: suppressionOf(['division']) } });
+    expect(result.mills).toHaveLength(1);
+    expect(counts(result, ring)).toEqual(ring.map(p => p === 3 ? 1 : 2));
+    expect(completionsOf(result)).toEqual([{ id: 'perfect-ring', count: 1 }]);
+  });
+
+  it('previews and settles older stones, growth, money and investment exactly once', () => {
+    const run = asOrdinary(createRun(113, { challenges: false, keepsakes: false }));
+    const stones = allStones(run);
+    for (const stone of stones) stone.color = 'red';
+    stones[1].intrinsic = 'gold';
+    stones[2].intrinsic = 'eternal';
+    stones[3].intrinsic = 'ruby';
+    stones[4].intrinsic = 'malachite';
+    const state = arrange(run, {
+      board: Object.fromEntries(ring.slice(0, 7).map(p => [p, stones[p].id])),
+      hand: [stones[7].id], scoredLines: [0, 1, 2], money: 10, target: 99999, relics: [],
+    });
+    const preview = previewPlace(state, 0, 7);
+    const result = placeStone(state, 0, 7);
+    expect(result.score).toEqual(preview);
+    expect(totalOf(reckon(result))).toBe(BigInt(result.score!.exact!));
+    expect(result.practice?.map(g => g.id)).toEqual(['perfect-ring']);
+    expect(result.state.money).toBe(12);
+    expect(result.state.board[3]?.baseValue).toBe(stones[3].baseValue + 20);
+    expect(result.investment?.stones.map(s => s.stone.id)).toEqual([stones[4].id]);
+  });
+
+  it('uses all three colors in Spectrum, keeping unrelated mills outside the repeats', () => {
+    const points = [0, 1, 2, 8, 9, 10, 16, 17, 18];
+    const board = emptyBoard();
+    for (const p of [...points, 4, 5, 6]) board[p] = stone({
+      id: String(p), color: p < 8 ? 'red' : p < 16 ? 'blue' : 'green', intrinsic: p === 9 ? 'eternal' : 'stone',
+    });
+    const result = play([], [0, 2, 4], {}, { board });
+    expect(counts(result, points)).toEqual(points.map(p => p === 9 ? 1 : 2));
+    expect(counts(result, [4, 5, 6])).toEqual([0, 0, 0]);
+    expect(result.points).toBe(170 + 375);
+  });
+
+  it('repeats a shared corner credited to Reflection without repeating its unrelated stones', () => {
+    const board = emptyBoard();
+    for (const p of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18]) board[p] = stone({
+      id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue', intrinsic: p === 7 ? 'eternal' : 'stone',
+    });
+    const result = play([], [2, 4, 8], {}, { board, spectrumAwarded: true, spectrumMills: [6, 10, 2] });
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(counts(result, [0, 6, 7])).toEqual([2, 2, 1]);
+    expect(counts(result, [1, 2, 4, 5])).toEqual([1, 1, 1, 1]);
+    expect(counts(result, [8, 9, 10, 16, 17, 18])).toEqual([2, 2, 2, 2, 2, 2]);
+  });
+
+  it('keeps Mirror on its original line and prevents recursive repeats', () => {
+    const result = play(ring, [0, 1, 2], { 1: 'eternal', 2: 'mirror', 4: 'ruby', 5: 'gold' });
+    expect(counts(result, ring)).toEqual([3, 2, 2, 3, 3, 3, 3, 3]);
+    expect(result.money.map(g => g.amount)).toEqual([1, 1, 1]);
+    expect(result.rubyGains).toEqual([{ stoneId: '4', label: 'Pearl', amount: 30 }]);
+  });
+
+  it('an Eternal repeat of Ember adds one play, with one burnout', () => {
+    const result = play(ring, [0, 1, 2], { 7: 'eternal', 3: 'ember' });
+    expect(counts(result, [3])).toEqual([4]);
+    expect(result.burnt).toEqual(['3']);
+  });
+
+  it('applies The Last Word across lines and respects The Guttering Fire', () => {
+    const result = play(ring, [0, 1, 2], { 1: 'eternal' }, { relics: ['the-last-word'] });
+    expect(counts(result, ring)).toEqual([3, 1, 3, 3, 3, 3, 3, 3]);
+    const muted = play(ring, [0, 1, 2], { 1: 'eternal' }, { challenge: { suppression: suppressionOf(['extinguished']) } });
+    expect(counts(muted, ring)).toEqual(ring.map(() => 1));
+  });
+
+  it('keeps a standing Crown, charged Moonstone and Eclipse out of direct line effects', () => {
+    const result = play(ring, [0, 1, 2], { 2: 'crown', 3: 'moonstone', 4: 'eclipse' },
+      { moon: { '3': 2 }, placedStoneId: '7' });
+    expect(result.mills[0].total).toBe(80);
+    expect(result.aftermath.moonSpent).toBeUndefined();
+    expect(result.absorbed).toBeUndefined();
+  });
+});

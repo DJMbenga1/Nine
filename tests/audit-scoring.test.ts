@@ -113,7 +113,7 @@ describe('scoring audit fixes', () => {
       { previousCompleted: [1, 2], scoredLines: [0, 1, 2, 3] });
     const stats = emptyStats();
     tally(stats, {}, { score: result } as ActionResult);
-    expect(stats.formations).toEqual({ 'perfect-ring': { count: 1, bonus: 1000, points: 1060, breakthrough: 0 } });
+    expect(stats.formations).toEqual({ 'perfect-ring': { count: 1, bonus: 1000, points: 1080, breakthrough: 0 } });
   });
 
   it('a slide that scores only The Broken Circle\'s points is counted as the largest action', () => {

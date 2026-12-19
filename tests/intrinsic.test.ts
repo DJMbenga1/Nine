@@ -68,10 +68,10 @@ describe('intrinsic stones', () => {
       [4, red('d')],
     ], { previousCompleted: [0] });
     expect(echoed.resonance.length).toBeGreaterThan(0);
-    expect(echoed.money.filter((gain) => gain.stoneId === 'g')).toEqual([]);
+    expect(echoed.money).toEqual([{ source: 'Gold', amount: 1, stoneId: 'g', position: 0 }]);
   });
 
-  it('grows a Pearl by 10 for each scoring line after the action', () => {
+  it('grows a Pearl by 10 once at a shared corner after the action', () => {
     const scored = line([
       [0, red('gem', 'ruby', 10)],
       [1, red('a')],
@@ -80,9 +80,9 @@ describe('intrinsic stones', () => {
       [7, red('d')],
     ]);
     expect(scored.mills).toHaveLength(2);
-    // 30 + Double Mill 55 each; the Pearl grows +10 for each of the two mills.
-    expect(scored.mills.every((mill) => mill.total === 85)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 20, label: 'Pearl' }]);
+    // The shared Pearl scores once and both lines earn Double Mill.
+    expect(scored.mills.map(m => m.total)).toEqual([85, 75]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
 
     const restored = line([
       [0, red('gem', 'ruby', 10)],
@@ -136,14 +136,12 @@ describe('intrinsic stones', () => {
       [17, red('d')],
     ]);
     expect(joined.mills).toHaveLength(2);
+    expect(joined.mills.flatMap(m => m.parts).filter(p => p.stoneId === 'crown').map(p => p.amount)).toEqual([10]);
     for (const mill of joined.mills) {
-      // The Crown's own part is untouched: the line is raised whole, by one Crown ×2.
-      expect(mill.parts.find((part) => part.stoneId === 'crown')?.amount).toBe(10);
+      // Both newly formed lines pass through the Crown.
       expect(mill.multipliers.filter((mult) => mult.label === 'Crown ×2')).toEqual([{ label: 'Crown ×2', factor: 2 }]);
-      // (30 + Double Mill 55) × 2.
-      expect(mill.total).toBe(170);
     }
-
+    expect(joined.mills.map(m => m.total)).toEqual([170, 150]);
     const aside = line([
       [0, red('crown', 'crown')],
       [1, red('a')],
@@ -154,7 +152,7 @@ describe('intrinsic stones', () => {
     expect(aside.mills.flatMap((mill) => mill.parts).find((part) => part.stoneId === 'crown')?.amount).toBe(10);
     // At point 0 the Crown stands in only one completed line: nothing is doubled.
     expect(aside.mills.flatMap((mill) => mill.multipliers).some((mult) => mult.label === 'Crown ×2')).toBe(false);
-    expect(aside.mills.every((mill) => mill.total === 85)).toBe(true);
+    expect(aside.mills.map(m => m.total)).toEqual([85, 75]);
   });
 
   it('triples a lone void and withholds the multiplier when a second void joins', () => {

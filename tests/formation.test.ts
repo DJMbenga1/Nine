@@ -62,10 +62,10 @@ describe('formations', () => {
     expect(scored.mills.find((mill) => mill.millId === 0)?.reformed).toBe(true);
     expect(scored.mills.find((mill) => mill.millId === 0)?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
     expect(scored.mills.find((mill) => mill.millId === 3)?.multipliers).toEqual([]);
-    // Each line 30 + the level-1 Double Mill 55 = 85; the reformed one ×2 for Ouroboros.
+    // The first line has three stones and Ouroboros. The second adds two stones and its own bonus.
     expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(170);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(85);
-    expect(scored.points).toBe(255);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(75);
+    expect(scored.points).toBe(245);
   });
 
   it('links only when a new mill shares a stone with a mill that is still standing', () => {
@@ -81,7 +81,7 @@ describe('formations', () => {
     );
     expect(linked.mills).toHaveLength(1);
     expect(linked.mills[0]?.formation).toBe('linked');
-    expect(linked.points).toBe(105);
+    expect(linked.points).toBe(135);
 
     const apart = line(
       [
@@ -140,8 +140,8 @@ describe('formations', () => {
     expect(first.mills[0]?.color).toBe('green');
     expect(first.mills[0]?.formation).toBe('spectrum');
     expect(first.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
-    expect(first.mills[0]?.total).toBe(30);
-    expect(first.points).toBe(405);
+    expect(first.mills[0]?.total).toBe(90);
+    expect(first.points).toBe(465);
 
     const again = line(board, { previousCompleted: [0, 4], spectrumAwarded: true, reflectionAwarded: true });
     expect(again.achievements).toEqual([]);
@@ -158,16 +158,16 @@ describe('formations', () => {
     const first = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2] });
     expect(first.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 1000 }]);
     expect(first.mills[0]?.formation).toBe('perfect-ring');
-    expect(first.points).toBe(1067);
+    expect(first.points).toBe(1180);
     // Only the line resonates. Retention follows Perfect Ring mastery.
     const trained = line(outer, { previousCompleted: [0, 1, 2], mastery: { linked: 4, 'perfect-ring': 2 } });
-    expect(trained.mills[0]?.total).toBe(30);
-    expect(trained.resonance.map(r => r.points).sort((a, b) => a - b)).toEqual([8, 16, 16]);
-    expect(trained.points).toBe(2070);
+    expect(trained.mills[0]?.total).toBe(80);
+    expect(trained.resonance.map(r => r.points).sort((a, b) => a - b)).toEqual([24, 44, 44]);
+    expect(trained.points).toBe(2192);
 
     const repeat = line(outer, { reflectionAwarded: true, previousCompleted: [0, 1, 2], ringsAwarded: [true, false, false] });
     expect(repeat.achievements).toEqual([]);
-    expect(repeat.points).toBe(157);
+    expect(repeat.points).toBe(202);
 
     const broken = line(
       [
@@ -192,10 +192,10 @@ describe('formations', () => {
       ],
       { previousCompleted: [0], mastery: { linked: 5 } },
     );
-    // Linked pays 40 + 4 × 55 = 260. The mill scores 290 and retains 70%.
-    // The pulse adds 203.
+    // Linked pays 40 + 4 × 55 = 260. The mill scores 310 and retains 70%.
+    // The pulse adds 217.
     expect(formationBonus('linked', 5)).toBe(260);
-    expect(linked.points).toBe(493);
+    expect(linked.points).toBe(527);
 
     const restored = line(
       [
@@ -225,8 +225,8 @@ describe('formations', () => {
       { previousCompleted: [4, 8], relics: ['brotherhood'], reflectionAwarded: true },
     );
     // The three Ruby stones share a cut: Brotherhood ×3 on the mill, and Spectrum’s 375 stays outside it.
-    expect(spectrum.mills[0]?.total).toBe(90);
-    expect(spectrum.points).toBe(465);
+    expect(spectrum.mills[0]?.total).toBe(270);
+    expect(spectrum.points).toBe(645);
   });
 
   it('sells one formation study per visit and keeps the level for the run', () => {
@@ -266,7 +266,7 @@ describe('formations', () => {
     expect(preview?.mills[0]?.formation).toBe('linked');
     expect(preview?.points).toBe(placed.score?.points);
     expect(placed.state.formationCounts.linked).toBe(1);
-    expect(placed.state.score).toBe(105);
+    expect(placed.state.score).toBe(135);
   });
 
   it('holds a cleared round until the player ends it, and paying out lowers the clear bonus', () => {

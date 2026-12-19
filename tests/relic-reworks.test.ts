@@ -93,7 +93,7 @@ describe('Chalk', () => {
     expect(chalkTargets(s)).not.toContain(3);
     expect(drawChalk(s, 0).ok).toBe(false);
     const result = drawChalk(s, 1);
-    expect(result.score?.mills.map(m => m.parts.length)).toEqual([4,4]);
+    expect(result.score?.mills.map(m => m.parts.length)).toEqual([4, 3]);
     expect(result.state.board[1]).toBeNull();
     expect(totalOf(reckon(result))).toBe(BigInt(result.score!.exact!));
   });

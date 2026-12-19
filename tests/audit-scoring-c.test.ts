@@ -64,8 +64,8 @@ describe('scoring audit fixes, third group', () => {
     expect(scored.bonuses.map((bonus) => [bonus.label, bonus.amount])).toEqual([['The Returning Note', 5 * 40 * 3]]);
     expect(scored.removed).toEqual(['ember']);
     expect(scored.burnt).toEqual(['ember']);
-    // Three plays, each an extra activation: three Crucible sparks.
-    expect(scored.aftermath.crucible.find((gain) => gain.stoneId === 'ember')?.amount).toBe(24);
+    // Two extra Ember plays from Linked Mill and three from the Note.
+    expect(scored.aftermath.crucible.find((gain) => gain.stoneId === 'ember')?.amount).toBe(40);
 
     // It burns out as any Ember does: The Rekindling sends it back, and The Furnace shares it with its line.
     expect(returning(ember('ember'), { relics: ['second-life'] }).returned).toEqual(['ember']);

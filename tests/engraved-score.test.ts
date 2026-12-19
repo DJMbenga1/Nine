@@ -20,13 +20,13 @@ describe('engraved score in the margin', () => {
     const { lines, total } = double();
     const [first, second] = lines.map(lineEntries);
     expect(first.map(r => r.mark)).toEqual(['30', '+55', '×4', '×3']);
-    expect(second.map(r => r.mark)).toEqual(['30', '+20', '+55', '×4', '×3']);
-    expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 105n], ['empty-throne', 420n]]);
+    expect(second.map(r => r.mark)).toEqual(['20', '+20', '+55', '×4', '×3']);
+    expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 95n], ['empty-throne', 380n]]);
     const preview = previewLines(lines, total, ['Twin Crown ×4 per line', 'Double Mill · Mastery I +55 a line', 'Practice gained'], true, 'Point II');
     expect(preview).not.toContain('paired-score');
-    expect(preview).toContain('+2280');
+    expect(preview).toContain('+2160');
     expect(preview).toContain('+1020');
-    expect(preview).toContain('+1260');
+    expect(preview).toContain('+1140');
     expect(preview).not.toContain('per line');
     expect(preview).toContain('Practice gained');
     expect(preview).toContain('Completes the Measure');
@@ -43,7 +43,7 @@ describe('engraved score in the margin', () => {
     expect(preview).toContain('Restoration</th><td>+15</td><td>+15</td>');
     expect(preview).toContain('Ouroboros</th><td>×2</td><td>×2</td>');
     expect(preview).not.toContain('Twin Crown');
-    expect(played.score?.points).toBe(180);
+    expect(played.score?.points).toBe(160);
   });
 
   it('shows a new Perfect Ring above the returning line and keeps the board bonus visible once', () => {

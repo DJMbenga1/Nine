@@ -77,15 +77,15 @@ describe('The Returning Note and Unstable', () => {
     expect(result.score?.returning?.amount).toBe(280);
     expect(result.score?.shattered).toContain(game.board[0]!.id);
     expect(allStones(result.state).some(s => s.id === game.board[0]!.id)).toBe(false);
-    expect(result.state.board[1]).toEqual(game.board[1]);
+    expect(result.state.board[1]).toBeNull();
   });
 
-  it('leaves the board intact when the replay or the inscription is suppressed', () => {
+  it('suppresses Unstable with Erasure and only the replay with Guttering Fire', () => {
     for (const omen of ['erasure', 'extinguished'] as const) {
       const game = editMeasure(setup(), m => ({ ...m, omens: [omen] }));
       const result = placeStone(game, 0, 4);
       expect(result.score?.returning?.amount).toBe(omen === 'erasure' ? 40 : undefined);
-      expect(result.score?.removed).toEqual([]);
+      expect(result.score?.removed).toEqual(omen === 'erasure' ? [] : [game.board[0]!.id]);
       expect(result.state.ashes).toEqual([]);
     }
   });

@@ -66,7 +66,7 @@ describe('scoring', () => {
     expect(wilds.points).toBe(0);
   });
 
-  it('scores both mills of a corner, counting the shared stone twice', () => {
+  it('scores both mills of a corner, counting the shared stone once', () => {
     const red = (id: string, type: Stone['type'] = 'ordinary'): Stone =>
       stone({ id, color: 'red', type });
     const scored = line([
@@ -77,11 +77,11 @@ describe('scoring', () => {
       [7, red('d')],
     ]);
     expect(scored.double).toBe(true);
-    // Each line: the Sovereign 10 ×4 = 40, plus 10 + 10, plus the level-1 Double Mill 55 = 115.
-    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([115, 115]);
-    expect(scored.points).toBe(230);
+    // The first line includes the 40-point Sovereign. The second adds two stones and 55.
+    expect(scored.mills.map((mill) => mill.total).sort()).toEqual([115, 75]);
+    expect(scored.points).toBe(190);
     const crownParts = scored.mills.flatMap((mill) => mill.parts.filter((part) => part.stoneId === 'shared'));
-    expect(crownParts).toHaveLength(2);
+    expect(crownParts).toHaveLength(1);
     expect(crownParts.every((part) => part.amount === 40)).toBe(true);
   });
 
@@ -95,10 +95,10 @@ describe('scoring', () => {
       [6, red('c')],
       [7, red('d')],
     ]);
-    // Its own line: 10 + 40 (Sovereign ×4) + 10 + Double 55 = 115; the other: 30 + Double 55 = 85.
+    // The Sovereign line pays 115. The second arm adds 20 + 55.
     expect(scored.mills.find((mill) => mill.millId === 0)?.total).toBe(115);
-    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(85);
-    expect(scored.points).toBe(200);
+    expect(scored.mills.find((mill) => mill.millId === 3)?.total).toBe(75);
+    expect(scored.points).toBe(190);
   });
 
   it('pays mercury only when that stone moved into the mill', () => {
@@ -215,7 +215,7 @@ describe('scoring', () => {
       ...[1, 2, 6, 7].map((p): [number, Stone] => [p, stone({ id: String(p) })]),
     ], { action: 'move', movedStoneId: 'm', scoredLines: [0] });
     expect(score.double).toBe(true);
-    expect(score.mills.map(m => m.parts.find(p => p.stoneId === 'm')?.amount)).toEqual([90, 50]);
+    expect(score.mills.map(m => m.parts.find(p => p.stoneId === 'm')?.amount)).toEqual([90, undefined]);
   });
 
   it('applies relic flats and the formation bonus before multipliers', () => {
@@ -245,10 +245,10 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ];
-    // Each line 115 (see the corner above), Twin Crown ×4 and Empty Throne ×3.
+    // Twin Crown and Empty Throne multiply both 115 and 75 by 12.
     const stacked = line(stones, { relics: ['twin-crown', 'empty-throne'] });
     expect(stacked.mills.every((mill) => mill.factor === 12)).toBe(true);
-    expect(stacked.points).toBe(2760);
+    expect(stacked.points).toBe(2280);
 
     const first = line(
       [
@@ -377,9 +377,9 @@ describe('scoring', () => {
       ],
       { relics: ['merchants-coin'] },
     );
-    // Each line 30 + Double Mill 55; the coins stay out of it.
-    expect(scored.points).toBe(170);
-    expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(2);
+    // Five stones plus two Double bonuses. Coins stay out of the score.
+    expect(scored.points).toBe(160);
+    expect(scored.money.filter((gain) => gain.stoneId === 'g')).toHaveLength(1);
     // The Faithful Obol no longer pays for a line, not even the Measure's first.
     expect(scored.money.filter((gain) => gain.relic === 'merchants-coin')).toEqual([]);
     expect(scored.relics).not.toContain('merchants-coin');
@@ -425,7 +425,7 @@ describe('scoring', () => {
     expect(keep(13, []).lastMeasure?.interest).toBeUndefined();
   });
 
-  it('raises ruby after both mills have used the previous base value', () => {
+  it('raises ruby once when both mills share it', () => {
     const scored = line([
       [0, stone({ id: 'gem', type: 'ruby', baseValue: 14 })],
       [1, stone({ id: 'a' })],
@@ -433,9 +433,9 @@ describe('scoring', () => {
       [6, stone({ id: 'c' })],
       [7, stone({ id: 'd' })],
     ]);
-    // Both lines read the base 14: 14 + 10 + 10 + Double 55. Growth then adds 6 for each line.
-    expect(scored.mills.every((mill) => mill.total === 89)).toBe(true);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 12 }]);
+    // Only the first line scores the gem.
+    expect(scored.mills.map(m => m.total)).toEqual([89, 75]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
   });
 
   it('gives simultaneous mills the same architect bonus and withholds empty throne past five stones', () => {
@@ -451,9 +451,9 @@ describe('scoring', () => {
       ],
       { relics: ['architects-seal'], scoredLines: [4] },
     );
-    // Each line: 115 (see the corner above) + The Natal Chart 45 for the one line already scored.
+    // The Natal Chart adds 45 to each arm, worth 115 and 75 before the relic.
     expect(both.mills.every((mill) => mill.flats.some((flat) => flat.relic === 'architects-seal' && flat.amount === 45))).toBe(true);
-    expect(both.points).toBe(320);
+    expect(both.points).toBe(280);
 
     const crowded = line(
       [
@@ -466,7 +466,7 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    expect(crowded.points).toBe(230);
+    expect(crowded.points).toBe(190);
 
     const sparse = line(
       [
@@ -478,8 +478,8 @@ describe('scoring', () => {
       ],
       { relics: ['empty-throne'] },
     );
-    // Empty Throne ×3 on each line of 115.
-    expect(sparse.points).toBe(690);
+    // Empty Throne triples both arms.
+    expect(sparse.points).toBe(570);
   });
 
   it('matches previews to the action, including a reform', () => {

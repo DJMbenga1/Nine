@@ -109,9 +109,9 @@ describe('flat bonuses on a direct mill', () => {
     expect(score).toEqual(previewPlace(both, 0, 1));
     expect(score.mills).toHaveLength(2);
     for (const mill of score.mills) {
-      expect(mill.parts).toHaveLength(4);
-      expect(mill.parts.filter(part => part.position === 1)).toHaveLength(2);
+      expect(mill.parts.filter(p => p.notes.includes('The Twin Roads'))).toHaveLength(1);
     }
+    expect(score.mills.flatMap(m => m.parts).filter(p => p.position === 1)).toHaveLength(3);
   });
 
   it('The Spindle: +80 for a mill that crosses all three rings', () => {

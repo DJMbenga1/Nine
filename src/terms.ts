@@ -78,7 +78,7 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Mill', means: 'Three stones of one color on one line. A wild stone counts as any color, but three wild stones alone are not a mill.' },
       { term: 'Form', means: 'An action forms a mill when the mill was not on the board before the action.' },
-      { term: 'Direct mill', means: 'A mill your action has just formed, as opposed to a mill that only receives resonance.' },
+      { term: 'Direct mill', means: 'A mill you just formed. Stones on older lines can score as part of the formation without forming another direct mill.' },
       { term: 'Standing mill', means: 'A mill on the board right now, whenever it was formed.' },
       { term: 'Break', means: 'A mill breaks when one of its three stones leaves the line.' },
       { term: 'Form again', means: 'Form a mill on a line that has already scored this Measure.' },
@@ -92,7 +92,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'A stone\'s points', means: 'What one stone adds to its mill: its base value, and every bonus that names that stone.' },
       { term: '+N points', means: 'Added once, to the mill or the stone the rule names.' },
       { term: '×N', means: 'Multiplies the whole mill\'s score, unless the rule says it multiplies one stone\'s points.' },
-      { term: 'Score again', means: 'A stone\'s points are counted once more in the same mill. Ember, Eternal, the Echo engraving and The Returning Note make stones score again.' },
+      { term: 'Score again', means: 'A stone\'s points are counted once more. Eternal repeats every other stone in its formation. Ember, the Echo engraving and The Returning Note can also make a stone score again.' },
       { term: 'Resonance', means: 'When a mill forms on a line that has not yet scored this Measure, it sends resonance along the standing mills that share its stones. Each mill it reaches scores a share of the sender\'s score.' },
       { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first, up to 100%. Some relics, engravings and inscriptions raise it further.' },
     ],
@@ -144,7 +144,7 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Formations',
     terms: [
-      { term: 'Formation', means: 'The name a scoring mill takes from how it was formed (Simple Mill, Linked Mill, Restoration, Double Mill, Exchange, Bridge), or an award for the board as a whole (Spectrum, Reflection, Perfect Ring).' },
+      { term: 'Formation', means: 'The pattern completed by a mill. Each distinct stone in the pattern scores once before repeats. Each closing line earns one formation.' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
       { term: 'Practice', means: 'Progress toward mastery. Each direct formation earns one practice per action. Spectrum, Reflection and Perfect Ring earn one per award.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
