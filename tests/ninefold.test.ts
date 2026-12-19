@@ -864,7 +864,7 @@ describe('The Silver Diptych', () => {
     expect(paid.state.formationCounts).toMatchObject({ simple: 0, reflection: 1, restoration: 0 });
     expect(paid.practice?.map(g => g.id)).toEqual(['reflection']);
     const beats = reckon(paid);
-    expect(beats.filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Mill', 'The Silver Diptych']);
+    expect(beats.filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Line score', 'The Silver Diptych']);
     expect(totalOf(beats)).toBe(BigInt(paid.score!.exact));
     const span = placeStone(paid.state, 1, 3);
     expect(span.score?.mills[0].formation).toBe('bridge');

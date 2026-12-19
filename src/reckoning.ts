@@ -379,7 +379,7 @@ function findStone(state: ActionResult['state'], id: string): Stone | null {
 
 function formationName(formation: FormationId, count: number): { name: string; shout: string } {
   // The board award has its own beat. This step shows only the line's points.
-  if (!isDirectFormation(formation)) return { name: 'Mill', shout: 'MILL' };
+  if (!isDirectFormation(formation)) return { name: 'Line score', shout: 'LINE SCORE' };
   if (formation === 'double') return { name: simultaneousName(count), shout: simultaneousShout(count) };
   return { name: FORMATION_DEFS[formation].name, shout: FORMATION_DEFS[formation].shout };
 }

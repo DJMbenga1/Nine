@@ -6167,11 +6167,13 @@ export function reckoningMarkup(record: Reckoned): string {
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
-        const number = ENGRAVED && lines.length > 1 ? `Line ${roman(++lineIndex)} · ` : '';
+        const number = ENGRAVED && lines.length > 1 ? `Line ${roman(++lineIndex)}` : '';
+        const heading = number && BOARD_FORMATIONS.includes(beat.formation)
+          ? number : [number, millHeading(beat)].filter(Boolean).join(' · ');
         const mastery = ENGRAVED && beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
         const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
         const again = beat.formation === 'restoration' ? ', formed again' : '';
-        rows.push(`<li class="r-mill"><h3>${number}${millHeading(beat)} <span>${lineName(beat.color)}${again}${shape}${mastery}</span></h3>
+        rows.push(`<li class="r-mill"><h3>${heading} <span>${lineName(beat.color)}${again}${shape}${mastery}</span></h3>
           <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
@@ -6182,9 +6184,10 @@ export function reckoningMarkup(record: Reckoned): string {
           : ': opposite mills of one color';
         const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
         const math = beat.breakthrough > 1
-          ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>` : '';
+          ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>`
+          : beat.mastery == null ? '' : ` · Mastery ${roman(beat.mastery)}`;
         const relics = ENGRAVED && beat.relics.length ? `<small>${beat.relics.map(id => RELIC_DEFS[id].name).join(' · ')}</small>` : '';
-        rows.push(`<li class="r-plain"><span>${beat.name}${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.name} bonus${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
         break;
       }
       case 'resonance':

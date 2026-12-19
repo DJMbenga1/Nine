@@ -5,6 +5,7 @@ import { suppressionOf } from '../src/game/omens';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { ActionScore, IntrinsicId } from '../src/game/types';
 import { allStones, createRun, placeStone, previewPlace } from '../src/game/game';
+import { contributions } from '../src/keeperBook';
 import { reckon, totalOf } from '../src/reckoning';
 import { arrange, asOrdinary, stone } from './helpers';
 
@@ -92,6 +93,10 @@ describe('formation stones', () => {
     expect(state.memory.jasper).not.toContain(key);
     const result = placeStone(state, 0, 7);
     expect(result.score).toEqual(preview);
+    expect(contributions({
+      beats: reckon(result), board: result.snapshot!.board, motion: result.motion!, mastery: state.mastery,
+      action: 8, before: '0', after: result.state.scoreExact, total: result.score!.exact, round: 1,
+    })).toEqual([['Line score', 150n], ['Perfect Ring bonus', 1000n], ['Resonance', 187n]]);
     expect(result.state.memory.jasper).toContain(key);
     expect(result.state.board[2]?.baseValue).toBe(stones[2].baseValue + 15);
   });

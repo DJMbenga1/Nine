@@ -4149,7 +4149,15 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   // mastery, bonus and breakthrough it is played at stay in the list.
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;
   const details = headline ? names[0].slice(headline.length + 3) : '';
-  const label = (headline ? [details, ...names.slice(1)].filter(Boolean) : names).join('\n');
+  // Compact previews have no itemized line table. Board bonuses exclude the
+  // points from the closing lines, so show that subtotal separately.
+  const compact = headline ? [details, ...names.slice(1)].filter(Boolean) : [...names];
+  const boardLines = score.mills.filter(mill => !isDirectFormation(mill.formation));
+  if (boardLines.length) {
+    const subtotal = boardLines.reduce((sum, mill) => sum + toBig(mill.exact ?? mill.total), 0n);
+    compact.splice(1, 0, `Line score ${signed(String(subtotal))}`);
+  }
+  const label = compact.join('\n');
   const effects = relicForecast(score, game);
   const linked = effects.length > 0 || !!score.opposition?.length || !!score.diptych?.length || score.resonance.some(a => a.thread);
   const factors = new Set(score.mills.flatMap(m => m.multipliers.map(f => f.relic)));

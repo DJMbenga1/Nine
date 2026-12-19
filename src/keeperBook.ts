@@ -208,7 +208,7 @@ export function contributions(record: Reckoned) {
   for (const beat of record.beats) {
     const value = pointsOf(beat);
     if (!value) continue;
-    const name = beat.kind === 'mill' ? millHeading(beat) : beat.kind === 'formation' ? beat.name : beat.kind === 'bonus' ? beat.label :
+    const name = beat.kind === 'mill' ? millHeading(beat) : beat.kind === 'formation' ? beat.name + ' bonus' : beat.kind === 'bonus' ? beat.label :
       beat.kind === 'resonance' ? 'Resonance' : beat.kind === 'instrument' ? beat.label :
       beat.kind === 'aftershock' ? 'Aftershock' : 'Other bonuses';
     sums.set(name, (sums.get(name) ?? 0n) + value);

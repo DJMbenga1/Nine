@@ -210,7 +210,7 @@ describe('scoring previews and receipts', () => {
     game.mastery.spectrum = 5;
     game.progress!.breakthroughs.spectrum = 1;
     const result = placeStone(game, 0, 18);
-    expect(sheet(result)).toContain('Spectrum Mastery V · 2,175 ×2 breakthrough +4350');
+    expect(sheet(result)).toContain('Spectrum bonus Mastery V · 2,175 ×2 breakthrough +4350');
   });
 
   it('applies The Returning Note to the whole replay including Ember, outside The Ninth Bell', () => {
