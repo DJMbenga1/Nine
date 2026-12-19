@@ -266,7 +266,7 @@ describe('resonance', () => {
       ],
       { previousCompleted: [12, 6] },
     );
-    expect(scored.achievements).toEqual([{ id: 'spectrum', points: 375 }]);
+    expect(scored.achievements).toEqual([{ id: 'spectrum', mills: [0, 12, 6], points: 375 }]);
     expect(scored.mills[0]?.total).toBe(70);
     expect(scored.resonance.map((award) => award.points)).toEqual([35]);
     expect(scored.points).toBe(480);

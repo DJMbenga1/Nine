@@ -68,6 +68,12 @@ describe('situational relics at the table', () => {
     expect(inspect(editMeasure(game, m => ({ ...m, omens: ['unison'] })))).toEqual([]);
   });
 
+  it('keeps the Diptych available for an unused pair after the first Reflection', () => {
+    const game = table('the-silver-diptych', [0, 1, 2, 4, 5, 8, 9, 10]);
+    const held = placeStone(game, 0, 6).state;
+    expect(inspect(held)).toMatchObject([{ kind: 'silver-diptych', from: [8, 9, 10], to: [12, 13, 14] }]);
+  });
+
   it('shows the actual final Thread hop and respects junctions, colors, Insulation and silence', () => {
     const id = 'the-invisible-thread';
     const game = table(id, [0, 1, 2, 12, 13]);

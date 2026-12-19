@@ -286,7 +286,7 @@ export interface Model {
   progress: FormationProgress;
   formationCounts: FormationLevels;
   /** Board bonuses already collected in the active Measure. */
-  boardAwards?: { spectrum: boolean; reflection: boolean; rings: readonly boolean[] };
+  boardAwards?: { spectrum: number; reflection: number; rings: readonly boolean[] };
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
@@ -5458,7 +5458,9 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Check line formations in this order. Double Mill comes first, followed by Restoration, Exchange, Bridge, Linked Mill and Simple Mill. A new board formation can replace Restoration. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>To make an Exchange, slide a stone out of a standing mill to complete a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same ordinary color. With The Dichroscope, the two ordinary colors may differ. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. When you complete it, the same ring gives no Reflection bonus on that action. Each award earns one practice, even if you finish two rings in one action.</p>
+      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
+      <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
+      <p>Perfect Ring scores once per ring per Measure. Closing a ring takes priority over Reflection on that ring. Each board formation earns one practice every time it scores, even when you complete several together.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -6461,10 +6463,14 @@ function levelMark(id: FormationId, level: number, practice: number, need: numbe
   return `<span class="level-mark" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${FORMATION_DEFS[id].name}: mastery ${roman(level)}, practice ${practice} of ${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
 }
 
-/** The first two board formations pay once. A Perfect Ring can still pay for each other ring. */
+/** Show how many pairs, sets or rings have scored in the current Measure. */
 function collectedThisMeasure(id: FormationId, awards: Model['boardAwards']): string {
   if (!awards) return '';
-  if (id === 'spectrum' || id === 'reflection') return awards[id] ? 'Scored this Measure' : '';
+  if (id === 'spectrum' || id === 'reflection') {
+    const count = awards[id];
+    const unit = id === 'reflection' ? 'pair' : 'set';
+    return count ? `${count} ${unit}${count === 1 ? '' : 's'} this Measure` : '';
+  }
   if (id !== 'perfect-ring') return '';
   const count = awards.rings.filter(Boolean).length;
   return count ? `${count} of ${awards.rings.length} rings this Measure` : '';
@@ -6474,7 +6480,7 @@ function collectedThisMeasure(id: FormationId, awards: Model['boardAwards']): st
 export function engravedLedgerDetails(id: FormationId, now: Standing, rule: string, awards?: Model['boardAwards']): string {
   const worth = ledgerBonus(id, now);
   const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
-    : BOARD_FORMATIONS.includes(id) ? 'per Measure' : 'per mill';
+    : id === 'reflection' ? 'per pair' : id === 'spectrum' ? 'per set' : 'per mill';
   const amount = (value: number) => `+${value > 99999 ? formatPoints(value) : fullPoints(value)}`;
   const current = formationBonus(id, now.level, now.rosetta);
   const gain = formationBonus(id, now.level + 1, now.rosetta) - current;
@@ -6524,7 +6530,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
   const rule = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model)
-    ? 'Stand two mills directly opposite each other. With The Dichroscope their ordinary colors may differ.'
+    ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
     : def.requirement;
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
     <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>

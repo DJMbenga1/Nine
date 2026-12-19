@@ -105,8 +105,10 @@ export interface ScoreQuery {
   /** Breakthrough tiers bought, 0 to 3. Omitted queries have none. */
   breakthroughs?: Partial<Record<FormationId, number>>;
   spectrumAwarded?: boolean;
-  /** Reflection has already paid this Measure. */
+  spectrumMills?: readonly number[];
+  /** For saves made before the individual pairs were tracked. */
   reflectionAwarded?: boolean;
+  reflectionPairs?: readonly number[];
   equilibriumActive?: boolean;
   ringsAwarded?: readonly boolean[];
   /** Omitted queries use the Classic board, so older fixtures stay on that geometry. */
@@ -526,7 +528,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const shape = shapeOf(query, formed, previous, geometry);
   const touch = (a: number, b: number) => touches(query, a, b);
   // The Tripod reads the standing shape even when the pair earns no board bonus.
-  const reflected = hasRelic(query.relics, 'the-tripod') ? reflectionPair(query, formed, geometry) : null;
+  const reflected = hasRelic(query.relics, 'the-tripod') ? reflectionPairs(query, formed, geometry)[0] : null;
   const boons = auspiceBoons(query, eligible, geometry);
   const testament = testamentRun(query, eligible, geometry);
   const sandalSpent = new Set<string>();
@@ -803,13 +805,18 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     // Rank each color by its last direct score, including the mill just made.
     // A tie goes to the lower line id, as it does for The Narrow Door.
     const last = lastDirect;
-    for (const color of ['red', 'blue', 'green'] as const) {
+    const bestLines = ORDINARY_COLORS.map(color => {
       const candidates = formed.filter(id => lineColor(query, id, geometry) === color);
-      const best = candidates.reduce((a, b) => {
+      return candidates.reduce((a, b) => {
         const x = toBig(last[a]), y = toBig(last[b]);
         return x === y ? Math.min(a, b) : x > y ? a : b;
       });
-      for (let i = 0; i < relicCount(query, 'three-principles'); i++) principles.push(replayMill(best));
+    });
+    for (const award of achievements) {
+      if (award.id !== 'spectrum') continue;
+      for (const best of bestLines) {
+        for (let i = 0; i < relicCount(query, 'three-principles'); i++) principles.push(replayMill(best));
+      }
     }
     relics.add('three-principles');
   }
@@ -826,11 +833,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (opposition.length) relics.add('the-opposition');
   }
   if (canReplay && hasRelic(query.relics, 'the-silver-diptych')) {
-    const pair = achievements.find(award => award.id === 'reflection')?.mills;
-    if (pair) {
+    for (const award of achievements) {
+      if (award.id !== 'reflection' || !award.mills) continue;
       // Read the awarded pair, even if the action formed several mills. The one
       // standing before the action is older. Simultaneous lines use board order.
-      const [a, b] = pair;
+      const [a, b] = award.mills;
       const older = previous.has(b) && !previous.has(a) ? b : a;
       for (let i = 0; i < relicCount(query, 'the-silver-diptych'); i++) diptych.push(replayMill(older));
       relics.add('the-silver-diptych');
@@ -1077,7 +1084,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
   const nailing = copperNail(query, mills, geometry, rubyGains, relics);
-  const highlight = highlightLines(query, formed, opposition.length ? [...mills, ...opposition] : mills, achievements, resonance, geometry);
+  const highlight = highlightLines(query, opposition.length ? [...mills, ...opposition] : mills, achievements, resonance, geometry);
   const instrument = instrumentPulse(query, eligible, formed, geometry, astrolabe.discovery);
 
   let exact = millExacts.reduce((sum, total) => sum + total, 0n);
@@ -1669,13 +1676,22 @@ interface ReflectionPair {
   mixed: boolean;
 }
 
-function reflectionPair(
+// A half turn gives each line a unique partner, so the smaller id identifies
+// the pair from either direction. A legacy flag without ids lasts until reset.
+export function reflectionPaid(
+  history: Pick<ScoreQuery, 'reflectionPairs' | 'reflectionAwarded'>, a: number, b: number,
+): boolean {
+  return history.reflectionPairs?.includes(Math.min(a, b)) ?? !!history.reflectionAwarded;
+}
+
+function reflectionPairs(
   query: ScoreQuery,
   formed: readonly number[],
   geometry: BoardGeometry,
   accepts?: (a: number, b: number) => boolean,
-): ReflectionPair | null {
-  if (formed.length < 2) return null;
+): ReflectionPair[] {
+  const pairs: ReflectionPair[] = [];
+  if (formed.length < 2) return pairs;
   for (const a of formed) {
     const b = oppositeMill(geometry, a);
     if (b == null || a >= b || !formed.includes(b)) continue;
@@ -1686,10 +1702,10 @@ function reflectionPair(
     const second = lineColor(query, b, geometry);
     if (!isOrdinaryColor(first) || !isOrdinaryColor(second)) continue;
     if (first === second || hasRelic(query.relics, 'the-dichroscope')) {
-      return { mills: [a, b], mixed: first !== second };
+      pairs.push({ mills: [a, b], mixed: first !== second });
     }
   }
-  return null;
+  return pairs;
 }
 
 function boardAchievements(
@@ -1717,29 +1733,29 @@ function boardAchievements(
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     };
   };
-  const spectrum = rules.spectrum || query.spectrumAwarded ? [] : spectrumLines(query, formed, geometry, completedNow);
-  if (spectrum.length) {
-    for (const id of spectrum) byLine.set(id, 'spectrum');
+  const sets = rules.spectrum ? [] : spectrumSets(query, formed, geometry, completedNow);
+  for (const mills of sets) {
+    for (const id of mills) if (completedNow.includes(id)) byLine.set(id, 'spectrum');
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
-    awards.push(award('spectrum', points));
+    awards.push(award('spectrum', points, { mills }));
   }
   // A ring needs a stone at every point and a side completed on this action.
   const seated = new Set(query.seats ?? []);
   const closedRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
     .filter(ring => geometry.rings[ring].some(id => completedNow.includes(id)));
 
-  if (!rules.spectrum && !query.reflectionAwarded) {
+  if (!rules.spectrum) {
     // Even closing an already paid ring takes priority over Reflection on its sides.
-    const reflected = reflectionPair(query, formed, geometry, (a, b) =>
-      (completedNow.includes(a) || completedNow.includes(b)) &&
+    const pairs = reflectionPairs(query, formed, geometry, (a, b) =>
+      (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
       !closedRings.some(ring => geometry.rings[ring].includes(a) && geometry.rings[ring].includes(b)));
-    if (reflected) {
+    for (const reflected of pairs) {
       const points = bonusOf(query, 'reflection', rosetta);
       if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
       if (reflected.mixed) relics.add('the-dichroscope');
       for (const id of reflected.mills) if (completedNow.includes(id)) byLine.set(id, 'reflection');
-      awards.push(award('reflection', points, { mills: reflected.mills }));
+      awards.push(award('reflection', points, { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) }));
     }
   }
   const freshRings = closedRings.filter(ring => !query.ringsAwarded?.[ring]);
@@ -1760,24 +1776,27 @@ function boardAchievements(
   return { awards, byLine };
 }
 
-/** Only the mills supplying a missing color complete Spectrum. */
-function spectrumLines(
+/**
+ * Match one unused line of each color per Spectrum. Standing lines take precedence,
+ * then board order. Only an increase in complete sets can score on this action.
+ */
+function spectrumSets(
   query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, completedNow: readonly number[],
-): number[] {
-  if (formed.length < 3) return [];
-  const colors = new Set<OrdinaryColor>();
-  const standing = new Set<OrdinaryColor>();
-  for (const id of formed) {
+): number[][] {
+  if (formed.length < 3 || (query.spectrumAwarded && !query.spectrumMills)) return [];
+  const lines: Record<OrdinaryColor, number[]> = { red: [], blue: [], green: [] };
+  function add(id: number) {
+    if (query.spectrumMills?.includes(id)) return;
     const color = lineColor(query, id, geometry);
-    if (!isOrdinaryColor(color)) continue;
-    colors.add(color);
-    if (!completedNow.includes(id)) standing.add(color);
+    if (isOrdinaryColor(color)) lines[color].push(id);
   }
-  if (colors.size !== ORDINARY_COLORS.length || standing.size === colors.size) return [];
-  return completedNow.filter(id => {
-    const color = lineColor(query, id, geometry);
-    return isOrdinaryColor(color) && !standing.has(color);
-  });
+  const count = () => Math.min(lines.red.length, lines.blue.length, lines.green.length);
+  for (const id of formed) if (!completedNow.includes(id)) add(id);
+  const before = count();
+  for (const id of completedNow) add(id);
+  const sets: number[][] = [];
+  for (let i = before; i < count(); i++) sets.push(ORDINARY_COLORS.map(color => lines[color][i]));
+  return sets;
 }
 
 function formedRings(formed: readonly number[], geometry: BoardGeometry): number[] {
@@ -1798,7 +1817,6 @@ function lineColor(query: ScoreQuery, millId: number, geometry: BoardGeometry): 
 
 function highlightLines(
   query: ScoreQuery,
-  formed: readonly number[],
   mills: readonly MillBreakdown[],
   achievements: readonly BoardAchievement[],
   resonance: readonly ResonanceAward[],
@@ -1806,13 +1824,11 @@ function highlightLines(
 ): LineHighlight[] {
   const lines = new Map<number, MillColor>();
   for (const mill of mills) lines.set(mill.millId, mill.color);
-  const spectrum = achievements.some((award) => award.id === 'spectrum');
   const rings = new Set(
     achievements.filter((award) => award.id === 'perfect-ring' && award.ring != null).map((award) => award.ring as number),
   );
   const extra: number[] = [];
-  if (spectrum) extra.push(...formed);
-  for (const award of achievements) if (award.id === 'reflection') extra.push(...(award.mills ?? []));
+  for (const award of achievements) if (award.mills) extra.push(...award.mills);
   for (const ring of rings) extra.push(...geometry.rings[ring]);
   for (const award of resonance) extra.push(award.millId);
   for (const millId of extra) {

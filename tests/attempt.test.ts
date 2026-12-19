@@ -83,6 +83,23 @@ describe('saved Attempt', () => {
     expect(placeStone(saved.game, 0, 1)).toEqual(placeStone(run.game, 0, 1));
   });
 
+  it('preserves multiple board formations and clears their history on a restart', () => {
+    const run = attempt();
+    run.game.reflectionPairs = [0, 4];
+    run.game.spectrumMills = [0, 4, 8, 2, 6, 10];
+    run.game.reflectionAwarded = run.game.spectrumAwarded = true;
+    for (const id of ['spectrum', 'reflection'] as const) {
+      run.game.roundFormationCounts[id] = run.game.formationCounts[id] = 2;
+    }
+    expect(saveAttempt(run)).toBe(true);
+    const saved = loadAttempt()!;
+    expect(saved).toEqual(run);
+    const restarted = restartRound(saved.game);
+    expect(restarted.reflectionPairs).toBeUndefined();
+    expect(restarted.spectrumMills).toBeUndefined();
+    expect(restarted.formationCounts).toMatchObject({ reflection: 0, spectrum: 0 });
+  });
+
   it('carries old formation progress over without confusing the new relic with Reflection', () => {
     const run = attempt();
     run.game.mastery.reflection = 5;

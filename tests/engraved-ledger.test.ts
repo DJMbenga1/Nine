@@ -4,7 +4,7 @@ import { engravedLedgerDetails } from '../src/view';
 import type { FormationId } from '../src/game/types';
 
 type Standing = Parameters<typeof engravedLedgerDetails>[1];
-const awards = { spectrum: false, reflection: true, rings: [true, false, true] };
+const awards = { spectrum: 0, reflection: 2, rings: [true, false, true] };
 
 function entry(id: FormationId, changes: Partial<Standing> = {}, paid?: typeof awards) {
   const def = FORMATION_DEFS[id];
@@ -21,7 +21,7 @@ describe('Engraved formation ledger', () => {
     for (const id of FORMATION_IDS) {
       const text = entry(id);
       expect(text).not.toMatch(/award|not yet scored/i);
-      expect(text).toMatch(/^\+[\d,]+ per (mill|line|Measure|ring) Practice 0\/\d ·?\s*\+[\d,]+ per level/);
+      expect(text).toMatch(/^\+[\d,]+ per (mill|line|pair|set|ring) Practice 0\/\d ·?\s*\+[\d,]+ per level/);
     }
     expect(entry('linked')).toContain('+40 per mill Practice 0/3 +55 per level');
   });
@@ -35,9 +35,9 @@ describe('Engraved formation ledger', () => {
   });
 
   it('reports only board bonuses already scored in this Measure', () => {
-    expect(entry('reflection', {}, awards)).toContain('+300 per Measure Practice 0/3 +450 per level Scored this Measure');
+    expect(entry('reflection', {}, awards)).toContain('+300 per pair Practice 0/3 +450 per level 2 pairs this Measure');
     expect(entry('spectrum', { completions: 1 }, awards)).toContain('Scored once');
-    expect(entry('spectrum', {}, { ...awards, spectrum: true })).toContain('Scored this Measure');
+    expect(entry('spectrum', {}, { ...awards, spectrum: 1 })).toContain('+375 per set Practice 0/3 +450 per level 1 set this Measure');
     expect(entry('perfect-ring', {}, awards)).toContain('+1,000 per ring Practice 0/1 +1,000 per level 2 of 3 rings this Measure');
     expect(entry('perfect-ring')).not.toContain('rings this Measure');
   });

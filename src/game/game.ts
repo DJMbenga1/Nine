@@ -154,7 +154,9 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     formationCounts: emptyFormationLevels(0),
     roundFormationCounts: emptyFormationLevels(0),
     spectrumAwarded: false,
+    spectrumMills: undefined,
     reflectionAwarded: false,
+    reflectionPairs: undefined,
     ringsAwarded: geometry.rings.map(() => false),
     holdRound: false,
     relics: [],
@@ -2080,7 +2082,9 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     scoredLines: [],
     firstMillScored: false,
     spectrumAwarded: false,
+    spectrumMills: undefined,
     reflectionAwarded: false,
+    reflectionPairs: undefined,
     ringsAwarded: geometry.rings.map(() => false),
     roundFormationCounts: emptyFormationLevels(0),
     measureStart: snapshot(state),
@@ -3084,7 +3088,7 @@ function commit(
   if (relics.includes('threefold-pact')) {
     const distinct = (counts: typeof colorsScored) => COLORS.filter(color => counts[color]).length;
     const secondColor = distinct(memory.colorsScored ?? {}) < 2 && distinct(colorsScored) >= 2;
-    const count = Number(secondColor) + Number(!!score.aftermath.pact);
+    const count = Number(secondColor) + score.achievements.filter(a => a.id === 'spectrum').length;
     if (count) extraActions.push({ relic: 'threefold-pact', count: count * copies(relics, 'threefold-pact') });
   }
   // The relics that answer the step itself, before its score is kept.
@@ -3167,11 +3171,12 @@ function commit(
     const lines = score.mills.filter(m => geometry.mills[m.millId].some(pos => board[pos]?.intrinsic === 'eternal'));
     next = grow(next, 'timekeeper', lines.length * 25);
   }
-  if (score.achievements.some(a => a.id === 'spectrum')) {
+  if (!state.spectrumAwarded && score.achievements.some(a => a.id === 'spectrum')) {
     for (const id of relics) if (id === 'rainbow') next = bringNature(next, 'the-colorless-crown');
   }
-  if (relics.includes('the-memory-glass') && score.achievements.some(a => a.id === 'reflection')) {
-    next = grow(next, 'the-memory-glass', 40);
+  if (relics.includes('the-memory-glass')) {
+    const pairs = score.achievements.filter(a => a.id === 'reflection').length;
+    next = grow(next, 'the-memory-glass', 40 * pairs);
   }
   if (relics.includes('apprentice')) next = grow(next, 'apprentice', 8 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {
@@ -3624,7 +3629,8 @@ function learn(state: GameState, score: ActionScore): { state: GameState; practi
   let next = practised.state;
   const granted: MasteryGrant[] = [];
   if (score.aftermath.pact) {
-    const pact = grant(next, Object.fromEntries(PACT_FORMATIONS.map((id) => [id, copies(activeRelics(state), 'threefold-pact')])), 'threefold-pact');
+    const levels = score.achievements.filter(a => a.id === 'spectrum').length * copies(activeRelics(state), 'threefold-pact');
+    const pact = grant(next, Object.fromEntries(PACT_FORMATIONS.map((id) => [id, levels])), 'threefold-pact');
     next = pact.state;
     granted.push(...pact.grants);
   }
@@ -3709,16 +3715,16 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     roundFormationCounts[id] += 1;
   }
   const ringsAwarded = state.ringsAwarded.slice() as GameState['ringsAwarded'];
-  let spectrumAwarded = state.spectrumAwarded;
-  let reflectionAwarded = state.reflectionAwarded ?? false;
+  let spectrumMills = state.spectrumMills;
+  let reflectionPairs = state.reflectionPairs;
   for (const award of score.achievements) {
     if (award.id === 'spectrum') {
-      spectrumAwarded = true;
+      if (award.mills) spectrumMills = [...(spectrumMills ?? []), ...award.mills];
       formationCounts.spectrum += 1;
       roundFormationCounts.spectrum += 1;
     }
     if (award.id === 'reflection') {
-      reflectionAwarded = true;
+      if (award.mills) reflectionPairs = [...(reflectionPairs ?? []), Math.min(...award.mills)];
       formationCounts.reflection += 1;
       roundFormationCounts.reflection += 1;
     }
@@ -3743,8 +3749,10 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     scoredLines: [...lines].sort((a, b) => a - b),
     ...(lowered && { targetExact: lowered, target: Number(lowered) }),
     firstMillScored: true,
-    spectrumAwarded,
-    reflectionAwarded,
+    spectrumAwarded: !!spectrumMills?.length || state.spectrumAwarded,
+    spectrumMills,
+    reflectionAwarded: !!reflectionPairs?.length || !!state.reflectionAwarded,
+    reflectionPairs,
     ringsAwarded,
     formationCounts,
     roundFormationCounts,
@@ -4065,7 +4073,9 @@ function scoreQuery(
     mastery: state.mastery,
     breakthroughs: progressOf(state).breakthroughs,
     spectrumAwarded: state.spectrumAwarded,
-    reflectionAwarded: state.reflectionAwarded ?? false,
+    spectrumMills: state.spectrumMills,
+    reflectionAwarded: state.reflectionAwarded,
+    reflectionPairs: state.reflectionPairs,
     ringsAwarded: state.ringsAwarded,
     geometry: boardOf(state.boardId),
     instrument: {

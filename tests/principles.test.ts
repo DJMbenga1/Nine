@@ -22,7 +22,7 @@ describe('Paracelsus’s Three Principles', () => {
   it('replays one mill per color after Spectrum without adding fresh formations or resonance', () => {
     const q = spectrum();
     const score = evaluateTransition(q);
-    expect(score.achievements).toEqual([{ id: 'spectrum', points: 375 }]);
+    expect(score.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
     expect(score.principles?.map(m => m.color)).toEqual(['red', 'blue', 'green']);
     expect(score.points).toBe(30 + 375 + 90);
     expect(score.mills).toHaveLength(1);

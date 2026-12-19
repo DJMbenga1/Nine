@@ -138,7 +138,7 @@ describe('formations', () => {
     // Three ordinary colors alone no longer earn a second board award.
     const first = line(board, { previousCompleted: [0, 4] });
     expect(first.mills[0]?.color).toBe('green');
-    expect(first.achievements).toEqual([{ id: 'spectrum', points: 375 }]);
+    expect(first.achievements).toEqual([{ id: 'spectrum', mills: [0, 4, 8], points: 375 }]);
     expect(first.mills[0]?.total).toBe(30);
     expect(first.points).toBe(405);
 

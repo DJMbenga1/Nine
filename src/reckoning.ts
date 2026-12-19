@@ -101,7 +101,7 @@ export interface MillBeat {
 }
 
 export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
-/** Spectrum, Reflection or Perfect Ring. Reflection names the two opposing lines that earned it. */
+/** Spectrum and Reflection identify their scoring lines. Perfect Ring identifies its ring. */
 export interface FormationBeat {
   kind: 'formation';
   id: BoardAchievementId;
@@ -463,7 +463,7 @@ export function reckon(result: ActionResult): Beat[] {
         relics: [
           ...(score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone' as const] : []),
           ...(award.id === 'perfect-ring' && score.relics.includes('crown-of-rings') ? ['crown-of-rings' as const] : []),
-          ...(award.id === 'reflection' && score.relics.includes('the-dichroscope') ? ['the-dichroscope' as const] : []),
+          ...(award.id === 'reflection' && award.mixed ? ['the-dichroscope' as const] : []),
         ],
       });
     }

@@ -6,11 +6,19 @@ Two distinct standing mills of the same color must coincide after a half turn ab
 
 **The Dichroscope** is a unique Rare that costs $10 under the standard rules. With it, opposite mills can have different ordinary colors. For example, a red mill on the outer north side can reflect a blue mill on the outer south side. Each mill keeps its color, so a green mill can complete Spectrum on the same board. The Opposition and The Silver Diptych can each replay the older line when the second mill completes the pair.
 
-The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
+Each distinct qualifying pair earns 300 points at Mastery I and one practice. Each pair can score once per Measure. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
-### When a mill returns
+On Classic, place six red stones along the outer north and south sides, then six green stones along the middle north and south sides. Both pairs score. At Mastery I that’s 600 bonus points and two Reflection practice. The two pairs can also be the same color.
 
-When rebuilding a scored line earns a new Reflection, Spectrum or Perfect Ring, that formation replaces Restoration for both points and practice. The stones still score. Reflection and Spectrum each score once per Measure. Each ring can score once per Measure.
+## Spectrum
+
+Each set of three standing mills, one red, one blue and one green, earns 375 points at Mastery I and one practice. Each line can contribute to one Spectrum per Measure. A line stays used even if it breaks or changes color. When several lines qualify for one color, a standing line takes priority over one just completed. Board order breaks ties.
+
+Every new set triggers Three Principles and Threefold Pact. The Rainbow triggers only on the first Spectrum each Measure. The same line can help earn both Spectrum and Reflection.
+
+## When a mill returns
+
+When rebuilding a scored line earns a new Reflection, Spectrum or Perfect Ring, that formation replaces Restoration for both points and practice. The stones still score. Rebuilding a previously paid pair, set or ring on its own earns Restoration.
 
 Make a mill on the north side, slide its middle stone out, and build the other three sides. Slide the stone back. With three ordinary 10-point stones at Mastery I and no other effects, you score 30 for the stones and 1,000 for the Perfect Ring. You earn one Perfect Ring practice. Repeat the slide in the same Measure and you score 30 for the stones and 15 for Restoration, with one Restoration practice.
 
@@ -21,14 +29,14 @@ Make a mill on the north side, slide its middle stone out, and build the other t
 - **Linked Mill** now levels every three completions. The $4 Lapis inscription triples that stone’s contribution when the scoring line is named Linked Mill. For example, three 10-point stones with one Lapis earn 10 + 10 + 30 + 40 = 90 before resonance. It has no effect on a Bridge, Exchange, Restoration or Double Mill, even if the line shares a stone with a standing mill.
 - **The Turnstile** refunds two actions on the first Exchange each Measure.
 - **The Abutments** grant two actions once per Measure when a newly completed mill leaves two or more separate groups standing. Mills that share stones, even through a chain, form one group. This pays for setting up a Bridge before the connecting mill is made.
-- **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection in a later Measure brings the bonus to 80. The mill that earned the first award gets no bonus from it.
+- **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection brings the bonus to 80, even in the same Measure. The mill that earned the first award gets no bonus from it.
 - **The Silver Diptych** scores the older mill of the awarded pair again, including its stones’ abilities. Each copy plays the line once. If both mills form at the same time, the first in board order plays again. A replay earns no extra practice and leaves the pair available for a Bridge. The Unison prevents Reflection. The Broken Serpent and The Guttering Fire prevent the replay.
 
 Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
 
 ## Perfect Ring
 
-Closing a Perfect Ring takes priority over Reflection on that ring. You keep any Reflection earned earlier, and a new opposite pair elsewhere on the same action can still earn Reflection if it is available.
+Each ring can score once per Measure. Closing a Perfect Ring takes priority over Reflection on that ring. You keep any Reflection earned earlier, and a new opposite pair elsewhere on the same action can still earn Reflection.
 
 **The Compass** is a unique Uncommon that costs $7 under the standard rules. The first time you complete three filled sides of the same ring each Measure, it draws the first stone of the third mill’s color from the bag. You can place that stone once for free anywhere legal this Measure, even with zero actions left. You can play other stones first. Returning the stone to your hand after the free placement does not renew the benefit.
 

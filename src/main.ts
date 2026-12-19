@@ -2525,25 +2525,20 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'formation': {
       const ring = beat.id === 'perfect-ring' && beat.ring != null ? board.rings[beat.ring] : null;
       const color = at.result.score?.mills[0]?.color ?? 'red';
-      const reflected = beat.id === 'reflection' && beat.mills.length > 0 ? beat.mills : null;
-      const lines = ring ? [...ring] : reflected ? [...reflected] : (at.result.score?.mills.map((mill) => mill.millId) ?? []);
+      const lines = ring ? [...ring] : beat.mills.length ? beat.mills : (at.result.score?.mills.map(mill => mill.millId) ?? []);
       await connect(lines, color, at.tier);
       session.banner = FORMATION_DEFS[beat.id].shout;
       session.bannerNote = masteryLine(beat.mastery, String(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
-      // Spectrum gathers every standing line, each in its own colour, toward the one just made: its
-      // figure runs over all of them, not only the line the action made.
-      const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];
-      if (gathered.length) session.glow = gathered.map((line) => ({ id: line.millId, color: line.color }));
-      if (!quick) {
-        view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);
-        if (ring) sound.flourish(4);
-      }
-      // Each opposite line keeps its resolved color, including through The Dichroscope.
-      if (reflected) {
+      // Light just this pair or set, even when a single action completed several.
+      if (beat.mills.length) {
         const shown = at.result.score?.highlight ?? [];
-        session.glow = reflected.map((id) => ({ id, color: shown.find((line) => line.millId === id)?.color ?? color }));
+        session.glow = beat.mills.map(id => ({ id, color: shown.find(line => line.millId === id)?.color ?? color }));
+      }
+      if (!quick) {
+        view.figure(beat.id, lines);
+        if (ring) sound.flourish(4);
       }
       const held = stage ? ' stand' : '';
       if (quick) gist(at, beat.name, beat.points);
@@ -3610,8 +3605,8 @@ function present(): Model {
     mastery: formationLevels(game?.mastery, 1),
     formationCounts: formationLevels(game?.formationCounts, 0),
     boardAwards: game?.phase === 'playing' ? {
-      spectrum: game.spectrumAwarded,
-      reflection: !!game.reflectionAwarded,
+      spectrum: game.roundFormationCounts.spectrum ?? 0,
+      reflection: game.roundFormationCounts.reflection ?? 0,
       rings: game.ringsAwarded,
     } : undefined,
     holdRound: !!game?.holdRound,
@@ -4210,7 +4205,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double'));
   }
   for (const award of score.achievements) {
-    const name = award.id === 'reflection' && score.relics.includes('the-dichroscope')
+    const name = award.id === 'reflection' && award.mixed
       ? `Reflection · ${RELIC_DEFS['the-dichroscope'].name}` : FORMATION_DEFS[award.id].name;
     names.push(describe(name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
   }

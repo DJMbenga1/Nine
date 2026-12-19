@@ -1000,7 +1000,7 @@ export interface FormationProgress {
 /** One formation's progress from one action: practice earned, and any level it reached. */
 export interface PracticeGain {
   id: FormationId;
-  /** Practice this action earned: one, or one for each Perfect Ring awarded at once. */
+  /** Practice earned for this formation on the action, including simultaneous board awards. */
   earned: number;
   /** Practice toward the next level afterwards, and the completions each level asks. */
   practice: number;
@@ -1081,13 +1081,14 @@ export interface GameState {
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */
   roundFormationCounts: FormationLevels;
-  /** Spectrum has already paid its completion bonus this round. */
+  /** The first Spectrum triggers Rainbow, even when more sets follow. */
   spectrumAwarded: boolean;
-  /**
-   * Reflection has already paid this Measure. Once earned it is kept until the Measure ends, however
-   * the board changes. States built before Reflection existed omit it: not yet earned.
-   */
+  /** Lines already used in a Spectrum this Measure, in groups of red, blue and green. */
+  spectrumMills?: number[];
+  /** Older saves only recorded whether any Reflection had paid. */
   reflectionAwarded?: boolean;
+  /** The lower line id of each opposite pair paid this Measure. */
+  reflectionPairs?: number[];
   /** Which board this run is played on. */
   boardId: BoardId;
   /** The instrument carried for the whole run. It is not a relic. */
@@ -1284,8 +1285,10 @@ export interface LineHighlight {
 export interface BoardAchievement {
   id: BoardAchievementId;
   ring?: number;
-  /** Reflection: the two opposing lines that earned it. */
+  /** The two opposite lines of a Reflection or the red, blue and green lines of a Spectrum. */
   mills?: number[];
+  /** This specific pair needed The Dichroscope. */
+  mixed?: boolean;
   /** The award in full, after any breakthrough. */
   points: number;
   exact?: string;

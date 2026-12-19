@@ -26,8 +26,8 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Double Mill | 3 | +55 | +55 | per line |
 | Exchange | 3 | +105 | +120 | per line |
 | Bridge | 2 | +150 | +165 | per line |
-| Reflection | 3 | +300 | +450 | once a Measure |
-| Spectrum | 3 | +375 | +450 | once a Measure |
+| Reflection | 3 | +300 | +450 | once per opposite pair per Measure |
+| Spectrum | 3 | +375 | +450 | per set of three unused lines |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
 When two lines close together, check their scoring history for this Measure. If either is new, both receive the Double Mill bonus and the action earns one Double Mill practice.
@@ -35,6 +35,8 @@ When two lines close together, check their scoring history for this Measure. If 
 Rebuilding a scored line normally earns Restoration. If the line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for points, breakthroughs and practice. Two returning sides that close one new ring earn one Perfect Ring practice. Close the same two sides again this Measure and you earn two Restoration bonuses and one Restoration practice. Relics such as Ouroboros still recognize each reformed line.
 
 Reflection requires two different mills of the same color that map onto each other under a half turn about the center. With The Dichroscope the two mills may have different ordinary colors. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
+
+Spectrum requires a standing mill in each ordinary color. Each line can contribute to one Spectrum per Measure, even if it changes color later. A mill can contribute to both Spectrum and Reflection. Two sets completed at once earn two Spectrum practice and use the mastery level at the start of the action.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -69,7 +71,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
 | The Turnstile | The first Exchange each Measure returns two actions per copy. |
 | The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
-| The Dichroscope | Opposite mills of different ordinary colors can form a Reflection. Each keeps its color. The award still pays once per Measure. |
+| The Dichroscope | Opposite mills of different ordinary colors can form a Reflection. Each keeps its color. Each distinct opposite pair can score once per Measure. |
 | The Silver Diptych | Each copy scores the older of the two mills again when Reflection scores. The replay earns no practice. |
 | The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
@@ -98,7 +100,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 The Ledger lists formations by the bonus currently printed in each entry. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately. Entries with equal bonuses keep their starting order. The Codex uses the starting order throughout.
 
-The Engraved Ledger shows the bonus per mill, line, Measure or ring. It lists the practice earned and the increase per mastery level. The Double Mill entry also shows the combined bonus for two lines before multipliers. During play, Reflection and Spectrum show when they have already scored this Measure, and Perfect Ring tracks how many rings have scored.
+The Engraved Ledger shows the bonus per mill, line, pair, set or ring. It lists the practice earned and the increase per mastery level. The Double Mill entry also shows the combined bonus for two lines before multipliers. During play, the Ledger counts the pairs, sets and rings scored this Measure.
 
 Each entry shows the following information.
 

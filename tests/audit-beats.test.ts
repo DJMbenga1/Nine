@@ -186,10 +186,12 @@ describe('the table\'s own staging keeps its corrections (K106, K110, K113)', ()
   it('runs Spectrum\'s figure over every line it gathered, worked out before the figure is drawn (K106)', () => {
     const play = body(/async function playBeat\(/);
     const formation = play.slice(play.indexOf("case 'formation':"), play.indexOf("case 'resonance':"));
-    const gathered = formation.indexOf("const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];");
-    const figure = formation.indexOf('view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);');
+    const gathered = formation.indexOf('const lines = ring ? [...ring] : beat.mills.length ? beat.mills');
+    const glow = formation.indexOf('session.glow = beat.mills.map(');
+    const figure = formation.indexOf('view.figure(beat.id, lines);');
     expect(gathered).toBeGreaterThan(0);
-    expect(figure).toBeGreaterThan(gathered);
+    expect(glow).toBeGreaterThan(gathered);
+    expect(figure).toBeGreaterThan(glow);
     expect(formation).not.toMatch(/lines\.splice\(/);
   });
 
