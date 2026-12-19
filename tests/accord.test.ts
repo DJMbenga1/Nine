@@ -84,6 +84,18 @@ describe('Accord', () => {
     expect(plain.total).toBe(control[1].total);
   });
 
+  it('uses the shared stone’s original score for both arms without paying it twice', () => {
+    const g = setup({}, {}, { baseValue: 5 });
+    g.board[3] = stone({ id: 'other', type: 'ruby' });
+    g.board[4] = stone({ id: 'end', type: 'ruby' });
+    const score = previewPlace(g, 0, 2)!;
+    expect(score.mills.map(m => m.flats.find(f => f.relic === 'accord')?.amount)).toEqual([15, 15]);
+    expect(score.mills.flatMap(m => m.parts).filter(p => p.position === 2)).toHaveLength(1);
+    expect(placeStone(g, 0, 2).score).toEqual(score);
+    g.hand[0].type = 'ordinary';
+    expect(previewPlace(g, 0, 2)!.mills.flatMap(m => m.flats).some(f => f.relic === 'accord')).toBe(false);
+  });
+
   it('cannot fill a missing cut with a stack, a ghost, or a repeated activation', () => {
     const g = setup({ enhancements: ['golden', 'sapphire'] }, { type: 'ordinary' });
     g.engravings[0] = ['echo'];

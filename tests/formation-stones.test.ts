@@ -41,6 +41,35 @@ describe('formation stones', () => {
     }
   });
 
+  it('keeps Double Mill relics off a Perfect Ring completed at a corner', () => {
+    const plain = play(ring, [1, 2], {});
+    expect(plain.double).toBe(false);
+    for (const relic of ['twin-crown', 'crossroads', 'harmonic-crown'] as const) {
+      const score = play(ring, [1, 2], {}, { relics: [relic] });
+      expect.soft(score.points, relic).toBe(plain.points);
+      expect.soft(score.relics).not.toContain(relic);
+      expect.soft(counts(score, ring)).toEqual(ring.map(() => 1));
+      expect.soft(score.resonance).toEqual(plain.resonance);
+    }
+  });
+
+  it('uses the ordinary Empowered bonus and no Sovereign multiplier on a ring corner', () => {
+    const board = emptyBoard();
+    for (const p of ring) board[p] = stone({ id: String(p), type: p === 0 ? 'crown' : 'ordinary' });
+    const score = play([], [1, 2], {}, { board, engravings: [['empowered']] });
+    const corner = score.mills.flatMap(m => m.parts).filter(part => part.position === 0);
+    expect(corner.map(part => part.amount)).toEqual([40]);
+  });
+
+  it('limits Double Mill relics to the remaining arm when Reflection claims the other', () => {
+    const result = play([0, 1, 2, 4, 5, 6, 7], [2], {}, { relics: ['twin-crown', 'crossroads'] });
+    const [reflection, double] = result.mills;
+    expect([reflection.formation, double.formation]).toEqual(['reflection', 'double']);
+    expect(reflection.multipliers.some(m => m.relic === 'twin-crown')).toBe(false);
+    expect(double.multipliers.some(m => m.relic === 'twin-crown')).toBe(true);
+    expect([reflection, double].map(m => m.parts.filter(p => p.notes.includes('The Twin Roads')).length)).toEqual([0, 1]);
+  });
+
   it('counts eight ring stones and seven repeats, then sends one pulse from the closing line', () => {
     const result = play(ring, [0, 1, 2], { 2: 'eternal' });
     expect(result.mills.map(m => m.total)).toEqual([150]);

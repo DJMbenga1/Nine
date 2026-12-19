@@ -88,6 +88,9 @@ export function relicForecast(score: ActionScore, game: GameState): string[] {
     const products = score.mills.map(m => m.multipliers.reduce((n, f) => f.relic === id ? n * BigInt(f.factor) : n, 1n));
     if (products[0] > 1n && products.every(n => n === products[0])) {
       notes.push(`${RELIC_DEFS[id].name} ×${products[0]}${products.length > 1 ? ' per line' : ''}`);
+    } else if (id === 'twin-crown' && products.some(n => n > 1n)) {
+      const boosted = products.filter(n => n > 1n);
+      notes.push(`Twin Crown ×${boosted[0]} on ${boosted.length} Double Mill ${boosted.length === 1 ? 'line' : 'lines'}`);
     }
   }
   if (!game.memory.colorsScored?.red && score.mills.some(m => m.color === 'red') && activeRelics(game).includes('the-red-king')) {

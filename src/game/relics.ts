@@ -37,7 +37,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'twin-crown',
     name: 'Twin Crown',
     rarity: 'rare',
-    effect: 'Each line of a Double Mill, Triple Mill or higher scores ×4.',
+    effect: 'Each line awarded Double Mill, Triple Mill or higher scores ×4.',
   },
   'architects-seal': {
     id: 'architects-seal',
@@ -692,7 +692,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crossroads',
     name: 'The Twin Roads',
     rarity: 'common',
-    effect: 'In a Double Mill, the shared stone scores once more on each line, for three scores in all.',
+    effect: 'The shared stone scores once more on each line awarded Double Mill. With two such lines it scores three times in all.',
   },
   'outer-watch': {
     id: 'outer-watch',

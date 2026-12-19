@@ -101,6 +101,10 @@ For each line left over, use the first match below.
 
 For example, if two fresh lines close together and one completes Spectrum, the other still earns Double Mill. If both close the same Perfect Ring, the action earns one Perfect Ring award and one Perfect Ring practice.
 
+Twin Crown, The Twin Roads, Sovereign and the higher Empowered bonus apply only on lines awarded Double Mill. The Monochord checks each resonance source separately. A Perfect Ring closed at a corner still sends resonance from both closing lines at ordinary strength.
+
+Accord checks the three stones on each direct line. When two lines share a stone, both checks use its original Stone Score before line multipliers. The stone pays once. Repeats do not count as extra inscriptions.
+
 Previews and commits call the same function (`evaluateTransition`), with the same inputs. `previewMove` passes the stone's starting point, just as the commit does.
 
 ### Exchange

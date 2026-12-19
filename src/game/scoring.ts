@@ -534,6 +534,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const sandalSpent = new Set<string>();
   // Shared across direct mills only. A preview owns its own copy of both records.
   const notched = hasRelic(query.relics, 'ninth-notch') ? new Set(query.notched) : undefined;
+  // A shared stone pays once. Accord can read that score on every direct arm.
+  const accordScores = hasRelic(query.relics, 'accord') ? new Map<number, bigint>() : undefined;
   const entries = hasRelic(query.relics, 'shopkeepers-ledger') ? new Map<string, LedgerEntry>() : undefined;
   // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones to destroy after every replay.
   const moonSpent = new Set<string>();
@@ -609,19 +611,19 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     // A standing line played again by a relic has neither broken nor been restored.
     const reformed = already.has(millId) && !(replay && previous.has(millId));
     const hits: EngravingHit[] = [];
-    const bent = isCrooked(geometry, millId);
-    const simultaneous = double && !bent && !replay;
-    const { formation: direct, linked, joins, leaves } = plan ?? classifyMill(millId, simultaneous, reformed, shape);
+    const { formation: direct, linked, joins, leaves } = plan ?? classifyMill(millId, false, reformed, shape);
     const formation = byLine.get(millId) ?? direct;
+    const doubleArm = formation === 'double';
     const isolated = (id: number) => !formed.some(other => other !== id && touch(id, other));
     const alone = isolated(millId);
     const wed = marriageOf(query, line);
     const activationQuery = stoneQuery(query, millId);
     scoredThisAction.add(millId);
-    const activated = activateMill(activationQuery, millId, line, stones, color, formation, simultaneous, alone, formedSet, prodigies, hits, echoSpent, sparks, {
+    const activated = activateMill(activationQuery, millId, line, stones, color, formation, doubleArm, alone, formedSet, prodigies, hits, echoSpent, sparks, {
       wed, reformed, sandal: sandalSpent, formedNow: !replay && !previous.has(millId),
       ...(plan ? { notched, entries, slice: plan.primary } : {}),
-      shared: simultaneous && hasRelic(query.relics, 'crossroads')
+      accordScores: replay && accordScores ? new Map() : accordScores,
+      shared: doubleArm && hasRelic(query.relics, 'crossroads')
         ? line.filter(pos => together.some(other => other !== millId && geometry.mills[other].includes(pos)))
         : undefined,
     });
@@ -674,7 +676,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         ...(bonus > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(bonus) } : {}) });
       if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     }
-    const multipliers = multiplierList(query, peers, line, occupied, simultaneous, reformed, alone, !!reflected, formation, wilds, collection.length, color);
+    const multipliers = multiplierList(query, peers, line, occupied, reformed, alone, !!reflected, formation, wilds, collection.length, color);
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
     if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
@@ -930,7 +932,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     pay('the-mint', 2);
   }
 
-  const resonance = resolveResonance(query, mills, formed, previous, geometry, double, relics, money);
+  const resonance = resolveResonance(query, mills, formed, previous, geometry, relics, money);
   const roadExact = resonance.reduce((sum, award) => sum + toBig(award.roadExact ?? award.road), 0n);
   const aftershockExact = aftershockValue(query, resonance);
   const aftershock = publish(aftershockExact);
@@ -1208,7 +1210,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     infusionGains,
     ...(forge.length ? { forge } : {}),
     relics: [...relics],
-    double,
+    double: mills.some(mill => mill.formation === 'double'),
     achievements,
     highlight,
     suppressed,
@@ -2046,6 +2048,7 @@ function activateMill(
     shared?: number[];
     notched?: Set<string>;
     entries?: Map<string, LedgerEntry>;
+    accordScores?: Map<number, bigint>;
   },
 ): MillActivation {
   const geometry = geo(query);
@@ -2062,9 +2065,7 @@ function activateMill(
   });
   const peers = peersOf(query, line);
   const parts: StonePart[] = [];
-  const hasAccord = hasRelic(query.relics, 'accord');
-  let inscribed = 0;
-  let lowest: bigint | undefined;
+  const { accordScores } = extra;
   const money: MoneyGain[] = [];
   const growth = new Map<string, number>();
   const innate = new Map<string, number>();
@@ -2174,11 +2175,9 @@ function activateMill(
     if (act.origin) direct.part.notes.push(act.origin);
     // Eternal can replay a neighbor before its own turn. Only count the
     // actual stone's direct contribution, with its own cuts and engraving.
-    if (hasAccord && !act.retrigger && !current.stone.spectral && enhancementsOf(current.stone).length
+    if (accordScores && !act.retrigger && !current.stone.spectral && enhancementsOf(current.stone).length
         && !stoneRules(query, current.stone).inscriptions) {
-      const value = toBig(direct.part.exact ?? direct.part.amount);
-      if (lowest == null || value < lowest) lowest = value;
-      inscribed++;
+      accordScores.set(current.position, toBig(part.exact ?? part.amount));
     }
     parts.push(direct.part);
     money.push(...direct.money);
@@ -2263,7 +2262,9 @@ function activateMill(
     }
   }
 
-  const accord = inscribed === 3 && lowest != null ? 3n * lowest : 0n;
+  const accord = accordScores && line.every(pos => accordScores.has(pos))
+    ? 3n * line.map(pos => accordScores.get(pos)!).reduce((a, b) => a < b ? a : b)
+    : 0n;
   return { accord, parts, money, growth, innate, infusion, removed, relics: [...triggered], crowns, moons, eclipses, unstable, sandal };
 }
 
@@ -2836,7 +2837,6 @@ function multiplierList(
   stones: Stone[],
   line: readonly number[],
   occupied: number,
-  double: boolean,
   reformed: boolean,
   solitary: boolean,
   reflected: boolean,
@@ -2863,7 +2863,7 @@ function multiplierList(
   if (!query.firstMillScored && hasRelic(query.relics, 'opening-move')) multipliers.push({ label: RELIC_DEFS['opening-move'].name, factor: 3, relic: 'opening-move' });
   if (color === 'trinity' && hasRelic(query.relics, 'trinity') && !query.relicsSpent?.includes('trinity')) multipliers.push({ label: RELIC_DEFS['trinity'].name, factor: 3, relic: 'trinity' });
   if (reformed && hasRelic(query.relics, 'ouroboros')) multipliers.push({ label: RELIC_DEFS['ouroboros'].name, factor: 2, relic: 'ouroboros' });
-  if (double && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: RELIC_DEFS['twin-crown'].name, factor: 4, relic: 'twin-crown' });
+  if (formation === 'double' && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: RELIC_DEFS['twin-crown'].name, factor: 4, relic: 'twin-crown' });
   if (formation === 'exchange' && hasRelic(query.relics, 'the-changeling')) multipliers.push({ label: RELIC_DEFS['the-changeling'].name, factor: 3, relic: 'the-changeling' });
   if (formation === 'bridge' && hasRelic(query.relics, 'the-keystone')) multipliers.push({ label: RELIC_DEFS['the-keystone'].name, factor: 4, relic: 'the-keystone' });
   if (reflected && hasRelic(query.relics, 'the-tripod')) multipliers.push({ label: RELIC_DEFS['the-tripod'].name, factor: 3, relic: 'the-tripod' });
@@ -2953,13 +2953,13 @@ function resolveResonance(
   formed: readonly number[],
   previous: ReadonlySet<number>,
   geometry: BoardGeometry,
-  double: boolean,
   relics: Set<RelicId>,
   money: MoneyGain[],
 ): ResonanceAward[] {
   if (sup(query).resonance) return [];
   const echo = hasRelic(query.relics, 'ouroboric-echo');
   const harmonic = hasRelic(query.relics, 'harmonic-crown');
+  const amplified = (mill: MillBreakdown) => mill.formation === 'double' || linksStanding(mill);
   // The Painted Span: retention rises with the ordinary colors among the board's completed mills.
   const colors = new Set(formed.map((id) => lineColor(query, id, geometry)).filter(isOrdinaryColor));
   const bridge = hasRelic(query.relics, 'chromatic-bridge') ? 30 * colors.size * relicCount(query, 'chromatic-bridge') : 0;
@@ -2971,7 +2971,7 @@ function resolveResonance(
   const recipients = new Map<number, ResonanceAward>();
   for (const source of mills) {
     // A Bridge always joins the standing structure, and an Exchange may: both crown as a Linked Mill did.
-    const crown = harmonic && (double || linksStanding(source));
+    const crown = harmonic && amplified(source);
     const pulse = sourcePulse(source, echo ? relicCount(query, 'ouroboric-echo') : 0, crown ? relicCount(query, 'harmonic-crown') : 0);
     const retention = globalRetention(query, source.formation) + bridge + wire;
     const reached = pulse ? propagate(query, source.millId, pulse, retention, formed, receivers, geometry) : [];
@@ -3003,7 +3003,7 @@ function resolveResonance(
   const graph = awards.filter(award => !award.bell);
   if (graph.some(award => award.thread)) relics.add('the-invisible-thread');
   if (graph.length && bridge > 0) relics.add('chromatic-bridge');
-  if (harmonic && graph.some(award => double || mills.some(m => m.millId === award.sourceId && linksStanding(m)))) {
+  if (harmonic && graph.some(award => mills.some(m => m.millId === award.sourceId && amplified(m)))) {
     relics.add('harmonic-crown');
   }
   // Only the winning pulse pays. The Long Road uses the actual received share,

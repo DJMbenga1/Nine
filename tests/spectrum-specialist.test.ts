@@ -76,7 +76,7 @@ describe('Spectrum specialist', () => {
   });
 
   it('preserves the best missed route and does not opt into the paired isolation test', () => {
-    const seed = 2;
+    const seed = 3;
     const x = solve(seed, 1, fixed, 'spectrum');
     if (x.status !== 'unresolved' || !x.nearMiss) throw new Error('Expected a missed route');
     expect(replayMiss(x.nearMiss, x.furthest, x.closest).totalDoubles).toBe(0);
