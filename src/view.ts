@@ -4790,12 +4790,22 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
       }).join('')}</div>`
     : '';
   const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+  return `<b>${def.name}</b><div class="meta">${colorSwatch(color)} · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
 
 /** A line of lore, set apart below the rules in its own voice. It never states a rule. */
 function flavor(text: string | undefined): string {
   return text ? `<p class="flavor">${text}</p>` : '';
+}
+
+// Print the word in three inks, keeping one continuous text label.
+function colorSwatch(color: Color, capitalized = false, count?: number): string {
+  const name = colorName(color);
+  const label = capitalized ? name[0].toUpperCase() + name.slice(1) : name;
+  const ink = color === 'prismatic'
+    ? `<span class="red">${label.slice(0, 3)}</span><span class="green">${label.slice(3, 6)}</span><span class="blue">${label.slice(6)}</span>`
+    : label;
+  return `<i class="swatch ${color}">${count == null ? '' : count + ' '}${ink}</i>`;
 }
 
 function colorName(color: Color): string {
@@ -6756,7 +6766,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       kind, offer, name: color === 'prismatic' && innate === 'stone' ? 'Prismatic Stone' : def.name, rarity: item.stone.rarity ?? def.rarity,
       motionId: `stock:${innate}`, motionVariant: color,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
+      rule: `${colorSwatch(color, true)}, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
     };
   }
@@ -7464,7 +7474,7 @@ export function bagMarkup(model: Model): string {
   for (const stone of model.stones) counts[stone.color] += 1;
   const tally = (['red', 'blue', 'green', 'prismatic'] as Color[])
     .filter((color) => counts[color] > 0)
-    .map((color) => `<i class="swatch ${color}">${counts[color]} ${colorName(color)}</i>`).join(' ');
+    .map((color) => colorSwatch(color, false, counts[color])).join(' ');
   const piles: [string, Stone[]][] = model.phase === 'playing'
     ? [
         ['In the bag', model.bag],

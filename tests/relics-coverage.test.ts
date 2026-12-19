@@ -176,6 +176,13 @@ describe('flat bonuses on a direct mill', () => {
     expect(discardPockets({ ...state, hand: full.hand }, [1, 2, 3]).ok).toBe(false);
   });
 
+  it('a Prismatic left in hand counts as neither red for Empty Sleeve nor blue for Scarlet Wax', () => {
+    const state = lay(run(['empty-sleeve', 'scarlet-seal']), { 0: 'red', 2: 'red' }, ['red', 'prismatic']);
+    const score = previewPlace(state, 0, 1);
+    expect(flat(score, 'empty-sleeve')).toBe(90);
+    expect(flat(score, 'scarlet-seal')).toBe(0);
+  });
+
   it('Scarlet, Indigo and Jade Wax: +60 for each stone of the next color left in the hand', () => {
     const cases: [RelicId, Color, Color, Color][] = [
       ['scarlet-seal', 'red', 'blue', 'green'],

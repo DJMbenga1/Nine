@@ -3668,7 +3668,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .tip .rarity { font-size: 19px; }
 /* A legendary stone's sunburst turns very slowly, a tick at a time. */
 .legend-rays { transform-origin: 32px 32px; animation: turn 40s steps(80) infinite; }
-.swatch.prismatic { color: var(--brass); }
+.swatch.prismatic { white-space: nowrap; font-weight: 700; }
+.swatch.prismatic .red { color: var(--oxblood); }
+.swatch.prismatic .green { color: var(--verdigris); }
+.swatch.prismatic .blue { color: var(--lapis); }
 
 /* ───────────── the instrument fitted to the case ───────────── */
 
@@ -3985,6 +3988,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .tray .swatch.blue { color: #a9c1e0; }
 .tray .swatch.green { color: #a6d3bf; }
 .tray .swatch.prismatic { color: var(--gilt); }
+.tray .swatch.prismatic .red { color: #ffb8ae; }
+.tray .swatch.prismatic .green { color: #acf5cb; }
+.tray .swatch.prismatic .blue { color: #bddaff; }
 .pick.chosen { background-color: rgba(23, 18, 13, 0.45); box-shadow: inset 0 0 0 2px var(--gilt); }
 .overlay.service-mode { grid-template-columns: minmax(0, 1fr); }
 .service-tray { width: min(940px, 100%); color: var(--bone); }
