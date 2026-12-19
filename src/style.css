@@ -3987,7 +3987,13 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 :root:not(.edition-engraved) .tray .swatch.red { color: #e09a8c; }
 :root:not(.edition-engraved) .tray .swatch.blue { color: #a9c1e0; }
 :root:not(.edition-engraved) .tray .swatch.green { color: #a6d3bf; }
-.tray .swatch.prismatic { color: var(--gilt); }
+/* Three horizontal ink bands keep even a narrow 1 tricolored. */
+.prism-count { display: inline-grid; }
+.prism-count > span { grid-area: 1 / 1; }
+.prism-count [data-count]::before { content: attr(data-count); }
+.prism-count .red { clip-path: inset(0 0 60%); }
+.prism-count .green { clip-path: inset(40% 0 40%); }
+.prism-count .blue { clip-path: inset(60% 0 0); }
 :root:not(.edition-engraved) .tray .swatch.prismatic .red { color: #ffb8ae; }
 :root:not(.edition-engraved) .tray .swatch.prismatic .green { color: #acf5cb; }
 :root:not(.edition-engraved) .tray .swatch.prismatic .blue { color: #bddaff; }
