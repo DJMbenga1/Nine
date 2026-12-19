@@ -217,6 +217,7 @@ interface Session {
   lit: number[];
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
+  investmentMoney?: number;
   quip: string | null;
   /** A color rule's refusal, shown beside the point a stone was offered to. */
   entryNote: { pos: number; text: string; until: number } | null;
@@ -1452,6 +1453,7 @@ function endAttempt() {
   // An action cut off mid-reckoning never reaches its own settling: the music comes back up here.
   paceLevel = 2;
   music.duck(1);
+  session.investmentMoney = undefined;
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.bestReckoning = session.bestBeforeMeasure = null;
   session.actionCount = session.purchases = 0;
@@ -1712,7 +1714,11 @@ function resolve(result: ActionResult) {
 function offerInvestment(result: ActionResult) {
   const game = session.game;
   if (game && result.investment) {
+    // Show mill income while the choice is open, without committing the move until it is answered.
+    session.investmentMoney = result.investment.money;
+    paint();
     return chooseInvestment(result.investment, result, chosen => {
+      session.investmentMoney = undefined;
       if (session.game === game && !session.animating) void resolveChosen(chosen);
     });
   }
@@ -2730,6 +2736,17 @@ async function playBeat(beat: Beat, at: Playback) {
       // Played on its own once the action has resolved (`playMastery`).
       return;
     case 'money': {
+      // The Malachite offer already showed this income, even if the player passed.
+      if (beat.shownInOffer) {
+        if (quick || motionStill()) return;
+        const positions = new Set(beat.gains.flatMap(gain => gain.position == null ? [] : [gain.position]));
+        if (positions.size) {
+          const duration = Math.round(850 * holdScale());
+          view.glowIncome(positions, duration);
+          await sleep(duration);
+        }
+        return;
+      }
       if (ENGRAVED) {
         sound.coins(Math.min(6, Math.max(1, beat.gains.length)));
         const sources = [...new Set(beat.gains.map(gain => gain.source))];
@@ -3569,7 +3586,7 @@ function present(): Model {
     chainHeld: session.chainHeld,
     surge: session.surge,
     greeting: game?.phase === 'shop' && !kept && !session.animating ? session.backLine ?? arrive(game) : null,
-    money: session.snap?.money ?? game?.money ?? 0,
+    money: session.investmentMoney ?? session.snap?.money ?? game?.money ?? 0,
     freeService: !!game && bargainReady(game),
     startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],

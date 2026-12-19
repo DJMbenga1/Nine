@@ -557,6 +557,7 @@ export interface View {
   /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
   roll(shown: string): void;
   /** A figure or word over the board. `life` is how long it stays, in milliseconds. */
+  glowIncome(positions: Set<number>, duration: number): void;
   floatAt(x: number, y: number, text: string, tone: string, life?: number): void;
   /**
    * Clear the board's figures for what comes next: each fades out quickly. `only` limits it to figures
@@ -3756,6 +3757,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (current) select.value = current;
   }
 
+  function glowIncome(positions: Set<number>, duration: number) {
+    for (const piece of pieces.values()) {
+      if (!positions.has(Number(piece.dataset.pos))) continue;
+      const dim = { opacity: 0, transform: 'scale(.84)' };
+      const ring = document.createElement('i');
+      ring.className = 'income-glow';
+      piece.append(ring);
+      const pulse = ring.animate([dim, { opacity: 1, transform: 'scale(1)' }, dim], { duration, easing: 'ease-in-out' });
+      pulse.onfinish = pulse.oncancel = () => ring.remove();
+    }
+  }
+
   function floatAt(x: number, y: number, text: string, tone: string, life = 1100) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
@@ -4564,7 +4577,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const points = motion ? geometry.points.filter(p => positions.has(p.id)) : [];
       return millSeal(root.querySelector('.face .floats')!, beat.shout, prefersStill() ? 0 : motion, stage, level, points);
     },
-    cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }

@@ -182,6 +182,7 @@ export interface GrowthBeat {
  */
 export interface MasteryBeat { kind: 'mastery'; practice: PracticeGain[]; granted: MasteryGrant[]; relics: RelicId[] }
 export interface MoneyBeat {
+  shownInOffer?: boolean;
   kind: 'money';
   gains: { source: string; amount: number; position: number | null; relic?: RelicId }[];
   total: number;
@@ -332,6 +333,7 @@ export function winReceipt(beats: readonly Beat[]) {
         if (beat.relicGains?.length) details.push(beat.relicGains.length === 1 ? '1 relic grew' : `${beat.relicGains.length} relics grew`);
         break;
       case 'money':
+        if (beat.shownInOffer) continue;
         details.push(`+$${beat.total}`);
         break;
       case 'fate':
@@ -596,6 +598,7 @@ export function reckon(result: ActionResult): Beat[] {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
       beats.push({
         kind: 'money',
+        shownInOffer: !!(result.investment || result.investmentPaid),
         gains: score.money.map((gain) => ({
           source: gain.source,
           amount: gain.amount,

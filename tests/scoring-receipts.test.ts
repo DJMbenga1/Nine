@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
 import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, retortStone, setTarget } from '../src/game/game';
 import type { ActionResult } from '../src/game/types';
-import { forecastMultipliers, reckon, totalOf } from '../src/reckoning';
+import { forecastMultipliers, reckon, totalOf, winReceipt } from '../src/reckoning';
 import { discardSlip } from '../src/discardview';
 import { reckoningMarkup } from '../src/view';
 import { asOrdinary, stone } from './helpers';
@@ -170,6 +170,12 @@ describe('scoring previews and receipts', () => {
     const result = placeStone(setTarget(game, 30), 0, 1);
     expect(sheet(result)).not.toContain('Malachite investment');
     const paid = result.investment!.invest(['p0'])!;
+    for (const choice of [result, paid]) {
+      const beats = reckon(choice);
+      const income = beats.find(beat => beat.kind === 'money')!;
+      expect(income.shownInOffer).toBe(true);
+      expect(winReceipt(beats).folded.has(income)).toBe(false);
+    }
     expect(paid.state.phase).toBe('shop');
     const text = sheet(paid);
     expect(text).toContain('base 40 → 58 → 116');

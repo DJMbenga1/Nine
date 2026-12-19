@@ -665,6 +665,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   /* Slides are played on the compositor with the `translate` property (see updatePieces). */
   transition: transform 140ms ease;
 }
+/* Keep this brief gold pulse in both editions when the purse was shown before scoring. */
+@supports (--engraved: 1) {
+  .piece > .income-glow {
+    position: absolute; inset: -5%; border-radius: 50%; pointer-events: none;
+    border: 2px solid #ffefae;
+    box-shadow: 0 0 0 1px #b7770a, 0 0 14px 5px #ffbd22, inset 0 0 12px #ffe56b;
+  }
+}
 /* A ghost: the stone gone pale and casting no shadow, ringed in dots of lapis, printed, not glowing. */
 .piece.spectral {
   cursor: help;
@@ -5919,6 +5927,7 @@ button.investment-stone::after { content: ''; margin-left: auto; width: 21px; he
 button.investment-stone[aria-pressed=true] { border-color: var(--gilt); background: var(--lacquer); }
 button.investment-stone[aria-pressed=true]::after { content: '✓'; background: var(--gilt); color: var(--lacquer); }
 button.investment-stone:disabled { opacity: .55; }
+.investment-income { margin-top: 10px; text-wrap: balance; }
 .investment-purse { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 18px; }
 .investment-purse b { font: 600 22px var(--text); overflow-wrap: anywhere; }
 .malachite-choice footer { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }

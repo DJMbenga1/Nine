@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { open, begin, debug, idle } = require('./press/screens.cjs');
 
-async function check(browser) {
-  const page = await open(browser, { tempo: 'immediate' });
+async function check(browser, choice) {
+  const page = await open(browser, { tempo: choice === 'invest' ? 'brisk' : 'immediate' });
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
   const before = await page.evaluate(() => {
@@ -14,13 +14,13 @@ async function check(browser) {
       const stone = (id, intrinsic = 'stone') => ({ id, type: 'ordinary', color: 'red', intrinsic, baseValue: 10 });
       const board = game.board.map(() => null);
       board[0] = stone('left', 'malachite');
-      board[2] = stone('right');
+      board[2] = stone('right', 'gold');
       const engravings = game.engravings.map(() => []);
       engravings[0] = ['pyre'];
       engravings[1] = ['pyre', 'pyre'];
       return {
-        ...game, board, engravings, money: 20, target: 999999, targetExact: '999999',
-        relics: [], auspices: [], hand: [stone('played'), stone('offering')],
+        ...game, board, engravings, money: 4, target: 999999, targetExact: '999999',
+        relics: ['gilded-lineage'], auspices: [], hand: [stone('played'), stone('offering')],
       };
     });
     return window.__ninefold.game().actions;
@@ -43,16 +43,25 @@ async function check(browser) {
   await pyre.locator('fieldset button').focus();
   const malachite = page.locator('dialog.malachite-choice');
   await confirmOnce(malachite);
-  await malachite.locator('.invest').click();
+  // Gold and The Chrysopoeia each earned $1 before the offer.
+  assert.equal(await page.locator('#money').textContent(), '$6');
+  assert.equal(await malachite.locator('.investment-income').textContent(), 'Purse $4 + $2 from Gold and The Chrysopoeia = $6');
+  assert.equal(await malachite.locator('.investment-purse').textContent(), 'After investment $1');
+  assert.equal(await page.evaluate(() => window.__ninefold.game().money), 4);
+  if (choice === 'escape') await page.keyboard.press('Escape');
+  else await malachite.locator('.' + choice).click();
+  if (choice === 'invest') await page.locator('.piece[data-pos="2"] > .income-glow').waitFor({ state: 'attached' });
   await idle(page);
   const after = await page.evaluate(() => {
     const game = window.__ninefold.game();
     return [game.actions, game.money, game.board[0].baseValue, game.ashes.map(s => s.id)];
   });
-  assert.deepEqual(after, [before - 1, 15, 20, ['offering']]);
+  const paid = choice === 'invest';
+  assert.deepEqual(after, [before - 1, paid ? 1 : 6, paid ? 20 : 10, ['offering']]);
+  assert.equal(await page.locator('#money').textContent(), paid ? '$1' : '$6');
   assert.deepEqual(page.errors, []);
   await page.close();
-  console.log('Keyboard placement, stacked Pyres and Malachite investment passed.');
+  console.log('Keyboard placement, stacked Pyres and Malachite ' + choice + ' passed.');
 }
 
 async function checkBurin(browser) {
@@ -130,7 +139,7 @@ async function checkFinalDiscard(browser) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    await check(browser);
+    for (const choice of ['invest', 'pass', 'escape']) await check(browser, choice);
     await checkBurin(browser);
     await checkFinalDiscard(browser);
   } finally { await browser.close(); }

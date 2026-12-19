@@ -18,9 +18,19 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
       ? 'Permanently double the selected base values for $' + offer.price + ' per stone.'
       : 'Permanently double this stone’s base value?'}</p>
     <div class="investment-stones"></div>
+    <div class="investment-income" hidden></div>
     <div class="investment-purse" aria-live="polite"></div>
     <footer><button type="button" class="pass" autofocus>Pass</button><button type="button" class="invest"></button></footer>`;
   const list = dialog.querySelector<HTMLElement>('.investment-stones')!;
+  const gains = result.score?.money ?? [];
+  const earned = gains.reduce((sum, gain) => sum + gain.amount, 0);
+  if (earned > 0) {
+    const income = dialog.querySelector<HTMLElement>('.investment-income')!;
+    const sources = [...new Set(gains.map(gain => gain.source))];
+    const from = sources.length > 2 ? 'this move' : sources.join(' and ');
+    income.textContent = `Purse $${money - earned} + $${earned} from ${from} = $${money}`;
+    income.hidden = false;
+  }
   const purse = dialog.querySelector<HTMLElement>('.investment-purse')!;
   const pay = dialog.querySelector<HTMLButtonElement>('.invest')!;
   const pass = dialog.querySelector<HTMLButtonElement>('.pass')!;
@@ -51,7 +61,9 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
       card.setAttribute('aria-pressed', String(picked));
       card.disabled = !picked && money - cost < offer.price;
     });
-    purse.innerHTML = `<span>Purse</span> <b>$${money} <i>→</i> $${money - cost}</b>`;
+    purse.innerHTML = earned > 0
+      ? `<span>After investment</span> <b>$${money - cost}</b>`
+      : `<span>Purse</span> <b>$${money} <i>→</i> $${money - cost}</b>`;
     pay.textContent = cost ? 'Invest $' + cost : 'Invest';
     pay.disabled = cost === 0;
   }
