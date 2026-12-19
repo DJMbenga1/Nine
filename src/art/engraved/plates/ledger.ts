@@ -3,7 +3,7 @@ import { EVEN, inPoly, lines, n2, pen, poly, pt, smooth, solid, toneLines } from
 import { sub } from '../../motifs';
 import type { FormationId } from '../../../game/types';
 import { FORMATION_ROWS } from '../../../game/defs';
-import { FONT, HAND, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, txt, type Tint } from '../kit';
+import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, TINT_WASH, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, stoneOutline, txt, type Tint } from '../kit';
 
 /**
  * The Formation Ledger and the relic case, drawn after the prototype's four plates for two books they
@@ -138,6 +138,25 @@ const FIGURES: Record<FormationId, Figure> = {
     dotted: Array.from({ length: 25 }, (_, i): Spot => [24 + Math.cos((i / 24) * Math.PI * 2) * 6.6, 16 + Math.sin((i / 24) * Math.PI * 2) * 6.6]),
   },
 };
+
+/** The same nine figures, cut more deeply to read in the crown of the score wheel. */
+export function formationCrest(id: FormationId): string {
+  const f = FIGURES[id];
+  const line = (points: Spot[]) => poly(points.map(([x, y]) => pt(x, y)));
+  const jewel = (x: number, y: number, tint: Tint) =>
+    `<path d="${poly(stoneOutline(tint, x, y, 4.1), true)}" fill="${TINT_WASH[tint]}" stroke="${PRINT}" stroke-width="1.2"/>
+     <circle cx="${x - 1}" cy="${y - 1}" r="1" fill="${LEAF}"/>`;
+  return plate(64, 64, `
+    <circle cx="32" cy="32" r="31" fill="${PIGMENT.gilt}" stroke="${PRINT}" stroke-width="2"/>
+    <circle cx="32" cy="32" r="28.5" fill="none" stroke="${PRINT}" stroke-dasharray="1 2"/>
+    <circle cx="32" cy="32" r="26" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.4"/>
+    <g transform="translate(8 16)">
+      <path d="${f.grooves.map(line).join('')}" fill="none" stroke="${PRINT}" stroke-width="2"/>
+      ${f.dotted ? `<path d="${line(f.dotted)}" fill="${PIGMENT.gilt}" stroke="${PRINT}"/>` : ''}
+      ${(f.wells ?? []).map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${PRINT}"/>`).join('')}
+      ${f.stones.map(([x, y, tint]) => jewel(x, y, tint)).join('')}
+    </g>`, { className: 'formation-crest' });
+}
 
 /** A fine line of the engraver's with a closed head at its end, the way a diagram shows a thing moving. */
 function arrow(path: Pt[], r: Rand): string {

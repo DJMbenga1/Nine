@@ -96,6 +96,8 @@ export interface MillBeat {
   mastery: number | null;
   /** The formation's bonus on this line, after the Corpus Hermeticum. 0 when it has none. */
   bonus: number | string;
+  /** Its row in flats, even when a replay gives the line a relic's name. */
+  bonusIndex?: number;
   /** The formation's breakthrough multiplier on this line: 1 for none. */
   breakthrough: number;
   /** Stones and flats before multipliers. */
@@ -426,7 +428,8 @@ export function reckon(result: ActionResult): Beat[] {
     const count = score.mills.filter((mill) => !mill.crooked).length;
     const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych') => {
       const names = formationName(mill.formation, count);
-      const bonus = mill.flats.find(flat => flat.label === names.name);
+      const bonusIndex = mill.flats.findIndex(flat => !flat.relic && flat.label === names.name);
+      const bonus = mill.flats[bonusIndex];
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
       const flats = mill.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
@@ -450,6 +453,7 @@ export function reckon(result: ActionResult): Beat[] {
         boost: mill.boost ? { ...mill.boost } : null,
         mastery: isDirectFormation(mill.formation) ? levelOf(mill.formation) : null,
         bonus: bonus?.exact ?? bonus?.amount ?? 0,
+        ...(bonus && { bonusIndex }),
         breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
         raw: stones + flats,
         points: toBig(mill.exact ?? mill.total),

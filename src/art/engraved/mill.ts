@@ -1,8 +1,11 @@
 import type { Point } from '../../game/board';
 import { RELIC_DEFS } from '../../game/defs';
-import { formatPoints } from '../../game/points';
+import { formatPoints, toBig } from '../../game/points';
 import type { Level } from '../../intensity';
+import type { FormationBeat, MillBeat } from '../../reckoning';
+import { roman } from '../notebook';
 import { relicMedallion } from '../sigils';
+import { formationCrest } from './plates/ledger';
 import { radiance } from './radiance';
 import type { scoreStage } from './score';
 import { LEAF, PRINT, PIGMENT } from './kit';
@@ -57,9 +60,10 @@ export function stoneSealPosition(points: readonly Point[], width: number) {
   return best;
 }
 
-export function millSeal(layer: Element, title: string, motion: number, stage: ReturnType<typeof scoreStage> | null, level: Level, points: readonly Point[]) {
+export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion: number, stage: ReturnType<typeof scoreStage> | null, level: Level, points: readonly Point[]) {
   const el = document.createElement('div');
   el.className = 'mill-seal';
+  const title = beat.kind === 'mill' ? beat.shout : beat.name.toUpperCase();
   const scale = stage ? level : 2;
   el.dataset.level = String(scale);
   if (!motion) el.classList.add('still');
@@ -90,17 +94,62 @@ export function millSeal(layer: Element, title: string, motion: number, stage: R
   let current = 0n;
   let angle = 0;
   let factors = 0;
+  function prepare(step: string, next: bigint) {
+    cancelAnimationFrame(frame);
+    // Return to the centre for bonuses, the line total and the relic tethers.
+    if (step !== 'stones' && el.style.transform) {
+      const transform = el.style.transform;
+      el.style.transform = '';
+      if (motion) el.animate([{ transform }, { transform: 'none' }], { duration: 220 * motion, easing: 'ease-out' });
+    }
+    el.querySelector('.seal-relic')?.remove();
+    return stage?.highlight(step, next);
+  }
+  function light(grand: boolean) {
+    if (el.classList.contains('struck')) return;
+    el.insertAdjacentHTML('afterbegin', radiance(grand));
+    el.classList.add('struck');
+  }
   return {
-    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
-      // Return to the centre for the line total and the relic tethers.
-      if (step !== 'stones' && el.style.transform) {
-        const transform = el.style.transform;
-        el.style.transform = '';
-        if (motion) el.animate([{ transform }, { transform: 'none' }], { duration: 220 * motion, easing: 'ease-out' });
+    // The signed figure is the bonus alone. Keep the running line total
+    // for the next factor, including when a relic follows this addition.
+    bonus(next: bigint, compact = false) {
+      const line = beat.kind === 'mill';
+      const flat = line && beat.bonusIndex != null ? beat.flats[beat.bonusIndex] : null;
+      const id = line ? beat.formation : beat.id;
+      const amount = line ? toBig(beat.bonus) : next;
+      const base = !line && beat.breakthrough > 1 && next === beat.base;
+      prepare(line ? 'flat' + beat.bonusIndex : '', next);
+      current = next;
+      if (!el.dataset.formation) {
+        el.dataset.formation = id;
+        el.insertAdjacentHTML('beforeend', formationCrest(id));
+        if (amount) light(true);
+        fit(heading, flat ? flat.label.toUpperCase() : title, .076);
       }
-      const relic = stage?.highlight(step, next);
-      el.querySelector('.seal-relic')?.remove();
+      const mastery = beat.mastery ? ' · Mastery ' + roman(beat.mastery) : '';
+      let label = amount === 0n ? 'No bonus' : (base ? 'Base' : 'Bonus') + mastery;
+      if (line && compact) label = 'Line total ' + formatPoints(String(next));
+      else if (line && next !== beat.points) label = 'Subtotal ' + formatPoints(String(next));
+      else if (!line && !base && beat.breakthrough > 1) label = 'Breakthrough ×' + beat.breakthrough;
+      fit(caption, label, .074);
+      fit(value, (base || !amount ? '' : '+') + formatPoints(String(amount)), .235);
+      value.style.color = '#ffda82';
+      if (!motion || !amount) return;
+      angle += 90;
+      wheel.style.rotate = `${angle}deg`;
+      value.animate([{ scale: '.66' }, { scale: '1.12', offset: .46 }, { scale: '1' }],
+        { duration: 360 * motion, easing: 'ease-out' });
+    },
+    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
+      const relic = prepare(step, next);
+      if (el.dataset.formation) {
+        delete el.dataset.formation;
+        fit(heading, title, .072);
+      }
       if (relic) {
+        // The formation remains over its total until a relic takes the socket.
+        el.querySelector('.formation-crest')?.remove();
         const cameo = document.createElement('div');
         cameo.className = 'seal-relic ' + RELIC_DEFS[relic].rarity;
         cameo.setAttribute('aria-hidden', 'true');
@@ -123,17 +172,13 @@ export function millSeal(layer: Element, title: string, motion: number, stage: R
           }
         }
       }
-      cancelAnimationFrame(frame);
       const from = current;
       current = next;
       const total = formatPoints(next.toString());
       const small = weight === 'stone';
       const final = weight === 'finish';
       const grand = final && scale >= 5;
-      if (final && scale >= 4) {
-        el.insertAdjacentHTML('afterbegin', radiance(grand));
-        el.classList.add('struck');
-      }
+      if (final && scale >= 4) light(grand);
       const duration = motion * (grand ? (scale === 6 ? 395 : 320) : small ? 95 : Math.max(85, 185 * .8 ** factors++));
       fit(caption, label, .064);
       value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / Math.max(total.length, formatPoints(from.toString()).length))}em`;

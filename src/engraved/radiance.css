@@ -28,6 +28,20 @@
     z-index: -1;
   }
   :root.edition-engraved .mill-seal.struck .strike-rays { opacity: .38; }
+  :root.edition-engraved .mill-seal:has(> .formation-crest) {
+    width: 60%;
+    font-size: 60cqw;
+  }
+  :root.edition-engraved .mill-seal[data-formation] b { -webkit-text-stroke: .009em; }
+  :root.edition-engraved .mill-seal svg.formation-crest {
+    position: absolute;
+    width: 27%;
+    left: 36.5%;
+    top: -1.5%;
+  }
+  @container (max-width: 420px) {
+    :root.edition-engraved .mill-seal:has(> .formation-crest) { width: 68%; font-size: 68cqw; }
+  }
   :root.edition-engraved .mill-seal .seal-relic {
     position: absolute;
     box-sizing: border-box;
@@ -107,6 +121,7 @@
         & .sun-dial { animation: dial-lock calc(590ms * var(--strike-time, 1)) cubic-bezier(.2,.75,.22,1.14) both; }
         & .sun-points { animation: sun-open calc(670ms * var(--strike-time, 1)) cubic-bezier(.22,.7,.2,1.09) both; }
         & .sun-sparks { animation: sun-scatter calc(840ms * var(--strike-time, 1)) ease-out both; }
+        & .formation-crest { animation: crest-lock calc(410ms * var(--strike-time, 1)) cubic-bezier(.2,.75,.22,1.2) both; }
       }
       & .victory-leaves { transform-origin: 50% 80%; animation: laurel-open 600ms cubic-bezier(.15,.62,.3,1.16) both; }
       & .victory-sun .sun-points { animation: sun-open 680ms ease-out both, fan-turn 22s linear 680ms infinite; }
@@ -118,6 +133,10 @@
   @keyframes dial-lock {
     from { scale: .62; rotate: -53deg; }
     to { scale: 1; rotate: 0deg; }
+  }
+  @keyframes crest-lock {
+    from { scale: .45; translate: 0 -50%; rotate: -25deg; }
+    to { scale: 1; translate: 0 0; rotate: 0deg; }
   }
   @keyframes sun-open {
     0%, 21% { scale: .54; rotate: 23deg; }

@@ -21,6 +21,7 @@ describe('engraved score in the margin', () => {
   it('keeps the two arms separate and applies the instrument before the named relics', () => {
     const { lines, total } = double();
     const [first, second] = lines.map(lineEntries);
+    expect(lines.map(line => line.bonusIndex)).toEqual([0, 1]);
     expect(first.map(r => r.mark)).toEqual(['30', '+55', '×4', '×3']);
     expect(second.map(r => r.mark)).toEqual(['20', '+20', '+55', '×4', '×3']);
     expect(second.slice(-2).map(r => [r.relic, r.before])).toEqual([['twin-crown', 95n], ['empty-throne', 380n]]);
@@ -32,6 +33,22 @@ describe('engraved score in the margin', () => {
     expect(preview).not.toContain('per line');
     expect(preview).toContain('Practice gained');
     expect(preview).toContain('Completes the Measure');
+  });
+
+  it('points to the formation strike between two copies of the same relic', () => {
+    const { game } = double();
+    game.relics = ['the-hermit', 'the-hermit'];
+    game.mastery.double = 2;
+    const lines = reckon(placeStone(game, 0, 1)).filter(b => b.kind === 'mill');
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      const i = line.bonusIndex!;
+      expect(i).toBeGreaterThan(0);
+      expect(line.flats[i].label).toBe('Double Mill');
+      expect(line.flats[0].relic).toBe('the-hermit');
+      expect(line.flats[i + 1].relic).toBe('the-hermit');
+      expect(lineEntries(line).find(row => row.step === 'flat' + i)?.mark).toBe('+110');
+    }
   });
 
   it('shows both Restoration bonuses when neither line is new', () => {
@@ -77,6 +94,9 @@ describe('engraved score in the margin', () => {
     const played = placeStone(game, 0, 0);
     const lines = reckon(played).filter(b => b.kind === 'mill');
     expect(lines.map(line => line.formation)).toEqual(['reflection', 'double']);
+    expect(lines[0].bonusIndex).toBeUndefined();
+    expect(lines[1].flats[lines[1].bonusIndex!]).toMatchObject({ label: 'Double Mill', amount: 55 });
+    expect(reckon(played).filter(b => b.kind === 'formation')).toMatchObject([{ id: 'reflection', points: 300n }]);
     const preview = previewLines(lines, played.score!.exact,
       ['Double Mill · Mastery I +55 a line', 'Reflection · Mastery I +300'], false, 'Point I');
     expect(preview).toContain('Double Mill · Mastery I');

@@ -2316,10 +2316,12 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
   if (session.hurry) return;
   const lastLine = ++at.line === at.lines;
   const timing = millTiming(at.level, lastLine);
-  const seal = view.millSeal(beat, at.line, at.lines, at.level, brief() ? 0 : holdScale());
+  const seal = view.millSeal(beat, at.level, brief() ? 0 : holdScale(), at.line, at.lines);
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
-  const separate = beat.flats.some(flat => flat.relic) && steps[0].value === beat.raw;
+  const separate = steps[0].value === beat.raw && (beat.bonusIndex != null || beat.flats.some(flat => flat.relic));
+  const bonusIndex = separate ? beat.bonusIndex : undefined;
+  const endsOnBonus = bonusIndex === beat.flats.length - 1;
   const flatLabel = (flat: typeof beat.flats[number]) =>
     flat.label + ' ' + (flat.amount >= 0 ? '+' : '') + pts(toBig(flat.exact ?? flat.amount));
   const flats = separate ? flatLabel(beat.flats.at(-1)!) :
@@ -2354,13 +2356,19 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       }
       session.hot = null;
       paint();
-      // Name the flat relic bonuses at the same instant their rack lights. Leave
-      // the final bonus for the finishing strike if the line has no multipliers.
+      // Strike each formation in its own right, even among relic and instrument
+      // additions. The running subtotal, not the bonus, goes on to the factors.
       if (separate) {
         for (const [i, flat] of beat.flats.entries()) {
           if (session.hurry) return;
           const amount = toBig(flat.exact ?? flat.amount);
           subtotal += amount;
+          if (i === bonusIndex) {
+            seal.bonus(subtotal);
+            sound.clack(at.line);
+            await hold(620);
+            continue;
+          }
           if (flat.relic) strikeRelic(flat.relic, at, 50, 50);
           if (i === beat.flats.length - 1 && steps.length === 1) break;
           if (!amount) continue;
@@ -2383,9 +2391,17 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       }
       if (step.breakthrough) sound.breakthrough(step.factor - 1, true);
       else if (factors) sound.multiply(step.factor, i, at.level);
-      const label = factors ? `${step.label} ${step.mark}` : brief() ? 'Points' : flats || 'Points';
-      seal.strike(last ? beat.points : step.value, label, last ? 'finish' : 'factor',
-        factors ? 'factor' + i : brief() ? '' : separate ? 'flat' + (beat.flats.length - 1) : 'flats');
+      if (factors) {
+        const label = step.label === beat.name + ' Breakthrough' ? 'Breakthrough' : step.label;
+        seal.strike(step.value, `${label} ${step.mark}`, last ? 'finish' : 'factor', 'factor' + i);
+      } else if (brief() && bonusIndex != null) {
+        seal.bonus(beat.points, true);
+      } else if (endsOnBonus) {
+        seal.strike(beat.points, 'Line total', 'finish');
+      } else {
+        seal.strike(beat.points, brief() ? 'Points' : flats || 'Points', 'finish',
+          brief() ? '' : separate ? 'flat' + (beat.flats.length - 1) : 'flats');
+      }
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
         view.notes(noteKindOf(at.level), at.level);
@@ -2396,6 +2412,31 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
     seal.remove();
     session.shake = false;
     session.hot = null;
+  }
+}
+
+/** A board award has its own breakthrough. It never multiplies the preceding stones. */
+async function strikeFormation(beat: Extract<Beat, { kind: 'formation' }>, at: Playback) {
+  if (session.hurry) return;
+  const quick = brief();
+  const seal = view.millSeal(beat, at.level, quick ? 0 : holdScale());
+  try {
+    if (!quick && beat.points > 0n) {
+      view.jolt(at.level >= 5 ? 0.8 : 0.45);
+      view.notes(noteKindOf(Math.max(4, at.level) as Level), 5);
+      if (beat.id === 'reflection') sound.figure('reflection');
+      else sound.mill({ double: true, tier: Math.max(3, at.tier) as Tier, surge: 1, count: 2 });
+      if (beat.breakthrough > 1) {
+        seal.bonus(beat.base);
+        await hold(700);
+        if (session.hurry) return;
+        sound.breakthrough(beat.breakthrough - 1, true);
+      }
+    }
+    seal.bonus(beat.points);
+    await hold(quick ? 820 : Math.max(1100, millTiming(at.level, true).finish));
+  } finally {
+    seal.remove();
   }
 }
 
@@ -2570,8 +2611,6 @@ async function playBeat(beat: Beat, at: Playback) {
       const color = at.result.score?.mills[0]?.color ?? 'red';
       const lines = ring ? [...ring] : beat.mills.length ? beat.mills : (at.result.score?.mills.map(mill => mill.millId) ?? []);
       await connect(lines, color, at.tier);
-      session.banner = FORMATION_DEFS[beat.id].shout;
-      session.bannerNote = masteryLine(beat.mastery, String(beat.base), beat.breakthrough, false);
       session.shake = true;
       if (ring) session.glow = ring.map((id) => ({ id, color }));
       // Light just this pair or set, even when a single action completed several.
@@ -2583,6 +2622,15 @@ async function playBeat(beat: Beat, at: Playback) {
         view.figure(beat.id, lines);
         if (ring) sound.flourish(4);
       }
+      if (ENGRAVED) {
+        paint();
+        await strikeFormation(beat, at);
+        session.shake = false;
+        deliver(50, 50);
+        return;
+      }
+      session.banner = FORMATION_DEFS[beat.id].shout;
+      session.bannerNote = masteryLine(beat.mastery, String(beat.base), beat.breakthrough, false);
       const held = stage ? ' stand' : '';
       if (quick) gist(at, beat.name, beat.points);
       else if (beat.breakthrough > 1) {

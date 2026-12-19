@@ -98,7 +98,7 @@ import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import type { RelicLink } from './reliclinks';
-import { STONE_SCORE, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type MillBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -546,7 +546,7 @@ export interface Tally {
 
 export interface View {
   ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
-  millSeal(beat: MillBeat, index: number, count: number, level: Level, motion: number): ReturnType<typeof millSeal>;
+  millSeal(beat: MillBeat | FormationBeat, level: Level, motion: number, index?: number, count?: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
   /**
@@ -4570,12 +4570,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const layer = root.querySelector('.face .floats');
       return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
     },
-    millSeal(beat, index, count, level, motion) {
-      const stage = window.matchMedia(TABLE_SHEET).matches
+    millSeal(beat, level, motion, index = 1, count = 1) {
+      const stage = beat.kind === 'mill' && window.matchMedia(TABLE_SHEET).matches
         ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
-      const positions = new Set(beat.touches.map(touch => touch.position));
-      const points = motion ? geometry.points.filter(p => positions.has(p.id)) : [];
-      return millSeal(root.querySelector('.face .floats')!, beat.shout, prefersStill() ? 0 : motion, stage, level, points);
+      const positions = beat.kind === 'mill' && motion ? new Set(beat.touches.map(touch => touch.position)) : null;
+      const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
+      return millSeal(root.querySelector('.face .floats')!, beat, prefersStill() ? 0 : motion, stage, level, points);
     },
     cancelDrag, paint, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,

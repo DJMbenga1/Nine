@@ -20,7 +20,7 @@ const cases = [
   { formation: 'reflection', second: 'spectrum', points: [1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18], to: 0,
     eternal: 7, emberAt: 1, groups: [[0, 2], [3, 4, 8]] },
   { formation: 'simple', points: [0, 1], to: 2 },
-  { formation: 'simple', points: [1, 2], to: 0, ember: true },
+  { formation: 'simple', points: [1, 2], to: 0, ember: true, mastery: 2 },
   { formation: 'restoration', points: [0, 1], to: 2 },
   { formation: 'exchange', points: [0, 2, 8, 9, 10], from: 9, to: 1, scoring: [0, 1, 2] },
   { formation: 'double', points: [0, 2, 9, 17], to: 1 },
@@ -29,15 +29,19 @@ const cases = [
   { formation: 'bridge', points: [6, 7, 0, 22, 23, 16], to: 15 },
   { formation: 'spectrum', points: [0, 1, 2, 8, 9, 10, 16, 17], to: 18 },
   { formation: 'perfect-ring', points: [1, 2, 3, 4, 5, 6, 7], to: 0 },
+  { formation: 'perfect-ring', points: [0, 2, 3, 4, 5, 6, 7], to: 1, mastery: 3, breakthrough: true, relics: ['crown-of-rings'] },
   { formation: 'simple', points: [0, 5], to: 2, glass: true, scoring: [0, 1, 2] },
   { formation: 'linked', points: [0, 2, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 6, 7] },
   { formation: 'perfect-ring', points: [0, 2, 3, 4, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 3, 4, 5, 6, 7] },
 ];
 
-async function play({ formation, second, points, from, to, glass, ember, emberAt, eternal, relics, channels, paths }) {
+async function play({ formation, second, points, from, to, glass, ember, emberAt, eternal, relics, channels, paths, mastery = 1, breakthrough }) {
   const { createRun, allStones, grantEngraving, previewPlace, previewMove, standingLineColors } = await import('/src/game/game.ts');
+  const { FORMATION_DEFS } = await import('/src/game/defs.ts');
   const { asOrdinary, arrange } = await import('/tests/helpers.ts');
   const game = asOrdinary(createRun(17, { challenges: false, keepsakes: false }));
+  game.mastery[formation] = mastery;
+  if (breakthrough) game.progress.breakthroughs[formation] = 1;
   // A later Measure can have a larger collection than the starting bag.
   while (allStones(game).length <= points.length) game.bag.push({ ...game.hand[0], id: 'extra' + game.bag.length });
   const pieces = allStones(game);
@@ -80,7 +84,9 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
     const color = score.highlight.find(line => line.millId === id)?.color;
     return el.classList.contains(color) ? id : el.getAttribute('class');
   });
+  const seals = [];
   let previous;
+  let priorSeal, priorValue;
   const observer = new MutationObserver(() => {
     if (paths) {
       const title = document.querySelector('.shout')?.textContent + ' ' + document.querySelector('.banner-note')?.textContent;
@@ -90,6 +96,14 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
         const frame = { name, glow: glowingLines(), medals };
         if (JSON.stringify(frame) !== JSON.stringify(pulses.at(-1))) pulses.push(frame);
       }
+    }
+    const seal = document.querySelector('.mill-seal[data-formation]');
+    const value = seal?.querySelector('b').textContent;
+    if (seal && (seal !== priorSeal || value !== priorValue)) {
+      seals.push([seal.dataset.formation, seal.querySelector('span').textContent, value,
+        !!seal.querySelector('.formation-crest') && !!seal.querySelector('.sun-work')]);
+      priorSeal = seal;
+      priorValue = value;
     }
     const hot = document.querySelector('.piece.hot, .reflection.hot');
     if (hot && hot !== previous) {
@@ -105,10 +119,10 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
     }
     previous = hot;
   });
-  observer.observe(document.querySelector('#world'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.querySelector('#world'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-formation'] });
   window.finishPlayback = () => {
     observer.disconnect();
-    return { seen, lights, pulses, stuck: !!document.querySelector('.piece.hot, .reflection.hot'), total: String(window.__ninefold.shown()) };
+    return { seen, lights, pulses, seals, stuck: !!document.querySelector('.piece.hot, .reflection.hot, .mill-seal, .score-live'), total: String(window.__ninefold.shown()) };
   };
   window.__ninefold.act(from == null ? 'place' : 'move', from ?? 0, to);
   // Brisk playback groups long runs of repeats into one strike per stone.
@@ -121,7 +135,20 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
   for (const bonus of score.bonuses) {
     if (bonus.relic === 'the-returning-note') order.push(score.returning.position);
   }
-  return { strikes, formations: score.mills.map(m => m.formation), order, exact: score.exact };
+  // Check direct additions and board awards independently against the real preview.
+  const expected = [];
+  const stamp = (id, value) => expected.push([id, FORMATION_DEFS[id].shout, value, true]);
+  const lineBonus = mill => {
+    const flat = mill.flats.find(f => f.label === FORMATION_DEFS[mill.formation].name);
+    if (flat) stamp(mill.formation, '+' + flat.amount);
+  };
+  score.mills.forEach(lineBonus);
+  for (const award of score.achievements) {
+    if (award.breakthrough > 1) stamp(award.id, String(award.base));
+    stamp(award.id, '+' + award.points);
+  }
+  mills.slice(score.mills.length).forEach(lineBonus);
+  return { strikes, formations: score.mills.map(m => m.formation), order, exact: score.exact, expected };
 }
 
 async function check(browser, edition) {
@@ -171,7 +198,8 @@ async function check(browser, edition) {
         assert.doesNotMatch(second, /a line/);
       }
     }
-    assert.deepEqual(result, { seen: preview.order, stuck: false, total: preview.exact }, edition + ' ' + test.formation);
+    const seals = edition === 'engraved' ? preview.expected : [];
+    assert.deepEqual(result, { seen: preview.order, seals, stuck: false, total: preview.exact }, edition + ' ' + test.formation);
     console.log(edition, test.formation, JSON.stringify(result));
   }
   assert.deepEqual(errors, []);
