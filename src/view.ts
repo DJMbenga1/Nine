@@ -5327,7 +5327,7 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-const MILL_PAIR_RULE = 'Form two mills at once. If either line is new this Measure, you score a Double Mill. If both lines have already scored this Measure, you score two Restorations and earn one Restoration practice.';
+const MILL_PAIR_RULE = 'Form two mills at once. If either line is new this Measure, you score a Double Mill. If both lines have already scored this Measure, you score two Restorations and earn one Restoration practice. A Restoration cannot trigger Spectrum, Reflection or Perfect Ring.';
 
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
@@ -5457,7 +5457,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same ordinary color. With The Dichroscope, the two ordinary colors may differ. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. Each award earns one practice, even if you finish two rings in one action.</p>
+      <p>Spectrum and Reflection each score once per Measure. For Reflection, a half turn around the board center must carry one mill exactly onto another of the same ordinary color. With The Dichroscope, the two ordinary colors may differ. Wild stones take the color of their mill. Perfect Ring scores once per ring per Measure. When you complete it, the same ring gives no Reflection bonus on that action. Each award earns one practice, even if you finish two rings in one action.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -6488,7 +6488,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, rule: stri
   if (id === 'double' && !now.forgotten) {
     rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
   } else if (id === 'perfect-ring') {
-    rule = 'Complete all four sides of a ring. Each ring scores once per Measure.';
+    rule = 'Complete all four sides once per Measure. This takes priority over Reflection on that ring.';
   } else if (id === 'simple') {
     rule = 'Form a mill that shares no stones with any other mill.';
   }

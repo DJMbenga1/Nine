@@ -525,7 +525,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const millExacts: bigint[] = [];
   const shape = shapeOf(query, formed, previous, geometry);
   const touch = (a: number, b: number) => touches(query, a, b);
-  const reflected = reflectionPair(query, formed, geometry);
+  // The Tripod reads the standing shape even when the pair earns no board bonus.
+  const reflected = hasRelic(query.relics, 'the-tripod') ? reflectionPair(query, formed, geometry) : null;
   const boons = auspiceBoons(query, eligible, geometry);
   const testament = testamentRun(query, eligible, geometry);
   const sandalSpent = new Set<string>();
@@ -779,11 +780,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
   }
 
-  const achievements = eligible.length > 0 ? boardAchievements(query, formed, geometry, rosetta, relics, reflected) : [];
-  // The Tripod can still use a standing pair after the once-per-Measure award.
-  if (reflected?.mixed && (relics.has('the-tripod') || achievements.some(a => a.id === 'reflection'))) {
-    relics.add('the-dichroscope');
-  }
+  // A Restoration or replay can leave a pattern standing. Only a new scoring line
+  // that completes the pattern can earn its bonus, even on a later action.
+  const newLines = eligible.filter(id => !already.has(id) && !previous.has(id));
+  const achievements = newLines.length ? boardAchievements(query, formed, geometry, rosetta, relics, newLines) : [];
+  if (reflected?.mixed && relics.has('the-tripod')) relics.add('the-dichroscope');
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
   const diptych: MillBreakdown[] = [];
@@ -1663,11 +1664,17 @@ interface ReflectionPair {
   mixed: boolean;
 }
 
-function reflectionPair(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): ReflectionPair | null {
+function reflectionPair(
+  query: ScoreQuery,
+  formed: readonly number[],
+  geometry: BoardGeometry,
+  accepts?: (a: number, b: number) => boolean,
+): ReflectionPair | null {
   if (formed.length < 2) return null;
   for (const a of formed) {
     const b = oppositeMill(geometry, a);
     if (b == null || a >= b || !formed.includes(b)) continue;
+    if (accepts && !accepts(a, b)) continue;
     // Each mill must already stand in an ordinary color. The Dichroscope
     // changes only the comparison between them, never the stones or their colors.
     const first = lineColor(query, a, geometry);
@@ -1686,7 +1693,7 @@ function boardAchievements(
   geometry: BoardGeometry,
   rosetta: boolean,
   relics: Set<RelicId>,
-  reflected: ReflectionPair | null,
+  newLines: readonly number[],
 ): BoardAchievement[] {
   const awards: BoardAchievement[] = [];
   const rules = sup(query);
@@ -1701,25 +1708,32 @@ function boardAchievements(
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     };
   };
-  if (!rules.spectrum && !query.spectrumAwarded && spectrumColors(query, formed, geometry)) {
+  if (!rules.spectrum && !query.spectrumAwarded && completesSpectrum(query, formed, geometry, newLines)) {
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push(award('spectrum', points));
   }
-  if (!rules.spectrum && !query.reflectionAwarded && reflected) {
-    const points = bonusOf(query, 'reflection', rosetta);
-    if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
-    awards.push(award('reflection', points, { mills: reflected.mills }));
-  }
-  if (rules.ring) return awards;
-  const order = [...(query.rings ?? [])];
-  // A ring is perfect only with a stone on every point: an empty seat is no stone.
+  // A ring needs a stone at every point and a new side that closes it.
   const seated = new Set(query.seats ?? []);
-  const freshRings = formedRings(formed.filter((id) => !seated.has(id)), geometry)
-    .filter((ring) => !query.ringsAwarded?.[ring])
-    .sort((a, b) => a - b);
+  const freshRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
+    .filter(ring => !query.ringsAwarded?.[ring] && geometry.rings[ring].some(id => newLines.includes(id)));
+
+  if (!rules.spectrum && !query.reflectionAwarded) {
+    // Skip pairs on a ring that just scored, but keep looking for an independent pair.
+    const reflected = reflectionPair(query, formed, geometry, (a, b) =>
+      (newLines.includes(a) || newLines.includes(b)) &&
+      !freshRings.some(ring => geometry.rings[ring].includes(a) && geometry.rings[ring].includes(b)));
+    if (reflected) {
+      const points = bonusOf(query, 'reflection', rosetta);
+      if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
+      if (reflected.mixed) relics.add('the-dichroscope');
+      awards.push(award('reflection', points, { mills: reflected.mills }));
+    }
+  }
+  if (!freshRings.length) return awards;
+  const order = [...(query.rings ?? [])];
   const base = bonusOf(query, 'perfect-ring', rosetta);
-  if (rosetta && freshRings.length > 0 && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
+  if (rosetta && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
   const crowned = hasRelic(query.relics, 'crown-of-rings');
   for (const ring of freshRings) {
     const place = order.length + 2;
@@ -1732,13 +1746,20 @@ function boardAchievements(
   return awards;
 }
 
-function spectrumColors(query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry): boolean {
-  const colors = new Set<MillColor>();
-  for (const millId of formed) {
-    const color = lineColor(query, millId, geometry);
-    if (color) colors.add(color);
+function completesSpectrum(
+  query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, newLines: readonly number[],
+): boolean {
+  if (formed.length < 3) return false;
+  const colors = new Set<OrdinaryColor>();
+  const standing = new Set<OrdinaryColor>();
+  for (const id of formed) {
+    const color = lineColor(query, id, geometry);
+    if (!isOrdinaryColor(color)) continue;
+    colors.add(color);
+    if (!newLines.includes(id)) standing.add(color);
   }
-  return colors.has('red') && colors.has('blue') && colors.has('green');
+  // A fourth mill cannot collect a Spectrum that a Restoration left standing.
+  return colors.size === ORDINARY_COLORS.length && standing.size < colors.size;
 }
 
 function formedRings(formed: readonly number[], geometry: BoardGeometry): number[] {

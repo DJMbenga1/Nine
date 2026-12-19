@@ -8,6 +8,8 @@ Two distinct standing mills of the same color must coincide after a half turn ab
 
 The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
+A Restoration earns its own formation bonus and practice. It cannot trigger Reflection, Spectrum or Perfect Ring, even if that pattern has yet to score this Measure. A restored mill can support a new mill on a later action. For example, restoring the north side and then forming a new south side can earn Reflection. Reversing that order earns Restoration on the second move.
+
 ## Formation support
 
 ![The Turnstile, The Abutments, The Memory Glass and The Silver Diptych](screens/ninefold/formation-relics.png)
@@ -21,6 +23,8 @@ The first qualifying pair each Measure earns 300 points at Mastery I and one pra
 Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
 
 ## Perfect Ring
+
+Closing a Perfect Ring takes priority over Reflection on that ring. You keep any Reflection earned earlier, and a new opposite pair elsewhere on the same action can still earn Reflection if it is available.
 
 **The Compass** is a unique Uncommon that costs $7 under the standard rules. The first time you complete three filled sides of the same ring each Measure, it draws the first stone of the third mill’s color from the bag. You can place that stone once for free anywhere legal this Measure, even with zero actions left. You can play other stones first. Returning the stone to your hand after the free placement does not renew the benefit.
 
