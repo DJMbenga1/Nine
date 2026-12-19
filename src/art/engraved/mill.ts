@@ -1,3 +1,4 @@
+import type { Point } from '../../game/board';
 import { RELIC_DEFS } from '../../game/defs';
 import { formatPoints } from '../../game/points';
 import type { Level } from '../../intensity';
@@ -32,7 +33,31 @@ const engraving = `<svg viewBox="0 0 320 320" data-engraved="" aria-hidden="true
   <path d="M46 220l4-5 4 5-4 5ZM266 220l4-5 4 5-4 5Z" fill="${PRINT}"/>
 </svg>`;
 
-export function millSeal(layer: Element, title: string, motion: number, stage: ReturnType<typeof scoreStage> | null, level: Level) {
+// Board coordinates are percentages. Leave room for the lifted piece and
+// its outline. Choose one resting place for the whole run of stone strikes.
+export function stoneSealPosition(points: readonly Point[], width: number) {
+  // Find the largest circle that fits between the edge and the lifted
+  // stones. Short-circuit for the usual clear centre of the board.
+  const room = (x: number, y: number) => {
+    let radius = Math.min(width / 2, x, y, 100 - x, 100 - y);
+    for (const point of points) radius = Math.min(radius, Math.hypot(point.x - x, point.y - y) - 8);
+    return radius * 2;
+  };
+  let best = { x: 50, y: 50, diameter: room(50, 50) };
+  if (best.diameter === width) return best;
+  for (let y = 14; y <= 86; y += 2) {
+    for (let x = 14; x <= 86; x += 2) {
+      const diameter = room(x, y);
+      if (diameter > best.diameter || (diameter === best.diameter &&
+          Math.hypot(x - 50, y - 50) < Math.hypot(best.x - 50, best.y - 50))) {
+        best = { x, y, diameter };
+      }
+    }
+  }
+  return best;
+}
+
+export function millSeal(layer: Element, title: string, motion: number, stage: ReturnType<typeof scoreStage> | null, level: Level, points: readonly Point[]) {
   const el = document.createElement('div');
   el.className = 'mill-seal';
   const scale = stage ? level : 2;
@@ -52,12 +77,27 @@ export function millSeal(layer: Element, title: string, motion: number, stage: R
     if (node.scrollWidth > node.clientWidth) node.style.fontSize = `${size * node.clientWidth / node.scrollWidth}em`;
   };
   fit(heading, title, .072);
+  if (points.length && layer.clientWidth && el.offsetWidth) {
+    const width = 100 * el.offsetWidth / layer.clientWidth;
+    const { x, y, diameter } = stoneSealPosition(points, width);
+    if (x !== 50 || y !== 50 || diameter !== width) {
+      // Scaling the entrance would also magnify the offset from centre.
+      el.style.animation = 'none';
+      el.style.transform = `translate(${100 * (x - 50) / width}%, ${100 * (y - 50) / width}%) scale(${diameter / width})`;
+    }
+  }
   let frame = 0;
   let current = 0n;
   let angle = 0;
   let factors = 0;
   return {
     strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
+      // Return to the centre for the line total and the relic tethers.
+      if (step !== 'stones' && el.style.transform) {
+        const transform = el.style.transform;
+        el.style.transform = '';
+        if (motion) el.animate([{ transform }, { transform: 'none' }], { duration: 220 * motion, easing: 'ease-out' });
+      }
       const relic = stage?.highlight(step, next);
       el.querySelector('.seal-relic')?.remove();
       if (relic) {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { lineEntries, linePins, previewLines } from '../src/art/engraved/score';
-import { createRun, placeStone, playGeometry, setTarget } from '../src/game/game';
-import { reckon } from '../src/reckoning';
-import { asOrdinary, stone } from './helpers';
+import { allStones, createRun, placeStone, playGeometry, setTarget } from '../src/game/game';
+import { BOARD_IDS, boardOf } from '../src/game/board';
+import { stoneSealPosition } from '../src/art/engraved/mill';
+import { gather, reckon } from '../src/reckoning';
+import { arrange, asOrdinary, stone } from './helpers';
 
 function double() {
   const game = setTarget(asOrdinary(createRun(7, { challenges: false, keepsakes: false, instrument: 'astrolabe' })), 8000);
@@ -117,5 +119,46 @@ describe('engraved score in the margin', () => {
   it('does not show a spurious calculation when an old award cannot be reconstructed', () => {
     const { lines } = double();
     expect(lineEntries({ ...lines[0], points: 912n })).toEqual([]);
+  });
+});
+
+describe('visibility during stone scoring', () => {
+  it('leaves the wheel centred when the line is clear', () => {
+    const board = boardOf('classic');
+    expect(stoneSealPosition(board.mills[0].map(p => board.points[p]), 49))
+      .toEqual({ x: 50, y: 50, diameter: 49 });
+  });
+
+  it.each(BOARD_IDS)('keeps the wheel off all four sides of every ring on %s', id => {
+    const board = boardOf(id);
+    for (const ring of board.rings) {
+      const points = ring.flatMap(i => board.mills[i].map(p => board.points[p]));
+      for (const width of [49, 54, 59, 64]) {
+        const { x, y, diameter } = stoneSealPosition(points, width);
+        expect(diameter).toBeGreaterThan(25);
+        expect(diameter).toBeLessThanOrEqual(width);
+        expect(Math.min(x, y, 100 - x, 100 - y)).toBeGreaterThanOrEqual(diameter / 2);
+        for (const p of points) expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThanOrEqual(diameter / 2 + 8);
+      }
+    }
+  });
+
+  it('shows every inner ring partner when Eternal repeats are grouped at either tempo', () => {
+    const start = asOrdinary(createRun(17, { challenges: false, keepsakes: false }));
+    const stones = allStones(start);
+    for (const stone of stones) stone.color = 'red';
+    stones[7].intrinsic = 'eternal';
+    const game = arrange(start, {
+      hand: [stones[7].id],
+      board: Object.fromEntries(stones.slice(0, 7).map((stone, i) => [16 + i, stone.id])),
+      scoredLines: [8, 9, 10], firstMillScored: true, relics: [], target: 999999,
+    });
+    const [beat] = reckon(placeStone(game, 0, 23)).filter(b => b.kind === 'mill');
+    expect(beat.formation).toBe('perfect-ring');
+    for (const limit of [6, 9]) {
+      const strikes = gather(beat.touches, limit).sort((a, b) => a.position - b.position);
+      expect(strikes.map(t => t.position)).toEqual([16, 17, 18, 19, 20, 21, 22, 23]);
+      expect(strikes.map(t => t.count)).toEqual([2, 2, 2, 2, 2, 2, 2, 1]);
+    }
   });
 });
