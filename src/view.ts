@@ -5327,7 +5327,7 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-const MILL_PAIR_RULE = 'Form two mills at once. If either line is new this Measure, you score a Double Mill. If both lines have already scored this Measure, you score two Restorations and earn one Restoration practice. A Restoration cannot trigger Spectrum, Reflection or Perfect Ring.';
+const MILL_PAIR_RULE = 'Form two mills at once. If either line is new this Measure, you score a Double Mill. If both lines have already scored this Measure, you score two Restorations and earn one Restoration practice. A Restoration can also complete Spectrum, Reflection or a Perfect Ring if that bonus is still available this Measure.';
 
 export function codexMarkup(met: readonly string[] = []): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });

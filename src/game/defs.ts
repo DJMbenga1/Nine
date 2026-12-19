@@ -965,7 +965,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Reform a line scored this Measure. No board bonus. Two at once earn one practice.',
+    requirement: 'Reform a scored line this Measure. Unclaimed board bonuses apply. Two at once earn one practice.',
     base: 15,
     perLevel: 40,
     practice: 4,

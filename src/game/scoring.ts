@@ -780,10 +780,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     lastDirect = Array.from({ length: last.length }, (_, id) => last[id] ?? '');
   }
 
-  // A Restoration or replay can leave a pattern standing. Only a new scoring line
-  // that completes the pattern can earn its bonus, even on a later action.
-  const newLines = eligible.filter(id => !already.has(id) && !previous.has(id));
-  const achievements = newLines.length ? boardAchievements(query, formed, geometry, rosetta, relics, newLines) : [];
+  // A restored line can complete a board formation for the first time. Replaying
+  // a line that was already standing does not complete it again.
+  const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
+  const achievements = completedNow.length ? boardAchievements(query, formed, geometry, rosetta, relics, completedNow) : [];
   if (reflected?.mixed && relics.has('the-tripod')) relics.add('the-dichroscope');
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
@@ -1693,7 +1693,7 @@ function boardAchievements(
   geometry: BoardGeometry,
   rosetta: boolean,
   relics: Set<RelicId>,
-  newLines: readonly number[],
+  completedNow: readonly number[],
 ): BoardAchievement[] {
   const awards: BoardAchievement[] = [];
   const rules = sup(query);
@@ -1708,21 +1708,21 @@ function boardAchievements(
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     };
   };
-  if (!rules.spectrum && !query.spectrumAwarded && completesSpectrum(query, formed, geometry, newLines)) {
+  if (!rules.spectrum && !query.spectrumAwarded && completesSpectrum(query, formed, geometry, completedNow)) {
     const points = bonusOf(query, 'spectrum', rosetta);
     if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
     awards.push(award('spectrum', points));
   }
-  // A ring needs a stone at every point and a new side that closes it.
+  // A ring needs a stone at every point and a side completed on this action.
   const seated = new Set(query.seats ?? []);
-  const freshRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
-    .filter(ring => !query.ringsAwarded?.[ring] && geometry.rings[ring].some(id => newLines.includes(id)));
+  const closedRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
+    .filter(ring => geometry.rings[ring].some(id => completedNow.includes(id)));
 
   if (!rules.spectrum && !query.reflectionAwarded) {
-    // Skip pairs on a ring that just scored, but keep looking for an independent pair.
+    // Even closing an already paid ring takes priority over Reflection on its sides.
     const reflected = reflectionPair(query, formed, geometry, (a, b) =>
-      (newLines.includes(a) || newLines.includes(b)) &&
-      !freshRings.some(ring => geometry.rings[ring].includes(a) && geometry.rings[ring].includes(b)));
+      (completedNow.includes(a) || completedNow.includes(b)) &&
+      !closedRings.some(ring => geometry.rings[ring].includes(a) && geometry.rings[ring].includes(b)));
     if (reflected) {
       const points = bonusOf(query, 'reflection', rosetta);
       if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
@@ -1730,6 +1730,7 @@ function boardAchievements(
       awards.push(award('reflection', points, { mills: reflected.mills }));
     }
   }
+  const freshRings = closedRings.filter(ring => !query.ringsAwarded?.[ring]);
   if (!freshRings.length) return awards;
   const order = [...(query.rings ?? [])];
   const base = bonusOf(query, 'perfect-ring', rosetta);
@@ -1747,7 +1748,7 @@ function boardAchievements(
 }
 
 function completesSpectrum(
-  query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, newLines: readonly number[],
+  query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, completedNow: readonly number[],
 ): boolean {
   if (formed.length < 3) return false;
   const colors = new Set<OrdinaryColor>();
@@ -1756,9 +1757,9 @@ function completesSpectrum(
     const color = lineColor(query, id, geometry);
     if (!isOrdinaryColor(color)) continue;
     colors.add(color);
-    if (!newLines.includes(id)) standing.add(color);
+    if (!completedNow.includes(id)) standing.add(color);
   }
-  // A fourth mill cannot collect a Spectrum that a Restoration left standing.
+  // At least one scoring line must supply a missing color.
   return colors.size === ORDINARY_COLORS.length && standing.size < colors.size;
 }
 

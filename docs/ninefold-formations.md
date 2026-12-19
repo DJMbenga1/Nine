@@ -8,7 +8,9 @@ Two distinct standing mills of the same color must coincide after a half turn ab
 
 The first qualifying pair each Measure earns 300 points at Mastery I and one practice. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
-A Restoration earns its own formation bonus and practice. It cannot trigger Reflection, Spectrum or Perfect Ring, even if that pattern has yet to score this Measure. A restored mill can support a new mill on a later action. For example, restoring the north side and then forming a new south side can earn Reflection. Reversing that order earns Restoration on the second move.
+A restored mill earns its Restoration bonus and practice. If it completes a Reflection, Spectrum or Perfect Ring that has yet to score this Measure, you also earn that formation’s bonus and practice. Reflection and Spectrum each score once per Measure. Each ring can score once per Measure.
+
+For example, make a mill on the north side, slide its middle stone out, and build the other three sides. Sliding the stone back earns Restoration and Perfect Ring. Breaking and restoring the same side again earns only Restoration.
 
 ## Formation support
 
