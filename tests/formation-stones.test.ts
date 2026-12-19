@@ -65,6 +65,8 @@ describe('formation stones', () => {
     const result = play([0, 1, 2, 4, 5, 6, 7], [2], {}, { relics: ['twin-crown', 'crossroads'] });
     const [reflection, double] = result.mills;
     expect([reflection.formation, double.formation]).toEqual(['reflection', 'double']);
+    expect(reflection.joins).toEqual([2]);
+    expect(double.joins).toBeUndefined();
     expect(reflection.multipliers.some(m => m.relic === 'twin-crown')).toBe(false);
     expect(double.multipliers.some(m => m.relic === 'twin-crown')).toBe(true);
     expect([reflection, double].map(m => m.parts.filter(p => p.notes.includes('The Twin Roads')).length)).toEqual([0, 1]);
@@ -193,6 +195,7 @@ describe('formation stones', () => {
     });
     const result = play([], [2, 4, 8], {}, { board, spectrumAwarded: true, spectrumMills: [6, 10, 2] });
     expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(result.mills.map(m => m.joins)).toEqual([[2], [4, 8]]);
     expect(counts(result, [0, 6, 7])).toEqual([2, 2, 1]);
     expect(counts(result, [1, 2, 4, 5])).toEqual([1, 1, 1, 1]);
     expect(counts(result, [8, 9, 10, 16, 17, 18])).toEqual([2, 2, 2, 2, 2, 2]);

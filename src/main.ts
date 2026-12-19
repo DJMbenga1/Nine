@@ -2459,7 +2459,9 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'mill': {
       await connect([beat.millId], beat.color, at.tier);
       session.banner = ENGRAVED ? null : beat.shout;
-      session.bannerNote = ENGRAVED ? null : masteryLine(beat.mastery, beat.bonus, beat.breakthrough, beat.formation === 'double');
+      session.bannerNote = ENGRAVED ? null : at.lines > 1 && beat.name === STONE_SCORE
+        ? FORMATION_DEFS[beat.formation].name
+        : masteryLine(beat.mastery, beat.bonus, beat.breakthrough, beat.formation === 'double' && doubleArms(at.result.score).length > 1);
       session.shake = beat.formation === 'double';
       // A wild junction can connect partners of different colors.
       session.glow = [beat.millId, ...beat.joins, ...beat.leaves].map(id => ({
@@ -3013,6 +3015,11 @@ async function playMastery(beat: MasteryBeat) {
   await pace(rises.size ? 560 : 140);
 }
 
+// An arm claimed by a board formation earns no Double Mill bonus or flash.
+function doubleArms(score: ActionResult['score']) {
+  return score?.mills.filter(mill => mill.formation === 'double').map(mill => mill.millId) ?? [];
+}
+
 /**
  * The line beneath a formation's banner: the mastery it was played at, the bonus that brought and its
  * breakthrough. Empty when the action does not say.
@@ -3036,10 +3043,9 @@ function signed(amount: number | string): string {
  * carries light from the line abandoned to the line made; a Bridge lights the two mills it joined.
  */
 function figureOf(beat: Extract<Beat, { kind: 'mill' }>, at: Playback) {
-  const fresh = at.result.score?.mills.map((mill) => mill.millId) ?? [beat.millId];
   switch (beat.formation) {
     case 'double':
-      view.figure('double', at.result.score?.mills.filter((mill) => !mill.crooked).map((mill) => mill.millId) ?? fresh);
+      view.figure('double', doubleArms(at.result.score));
       return;
     case 'linked':
       view.figure('linked', [beat.millId], beat.joins);
@@ -4232,7 +4238,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     const flat = mill.flats.find((flat) => flat.label === name);
     const bonus = flat?.exact ?? flat?.amount ?? 0;
     const breakthrough = mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1;
-    names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double'));
+    names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double' && doubleArms(score).length > 1));
   }
   for (const award of score.achievements) {
     const name = award.id === 'reflection' && award.mixed

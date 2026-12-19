@@ -1252,7 +1252,7 @@ export interface MillBreakdown {
    * breakdowns built before it was recorded.
    */
   linked?: boolean;
-  /** The standing partner of a Linked Mill or both partners of a Bridge. */
+  /** Supporting lines scored with this mill, including those of a board formation. */
   joins?: number[];
   /** An Exchange: the standing mills the moved stone left, broken by the move. */
   leaves?: number[];

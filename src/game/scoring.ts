@@ -843,7 +843,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       formation,
       linked,
       ...(formation === 'bridge' && joins ? { joins } : {}),
-      ...(formation === 'linked' && plan?.support.length ? { joins: plan.support.map(side => side.id) } : {}),
+      ...(formation !== 'bridge' && plan?.support.length ? { joins: plan.support.map(side => side.id) } : {}),
       ...(formation === 'exchange' && leaves ? { leaves } : {}),
       ...(penalties.length ? { penalties } : {}),
       ...(boost ? { boost: { ...boost } } : {}),

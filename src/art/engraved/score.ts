@@ -168,11 +168,12 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
 export function scoreStage(parent: Element, beat: MillBeat, index: number, count: number) {
   const stage = document.createElement('div');
   const title = count > 1 ? `Line ${roman(index)} of ${roman(count)}` : STONE_SCORE;
-  const mastery = beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
+  const detail = count > 1 && beat.name === STONE_SCORE ? ' · ' + FORMATION_DEFS[beat.formation].name
+    : beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
   const totalLabel = isDirectFormation(beat.formation) ? 'Line total' : STONE_SCORE;
   const rows = lineEntries(beat);
   stage.className = 'score-card score-live' + (rows.length <= 3 ? ' concise' : '');
-  stage.innerHTML = `<header>${title}${mastery}</header><div class="score-steps"></div><div class="score-math"></div>`;
+  stage.innerHTML = `<header>${title}${detail}</header><div class="score-steps"></div><div class="score-math"></div>`;
   parent.append(stage);
   const body = stage.querySelector('.score-steps')!;
   const math = stage.querySelector<HTMLElement>('.score-math')!;

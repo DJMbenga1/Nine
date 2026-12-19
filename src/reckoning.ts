@@ -105,7 +105,7 @@ export interface MillBeat {
   reformed: boolean;
   /** The instrument added to this line from inside it. */
   instrument: boolean;
-  /** Linked Mill and Bridge record their partners. Exchange records the mills left behind. */
+  /** Supporting lines light with their scoring stones. Exchange also shows the mills left behind. */
   joins: number[];
   leaves: number[];
   relics: RelicId[];
