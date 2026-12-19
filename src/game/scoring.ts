@@ -613,7 +613,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const simultaneous = double && !bent && !replay;
     const { formation: direct, linked, joins, leaves } = plan ?? classifyMill(millId, simultaneous, reformed, shape);
     const formation = byLine.get(millId) ?? direct;
-    const alone = !formed.some((other) => other !== millId && touch(millId, other));
+    const isolated = (id: number) => !formed.some(other => other !== id && touch(id, other));
+    const alone = isolated(millId);
     const wed = marriageOf(query, line);
     const activationQuery = stoneQuery(query, millId);
     scoredThisAction.add(millId);
@@ -632,8 +633,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       // Preserve the original neighbours for Mirror and Void without creating
       // another line bonus, practice gain or resonance source.
       const additional = activateMill(stoneQuery(query, support.id), support.id, side, side.map(pos => query.board[pos]),
-        sideColor, formation, false, false, formedSet, prodigies, hits, echoSpent, sparks, {
-          reformed: false, wed: marriageOf(query, side), sandal: sandalSpent, notched, entries,
+        sideColor, formation, false, isolated(support.id), formedSet, prodigies, hits, echoSpent, sparks, {
+          reformed: false,
           slice: support, standing: true, formedNow: false,
         });
       combineActivations(activated, additional);
@@ -2144,6 +2145,7 @@ function activateMill(
       alone,
       prodigies,
       reformed: extra.reformed,
+      standing: extra.standing,
       wed: extra.wed ?? null,
       sandal: extra.sandal,
       notched: extra.notched,
@@ -2196,6 +2198,7 @@ function activateMill(
         alone,
         prodigies,
         reformed: extra.reformed,
+        standing: extra.standing,
         wed: extra.wed ?? null,
       }, hits);
       const parent = repeatLabel(act.source) ?? act.origin;
@@ -2296,6 +2299,7 @@ interface Contribution {
   /** This Mirror borrowed a higher base value for this activation. */
   lent?: boolean;
   engravings: boolean;
+  standing?: boolean;
   double: boolean;
   formed: ReadonlySet<number>;
   voids: number;
@@ -2420,7 +2424,7 @@ function contribute(
     const value = 12 + 6 * (masteryLevel(query, context.formation) - 1);
     addRelic('the-unadorned', value);
   }
-  if (hasRelic(query.relics, 'sympathetic-cut')) {
+  if (!context.standing && hasRelic(query.relics, 'sympathetic-cut')) {
     const shared = sharedCuts(stone, stones);
     if (shared > 0) {
       addRelic('sympathetic-cut', 25 * shared, 'Shared');
@@ -2450,7 +2454,7 @@ function contribute(
   }
 
   if (context.engravings) {
-    if (marks.includes('empowered')) {
+    if (!context.standing && marks.includes('empowered')) {
       const bonus = context.double ? 90 : 30;
       add(bonus, 'Empowered +' + bonus, copies(marks, 'empowered'));
       hits.push({ position, id: 'empowered' });
@@ -2497,7 +2501,7 @@ function contribute(
       }
     }
     if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
-    if (marks.includes('infusion')) hits.push({ position, id: 'infusion' });
+    if (!context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
     if (marks.includes('prismatic') && !cut(query, stone, 'prism') && ownColor(query, position, stone) !== 'prismatic') {
       hits.push({ position, id: 'prismatic' });
     }
@@ -2556,7 +2560,7 @@ function contribute(
   }
   let infusion = 0;
   if (context.engravings && marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2 * copies(marks, 'gilded'), stoneId: stone.id, position });
-  if (context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
+  if (!context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
 
   return {
     part: {

@@ -120,6 +120,46 @@ describe('formation stones', () => {
     expect(counts(muted, ring)).toEqual(ring.map(() => 1));
   });
 
+  it('reserves direct mill rewards and charges for the closing line of a ring', () => {
+    const result = play(ring, [0, 1, 2], { 2: 'eternal' }, {
+      relics: ['ninth-notch', 'shopkeepers-ledger', 'the-worn-sandal'],
+      sandal: { '1': 80, '7': 160 },
+    });
+    expect(result.notched?.sort()).toEqual(['0', '6', '7']);
+    expect(result.ledger?.page.map(entry => entry.stoneId).sort()).toEqual(['0', '6', '7']);
+    expect(result.aftermath.sandal).toEqual({ '1': 80 });
+  });
+
+  it('applies Empowered and Infusion only to stones on the closing line', () => {
+    const result = play(ring, [0, 1, 2], {}, {
+      engravings: [['empowered', 'infusion'], ['empowered', 'infusion']],
+    });
+    expect(result.mills[0].total).toBe(110);
+    expect(result.infusionGains).toEqual([{ stoneId: '0', amount: 7 }]);
+  });
+
+  it('keeps shared inscription bonuses off standing stones and their repeats', () => {
+    const board = emptyBoard();
+    for (const p of ring) board[p] = stone({
+      id: String(p), type: p === 1 || p === 2 ? 'quartz' : 'ordinary', enhancements: p === 1 ? ['emerald'] : [],
+      intrinsic: p === 1 ? 'gold' : p === 2 ? 'eternal' : 'stone',
+    });
+    const baseline = play([], [0, 1, 2], {}, { board });
+    const result = play([], [0, 1, 2], {}, {
+      board, relics: ['sympathetic-cut', 'the-alchemical-marriage'],
+    });
+    expect(result.mills[0].parts).toEqual(baseline.mills[0].parts);
+  });
+
+  it('checks Onyx isolation on the original reflected line, including Eternal repeats', () => {
+    const board = emptyBoard();
+    for (const p of [0, 1, 2, 4, 5, 6]) board[p] = stone({
+      id: String(p), type: p === 0 ? 'onyx' : 'ordinary', intrinsic: p === 5 ? 'eternal' : 'stone',
+    });
+    const result = play([], [0], {}, { board });
+    expect(result.mills[0].parts.filter(part => part.position === 0).map(part => part.amount)).toEqual([30, 30]);
+  });
+
   it('keeps a standing Crown, charged Moonstone and Eclipse out of direct line effects', () => {
     const result = play(ring, [0, 1, 2], { 2: 'crown', 3: 'moonstone', 4: 'eclipse' },
       { moon: { '3': 2 }, placedStoneId: '7' });
