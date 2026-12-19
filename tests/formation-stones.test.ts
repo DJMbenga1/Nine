@@ -267,3 +267,70 @@ describe('formation stones', () => {
     expect(result.absorbed).toBeUndefined();
   });
 });
+
+describe('relics on supporting lines', () => {
+  it('splits a supporting Ember between its original partners once despite Eternal and resonance', () => {
+    const run = asOrdinary(createRun(117, { challenges: false, keepsakes: false }));
+    const stones = allStones(run);
+    for (const stone of stones) Object.assign(stone, { color: 'red', baseValue: 10 });
+    Object.assign(stones[1], { intrinsic: 'ember', baseValue: 21 });
+    stones[7].intrinsic = 'eternal';
+    const game = arrange(run, {
+      board: Object.fromEntries(ring.slice(0, 7).map(p => [p, stones[p].id])),
+      hand: [stones[7].id], scoredLines: [0, 1, 2], target: 99999, relics: ['furnace', 'bellows'],
+    });
+    const preview = previewPlace(game, 0, 7);
+    const result = placeStone(game, 0, 7);
+    expect(result.score).toEqual(preview);
+    expect(result.score?.burnt).toEqual([stones[1].id]);
+    expect(result.state.relicGrowth?.bellows).toBe(12);
+    expect(ring.map(p => result.state.board[p]?.baseValue)).toEqual([21, undefined, 20, 10, 10, 10, 10, 10]);
+    expect(result.score?.relics).toContain('furnace');
+    game.relics.push('second-life');
+    const saved = placeStone(game, 0, 7);
+    expect(saved.score?.relics).not.toContain('furnace');
+    expect(saved.state.board[0]?.baseValue).toBe(10);
+  });
+
+  it('uses the first supporting line for a corner Ember, including stacked Furnace copies', () => {
+    const score = play(ring, [0, 1, 2], { 2: 'ember' }, { relics: ['furnace', 'furnace'] });
+    expect(score.rubyGains.filter(g => g.label === 'The Furnace')).toEqual([
+      { stoneId: '0', amount: 10, label: 'The Furnace' },
+      { stoneId: '1', amount: 10, label: 'The Furnace' },
+    ]);
+  });
+
+  it('checks Single Cut per supporting stone and Counterweight once per direct mill', () => {
+    const board = emptyBoard();
+    for (const p of ring) board[p] = stone({
+      id: String(p), type: p === 1 || p === 2 ? 'jasper' : 'ordinary',
+      enhancements: p === 2 ? ['jasper'] : [], baseValue: p === 1 ? 20 : 10,
+    });
+    const score = play([], [0, 1, 2], {}, { board, relics: ['the-single-cut', 'counterweight'] });
+    const [mill] = score.mills;
+    expect(mill.parts.find(p => p.position === 1)?.amount).toBe(60);
+    expect(mill.parts.find(p => p.position === 2)?.amount).toBe(10);
+    expect(mill.flats.filter(f => f.relic === 'counterweight').map(f => f.amount)).toEqual([20]);
+    expect(mill.total).toBe(150);
+  });
+});
+
+describe('The Grand Design on simultaneous formations', () => {
+  it('counts Reflection and Spectrum on both lines, without counting a previously seen kind twice', () => {
+    const board = emptyBoard();
+    for (const p of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18]) board[p] = stone({
+      id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue',
+    });
+    const result = play([], [2, 4, 8], {}, {
+      board, spectrumAwarded: true, spectrumMills: [6, 10, 2],
+      relics: ['the-grand-design'], seen: ['simple', 'spectrum'],
+    });
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(result.mills.map(m => m.flats.find(f => f.relic === 'the-grand-design')?.amount)).toEqual([120, 120]);
+  });
+
+  it('counts Double Mill once on each arm', () => {
+    const result = play([0, 1, 2, 3, 4], [], {}, { relics: ['the-grand-design'] });
+    expect(result.mills.map(m => m.flats.find(f => f.relic === 'the-grand-design')?.amount)).toEqual([40, 40]);
+  });
+});

@@ -17,7 +17,10 @@ function check(game: GameState, to: number, from?: number) {
   equal(JSON.stringify(game), before, 'input mutated');
   deepStrictEqual(result.score, preview);
   equal(totalOf(reckon(result)), BigInt(result.score!.exact));
-  deepStrictEqual(allStones(result.state).map(s => s.id).sort(), ids);
+  // Only Unstable can permanently remove a stone in these fixtures.
+  // The Black Testament keeps even shattered stones in the collection.
+  const lost = game.relics.includes('black-testament') ? [] : result.score!.shattered ?? [];
+  deepStrictEqual(allStones(result.state).map(s => s.id).sort(), ids.filter(id => !lost.includes(id)));
 }
 
 const initial = setTarget(createRun(137, { challenges: false, keepsakes: false }), Number.MAX_SAFE_INTEGER);

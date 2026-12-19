@@ -580,6 +580,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const formation = byLine.get(id) ?? direct.formation;
     return { ...direct, formation, primary: slice(id), support: [] as ScoringSlice[] };
   });
+  // Simultaneous lines all see the same set of winning formations.
+  const designKinds = hasRelic(query.relics, 'the-grand-design')
+    ? new Set([...(query.seen ?? []), ...plans.map(plan => plan.formation)])
+    : undefined;
   const groups = new Map<BoardAchievement | 'double' | number, ScoringSlice[]>();
   for (const plan of plans) {
     const id = plan.primary.id;
@@ -660,9 +664,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if ((formation === 'simple' || (formation === 'restoration' && alone)) && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 30 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
-    if (hasRelic(query.relics, 'the-grand-design')) {
-      const kinds = new Set([...(query.seen ?? []), formation]);
-      flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * kinds.size, relic: 'the-grand-design' });
+    if (designKinds) {
+      // A replay can count its own kind without adding it to Measure history.
+      const kinds = designKinds.size + (designKinds.has(formation) ? 0 : 1);
+      flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * kinds, relic: 'the-grand-design' });
     }
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = replay ? 0 : astrolabe.bonus.get(millId) ?? 0;
@@ -1129,11 +1134,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   if (hasRelic(query.relics, 'furnace')) {
     for (const id of burntOut) {
-      const ember = query.board.find(stone => stone?.id === id);
+      const position = query.board.findIndex(stone => stone?.id === id);
+      const ember = query.board[position];
       if (!ember || intrinsicOf(ember) !== 'ember') continue;
-      const mill = [...mills, ...principles, ...opposition, ...diptych].find(m => geometry.mills[m.millId].some(pos => query.board[pos]?.id === id));
-      // An Ember that burns out only by The Returning Note scored in the line the note returned to.
-      const millId = mill ? mill.millId : returning?.stoneId === id ? resonance[0].millId : null;
+      // A supporting Ember is credited to the closing line on the receipt,
+      // but its partners are on the line that supplied the stone.
+      const millId = owner.get(position)?.id
+        ?? [...principles, ...opposition, ...diptych].find(m => geometry.mills[m.millId].includes(position))?.millId
+        ?? (returning?.stoneId === id ? resonance[0].millId : null);
       if (millId == null) continue;
       const peers = geometry.mills[millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
       peers.forEach((stone, i) => share(stone, Math.floor((remainingBase(ember) + (i === 0 ? 1 : 0)) / 2), 'furnace'));
