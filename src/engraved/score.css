@@ -138,7 +138,7 @@
       stroke-width: .42;
       stroke-dasharray: 1 1.6;
     }
-    :root.edition-engraved .instrument .piece.hot {
+    :root.edition-engraved .instrument :is(.piece,.reflection).hot {
       outline: calc(.95 * var(--pu)) solid var(--rubric);
       border-radius: 50%;
     }

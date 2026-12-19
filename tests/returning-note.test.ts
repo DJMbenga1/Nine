@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allStones, createRun, editMeasure, leaveShop, placeStone, previewPlace, setTarget } from '../src/game/game';
-import { reckon, totalOf } from '../src/reckoning';
+import { forecastReturningNote, reckon, totalOf } from '../src/reckoning';
 import { arrange, asOrdinary } from './helpers';
 
 // 0–1–2 stands before 2–3–4 sends resonance back to it. The stone at 0
@@ -30,6 +30,7 @@ describe('The Returning Note and Unstable', () => {
     const result = placeStone(game, 0, 4);
     const score = result.score!;
     expect(score.bonuses.filter(b => b.relic === 'the-returning-note').map(b => b.amount)).toEqual([29400, 29400]);
+    expect(forecastReturningNote(score)).toBe('The Returning Note · 5880 ×5 ×2 = 58800');
     expect(score.burnt).toEqual([host.id]);
     expect(result.state.relicGrowth?.bellows).toBe(12);
     expect(score.shattered).toEqual([host.id]);
@@ -103,6 +104,7 @@ describe('The Returning Note on formation partners', () => {
     expect(score.mills[0].formation).toBe('linked');
     // Base 40 plus Quartz 45, doubled by Quartz, tripled by Lapis, three burns.
     expect(score.returning?.amount).toBe(1530);
+    expect(forecastReturningNote(score)).toBe('The Returning Note · 1530 ×5 = 7650');
     expect(score.bonuses.find(b => b.relic === 'the-returning-note')?.amount).toBe(7650);
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
   });

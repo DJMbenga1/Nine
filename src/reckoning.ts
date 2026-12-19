@@ -10,7 +10,7 @@ import { copies, isDirectFormation } from './game/defs';
 import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { suppressionFor } from './game/challenge';
 import { formatPoints, toBig } from './game/points';
-import { simultaneousName, simultaneousShout } from './game/scoring';
+import { RETURNING_NOTE_FACTOR, simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
   ActionResult,
@@ -35,6 +35,17 @@ import type {
   Stone,
   StonePart,
 } from './game/types';
+
+/** Each copy plays the same stone. Sum the actual awards before formatting. */
+export function forecastReturningNote(score: ActionScore): string | null {
+  if (!score.returning) return null;
+  const notes = score.bonuses.filter(bonus => bonus.relic === 'the-returning-note');
+  if (!notes.length) return null;
+  const amount = formatPoints(score.returning.exact ?? score.returning.amount);
+  const total = notes.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
+  const plays = notes.length > 1 ? ` ×${notes.length}` : '';
+  return `${notes[0].label} · ${amount} ×${RETURNING_NOTE_FACTOR}${plays} = ${formatPoints(String(total))}`;
+}
 
 /** A product applies to each line independently, even when two relics share a factor. */
 export function forecastMultipliers(mills: readonly Pick<ActionScore['mills'][number], 'factor' | 'factorExact'>[]): string[] {

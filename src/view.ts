@@ -3378,12 +3378,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#reflections') as HTMLElement | null;
     if (!host) return;
     const key = next.reflections.map(({ pos, stone }) => `${pos}:${stone.color}:${stone.baseValue}`).join(',');
-    if (key === reflectionKey) return;
-    reflectionKey = key;
-    host.innerHTML = next.reflections.map(({ pos, stone }) => {
-      const point = geometry.points[pos];
-      return point ? `<i class="reflection" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</i>` : '';
-    }).join('');
+    if (key !== reflectionKey) {
+      reflectionKey = key;
+      host.innerHTML = next.reflections.map(({ pos, stone }) => {
+        const point = geometry.points[pos];
+        return point ? `<i class="reflection" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</i>` : '';
+      }).join('');
+    }
+    // A reflection scores under its own id. Its face stays the same while
+    // the highlight moves between scoring stones and returns on a replay.
+    next.reflections.forEach(({ stone }, i) => {
+      host.children[i]?.classList.toggle('hot', next.hotStone === stone.id);
+    });
   }
 
   let lastPreview = '';

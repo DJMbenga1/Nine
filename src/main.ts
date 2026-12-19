@@ -40,7 +40,7 @@ import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type Boar
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, isDirectFormation, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
-import { actionFormationName, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
+import { actionFormationName, EQUILIBRIUM_FACTOR } from './game/scoring';
 import {
   targetReached,
   allStones,
@@ -140,7 +140,7 @@ import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLin
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
-import { STONE_SCORE, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport, type InventoryReport } from './game/workshop';
@@ -4258,10 +4258,8 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     if (channel && channel !== resonance) names.push(`Including ${pts(channel)} via The Aqueduct`);
     if (threaded && threaded !== resonance) names.push(`Including ${pts(threaded)} via The Invisible Thread`);
   }
-  if (score.returning) {
-    const note = score.bonuses.find(bonus => bonus.relic === 'the-returning-note');
-    if (note) names.push(`${note.label} · ${formatPoints(score.returning.exact ?? score.returning.amount)} ×${RETURNING_NOTE_FACTOR} = ${formatPoints(note.exact ?? note.amount)}`);
-  }
+  const returning = forecastReturningNote(score);
+  if (returning) names.push(returning);
   if (score.aftermath.equilibriumActive) names.push(`Equilibrium · later scores ×${EQUILIBRIUM_FACTOR}`);
   if (score.relics.includes('equilibrium')) {
     const subtotal = toBig(score.exact) / BigInt(EQUILIBRIUM_FACTOR);

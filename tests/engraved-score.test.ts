@@ -67,6 +67,23 @@ describe('engraved score in the margin', () => {
     expect(beats.filter(b => b.kind === 'formation')).toMatchObject([{ id: 'perfect-ring', points: 1000n }]);
   });
 
+  it('keeps direct mastery visible when Reflection claims one arm of a Double Mill', () => {
+    const { game } = double();
+    game.relics = [];
+    game.board.fill(null);
+    for (const pos of [1, 2, 4, 5, 6, 7]) game.board[pos] = stone({ id: 's' + pos });
+    game.completedMills = [2];
+    game.scoredLines = [2];
+    const played = placeStone(game, 0, 0);
+    const lines = reckon(played).filter(b => b.kind === 'mill');
+    expect(lines.map(line => line.formation)).toEqual(['reflection', 'double']);
+    const preview = previewLines(lines, played.score!.exact,
+      ['Double Mill · Mastery I +55 a line', 'Reflection · Mastery I +300'], false, 'Point I');
+    expect(preview).toContain('Double Mill · Mastery I');
+    expect(preview).toContain('Reflection · Mastery I');
+    expect(preview.match(/\+55/g)).toHaveLength(1);
+  });
+
   it('compares matching sources in one row and keeps both line totals', () => {
     const { lines: [arm] } = double();
     const preview = previewLines([arm, arm], '2040', ['Twin Crown ×4 per line', 'Seal · Target falls to 867'], true, 'Point II');

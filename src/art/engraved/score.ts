@@ -135,6 +135,12 @@ export function previewLines(lines: MillBeat[], total: string, notes: string[], 
       const name = RELIC_DEFS[row.relic].name;
       return note.startsWith(name + ' ×') || note.startsWith(name + ' +');
     }));
+  // A mixed heading cannot show one shared level. The rows already include
+  // direct formation bonuses, so restore only their names and mastery.
+  if (!mastery) {
+    const levels = lines.flatMap(line => line.mastery ? [line.name + ' · Mastery ' + roman(line.mastery)] : []);
+    extra.unshift(...new Set(levels));
+  }
   const [left, right] = sections;
   const crowded = count + extra.length > 15;
   const pairs = lines.length === 2 && left.rows.length && right.rows.length &&

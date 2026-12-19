@@ -5606,6 +5606,13 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
   opacity: .5;
   filter: saturate(.75);
 }
+.reflection.hot {
+  transform: translate(-50%, -62%) scale(-1.07, 1.07);
+  opacity: 1;
+  filter: none;
+  outline: 2px solid var(--oxblood);
+  border-radius: 50%;
+}
 .reflection .stone-shadow { opacity: 0; }
 .face.board-labyrinth .reflection { width: 7.6%; }
 .face.board-ascetic .reflection { width: 12%; }

@@ -60,7 +60,7 @@
   :root.edition-engraved .mill-seal span { top: 32.5%; width: 66%; letter-spacing: .05em; }
   :root.edition-engraved .mill-seal b { top: 51%; width: 51%; font-family: 'Bodoni Moda', serif; font-weight: 600; }
   :root.edition-engraved .mill-seal em { top: 69%; width: 63%; color: var(--print); }
-  :root.edition-engraved .piece.hot::after {
+  :root.edition-engraved :is(.piece,.reflection).hot::after {
     content: "";
     position: absolute;
     inset: -9%;
