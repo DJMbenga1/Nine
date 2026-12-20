@@ -65,7 +65,7 @@ for (const [formation, { points, to, from, test }] of Object.entries(setups)) {
       equal(paid('Coffer'), mark === 'gilded' ? 2 * count : 0);
       const growth = preview.rubyGains.filter(g => g.stoneId === subject.id && (!g.label || g.label === 'Pearl'));
       equal(growth.reduce((sum, g) => sum + g.amount, 0),
-        count * ((intrinsic === 'ruby' ? 10 : 0) + (type === 'ruby' ? 6 : 0)));
+        count * ((intrinsic === 'ruby' ? 10 : 0) + (type === 'ruby' ? 10 : 0)));
       checked++;
     } catch (error) {
       console.error({ formation, intrinsic, type, mark });

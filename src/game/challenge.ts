@@ -128,7 +128,7 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   dormant: {
     kind: 'dormant',
     name: 'Dormancy',
-    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. The rest of the mill scores as usual.',
+    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. Hematite protects the stone. Engravings remain dormant. The rest of the mill scores as usual.',
   },
   binding: {
     kind: 'binding',

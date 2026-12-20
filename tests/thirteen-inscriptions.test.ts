@@ -1,5 +1,7 @@
+import { clearMeasure } from '../src/game/challenge';
+import { omenRule, pointNotes, ruleContext } from '../src/omens';
 import { expect, it } from 'vitest';
-import { SPECIAL_TYPES, inscriptionPrice, repeatCut } from '../src/game/defs';
+import { emptyFormationLevels, SPECIAL_TYPES, inscriptionPrice, repeatCut } from '../src/game/defs';
 import { createRun, editMeasure, leaveShop, moveStone, moveTargets, openingReserved, previewMove, setTarget } from '../src/game/game';
 import { emptyBoard } from '../src/game/board';
 import { evaluateTransition } from '../src/game/scoring';
@@ -67,4 +69,42 @@ it('lends Quartz before Opal multiplies without changing either partner permanen
     scoredLines:[], firstMillScored:true, millUpgrade:0, relics:[] });
   expect(result.mills[0].parts.map(p => p.amount)).toEqual([50,400,60]);
   expect(board[1].baseValue).toBe(10);
+});
+
+it('keeps the Dormancy and Omen descriptions consistent with Hematite', () => {
+  const protectedStone = stone({ id: 'h', type: 'ruby', enhancements: ['hematite'] });
+  const ordinary = stone({ id: 'o', type: 'ruby' });
+  const measure = { ...clearMeasure(2), dormant: [0, 1] };
+  const board = [protectedStone, ordinary];
+  expect(pointNotes(measure, 0, board)[0].text).toContain('Hematite keeps this stone active');
+  expect(pointNotes(measure, 1, board)[0].text).toContain('adds nothing');
+  const context = ruleContext(board, [], [], emptyFormationLevels(1), 'astrolabe');
+  expect(omenRule('erasure', null, context)).toContain('Only stones bearing Hematite');
+  expect(omenRule('alchemists-folly', null, context)).toContain('without Hematite');
+});
+
+it('blocks either severed Emerald groove and respects a destination color lock', () => {
+  const state = createRun(7, { keepsakes: false });
+  state.board[0] = stone({ id: 'p', type: 'emerald', enhancements: ['hematite'] });
+  state.board[1] = stone({ id: 'm' });
+  for (const edge of [[1, 0], [0, 7]] as [number, number][]) {
+    const blocked = editMeasure(state, m => ({ ...m, severed: [edge] }));
+    expect(moveTargets(blocked, 1)).not.toContain(7);
+    expect(moveStone(blocked, 1, 7).ok).toBe(false);
+  }
+  const locked = editMeasure(state, m => ({ ...m, locked: [{ pos: 7, color: 'blue' }] }));
+  expect(moveTargets(locked, 1)).not.toContain(7);
+  expect(moveStone(locked, 1, 7).ok).toBe(false);
+});
+
+it('previews the same Jasper reservations that fit in a crowded opening hand', () => {
+  const shop = setTarget(createRun(17, { keepsakes: false, challenges: false }), 0);
+  const [recent, anchored, ...others] = shop.bag;
+  shop.reserved = [recent.id];
+  shop.anchored = [anchored.id];
+  for (const s of others) s.type = 'jasper';
+  const next = leaveShop(shop);
+  expect(next.hand.slice(0, 2).map(s => s.id)).toEqual([recent.id, anchored.id]);
+  expect(next.hand.map(s => s.id)).toEqual(openingReserved(shop).map(s => s.id));
+  expect(new Set([...next.hand, ...next.bag].map(s => s.id)).size).toBe(shop.bag.length);
 });

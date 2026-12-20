@@ -49,7 +49,7 @@ async function prism(page) {
 async function stress(page, count) {
   await page.evaluate(count => window.__ninefold.adopt(g => {
     const cuts = ['amber', 'amber', 'amber', 'golden', 'obsidian', 'unstable', 'topaz', 'sapphire', 'onyx',
-      'opal', 'magnetic', 'jasper', 'emerald', 'quartz', 'amethyst', 'crown', 'mercury', 'ruby', 'chalcedony'];
+      'opal', 'magnetic', 'jasper', 'emerald', 'quartz', 'amethyst', 'crown', 'mercury', 'ruby', 'chalcedony', 'hematite', 'lapis'];
     const pool = [...g.hand, ...g.bag, ...g.board.filter(Boolean), ...g.discard];
     const hand = pool.splice(0, count).map((s, i) => {
       const list = [[], cuts.slice(0, 6), ['prism', 'topaz'], cuts, ['prism'], ['chalcedony'], ['sapphire', 'sapphire']][i] || cuts;
@@ -93,8 +93,10 @@ async function inspect(page) {
   await page.keyboard.press('i');
   const tip = page.locator('#tip');
   await tip.waitFor({ state: 'visible', timeout: 2000 });
-  assert.equal(await tip.locator('.cut-list p').count(), 17);
+  assert.equal(await tip.locator('.cut-list p').count(), 19);
   assert.match(await tip.innerText(), /Amber ×3/);
+  assert.match(await tip.innerText(), /Hematite/);
+  assert.match(await tip.innerText(), /Lapis/);
   const r = await tip.boundingBox();
   const { width, height } = page.viewportSize();
   assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, JSON.stringify(r));

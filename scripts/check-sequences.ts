@@ -1,4 +1,4 @@
-// npx vite-node scripts/check-sequences.ts [--stacked]
+// npx vite-node scripts/check-sequences.ts [--stacked | --mixed]
 import { deepStrictEqual, equal, ok } from 'node:assert/strict';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
@@ -38,8 +38,9 @@ function resume(game: GameState, result?: ActionResult) {
 }
 
 const counts: Record<string, number> = {};
-const stacked = process.argv.includes('--stacked');
-const start = stacked ? 241 : 1;
+const mixed = process.argv.includes('--mixed');
+const stacked = mixed || process.argv.includes('--stacked');
+const start = mixed ? 481 : stacked ? 241 : 1;
 for (let seed = start; seed < start + 240; seed++) {
   let word = seed;
   const random = (n: number) => (word = (Math.imul(word, 1664525) + 1013904223) >>> 0) % n;
@@ -66,7 +67,14 @@ for (let seed = start; seed < start + 240; seed++) {
   for (const stone of g.allStones(s)) {
     stone.intrinsic = pick(INTRINSIC_IDS);
     stone.type = pick(SPECIAL_TYPES);
-    if (stacked && repeatCut(stone.type)) stone.enhancements = [stone.type, stone.type];
+    if (mixed) {
+      const cuts = [stone.type];
+      for (let i = 0; i < 2; i++) {
+        const next = pick(SPECIAL_TYPES.filter(t => repeatCut(t) || !cuts.includes(t)));
+        cuts.push(next);
+      }
+      stone.enhancements = cuts.slice(1);
+    } else if (stacked && repeatCut(stone.type)) stone.enhancements = [stone.type, stone.type];
   }
   for (const marks of s.engravings) {
     const mark = pick(ENGRAVING_IDS);
@@ -76,7 +84,14 @@ for (let seed = start; seed < start + 240; seed++) {
   s = g.forceChallenge(s, seed % 3 ? { omens: [OMEN_IDS[Math.floor(seed / 3) % OMEN_IDS.length]] } : { severity: 'severe' });
   s.actions = s.openingActions = 32;
   const ids = (state: GameState) => g.allStones(state).map(x => x.id).sort();
-  const original = ids(s);
+  // Only an unprotected Unstable shatter permanently removes a real stone.
+  // Optional branches must each be checked against the same pre-action collection.
+  function checkCollection(before: GameState, result: ActionResult) {
+    const lost = result.score?.relics.includes('black-testament') ? [] : result.score?.shattered ?? [];
+    const expected = ids(before);
+    for (const id of lost) ok(expected.includes(id), 'only collection stones can shatter permanently');
+    deepStrictEqual(ids(result.state), expected.filter(id => !lost.includes(id)));
+  }
   for (let i = 0; i < 42 && s.phase === 'playing'; i++) {
     const choices: [string, () => ActionResult, (() => ActionScore | null | undefined)?][] = [];
     const option = <T>(name: string, list: readonly T[], act: (x: T) => ActionResult, preview?: (x: T) => ActionScore | null | undefined) => {
@@ -119,14 +134,14 @@ for (let seed = start; seed < start + 240; seed++) {
       equal(JSON.stringify(s), before);
       if (preview) deepStrictEqual(result.score, expected);
       equal(totalOf(reckon(result)), BigInt(result.score?.exact ?? 0));
-      deepStrictEqual(ids(result.state), original);
+      checkCollection(s, result);
       // Exercise optional choices on branches without changing the seeded main path.
       const pyre = result.pyre;
       const branches = [result];
       if (pyre) {
         const paid = pyre.sacrifice(pyre.lines[0].millId, pyre.stones[0].id);
         ok(paid.ok);
-        deepStrictEqual(ids(paid.state), original);
+        checkCollection(s, paid);
         equal(totalOf(reckon(paid)), BigInt(paid.score!.exact));
         branches.push(paid);
         counts.pyre = (counts.pyre ?? 0) + 1;
@@ -135,7 +150,7 @@ for (let seed = start; seed < start + 240; seed++) {
         if (!investment) continue;
         const paid = investment.invest([investment.stones[0].stone.id]);
         ok(paid?.ok);
-        deepStrictEqual(ids(paid.state), original);
+        checkCollection(s, paid);
         equal(totalOf(reckon(paid)), BigInt(paid.score!.exact));
         counts.investment = (counts.investment ?? 0) + 1;
       }

@@ -12,6 +12,19 @@ async function check(browser) {
     : degree === 9 ? engine.solve(3, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
   assert.equal(win.status, 'win');
   const { seed, board, instrument, steps } = win.route;
+  // The solver assigns nature gifts automatically. The browser prompts for
+  // their recipients, so replay the same choices before leaving the Workshop.
+  const recipients = new Map();
+  // The solver can buy an Hourglass, changing subsequent action allowances.
+  const expectedOpenings = [];
+  engine.replay(win.route, (before, step, after) => {
+    if (before.phase === 'playing' && before.round > expectedOpenings.length) {
+      expectedOpenings.push(before.actions);
+    }
+    if (!['relic', 'bonus'].includes(step.move[0])) return;
+    const changed = after.bag.filter(s => before.bag.some(b => b.id === s.id && b.intrinsic !== s.intrinsic));
+    if (changed.length) recipients.set(step, changed.map(s => s.id));
+  });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -141,7 +154,10 @@ async function check(browser) {
         assert.ok((await sign.boundingBox()).x > target.x + target.width, 'Omen overlaps the next target');
       }
       await click('[data-act="buy-ware"]' + offer);
-      if (kind === 'service') {
+      if (recipients.has(steps[index])) {
+        for (const id of recipients.get(steps[index])) await click('[data-act="nature-stone"][data-id="' + id + '"]');
+        await act('confirm-nature');
+      } else if (kind === 'service') {
         await click('[data-act="service-stone"][data-id="' + b + '"]');
         await act('confirm-service');
       } else if (kind === 'cut') await click('[data-act="choose-stone"][data-id="' + b + '"]');
@@ -153,8 +169,8 @@ async function check(browser) {
     }
   }
   assert.equal(records, 9);
-  // Seed 1 has no opening action modifiers on this route.
-  if (!degree) assert.deepEqual(openingActions, [11, 11, 11, 12, 12, 12, 13, 13, 13]);
+  assert.equal(expectedOpenings.length, 9);
+  assert.deepEqual(openingActions, expectedOpenings);
   await page.locator('.end-screen').waitFor();
   await act('reckoning');
   const review = page.locator('.reckon-sheet');

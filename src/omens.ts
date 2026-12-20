@@ -237,9 +237,11 @@ export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext
   if (ctx) {
     const text = tailored(id, pale, ctx);
     if (text) {
-      const protectedStone = ctx.inscriptions.includes('hematite')
-        && ['erasure', 'alchemists-folly', 'eclipse', 'black-sun', 'pale-stone'].includes(id);
-      return protectedStone ? text + ' Stones bearing Hematite are exempt.' : text;
+      if (!ctx.inscriptions.includes('hematite')) return text;
+      // Avoid listing Hematite itself among the inscriptions the Omen disables.
+      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. Other stones keep their marks and still count as inscribed.';
+      if (id === 'alchemists-folly') return 'Stones without Hematite score at 10 base with inactive inscriptions. Permanent base values and gains are preserved.';
+      return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
     }
   }
   return omenEffect(id, pale, NATURE_NAMES);
@@ -343,7 +345,12 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     const def = SEAL_DEFS[seal.kind];
     notes.push({ name: def.name, text: seal.open ? `Opened. (${def.condition})` : `Closed. Opens by itself when you ${def.condition.charAt(0).toLowerCase()}${def.condition.slice(1)}` });
   }
-  if (measure.dormant.includes(pos)) add('dormant');
+  if (measure.dormant.includes(pos)) {
+    const stone = board[pos];
+    if (stone && enhancementsOf(stone).includes('hematite')) {
+      notes.push({ name: AFFLICTION_DEFS.dormant.name, text: 'Hematite keeps this stone active. Engravings on this point remain dormant.' });
+    } else add('dormant');
+  }
   if (measure.bound.includes(pos)) add('binding');
   if (measure.insulated.includes(pos)) add('insulated');
   if (measure.fracture.includes(pos)) {
