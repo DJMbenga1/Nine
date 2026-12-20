@@ -421,10 +421,12 @@ export function prismaticCutNote(measure: MeasureChallenge | null | undefined, p
   if ((measure.discord ?? []).some(([a, b]) => a === pos || b === pos)) passes.push('Discord');
   const glass = (measure.stained ?? []).some((point) => point.pos === pos);
   if (!passes.length && !glass) return '';
-  const wording = passes.length ? `any stone may enter here past ${passes.join(' and ')}` : '';
-  const tint = glass ? 'a stone here stays wild under the glass' : '';
-  const dormant = measure.dormant.includes(pos) ? ' Dormancy on this point makes the engraving inactive this Measure.' : '';
-  return `Prismatic: ${[wording, tint].filter(Boolean).join('; ')}.${dormant}`;
+  const name = ENGRAVING_DEFS.prismatic.name;
+  if (measure.dormant.includes(pos)) return `Dormancy disables ${name} here this Measure.`;
+  if (suppressionFor(measure).engravings) return '';
+  const entry = passes.length ? ` Any stone may enter here past ${passes.join(' and ')}.` : '';
+  const tint = glass ? ' The stone stays wild under the glass.' : '';
+  return `${name} is active here.${entry}${tint}`;
 }
 
 /** The color marks at one point, said plainly: the glass and what it does to the stone on it, a lock, the turn, a Discord. */

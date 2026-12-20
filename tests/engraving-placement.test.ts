@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { stone } from './helpers';
 import { catalog } from '../src/folios';
-import { ENGRAVING_DEFS, ENGRAVING_IDS } from '../src/game/defs';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, SPECIAL_TYPES, STONE_DEFS, inscriptionPrice } from '../src/game/defs';
 import { buyEngraving, createRun, engraveCopy, placeStone, relocateEngraving, setTarget } from '../src/game/game';
 import { inventoryReport } from '../src/game/workshop';
 import { denTray, relicTray } from '../src/relictray';
@@ -75,5 +75,9 @@ it('shows current prices and names in both Codex layouts', () => {
     expect(entries.find(e => e.name === name)).toMatchObject({ rule: effect, price: 3 });
     expect(markup.includes('<h4>' + name + ' <small>$3</small>')).toBe(true);
   }
+  for (const type of SPECIAL_TYPES) {
+    expect(markup.includes(`<h4>${STONE_DEFS[type].name} <small>$${inscriptionPrice(type)}</small>`)).toBe(true);
+  }
+  expect(markup.includes('Three Ambers')).toBe(false);
   expect(markup.includes('a Prismatic engraving')).toBe(false);
 });

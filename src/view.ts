@@ -5379,7 +5379,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
   const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
-    STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type])).join('');
+    STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type], '$' + inscriptionPrice(type))).join('');
   const engravings = ENGRAVING_IDS.map((id) => codexEntry(
     `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id], '$' + ENGRAVING_DEFS[id].price)).join('');
   const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
@@ -5450,7 +5450,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Three Ambers give +6 base each action. Two Unstable cuts multiply by 49 and shatter the stone after the action. Only The Black Testament brings it back.</p>' : ''}
+      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Two copies of The Echo give four extra scores on the first direct mill each action. Two Unstable cuts multiply by 49 and shatter the stone after the action. Only The Black Testament brings it back.</p>' : ''}
       <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
       ${noted('engravings', `
@@ -7423,7 +7423,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
         `${colorName(s.color)} ${stoneLabel(s)} · ${s.baseValue} ×${s.baseValue >= LENS.high ? 3 : 2}`).join(' / ')}</p>`
     : '<p class="hand-note">No stones qualify yet.</p>';
   // The color marks are named in full before any point is chosen: they decide which stones may stand
-  // on a cut at all. A Prismatic cut on a colored point says what it would let through.
+  // on a cut at all. The Prism Cut on a colored point says what it would let through.
   const colors = colorMarksLine(upcoming, (pos) => roman(pos + 1));
   const prism = offer.id === 'prismatic' && picking.pos != null ? prismaticCutNote(upcoming, picking.pos) : '';
   const warning = upcoming && (layer || quiet)
