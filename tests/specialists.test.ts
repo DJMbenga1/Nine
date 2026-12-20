@@ -9,14 +9,14 @@ describe('matched specialists', () => {
     general: 49,
     restoration: 9,
     linked: 65,
-    exchange: 1,
+    exchange: 4,
     small: 4,
     relics: 6,
     monochrome: 1,
-    fallback: 17,
+    fallback: 10,
     reflection: 16,
-    bridge: 1,
-    spectrum: 5,
+    bridge: 6,
+    spectrum: 7,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {
@@ -66,9 +66,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(8, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(8, 2, fixed, 'exchange');
+    expect(solve(1, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(1, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(8, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(1, 8, fixed, 'exchange')).toEqual(second);
   });
 });

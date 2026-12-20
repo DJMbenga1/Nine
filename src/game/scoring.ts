@@ -136,6 +136,8 @@ export interface ScoreQuery {
   /** Destination of a free Whirlpool pull, distinct from a Magnetic pull. */
   whirlpool?: number;
   replayedLines?: readonly number[];
+  /** An additional scoring of an existing line, outside the direct mills. */
+  replay?: boolean;
   pyres?: readonly number[];
   aqueducts?: readonly [number, number][];
   penumbraUsed?: boolean;
@@ -156,6 +158,8 @@ export interface ScoreQuery {
   brushed?: readonly string[];
   /** Stones in the discard pile when the action begins: The Undertaker. */
   discardCount?: number;
+  discards?: readonly Stone[];
+  polymath?: readonly string[];
   /** Own colors of this Measure's discards, in order, pile and returned alike: The Chromatic Funeral. */
   discarded?: readonly Color[];
   challenge?: ScoreChallenge;
@@ -881,7 +885,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const diptych: MillBreakdown[] = [];
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
-    ...query, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
+    ...query, replay: true, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
     firstMillScored: true, finalAction: false, censer: 0, funeralUrn: 0, pyres: undefined,
   });
   if (canReplay && hasPrinciples && lastDirect && achievements.some(award => award.id === 'spectrum')) {
@@ -1194,6 +1198,19 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
   const packed = pack(exact);
   if (rules.relicsOnce && boons.some((boon) => boon.again)) relics.add('the-second-sun');
+  // Track only direct participants, once per stone and formation type.
+  const polymath = hasRelic(query.relics, 'the-polymath') ? new Set(query.polymath) : null;
+  if (polymath) for (const mill of mills) for (const pos of geometry.mills[mill.millId]) {
+    const stone = query.board[pos];
+    if (!stone || stone.spectral || dormantAt(query, pos)) continue;
+    const key = stone.id + ':' + mill.formation;
+    if (polymath.has(key)) continue;
+    if ([...polymath].some(entry => entry.startsWith(stone.id + ':'))) {
+      rubyGains.push({ stoneId: stone.id, amount: 5 * relicCount(query, 'the-polymath'), label: RELIC_DEFS['the-polymath'].name });
+      relics.add('the-polymath');
+    }
+    polymath.add(key);
+  }
   const aftermath = buildAftermath(query, geometry, mills, achievements, echoSpent, sparks, amberGains, jasperGains, money, minted, pact, split);
   // What the relics and engravings remember after this action. Each is written only while its relic answers.
   if (nailing) {
@@ -1240,6 +1257,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(firstFigure ? { firstFigure } : {}),
     ...(resonantLines ? { resonantLines } : {}),
     ...(orchardPaid.size > (query.orchardPaid?.length ?? 0) ? { orchardPaid: [...orchardPaid] } : {}),
+    ...(polymath ? { polymath: [...polymath] } : {}),
     ...(notched && notched.size > (query.notched?.length ?? 0) ? { notched: [...notched] } : {}),
     mills,
     ...(principles.length ? { principles } : {}),
@@ -2480,6 +2498,10 @@ function contribute(
     // Its own base value again: an untouched Stone gains 10, a polished one more.
     addRelic('the-unremarkable', base);
   }
+  if (!query.replay && !context.standing && !context.retrigger && hasRelic(query.relics, 'the-reservoir')) {
+    const prior = query.reservoir?.[position] ?? 0;
+    if (prior) addRelic('the-reservoir', 10 * Math.min(3, prior));
+  }
   if (context.notched && !stone.spectral && !context.retrigger && !context.notched.has(stone.id)) {
     context.notched.add(stone.id);
     addRelic('ninth-notch', 20);
@@ -2863,6 +2885,10 @@ function flatBonuses(
       (stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions))
     )).length;
     if (waiting > 0) flats.push({ label: RELIC_DEFS['the-unplayed'].name, amount: 30 * waiting, relic: 'the-unplayed' });
+  }
+  if (!query.replay && isOrdinaryColor(color) && hasRelic(query.relics, 'the-pyre')) {
+    const amount = query.discards?.reduce((sum, stone) => sum + (stone.color === color ? stone.baseValue : 0), 0);
+    if (amount) flats.push({ label: RELIC_DEFS['the-pyre'].name, amount, relic: 'the-pyre' });
   }
   if (hasRelic(query.relics, 'the-undertaker') && (query.discardCount ?? 0) > 0) {
     flats.push({ label: RELIC_DEFS['the-undertaker'].name, amount: DISCARD_VALUES.undertaker * (query.discardCount ?? 0), relic: 'the-undertaker' });

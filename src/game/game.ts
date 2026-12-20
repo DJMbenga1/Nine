@@ -277,7 +277,9 @@ export function playGeometry(state: GameState): BoardGeometry {
 export function relicUsesLeft(state: GameState, id: RelicId): number {
   if (id === 'revolving-door' && state.memory.rotated) return 0; // Saved use of the previous Wheels.
   const owned = copies(activeRelics(state), id);
-  const limit = suppressionOfState(state).relicsOnce ? Math.min(1, owned) : owned;
+  const available = id === 'the-wake' ? owned * 2 : owned;
+  const limit = suppressionOfState(state).relicsOnce ? Math.min(1, available) : available;
+  if (id === 'the-wake') return Math.max(0, limit - (state.memory.wakeUses ?? 0));
   return Math.max(0, limit - copies(state.memory.used ?? [], id));
 }
 
@@ -380,7 +382,7 @@ function unmask(stone: Stone): Stone {
 }
 
 export function copySources(state: GameState): number[] {
-  if (state.phase !== 'playing' || !state.engravings.some((_, pos) => activeCut(state, pos, 'doppelganger'))) return [];
+  if (state.phase !== 'playing' || (!relicReady(state, 'the-doppelganger') && !state.engravings.some((_, pos) => activeCut(state, pos, 'doppelganger')))) return [];
   return state.board.flatMap((stone, pos) => stone && !stone.spectral ? [pos] : []);
 }
 
@@ -395,10 +397,13 @@ function arrival(state: GameState, stone: Stone, pos: number): Stone {
   if (stone.spectral || state.board[pos]?.id === stone.id) return stone;
   const original = unmask(stone);
   const from = state.memory.copyFrom;
-  if (from == null || from === pos || !activeCut(state, pos, 'doppelganger')) return original;
+  if (from == null || from === pos) return original;
+  const placed = !state.board[pos] && state.hand.some(item => item.id === stone.id);
+  const mask = !activeCut(state, pos, 'doppelganger');
+  if (mask && !(placed && relicReady(state, 'the-doppelganger'))) return original;
   const target = state.board[from];
   if (!target || target.spectral || target.id === stone.id) return original;
-  return { ...target, id: stone.id, borrowed: { original, base: target.baseValue } };
+  return { ...target, id: stone.id, borrowed: { original, base: target.baseValue, ...(mask ? { mask: true } : {}) } };
 }
 
 function arrivals(state: GameState, board: readonly (Stone | null)[]) {
@@ -434,10 +439,22 @@ export function moveEntryBlock(state: GameState, from: number, to: number): Entr
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
 export function hasLegalAction(state: GameState): boolean {
   if (state.phase !== 'playing') return false;
+  if (hasActionWithCurrentModel(state)) return true;
+  // Setting or clearing a model costs nothing. A Color Lock can leave a
+  // Compass placement legal only after changing the face it will wear.
+  if (state.actions <= 0 && !state.memory.compassStone &&
+      !state.engravings.some((_, pos) => activeCut(state, pos, 'doppelganger'))) return false;
+  const selected = state.memory.copyFrom;
+  if (selected != null && hasActionWithCurrentModel(chooseCopy(state, undefined))) return true;
+  return copySources(state).some(pos => pos !== selected &&
+    hasActionWithCurrentModel({ ...state, memory: { ...state.memory, copyFrom: pos } }));
+}
+
+function hasActionWithCurrentModel(state: GameState): boolean {
   if (state.actions <= 0) {
     if (state.memory.compassStone && state.hand.some((_, i) =>
       compassPlacement(state, i) && placementTargets(state, i).length > 0)) return true;
-    if (state.memory.magnet?.whirlpool && pullTargets(state).length) return true;
+    if ((state.memory.magnet?.whirlpool || state.memory.magnet?.wake) && pullTargets(state).length) return true;
     return state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
   }
   // Each stone in hand answers for itself: a Color Lock may take one and refuse another.
@@ -2354,27 +2371,52 @@ export function springStone(state: GameState, pos: number): ActionResult {
   return takeBack(state, pos, 'spring');
 }
 
+function engravedSwap(state: GameState, from: number): boolean {
+  const used = state.memory.reversalUses ?? Number(!!state.memory.reversed);
+  return copies(state.engravings[from], 'reversal') > used && activeCut(state, from, 'reversal');
+}
+
+function swapPoint(state: GameState, pos: number, closed: ReadonlySet<number>): boolean {
+  const stone = state.board[pos];
+  return Number.isInteger(pos) && !!stone && !stone.spectral && !closed.has(pos) && !moveBlock(state, pos);
+}
+
+function swapSource(state: GameState, from: number, ready: boolean): boolean {
+  return state.phase === 'playing' && state.actions > 0 && (ready || engravedSwap(state, from));
+}
+
 export function reversalSteps(state: GameState): { from: number; to: number }[] {
   if (state.phase !== 'playing' || state.actions <= 0) return [];
-  const used = state.memory.reversalUses ?? Number(!!state.memory.reversed);
+  const ready = relicReady(state, 'the-reversal');
+  if (!ready && !state.engravings.some(cuts => cuts.includes('reversal'))) return [];
+  const closed = closedNow(state);
+  const movable = state.board.flatMap((_, pos) => swapPoint(state, pos, closed) ? [pos] : []);
   const steps: { from: number; to: number }[] = [];
-  state.engravings.forEach((_, from) => {
-    if (copies(state.engravings[from], 'reversal') <= used || !activeCut(state, from, 'reversal') || !state.board[from] || state.board[from]?.spectral || moveBlock(state, from)) return;
-    const closed = closedNow(state);
-    state.board.forEach((other, to) => {
-      if (from === to || !other || other.spectral || closed.has(to) || closed.has(from) || moveBlock(state, to)) return;
-      if (!moveEntryBlock(state, from, to)) steps.push({ from, to });
-    });
-  });
+  for (const from of movable) {
+    if (!swapSource(state, from, ready)) continue;
+    for (const to of movable) {
+      if (from !== to && !moveEntryBlock(state, from, to)) steps.push({ from, to });
+    }
+  }
   return steps;
 }
 
 export function reverseStones(state: GameState, from: number, to: number): ActionResult {
-  if (!reversalSteps(state).some(step => step.from === from && step.to === to)) return fail(state, 'blocked');
+  // The tray previews every destination. Validate just this pair instead of
+  // rebuilding the entire list of swaps for every preview.
+  const closed = closedNow(state);
+  if (from === to || !swapPoint(state, from, closed) || !swapPoint(state, to, closed)
+      || !swapSource(state, from, relicReady(state, 'the-reversal')) || moveEntryBlock(state, from, to)) {
+    return fail(state, 'blocked');
+  }
   const used = state.memory.reversalUses ?? Number(!!state.memory.reversed);
-  const ready = { ...state, memory: { ...state.memory, reversalUses: used + 1, reversed: true } };
+  const engraved = engravedSwap(state, from);
+  const ready = { ...state, memory: engraved
+    ? { ...state.memory, reversalUses: used + 1, reversed: true }
+    : useRelic(state.memory, 'the-reversal') };
   return commit(ready, movedBoard(state, from, to), state.hand, state.bag, state.discard, state.hand,
-    { kind: 'move', engraving: 'reversal', from, to, stoneId: state.board[from]!.id }, { cost: 0, free: true });
+    { kind: 'move', engraving: 'reversal', from, to, stoneId: state.board[from]!.id },
+    { cost: 0, free: true, movementRelic: engraved ? undefined : 'the-reversal' });
 }
 
 /** Stones The Retort may take back into the hand now. */
@@ -2846,16 +2888,9 @@ export function invertWorld(state: GameState): ActionResult {
   const forced = standingLines(query);
   const tenure = inverseTenure(state, map, board);
   const used: GameState = { ...state, memory: { ...useRelic(state.memory, 'the-inverted-world'), tenure } };
-  const result = commit(used, board, state.hand, state.bag, state.discard, state.hand, { kind: 'invert', stoneId: '' }, {
+  return commit(used, board, state.hand, state.bag, state.discard, state.hand, { kind: 'invert', stoneId: '' }, {
     event: true, forced, cost: 0,
   });
-  if (!result.ok || result.state.phase !== 'playing') return result;
-  // The turned stones count as arrived once the event is over. A ghost did not turn.
-  const after = result.state.memory.tenure.map((value, pos) => {
-    const stone = result.state.board[pos];
-    return stone && !stone.spectral && map.indexOf(pos) !== pos ? Math.max(1, value) : value;
-  });
-  return { ...result, state: { ...result.state, memory: { ...result.state.memory, tenure: after } } };
 }
 
 export function burinLines(state: GameState): BurinLine[] {
@@ -2954,6 +2989,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
 interface CommitOptions {
   whirlpool?: number;
+  movementRelic?: 'the-wake' | 'the-reversal';
   /** One offering per chosen direct mill. Re-evaluate from the same pre-action state. */
   pyres?: { millId: number; stone: Stone }[];
   /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Smaragdine Tablet, The Great Work. */
@@ -3088,6 +3124,7 @@ function commit(
   const compass = ringDraw('the-compass');
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
   const permissions: RelicId[] = motion.kind === 'place' && motion.to != null && board[motion.to]?.chalk ? ['chalk'] : [];
+  if (options.movementRelic) permissions.push(options.movementRelic);
   if (score.relics.includes('the-penumbra')) memory = { ...memory, penumbraUsed: true };
   if (score.urnBanked != null) memory = { ...memory, funeralUrn: score.urnBanked };
   else if (score.relics.includes('funeral-urn')) memory = { ...memory, funeralUrn: 0 };
@@ -3192,9 +3229,20 @@ function commit(
       ? spend(state.auspices, relics.includes('the-second-sun') ? score.boons : score.boons.map((boon) => boon.pos))
       : state.auspices,
   };
-  if (memory.copyFrom != null && (board.some((s, pos) => s?.borrowed && s.id !== state.board[pos]?.id) ||
-    board[memory.copyFrom]?.id !== state.board[memory.copyFrom]?.id)) {
-    next.memory = { ...memory, copyFrom: undefined };
+  if (memory.copyFrom != null) {
+    const copied = board.some((s, pos) => s?.borrowed && s.id !== state.board[pos]?.id);
+    const model = state.board[memory.copyFrom];
+    if (copied) {
+      if (motion.kind === 'place' && motion.to != null && board[motion.to]?.borrowed?.mask) {
+        memory = useRelic(memory, 'the-doppelganger');
+        permissions.push('the-doppelganger');
+      }
+      next.memory = { ...memory, copyFrom: undefined };
+    } else if (model && board[memory.copyFrom]?.id !== model.id) {
+      // The Mask follows the chosen stone, even when a swap replaces it on the old point.
+      const to = relicReady(state, 'the-doppelganger') ? board.findIndex(s => s?.id === model.id) : -1;
+      next.memory = { ...memory, copyFrom: to < 0 ? undefined : to };
+    }
   }
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
@@ -3254,12 +3302,25 @@ function commit(
   const risen = afterDraw(next, state.hand.length);
   next = risen.state;
   if (risen.phoenix) next = { ...next, affinity: observeDiscard(next.affinity, ['the-phoenix']) };
-  if (motion.wheel && options.convoy) {
+  if (motion.kind === 'invert') {
+    // Turned stones score on arrival, then start their first stay before
+    // Fossil Resin chooses a winner. The Nexus center and ghosts stay put.
+    const tenure = next.board.map((stone, pos) => {
+      if (!stone) return 0;
+      return stone.id === state.board[pos]?.id ? next.memory.tenure[pos] : 1;
+    });
+    next = { ...next, memory: { ...next.memory, tenure } };
+  } else if (motion.wheel && options.convoy) {
     const memory = bumpTenure(next.memory, next.board, null);
     for (const { to } of options.convoy) if (next.board[to]) memory.tenure[to] = 1;
     next = { ...next, memory };
   } else if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
-  else if ((motion.kind === 'pull' || motion.kind === 'move') && motion.from != null && arrived != null) {
+  else if (motion.kind === 'place' && motion.compass && arrived != null) {
+    // A free placement starts a stay just as a free slide does, without aging the rest of the board.
+    const tenure = next.memory.tenure.slice();
+    tenure[arrived] = next.board[arrived] ? 1 : 0;
+    next = { ...next, memory: { ...next.memory, tenure } };
+  } else if ((motion.kind === 'pull' || motion.kind === 'move') && motion.from != null && arrived != null) {
     const tenure = pulledTenure(next.memory, motion.from, arrived);
     tenure.tenure[motion.from] = next.board[motion.from] ? 1 : 0;
     if (!next.board[arrived]) tenure.tenure[arrived] = 0;
@@ -3562,21 +3623,19 @@ function pulledTenure(memory: RoundMemory, from: number, to: number): RoundMemor
   return { ...memory, tenure };
 }
 
-/**
- * Magnetic: after a stone carrying it slides away and forms no mill, the stones on the points beside
- * the one it left that may move into it. Its own inscription must answer where it now stands.
- */
+// A live Magnetic inscription usually saves a Wake use. Only the Wake can
+// keep the Measure open for an adjacent pull after the last paid action.
 function magnetOffer(state: GameState, motion: Motion): MagnetOffer | null {
   if (motion.from == null || motion.to == null) return null;
   const stone = state.board[motion.to];
   if (!stone || stone.id !== motion.stoneId) return null;
   const measure = measureOf(state);
-  const rules = suppressionFor(measure);
-  if (!hasEnhancement(stone, 'magnetic')) return null;
-  if (!hasEnhancement(stone, 'hematite') && (measure?.dormant.includes(motion.to)
-      || (rules.inscriptions && !activeCut(state, motion.to, 'sanctuary')))) return null;
+  const magnetic = hasEnhancement(stone, 'magnetic') && (hasEnhancement(stone, 'hematite') ||
+    (!measure?.dormant.includes(motion.to) && (!suppressionFor(measure).inscriptions || activeCut(state, motion.to, 'sanctuary'))));
+  const wake = (!magnetic || state.actions <= 0) && relicReady(state, 'the-wake');
+  if (!magnetic && !wake) return null;
   const from = pullSources(state, motion.from, stone.id);
-  return from.length ? { stoneId: stone.id, to: motion.from, from } : null;
+  return from.length ? { stoneId: stone.id, to: motion.from, from, ...(wake ? { wake: true } : {}) } : null;
 }
 
 // Magnetic reaches adjacent stones. The Whirlpool can reach across the board.
@@ -3598,12 +3657,13 @@ function pullSources(state: GameState, to: number, magnetId: string, whirlpool =
 export function pullTargets(state: GameState): number[] {
   const offer = state.memory.magnet;
   if (!offer || state.phase !== 'playing') return [];
+  if (offer.wake && !relicReady(state, 'the-wake')) return [];
   if (offer.whirlpool && !activeCut(state, offer.to, 'whirlpool')) return [];
   return pullSources(state, offer.to, offer.stoneId, offer.whirlpool).filter((pos) => offer.from.includes(pos));
 }
 
 export function declineWhirlpool(state: GameState): GameState {
-  if (!state.memory.magnet?.whirlpool || state.phase !== 'playing') return state;
+  if (!(state.memory.magnet?.whirlpool || state.memory.magnet?.wake) || state.phase !== 'playing') return state;
   return conclude({ ...state, memory: { ...state.memory, magnet: null } }).state;
 }
 
@@ -3635,9 +3695,10 @@ export function pullStone(state: GameState, from: number): ActionResult {
   const stone = state.board[from] as Stone;
   const board = pulledBoard(state, from, offer.to);
   const memory: RoundMemory = { ...state.memory, magnet: null };
+  if (offer.wake) memory.wakeUses = (memory.wakeUses ?? 0) + 1;
   return commit({ ...state, memory }, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'pull', stoneId: stone.id, from, to: offer.to,
-  }, { cost: 0, free: true, whirlpool: offer.whirlpool ? offer.to : undefined });
+  }, { cost: 0, free: true, movementRelic: offer.wake ? 'the-wake' : undefined, whirlpool: offer.whirlpool ? offer.to : undefined });
 }
 
 /**
@@ -3862,6 +3923,17 @@ function conclude(state: GameState): { state: GameState; outcome?: 'win' | 'lose
 }
 
 function payRound(state: GameState): { state: GameState; outcome: 'win' } {
+  const amber = copies(activeRelics(state), 'amber-resin');
+  if (amber) {
+    let oldest = -1;
+    state.board.forEach((stone, pos) => {
+      if (stone && !stone.spectral && (oldest < 0 || state.memory.tenure[pos] > state.memory.tenure[oldest])) oldest = pos;
+    });
+    if (oldest >= 0) {
+      const id = state.board[oldest]!.id;
+      state = remap(state, stone => stone.id === id ? { ...stone, baseValue: stone.baseValue + 10 * amber } : stone);
+    }
+  }
   const reward = clearReward(state.actions, state.degree);
   const interest = copies(activeRelics(state), 'merchants-coin') * Math.min(INTEREST.cap, Math.floor(Math.max(0, state.money) / INTEREST.per));
   const chalice = copies(activeRelics(state), 'the-overflowing-chalice') * overflow(state);
@@ -4177,6 +4249,8 @@ function scoreQuery(
     secondLife: memory.secondLife,
     bell: memory.bell,
     brushed: [...colorWilds(state, natural, hand), ...brushWilds(state)],
+    discards: state.discard,
+    polymath: memory.polymath,
     discardCount: state.discard.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
@@ -4437,6 +4511,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
   const replays = replayedMills(score);
   const kept: Partial<RoundMemory> = {
     ...(replays.length ? { replayedLines: [...new Set([...(memory.replayedLines ?? []), ...replays.map(m => m.millId)])] } : {}),
+    ...(score.polymath ? { polymath: score.polymath } : {}),
     ...(score.notched ? { notched: score.notched } : {}),
     ...(score.firstFigure ? { firstFigure: score.firstFigure.id } : {}),
     ...(score.resonantLines ? { resonantLines: score.resonantLines } : {}),

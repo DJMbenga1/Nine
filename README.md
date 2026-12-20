@@ -174,7 +174,7 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Flying.** The Winged Sandals are a rare Workshop relic. While you own six or fewer stones, you can fly a stone to any legal, nonadjacent empty point for the usual move cost. Each direct mill formed by flying scores ×2, including a mill you form again. A flight never spends The Ferryman's crossing.
 
-**Color builds.** The Workshop now offers 216 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 223 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |

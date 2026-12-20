@@ -1348,6 +1348,48 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'uncommon',
     effect: 'The first time you complete three sides of a ring each Measure, draw a stone of the third mill’s color from your bag. Its next placement this Measure is free.',
   },
+  'the-reservoir': {
+    id: 'the-reservoir',
+    name: 'The Cistern',
+    rarity: 'uncommon',
+    effect: 'Each stone scoring directly gains +10 points per earlier direct mill through its point this Measure, up to +30. Extra scorings do not repeat this bonus.',
+  },
+  'the-polymath': {
+    id: 'the-polymath',
+    name: 'The Polymath',
+    rarity: 'common',
+    effect: 'Each stone remembers the formation types it scores in directly this Measure. Each new type after its first permanently gives it +5 base value.',
+  },
+  'the-wake': {
+    id: 'the-wake',
+    name: 'The Wake',
+    rarity: 'uncommon',
+    effect: 'Twice a Measure, after a paid slide forms no mill, you may pull a neighboring stone into the vacated point for free before your next action.',
+  },
+  'the-reversal': {
+    id: 'the-reversal',
+    name: 'The Turning Key',
+    rarity: 'rare',
+    effect: 'Once a Measure, swap any two movable stones on the board for free. New mills score normally.',
+  },
+  'the-doppelganger': {
+    id: 'the-doppelganger',
+    name: 'Kircher’s Mask',
+    rarity: 'legendary',
+    effect: 'Once a Measure, choose a real stone on the board. The next stone you place copies its color, base value, nature and inscriptions until it leaves its point.',
+  },
+  'the-pyre': {
+    id: 'the-pyre',
+    name: 'The Brazier',
+    rarity: 'common',
+    effect: 'Each direct mill of an ordinary color gains the combined base value of all stones of that color in your discard pile.',
+  },
+  'amber-resin': {
+    id: 'amber-resin',
+    name: 'Fossil Resin',
+    rarity: 'common',
+    effect: 'At the end of each completed Measure, the real stone that stood longest on its point permanently gains +10 base. Ties favor the lowest point number.',
+  },
 };
 
 export function censusBonus(owned: number): number {

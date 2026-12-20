@@ -122,6 +122,17 @@ describe('The Opposition', () => {
     expect(totalOf(beats)).toBe(BigInt(score.exact));
   });
 
+  it('awards the Cistern and Brazier only to the direct line', () => {
+    const q = pair();
+    q.previousCompleted = q.scoredLines = [0];
+    q.discards = [stone({ id: 'red' }), stone({ id: 'blue', color: 'blue' })];
+    q.reservoir = q.board.map(() => 1);
+    const plain = evaluateTransition(q);
+    const boosted = evaluateTransition({ ...q, relics: [...q.relics, 'the-reservoir', 'the-pyre'] });
+    expect(boosted.mills[0].total).toBe(plain.mills[0].total + 40);
+    expect(boosted.opposition?.[0].total).toBe(plain.opposition![0].total);
+  });
+
   it('does not give a standing mill Restoration or first-score effects on replay', () => {
     const q = pair();
     q.previousCompleted = q.scoredLines = [0];

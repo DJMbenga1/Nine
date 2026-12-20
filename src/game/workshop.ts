@@ -407,6 +407,12 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
  */
 export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
   const rolled = rollBays(state, state.rng, null);
+  // Keep the scripted blue refill for the Mason’s lesson independent of catalogue size.
+  if (state.lesson?.gift === 'master-mason' && state.round === 2 && eligibleRelic(state, 'the-blue-hour') &&
+      !rolled.shop.relics.some(offer => offer.id === 'the-blue-hour')) {
+    const slot = rolled.shop.relics.find(offer => RELIC_DEFS[offer.id].rarity === 'legendary');
+    if (slot) slot.id = 'the-blue-hour';
+  }
   const earned = Math.max(0, state.challenge.extraRelics);
   const extra = rollBonus(state, rolled.rng, earned + copies(state.relics, 'appraiser'), rolled.shop);
   const bonus = extra.bonus.map((offer, slot) => (slot < earned ? offer : { ...offer, appraiser: true as const }));

@@ -6,13 +6,13 @@ import { INSTRUMENT_IDS } from '../src/game/instruments';
 
 describe('seed solver', () => {
   it('keeps a search miss unresolved and can win the same seed with more planning', () => {
-    const short = solve(10, 1, fixed);
+    const short = solve(6, 1, fixed);
     expect(short).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const longer = solve(10, 16, fixed);
-    if (longer.status !== 'win') throw new Error('Expected a route on seed 10');
+    const longer = solve(6, 16, fixed);
+    if (longer.status !== 'win') throw new Error('Expected a route on seed 6');
     expect(longer.firstStop).toBe(short.firstStop);
-    expect(longer.route).toMatchObject({ seed: 10, ...fixed });
-    expect(solve(10, longer.attempts, fixed)).toEqual(longer);
+    expect(longer.route).toMatchObject({ seed: 6, ...fixed });
+    expect(solve(6, longer.attempts, fixed)).toEqual(longer);
     expect(longer.report.targets).toEqual([125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]);
     const route: Route = JSON.parse(JSON.stringify(longer.route));
     const phases: number[] = [];

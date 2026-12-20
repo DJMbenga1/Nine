@@ -88,6 +88,13 @@ export type EngravingId =
   | 'looking-glass';
 
 export type RelicId =
+  | 'amber-resin'
+  | 'the-pyre'
+  | 'the-doppelganger'
+  | 'the-reversal'
+  | 'the-wake'
+  | 'the-polymath'
+  | 'the-reservoir'
   | 'the-merchant-king'
   | 'the-golden-bough'
   | 'the-blue-hour'
@@ -598,11 +605,13 @@ export interface LedgerEntry {
 }
 
 export interface RoundMemory {
+  wakeUses?: number;
   /** Smaller endpoint of each Wormhole whose free slide has been used. */
   usedWormholes?: number[];
   ledgerAtStart?: LedgerEntry[];
   notched?: string[];
   resonantLines?: number[];
+  polymath?: string[];
   orchardPaid?: number[];
   firstFigure?: FormationId;
   quietActions?: number;
@@ -747,6 +756,7 @@ export interface RoundMemory {
 
 /** The point vacated by a slide can receive one free pull. */
 export interface MagnetOffer {
+  wake?: boolean;
   whirlpool?: boolean;
   /** The stone that slid cannot pull itself back. */
   stoneId: string;
@@ -800,7 +810,7 @@ export interface DiscardRecord {
 
 export interface Stone {
   /** A Doppelgänger keeps its own identity under the borrowed face. */
-  borrowed?: { original: Stone; base: number };
+  borrowed?: { original: Stone; base: number; mask?: boolean };
   /** Temporary board occupant left by a Phantom, or shown in a Looking Glass. */
   spectral?: boolean;
   chalk?: boolean;
@@ -1393,6 +1403,7 @@ export interface ActionScore {
   ledger?: { page: LedgerEntry[]; closed: LedgerEntry[][] };
   notched?: string[];
   resonantLines?: number[];
+  polymath?: string[];
   orchardPaid?: number[];
   firstFigure?: { id: FormationId; extra: number };
   forge?: { stoneId: string; position: number; amount: number }[];

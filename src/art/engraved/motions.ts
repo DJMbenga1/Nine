@@ -24,6 +24,13 @@ function move(ms: number, ...beats: Pose[]) {
 // The order follows the illustrated drawers in art/relics. Keep the beats
 // explicit: two objects of the same metal can have entirely different weight.
 export const motions = {
+  'relic:the-reservoir': move(820, squeeze(7), rise(3), rock(-3), glow(112)),
+  'relic:the-polymath': move(740, rock(-9), turn(38), rock(8), glow(121)),
+  'relic:the-wake': move(810, rise(2, -5, -3), rise(4, 6, 3), rock(-2)),
+  'relic:the-reversal': move(690, turn(42), turn(61), turn(55), rock(-6)),
+  'relic:the-doppelganger': move(960, turn(58), turn(64), glow(140, 3), turn(36)),
+  'relic:the-pyre': move(750, reach(12), glow(136, 4), rock(4), glow(118)),
+  'relic:amber-resin': move(890, rise(3, -4), glow(135, 3), squeeze(6)),
   // Fire and light
   'relic:opening-move': move(480, pose(-4, 1, -9), pose(4, -2, 7, 1, 1, 1.6), rock(-2)),
   'relic:perpetuity': move(1110, rock(16), rock(-9), rock(5), rock(-2)),

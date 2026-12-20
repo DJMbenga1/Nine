@@ -3945,6 +3945,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
     case 'cut': {
       const [command, a, b] = arg.split(':');
       if (command === 'copy') return toggle({ kind: 'copy' });
+      if (command === 'swap-source') return toggle({ kind: 'swap-source' });
       if (command === 'reverse') {
         if (mode?.kind === 'reverse' && mode.from !== Number(a)) session.relicMode = null;
         return toggle({ kind: 'reverse', from: Number(a) });
@@ -3956,7 +3957,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       }
       if (command === 'chalcedony') settle(chalcedonyStone(game, Number(a)), 'Chalcedony');
       if (command === 'spring') settle(springStone(game, Number(a)), 'The Spring');
-      if (command === 'swap') settle(reverseStones(game, Number(a), Number(b)), 'The Reversal');
+      if (command === 'swap') settle(reverseStones(game, Number(a), Number(b)), game.relics.includes('the-reversal') ? RELIC_DEFS['the-reversal'].name : 'The Reversal');
       if (command === 'face' || command === 'clear') {
         session.relicMode = null;
         adopt(chooseCopy(game, command === 'clear' ? undefined : Number(a)));
@@ -3966,7 +3967,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
     case 'magnetic': {
       const result = pullStone(game, Number(arg));
       if (result.ok) sound.page();
-      settle(result, `${game.memory.magnet?.whirlpool ? 'The Whirlpool' : STONE_DEFS.magnetic.name} · a stone pulled`);
+      settle(result, `${game.memory.magnet?.wake ? 'The Wake' : game.memory.magnet?.whirlpool ? 'The Whirlpool' : STONE_DEFS.magnetic.name} · a stone pulled`);
       return;
     }
   }
@@ -3979,6 +3980,10 @@ function relicPiece(game: GameState, pos: number): boolean {
   // A stone the mode cannot use sets the mode aside, like any other mode below.
   if (mode.kind === 'copy' && copySources(game).includes(pos)) {
     relicKey(game, 'cut', 'face:' + pos);
+    return true;
+  }
+  if (mode.kind === 'swap-source' && reversalSteps(game).some(step => step.from === pos)) {
+    relicKey(game, 'cut', 'reverse:' + pos);
     return true;
   }
   if (mode.kind === 'reverse' && reversalSteps(game).some(step => step.from === mode.from && step.to === pos)) {
@@ -4089,6 +4094,7 @@ function eligibleStones(game: GameState | null): Stone[] {
 function scoringTargets(game: GameState | null, playingNow: boolean, legal: number[]): number[] {
   if (!game || !playingNow) return [];
   const mode = session.relicMode;
+  if (mode?.kind === 'swap-source') return [];
   if (mode?.kind === 'reverse') return legal.filter(pos => paysPoints(reverseStones(game, mode.from, pos).score));
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return [];
   if (mode?.kind === 'lodestone' && session.selectedHand != null) {
@@ -4163,6 +4169,7 @@ function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   const mode = session.relicMode;
   if (mode?.kind === 'chalk') return chalkTargets(game);
   if (mode?.kind === 'copy') return copySources(game);
+  if (mode?.kind === 'swap-source') return [...new Set(reversalSteps(game).map(step => step.from))];
   if (mode?.kind === 'reverse') return reversalSteps(game).filter(step => step.from === mode.from).map(step => step.to);
   if (mode?.kind === 'retort') return retortTargets(game);
   if (mode?.kind === 'lodestone' && session.selectedHand != null) return exchangeTargets(game, session.selectedHand);

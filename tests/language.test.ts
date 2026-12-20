@@ -133,6 +133,7 @@ describe('the language of the table', () => {
       'the-merchant-king': 'Newton',
       'philosophers-cabinet': 'Della Porta',
       'second-creation': 'Huygens',
+      'the-doppelganger': 'Kircher',
     };
     for (const { id, name, fullName, rarity } of Object.values(RELIC_DEFS)) {
       if (rarity !== 'legendary' || originals.has(id)) continue;

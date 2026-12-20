@@ -78,7 +78,7 @@ describe('choosing a stone for a relic', () => {
     const run = (seed: number, relic: RelicId) => ({
       ...createRun(seed, { keepsakes: false, challenges: false }), money: 50, pendingNatures: [], relics: [relic],
     });
-    const cabinet = setTarget(run(55, 'cabinet'), 0);
+    const cabinet = setTarget(run(27, 'cabinet'), 0);
     const bought = buyRelic({ ...cabinet, shop: { ...cabinet.shop!, relics: [{ id: 'first-principles', sold: false }] } }, 0).state;
     expect(bought.money).toBe(cabinet.money - relicPrice('first-principles'));
     expect(pendingNature(bought)?.relic).toBe('fools-gold');

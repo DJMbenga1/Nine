@@ -54,6 +54,7 @@ export type RelicMode =
   | { kind: 'needle'; page: number }
   | { kind: 'pockets'; slots: number[]; picks: number[] }
   | { kind: 'copy' }
+  | { kind: 'swap-source' }
   | { kind: 'reverse'; from: number }
   | { kind: 'retort' }
   | { kind: 'key' }
@@ -125,6 +126,14 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['the-ashen-coin'] = memory.used?.includes('the-ashen-coin')
       ? { state: 'spent', note: 'Used this Measure.' }
       : { state: 'ready', note: `Ready: the next mill through an afflicted point or groove scores ×${2n ** BigInt(copies(relics, 'the-ashen-coin'))}.` };
+  }
+  once('the-reversal', 'Swap two movable stones for free.');
+  once('the-doppelganger', memory.copyFrom == null ? 'Choose a model for your next placement.'
+    : `Your next placement copies the stone at point ${memory.copyFrom + 1}.`);
+  if (has('the-wake')) {
+    const left = relicUsesLeft(state, 'the-wake');
+    marks['the-wake'] = left ? { figure: String(left), note: `${left} free ${left === 1 ? 'pull' : 'pulls'} left this Measure.` }
+      : { state: 'spent', note: 'No free pulls left this Measure.' };
   }
   once('chalk', 'Draw a wild stone on an empty point.');
   once('needle', 'Choose the next stone to draw.');
@@ -278,11 +287,15 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const swaps = reversalSteps(state);
   const selectedCopy = state.memory.copyFrom;
   if (sources.length) keys.push({
-    relic: 'cut', arg: 'copy', label: 'Doppelgänger', on: mode?.kind === 'copy',
+    relic: 'cut', arg: 'copy', label: relicReady(state, 'the-doppelganger') ? name('the-doppelganger') : 'Doppelgänger', on: mode?.kind === 'copy',
     note: selectedCopy != null ? 'Point ' + (selectedCopy + 1) : 'Choose',
-    title: ENGRAVING_DEFS.doppelganger.effect,
+    title: relicReady(state, 'the-doppelganger') ? RELIC_DEFS['the-doppelganger'].effect : ENGRAVING_DEFS.doppelganger.effect,
   });
-  for (const from of new Set(swaps.map(step => step.from))) {
+  const swapSources = [...new Set(swaps.map(step => step.from))];
+  if (swapSources.length && relicReady(state, 'the-reversal')) {
+    keys.push({ relic: 'cut', arg: 'swap-source', label: name('the-reversal'), note: 'Free',
+      on: mode?.kind === 'swap-source' || mode?.kind === 'reverse', title: RELIC_DEFS['the-reversal'].effect });
+  } else for (const from of swapSources) {
     keys.push({ relic: 'cut', arg: 'reverse:' + from, label: 'Reversal · ' + (from + 1), note: 'Free',
       on: mode?.kind === 'reverse' && mode.from === from, title: ENGRAVING_DEFS.reversal.effect });
   }
@@ -376,7 +389,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       break;
     }
     case 'copy':
-      prompt = 'Choose a stone to copy on the next arrival at the Doppelgänger.';
+      prompt = relicReady(state, 'the-doppelganger') ? 'Choose a stone for your next placement to copy.' : 'Choose a stone to copy on the next arrival at the Doppelgänger.';
       for (const pos of sources) {
         const stone = state.board[pos]!;
         choices.push({ relic: 'cut', arg: 'face:' + pos, label: 'Copy ' + stoneWord(stone) + ' at ' + (pos + 1),
@@ -384,8 +397,14 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       }
       if (selectedCopy != null) choices.push({ relic: 'cut', arg: 'clear', label: 'Clear copy' });
       break;
+    case 'swap-source':
+      prompt = RELIC_DEFS['the-reversal'].name + ' · choose the first stone to swap.';
+      for (const from of swapSources) {
+        choices.push({ relic: 'cut', arg: 'reverse:' + from, label: stoneWord(state.board[from]) + ' at ' + (from + 1) });
+      }
+      break;
     case 'reverse':
-      prompt = 'The Reversal · choose a stone to swap with point ' + (mode.from + 1) + ' for free.';
+      prompt = (relicReady(state, 'the-reversal') ? RELIC_DEFS['the-reversal'].name : ENGRAVING_DEFS.reversal.name) + ' · choose a stone to swap with point ' + (mode.from + 1) + ' for free.';
       for (const { from, to } of swaps) {
         if (from !== mode.from) continue;
         const score = reverseStones(state, from, to).score;
@@ -487,9 +506,9 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const magnet = state.memory.magnet;
   const pulls = magnet ? pullTargets(state) : [];
   if (magnet) {
-    const magnetic = magnet.whirlpool ? ENGRAVING_DEFS.whirlpool.name : STONE_DEFS.magnetic.name;
-    if (magnet.whirlpool && pulls.length) {
-      prompt = `The Whirlpool · Pull a stone into point ${magnet.to + 1} for free.`;
+    const magnetic = magnet.wake ? RELIC_DEFS['the-wake'].name : magnet.whirlpool ? ENGRAVING_DEFS.whirlpool.name : STONE_DEFS.magnetic.name;
+    if ((magnet.whirlpool || magnet.wake) && pulls.length) {
+      if (!prompt) prompt = `${magnetic} · Pull a stone into point ${magnet.to + 1} for free.`;
       choices.push({ relic: 'cut', arg: 'skip-pull', label: 'Skip pull' });
     }
     for (const from of pulls) {
@@ -511,7 +530,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   if (!prompt && formedOffers) prompt = 'The mill you just formed offers these until your next action.';
 
   const slides = state.memory.freeSlides ?? 0;
-  if (slides && (!prompt || (state.actions <= 0 && !magnet?.whirlpool))) {
+  if (slides && (!prompt || (state.actions <= 0 && !magnet?.whirlpool && !magnet?.wake))) {
     prompt = 'The Undertow · ' + slides + (slides === 1 ? ' free slide' : ' free slides') + ' to an empty point.';
   }
   const freeIndex = state.hand.findIndex(stone => stone.id === state.memory.compassStone);

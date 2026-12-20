@@ -4882,7 +4882,7 @@ export function positionTip(model: Model, pos: number): string {
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
     ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + silence
-      + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
+      + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
   const target = stone && status ? `<div class="meta">${status}</div>` : '';

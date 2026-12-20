@@ -148,7 +148,7 @@ describe('isolating Bridge and Reflection', () => {
 
   it.each(pairedRoles)('replays an isolated %s win and rejects an incorrect ban', (role) => {
     const banned = otherFormation(role);
-    const result = solve(role === 'bridge' ? 1 : 145, 1, fixed, role, true);
+    const result = solve(role === 'bridge' ? 6 : 145, 1, fixed, role, true);
     if (result.status !== 'win') throw new Error('Expected a win');
     expect(result.route.banned).toBe(banned);
     const report = replay(result.route, (before, step, after) => {

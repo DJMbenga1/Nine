@@ -1,7 +1,7 @@
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
-import { chooseNature, createRun, grantRelic, pendingNature, setTarget, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
+import { chooseCopy, chooseNature, createRun, grantRelic, pendingNature, setTarget, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
 import { reckon, totalOf } from '../src/reckoning';
 import { createPlaylog } from '../src/playlog';
 
@@ -30,6 +30,18 @@ describe('saved Attempt', () => {
     });
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('keeps the seven relics, the borrowed face and the spent Mask use across a reload', () => {
+    const run = attempt();
+    run.game.relics = ['the-doppelganger', 'the-polymath', 'the-reservoir', 'the-pyre', 'amber-resin', 'the-reversal', 'the-wake'];
+    run.game = placeStone(chooseCopy(run.game, 0), 0, 1).state;
+    expect(run.game.board[1]?.borrowed).toBeDefined();
+    expect(saveAttempt(run)).toBe(true);
+    const saved = loadAttempt()!.game;
+    expect(saved.relics).toEqual(run.game.relics);
+    expect(saved.board[1]).toEqual(run.game.board[1]);
+    expect(chooseCopy(saved, 0).memory.copyFrom).toBeUndefined();
+  });
 
   it('loads retired cuts alongside the new inscriptions', () => {
     const run = attempt();
