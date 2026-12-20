@@ -106,7 +106,7 @@ import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, 
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
-import { baysOf, butcherShares, restockCost } from './game/workshop';
+import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceBonus, carriedKnowledge, emptyInstrument } from './game/instruments';
@@ -5350,7 +5350,7 @@ function codexOmens(met: readonly string[]): string {
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
       <h4 class="codex-sub">Afflictions</h4>
       <div class="c-entries">${afflictions}</div>
-      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a stone inscribed with Tourmaline, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
+      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a stone inscribed with Tourmaline, a stone on The Prism Cut, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
       <div class="c-entries">${seals}</div>
@@ -5381,7 +5381,7 @@ export function codexMarkup(met: readonly string[] = []): string {
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
     STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type])).join('');
   const engravings = ENGRAVING_IDS.map((id) => codexEntry(
-    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id])).join('');
+    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id], '$' + ENGRAVING_DEFS[id].price)).join('');
   const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
@@ -6856,7 +6856,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       motionId: `engraving:${item.id}`,
       art: stencilPlate(item.id, offer),
       rule: def.effect + (stacking() ? repeatMark(item.id) ? ' Repeatable.' : ' Once per point.' : '') + (item.id === 'lens' ? ` Eligible stones: ${lensStones(model.stones).length}.` : ''),
-      price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
+      price: def.price, sold: item.sold, why: engravable(model, item.id) ? short(def.price) : 'No eligible point', verb: 'Choose a point', placard: 'cut into a point',
     };
   }
   const item = shop.mastery[offer];
@@ -7400,6 +7400,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
         if (!count) return 'All these lines already touch. Try a point farther away.';
         return count === 1 ? 'Connects one pair of separate mills.' : `Can connect ${count} pairs of separate mills.`;
       }
+      case 'looking-glass': return model.boardId === 'nexus' ? 'The center has no other point to reflect. Choose a point off center.' : '';
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
       case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
       case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
@@ -7443,7 +7444,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
     const first = picking.pos === point.id;
     const second = pair === point.id;
     // Once the first end is chosen, only a point with no engraving may take the second; the first may be pressed again to let it go.
-    const taken = seeking ? !first && marks.length > 0 : !repeatMark(offer.id) && marks.includes(offer.id);
+    const taken = seeking ? !first && marks.length > 0 : !canStartEngraving(model, offer.id, point.id);
     const selected = first || second;
     const icons = marks.map((id) => engravingMark(id)).join('');
     const hint = [placementHint(point.id), ...notes[point.id].map((note) => `${note.name}. ${note.text}`)].filter(Boolean).join(' ');
@@ -7452,7 +7453,8 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const link = paired && picking.pos != null && pair != null
     ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${pairPath(geometry.points[picking.pos], geometry.points[pair], offer.id === 'aqueduct')}</svg>`
     : '';
-  const ready = picking.pos != null && (!paired || pair != null);
+  const ready = picking.pos != null && canStartEngraving(model, offer.id, picking.pos)
+    && (!paired || (pair != null && pair !== picking.pos && model.engravings[pair]?.length === 0));
   const after = [...(model.engravings[picking.pos ?? -1] ?? []), offer.id];
   if (repeatMark(offer.id)) for (const id of model.relics ?? []) if (id === 'master-engraver') after.push(offer.id);
   const chosen = picking.pos == null

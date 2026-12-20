@@ -16,6 +16,23 @@ export const RING_MILLS = CLASSIC.rings;
 export const NEIGHBORS = CLASSIC.neighbors;
 export const MILLS_AT = CLASSIC.millsAt;
 
+const OPPOSITES = new Map<BoardId, number[]>();
+
+/** Each point's opposite, half a circle about the board's center. The Nexus center is its own. */
+export function oppositeOf(boardId: BoardId): number[] {
+  let map = OPPOSITES.get(boardId);
+  if (!map) {
+    map = inversionOf(boardOf(boardId));
+    OPPOSITES.set(boardId, map);
+  }
+  return map;
+}
+
+// A glass needs a different point to reflect, even when copied or moved by a relic.
+export function canHostEngraving(boardId: BoardId, pos: number, id: EngravingId): boolean {
+  return id !== 'looking-glass' || oppositeOf(boardId)[pos] !== pos;
+}
+
 const oppositeLines = new WeakMap<BoardGeometry, number[]>();
 
 /** A half turn must map every point to a different mill. Nexus has two self-opposite lines. */

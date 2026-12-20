@@ -6,6 +6,7 @@
  * `keyTargets`, `previewInvert`…), and every figure is the engine's preview, read without changing
  * anything or drawing on the Attempt's stream.
  */
+import { canHostEngraving } from './game/board';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { FLIGHT_LIMIT } from './game/relics';
 import { AFFLICTION_DEFS } from './game/challenge';
@@ -458,6 +459,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       // Paired engravings cannot be copied.
       for (const engraving of (state.engravings[from] ?? []).filter((id) => !pairedEngraving(id))) {
         for (const to of burin.to) {
+          if (!canHostEngraving(state.boardId, to, engraving)) continue;
           const outcome = to + ':' + engraving;
           if (copiesOffered.has(outcome)) continue;
           copiesOffered.add(outcome);
@@ -552,9 +554,11 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
   }
   let sigil: DenTray['sigil'] = null;
   if (copies(state.relics, 'the-wandering-sigil') > (state.shop.visit?.sigilUses ?? Number(!!state.shop.visit?.sigil))) {
-    const engraved = state.engravings.flatMap((list, pos) => (list.length ? [pos] : []));
     const bare = state.engravings.flatMap((list, pos) => (list.length ? [] : [pos]));
-    const chosen = sigilFrom && state.engravings[sigilFrom.pos]?.includes(sigilFrom.id) ? sigilFrom : null;
+    const movable = state.engravings.map(list => [...new Set(list)].filter(id =>
+      bare.some(to => canHostEngraving(state.boardId, to, id))));
+    const engraved = movable.flatMap((list, pos) => list.length ? [pos] : []);
+    const chosen = sigilFrom && movable[sigilFrom.pos]?.includes(sigilFrom.id) ? sigilFrom : null;
     if (engraved.length && bare.length) {
       if (!sigilOpen && !chosen) {
         sigil = { open: false, from: null, prompt: '', options: [{ label: 'Move an engraving', arg: 'open' }], points: [], engraved };
@@ -564,11 +568,11 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
           from: null,
           prompt: 'Choose the engraving to move.',
           options: [
-            ...engraved.flatMap((pos) => [...new Set(state.engravings[pos])].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${pos + 1}`, arg: `from:${pos}:${id}` }))),
+            ...engraved.flatMap((pos) => movable[pos].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${pos + 1}`, arg: `from:${pos}:${id}` }))),
             { label: 'Close', arg: 'back' },
           ],
           points: engraved.map((pos) => {
-            const id = state.engravings[pos][0];
+            const id = movable[pos][0];
             return { pos, arg: `from:${pos}:${id}`, label: `${ENGRAVING_DEFS[id].name}, point ${pos + 1}` };
           }),
           engraved,
@@ -579,7 +583,7 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
           from: chosen.pos,
           prompt: `Move ${ENGRAVING_DEFS[chosen.id].name} from point ${chosen.pos + 1} to an unengraved point.`,
           options: [{ label: 'Back', arg: 'back' }],
-          points: bare.map((pos) => ({ pos, arg: `to:${pos}`, label: `Point ${pos + 1}` })),
+          points: bare.filter(pos => canHostEngraving(state.boardId, pos, chosen.id)).map((pos) => ({ pos, arg: `to:${pos}`, label: `Point ${pos + 1}` })),
           engraved,
         };
       }

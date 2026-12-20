@@ -21,7 +21,7 @@ import { pairedEngraving, canOwn, copies, enhancementsOf, repeatCut, repeatMark 
  */
 import { collection } from './affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
-import { boardOf } from './board';
+import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
@@ -509,9 +509,14 @@ export function wareTags(shop: Shop, kind: ShopWareKind | 'bonus', offer: number
  * Whether some point can take this engraving. A paired cut also
  * needs a second point with no engraving at all, for its other end.
  */
-function engravable(state: Pick<GameState, 'engravings'>, id: EngravingId): boolean {
-  if (!pairedEngraving(id)) return state.engravings.some((marks) => repeatMark(id) || !marks.includes(id));
-  return state.engravings.some((marks, pos) => !marks.includes(id) && state.engravings.some((other, at) => at !== pos && other.length === 0));
+export function engravable(state: Pick<GameState, 'boardId' | 'engravings'>, id: EngravingId): boolean {
+  return state.engravings.some((_, pos) => canStartEngraving(state, id, pos));
+}
+
+export function canStartEngraving(state: Pick<GameState, 'boardId' | 'engravings'>, id: EngravingId, pos: number): boolean {
+  if (!canHostEngraving(state.boardId, pos, id)) return false;
+  if (!repeatMark(id) && state.engravings[pos]?.includes(id)) return false;
+  return !pairedEngraving(id) || state.engravings.some((marks, at) => at !== pos && marks.length === 0);
 }
 
 /** Every price a ware in the case can carry. A breakthrough's needs the state; without it, a study's. */

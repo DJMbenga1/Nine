@@ -10,7 +10,7 @@ import './lesson.css';
 import './compact.css';
 import './stone-ui.css';
 import { bargainReady } from './game/game';
-import { copies, repeatMark, pairedEngraving, repeatCut } from './game/defs';
+import { copies, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import '@fontsource/eb-garamond/600.css';
@@ -143,7 +143,7 @@ import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './re
 import { STONE_SCORE, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
-import { inventoryReport, type InventoryReport } from './game/workshop';
+import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
 import { loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
@@ -907,7 +907,7 @@ const view = createView(app, {
       paint();
       return;
     }
-    if (!repeatMark(id) && game.engravings[pos]?.includes(id)) return;
+    if (!canStartEngraving(game, id, pos)) return;
     if (picking.pos !== pos) sound.lift(true);
     session.picking = { kind: 'engraving', offer: picking.offer, pos };
     paint();

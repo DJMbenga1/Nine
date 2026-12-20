@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
+import { areAdjacent, boardOf, canHostEngraving, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
@@ -569,18 +569,6 @@ export function wormholeOf(state: Pick<GameState, 'wormholes' | 'engravings' | '
 /** Points that may take the second end of a paired engraving first cut at `pos`: any other point with no engraving. */
 export function wormholeSeats(state: Pick<GameState, 'engravings'>, pos: number): number[] {
   return state.engravings.flatMap((marks, other) => (other !== pos && marks.length === 0 ? [other] : []));
-}
-
-const OPPOSITES = new Map<BoardId, number[]>();
-
-/** Each point's opposite, half a circle about the board's center. The Nexus center is its own. */
-function oppositeOf(boardId: BoardId): number[] {
-  let map = OPPOSITES.get(boardId);
-  if (!map) {
-    map = inversionOf(boardOf(boardId));
-    OPPOSITES.set(boardId, map);
-  }
-  return map;
 }
 
 /**
@@ -1380,6 +1368,7 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
   const price = ENGRAVING_DEFS[offer.id].price;
   if (state.money < price) return fail(state, 'funds');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return fail(state, 'bad-pos');
+  if (!canHostEngraving(state.boardId, pos, offer.id)) return fail(state, 'bad-pos');
   if (!repeatMark(offer.id) && state.engravings[pos].includes(offer.id)) return fail(state, 'engraved');
   const paired = pairedEngraving(offer.id);
   if (paired && (pair == null || !Number.isInteger(pair) || !wormholeSeats(state, pos).includes(pair))) return fail(state, 'bad-pos');
@@ -1760,7 +1749,7 @@ export function upgradeStone(state: GameState, stoneId: string, type: StoneType)
 
 export function grantEngraving(state: GameState, pos: number, id: EngravingId): GameState {
   if (!Object.hasOwn(ENGRAVING_DEFS, id) || !Number.isInteger(pos) || pos < 0 || pos >= state.engravings.length) return state;
-  if (!repeatMark(id) && state.engravings[pos].includes(id)) return state;
+  if (!canHostEngraving(state.boardId, pos, id) || (!repeatMark(id) && state.engravings[pos].includes(id))) return state;
   const engravings = state.engravings.map((marks) => marks.slice());
   engravings[pos] = [...engravings[pos], id];
   return { ...state, engravings };
@@ -2867,8 +2856,8 @@ export function engraveCopy(state: GameState, from: number, to: number, engravin
   if (!lines.some(line => line.from.includes(from) && line.to.includes(to))) return fail(state, 'bad-target');
   if ((state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const source = state.engravings[from] ?? [];
-  const id = engraving ?? source.find((entry) => !pairedEngraving(entry));
-  if (!id || !source.includes(id) || pairedEngraving(id)) return fail(state, 'bad-target');
+  const id = engraving ?? source.find((entry) => !pairedEngraving(entry) && canHostEngraving(state.boardId, to, entry));
+  if (!id || !source.includes(id) || pairedEngraving(id) || !canHostEngraving(state.boardId, to, id)) return fail(state, 'bad-target');
   const engravings = state.engravings.map((list, pos) => (pos === to ? [id] : list));
   const memory = { ...useRelic(state.memory, 'the-self-cutting-burin'), burin: null };
   // Nothing scores: a line the copy lets stand (a Prismatic making its stone wild) scores when it is next formed.
@@ -2926,7 +2915,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
   if (used >= copies(state.relics, 'the-wandering-sigil')) return fail(state, 'sold');
   const source = state.engravings[from] ?? [];
   const id = engraving ?? source[0];
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || !id || !source.includes(id)) return fail(state, 'bad-target');
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || !id || !source.includes(id) || !canHostEngraving(state.boardId, to, id)) return fail(state, 'bad-target');
   if (to < 0 || to >= state.engravings.length || (state.engravings[to]?.length ?? 0) > 0) return fail(state, 'engraved');
   const engravings = state.engravings.map((list, pos) => {
     if (pos === from) return list.filter((entry, index) => index !== list.indexOf(id) || entry !== id);
@@ -3497,7 +3486,9 @@ function offersAfter(before: GameState, state: GameState, score: ActionScore, ac
       // The Burin cannot copy half of a pair.
       const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => !pairedEngraving(id)));
       const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
-      if (from.length && to.length) lines.push({ millId: mill.millId, from, to });
+      if (from.some(pos => state.engravings[pos].some(id => !pairedEngraving(id) && to.some(dest => canHostEngraving(state.boardId, dest, id))))) {
+        lines.push({ millId: mill.millId, from, to });
+      }
     }
     const [first, ...additional] = lines;
     if (first) memory.burin = additional.length ? { ...first, additional } : first;
