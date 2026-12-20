@@ -718,7 +718,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       const count = line.filter(pos => activeMarksAt(query, pos).length > 0).length;
       if (count >= 2) multipliers.push({ label: RELIC_DEFS['architect'].name, factor: count === 3 ? 4 : 2, relic: 'architect' });
     }
-    for (const _crown of activated.crowns) multipliers.push({ label: 'Crown ×2', factor: 2 });
+    multipliers.push(...activated.crowns.values());
     // A Moonstone's charges score its next direct mill whole: every line it forms in this action.
     for (const id of activated.moons) {
       const factor = moonFactor(query.moon?.[id] ?? 0);
@@ -777,7 +777,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       for (let i = 1; i < relicCount(query, flat.relic); i++) flats.push({ ...flat });
     }
     for (const mult of multipliers.slice()) {
-      if (!mult.relic || mult.relic === 'gambler') continue;
+      // King's Decree extends eligibility. The factor still belongs to each Crown, once.
+      if (!mult.relic || mult.relic === 'gambler' || mult.relic === 'kings-decree') continue;
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
     }
     settleThresholds(flats, multipliers, stoneExact);
@@ -1984,8 +1985,8 @@ interface MillActivation {
   infusion: Map<string, number>;
   removed: string[];
   relics: RelicId[];
-  /** Crowns in this line that stand in two completed lines: each scores the line ×2. */
-  crowns: string[];
+  /** One factor per qualifying stone on this line, including Mirrors copying Crown. */
+  crowns: Map<string, Multiplier>;
   /** Moonstones whose nature acted in this line: each scores it by its charges. */
   moons: string[];
   /** Eclipses (or Mirrors using one) placed or slid to form this line: each absorbs the rest of it. */
@@ -2134,7 +2135,7 @@ function activateMill(
   const innate = new Map<string, number>();
   const infusion = new Map<string, number>();
   const removed: string[] = [];
-  const crowns: string[] = [];
+  const crowns = new Map<string, Multiplier>();
   const moons: string[] = [];
   const eclipses: string[] = [];
   const unstable: string[] = [];
@@ -2154,13 +2155,17 @@ function activateMill(
   if (extra.formedNow) ordered.forEach((entry, index) => {
     if (!entry.stone || !readable(index)) return;
     const resolved = abilityOf(query, entry.stone, readable(index - 1), readable(index + 1));
-    // A Crown standing in two completed lines raises each of them whole.
-    if (resolved.ability === 'crown' && !crowns.includes(entry.stone.id)) {
-      const standing = standingMills(query, entry.position, formed);
-      const beside = hasRelic(query.relics, 'kings-decree') && geo(query).neighbors[entry.position].some(pos =>
-        geo(query).millsAt[pos].some(id => id !== millId && formed.has(id)));
-      if (standing >= 2 || beside) crowns.push(entry.stone.id);
-      if (standing < 2 && beside) triggered.add('kings-decree');
+    // Check the scoring stone's own intersection, even when a Mirror borrowed the ability.
+    if (resolved.ability === 'crown') {
+      const shared = standingMills(query, entry.position, formed) >= 2;
+      const decree = !shared && hasRelic(query.relics, 'kings-decree') && geometry.neighbors[entry.position].some(pos =>
+        geometry.millsAt[pos].some(id => id !== millId && formed.has(id)));
+      if (shared || decree) {
+        const name = resolved.copied ? 'Mirror (Crown)' : 'Crown';
+        crowns.set(entry.stone.id, decree
+          ? { label: `${name} (${RELIC_DEFS['kings-decree'].name}) ×2`, factor: 2, relic: 'kings-decree' }
+          : { label: `${name} ×2`, factor: 2 });
+      }
     }
     // A Moonstone answers its line once, whatever scores again; its charges are read by the line.
     if (resolved.ability === 'moonstone' && !moons.includes(entry.stone.id)) moons.push(entry.stone.id);

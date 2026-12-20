@@ -140,7 +140,7 @@ import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLin
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
-import { STONE_SCORE, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
@@ -3170,7 +3170,7 @@ function flatsText(beat: Extract<Beat, { kind: 'mill' }>): string {
 
 function multipliersLabel(beat: Extract<Beat, { kind: 'mill' }>): string {
   return [
-    ...beat.multipliers.map((mult) => `${mult.label} ×${mult.factor}`),
+    ...beat.multipliers.map((mult) => `${bareLabel(mult.label)} ×${mult.factor}`),
     ...(beat.boost ? [`${beat.boost.label.replace(/^The /, '')} +${beat.boost.percent}%`] : []),
     ...beat.penalties,
   ].join('\n');

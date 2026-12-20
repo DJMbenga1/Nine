@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
-import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, retortStone, setTarget } from '../src/game/game';
+import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, previewPlace, retortStone, setTarget } from '../src/game/game';
 import type { ActionResult } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf, winReceipt } from '../src/reckoning';
 import { discardSlip } from '../src/discardview';
@@ -27,6 +27,22 @@ function sheet(result: ActionResult) {
 }
 
 describe('scoring previews and receipts', () => {
+  it('previews and prints one Crown factor for the shared stone in a Linked Mill', () => {
+    const game = line();
+    game.board[2]!.intrinsic = 'crown';
+    for (const p of [3, 4]) game.board[p] = stone({ id: 'p' + p, color: 'green' });
+    game.completedMills = [1];
+    game.scoredLines = [1];
+    const preview = previewPlace(game, 0, 1);
+    const result = placeStone(game, 0, 1);
+    expect(result.score).toEqual(preview);
+    expect(preview!.mills).toMatchObject([{ formation: 'linked', factor: 2 }]);
+    expect(forecastMultipliers(preview!.mills)).toEqual(['×2']);
+    const receipt = sheet(result);
+    expect(receipt).toContain('Crown');
+    expect(receipt).not.toContain('Crown ×2 ×2');
+  });
+
   it('lists two Restorations when a Crown returns from The Retort to the same pair of lines', () => {
     const game = line();
     game.relics = ['the-retort'];

@@ -820,7 +820,7 @@ function halve(value: bigint): bigint {
 }
 
 /** A multiplier's name without its factor: "Crown ×2" is "Crown". */
-function bareLabel(label: string): string {
+export function bareLabel(label: string): string {
   return label.replace(/\s*×\s*[\d½]+$/, '').trim();
 }
 

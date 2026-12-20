@@ -62,7 +62,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'crown',
     name: 'Crown',
     rarity: 'rare',
-    ability: 'Each new mill through this Crown scores ×2 if the Crown stands in two mills. A Crown on an older side alone gives no multiplier.',
+    ability: 'Each mill formed through this Crown scores ×2 if another mill also passes through it. In a Linked Mill, the Crown must be the shared stone.',
   },
   void: {
     id: 'void',

@@ -98,7 +98,7 @@ import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import type { RelicLink } from './reliclinks';
-import { STONE_SCORE, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
@@ -6187,7 +6187,7 @@ export function reckoningMarkup(record: Reckoned): string {
           const round = step.kind === 'percent' ? ', rounded down' : '';
           return `<tr class="mult"><td colspan="2">${tag} ${step.label === beat.name + ' Breakthrough' ? 'Breakthrough' : step.label}${round}
             <b>${figure(steps[i].value, '')} ${step.mark}</b></td><td class="sum">${figure(step.value, '=')}</td></tr>`;
-        }).join('') : beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
+        }).join('') : beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${bareLabel(mult.label)}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
