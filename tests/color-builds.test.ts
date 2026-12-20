@@ -390,16 +390,30 @@ describe('green', () => {
     expect(c.state.board.slice(0, 3).map(x => x?.baseValue)).toEqual([25, 25, 25]);
   });
 
-  it('pays and grows per direct green line, including both arms and restorations', () => {
+  it('tracks Orchard cash by point, keeps stacked growth and resets after the Workshop', () => {
+    const s = line('green', []);
+    s.engravings[0] = ['orchard', 'orchard'];
+    s.engravings[1] = ['orchard'];
+    const preview = previewPlace(s, 0, 1);
+    expect(s.memory.orchardPaid).toBeUndefined();
+    const first = placeStone(s, 0, 1);
+    expect(first.score).toEqual(preview);
+    expect(first.state.money - s.money).toBe(6);
+    expect(first.state.board[0]?.baseValue).toBe(55);
+    expect(first.state.memory.orchardPaid).toEqual([0, 1]);
+    expect(leaveShop(setTarget(first.state, 0)).memory.orchardPaid).toBeUndefined();
+  });
+
+  it('pays once at a shared Orchard but grows on both arms and restorations', () => {
     const s = grantEngraving(line('green', ['the-golden-bough', 'emerald-ledger'], double), 1, 'orchard');
     s.board[6] = stone({ id: 'ghost', color: 'green', spectral: true });
     const first = placeStone(s, 0, 1);
     expect(first.score).toEqual(previewPlace(s, 0, 1));
-    expect(first.state.money - s.money).toBe(6 + 2 + 2);
+    expect(first.state.money - s.money).toBe(3 + 2 + 2);
     expect(first.state.board[1]?.baseValue).toBe(40);
     const away = moveStone(first.state, 2, 3).state;
     const back = moveStone(away, 3, 2);
-    expect(back.state.money - away.money).toBe(5);
+    expect(back.state.money - away.money).toBe(2);
     expect(back.state.board[1]?.baseValue).toBe(55);
   });
 

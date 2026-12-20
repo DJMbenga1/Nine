@@ -358,9 +358,14 @@ export function compassPlacement(state: GameState, handIndex: number): boolean {
   return state.memory.compassStone != null && state.hand[handIndex]?.id === state.memory.compassStone;
 }
 
-// The Undertow pays for ordinary slides, never swaps or another ability's move.
-function freeSlide(state: GameState, to: number): boolean {
-  return !!state.memory.freeSlides && !state.board[to];
+// Both directions share a use. A swap at adjacent endpoints is not a traversal.
+function freeWormhole(state: GameState, from: number, to: number): boolean {
+  return !state.board[to] && wormholeOf(state, from) === to &&
+    !state.memory.usedWormholes?.includes(Math.min(from, to));
+}
+
+function freeSlide(state: GameState, from: number, to: number): boolean {
+  return !state.board[to] && (!!state.memory.freeSlides || freeWormhole(state, from, to));
 }
 
 function hub(state: GameState, from: number, to: number) {
@@ -433,7 +438,7 @@ export function hasLegalAction(state: GameState): boolean {
     if (state.memory.compassStone && state.hand.some((_, i) =>
       compassPlacement(state, i) && placementTargets(state, i).length > 0)) return true;
     if (state.memory.magnet?.whirlpool && pullTargets(state).length) return true;
-    return !!state.memory.freeSlides && state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
+    return state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
   }
   // Each stone in hand answers for itself: a Color Lock may take one and refuse another.
   for (let hand = 0; hand < state.hand.length; hand++) if (placementTargets(state, hand).length > 0) return true;
@@ -693,7 +698,7 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   const left = arrivals(state, board).map((stone, pos) =>
     stone && (leaving.has(stone.id) || chalkScored(state, score, pos, stone)) ? null : stone);
   const free = step.kind === 'chalk' || (step.kind === 'place' && compassPlacement(state, step.hand))
-    || (step.kind === 'move' && (step.free || freeSlide(state, step.to)));
+    || (step.kind === 'move' && (step.free || freeSlide(state, step.from, step.to)));
   const final = free ? left : fadeGhosts(state, { ...state, board: left }).board;
   return vanishingSeals(measure, playGeometry(state), final, score);
 }
@@ -708,13 +713,17 @@ export function moveTargets(state: GameState, from: number): number[] {
  * points. `moveTargets` keeps those the color rules allow; the board explains the rest.
  */
 export function moveReach(state: GameState, from: number): number[] {
-  if (state.phase !== 'playing' || (state.actions <= 0 && !state.memory.freeSlides)) return [];
+  if (state.phase !== 'playing') return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
   const closed = closedNow(state);
   const stone = state.board[from]!;
   if (stone.spectral) return [];
+  if (state.actions <= 0 && !state.memory.freeSlides) {
+    const other = wormholeOf(state, from);
+    return other != null && !closed.has(other) && freeWormhole(state, from, other) ? [other] : [];
+  }
   const swaps = state.actions > 0 && (activeNature(state, from, 'trickster') || state.memory.understudies?.includes(stone.id));
   const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
@@ -815,7 +824,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   const board = movedBoard(state, from, to);
   const query = scoreQuery(state, board, 'move', stone.id, state.hand, to, from);
   if (isFlight(state, from, to)) query.flying = true;
-  return evaluateTransition(freeSlide(state, to) ? offTheClock(query) : query);
+  return evaluateTransition(freeSlide(state, from, to) ? offTheClock(query) : query);
 }
 
 /**
@@ -873,7 +882,7 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
 
 export function moveStone(state: GameState, from: number, to: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
-  const free = freeSlide(state, to);
+  const free = freeSlide(state, from, to);
   if (state.actions <= 0 && !free) return fail(state, 'no-actions');
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= state.board.length || to < 0 || to >= state.board.length) {
     return fail(state, 'not-adjacent');
@@ -896,7 +905,17 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   if (blocked) return fail(state, blocked.kind);
 
   const board = movedBoard(state, from, to);
-  const ready = free ? { ...state, memory: { ...state.memory, freeSlides: (state.memory.freeSlides ?? 0) - 1 } } : state;
+  // Spend the pair-specific use before an Undertow slide that can go anywhere.
+  let ready = state;
+  if (free) {
+    const memory = { ...state.memory };
+    if (freeWormhole(state, from, to)) {
+      memory.usedWormholes = [...(memory.usedWormholes ?? []), Math.min(from, to)];
+    } else {
+      memory.freeSlides = (memory.freeSlides ?? 0) - 1;
+    }
+    ready = { ...state, memory };
+  }
   return commit(ready, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'move',
     ...(flying ? { flying: true } : {}),
@@ -4097,6 +4116,7 @@ function scoreQuery(
     notched: memory.notched,
     firstFigure: memory.firstFigure,
     resonantLines: memory.resonantLines,
+    orchardPaid: memory.orchardPaid,
     actionsLeft: state.actions,
     rollSeed: state.seed ^ Math.imul(state.round, 100003) ^ Math.imul(memory.actionNumber ?? 0, 7919),
     relicGrowth: state.relicGrowth,
@@ -4362,7 +4382,7 @@ function canPlace(state: GameState, handIndex: number, pos: number): boolean {
 function canMove(state: GameState, from: number, to: number): boolean {
   return (
     state.phase === 'playing' &&
-    (state.actions > 0 || freeSlide(state, to)) &&
+    (state.actions > 0 || freeSlide(state, from, to)) &&
     !!state.board[from] &&
     moveTargets(state, from).includes(to)
   );
@@ -4420,6 +4440,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
     ...(score.notched ? { notched: score.notched } : {}),
     ...(score.firstFigure ? { firstFigure: score.firstFigure.id } : {}),
     ...(score.resonantLines ? { resonantLines: score.resonantLines } : {}),
+    ...(score.orchardPaid ? { orchardPaid: score.orchardPaid } : {}),
     ...(after.nail ? { nail: after.nail } : {}),
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),

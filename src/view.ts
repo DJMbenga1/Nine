@@ -6743,7 +6743,7 @@ function markRule(id: EngravingId, n: number): string {
     case 'anchor': case 'keystone': case 'reservoir': return stackedPoints(effect, n);
     case 'amplifying-seal': return `Per copy · ${effect}`;
     case 'pyre': return `Direct red mills here score ×${3n ** BigInt(n)}. Offer one red stone for ×${9n ** BigInt(n)} instead.`;
-    case 'orchard': return effect.replace('$3', '$' + 3*n).replace('+15', '+' + 15*n);
+    case 'orchard': return effect.replace('+15', '+' + 15*n);
     case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;
     case 'echo': return `The stone here scores ${2*n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
     case 'momentum': case 'palimpsest': return effect.replace('×2', '×' + 2n ** BigInt(n));
@@ -7404,7 +7404,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
       case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
       case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
-      case 'orchard': return 'Rebuild green mills here to grow the stones and earn money each time.';
+      case 'orchard': return 'Green mills grow the stones each time. This point pays $3 once per Measure.';
       case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
       case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
       case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';

@@ -773,7 +773,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   wormhole: {
     id: 'wormhole',
     name: 'Wormhole',
-    effect: 'When you cut it, choose a second point with no engraving; it is cut there too. A stone may slide from either point to the other, however far apart they are, as if a groove joined them.',
+    effect: 'Choose a second point with no engraving. Slide between the two points in either direction. The first slide through this pair each Measure is free.',
     price: ENGRAVING_PRICE,
   },
   'looking-glass': {
@@ -798,7 +798,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'orchard',
     name: 'The Orchard',
     price: ENGRAVING_PRICE,
-    effect: 'Each direct green mill here earns $3 and permanently gives every real stone in that mill +15 base.',
+    effect: 'Each direct green mill here permanently gives its real stones +15 base. Earn $3 the first time a green mill scores here each Measure.',
   },
   aqueduct: {
     id: 'aqueduct',

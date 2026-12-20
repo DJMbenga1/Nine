@@ -106,7 +106,7 @@ describe('Paracelsus’s Three Principles', () => {
     marks[17] = ['orchard', 'orchard', 'gilded'];
     const score = evaluateTransition({ ...spectrum(), engravings: marks, relics: ['three-principles', 'three-principles'] });
     expect(score.money.filter(g => g.source === 'Coffer').map(g => g.amount)).toEqual([2, 2, 2]);
-    expect(score.money.filter(g => g.source === 'The Orchard').map(g => g.amount)).toEqual([6]);
+    expect(score.money.filter(g => g.source === 'The Orchard').map(g => g.amount)).toEqual([3]);
     expect(score.orchardGains?.map(g => g.amount)).toEqual([30, 30, 30]);
   });
 

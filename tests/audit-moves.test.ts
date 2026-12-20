@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
 import {
-  createRun, discardStone, editMeasure, grantEngraving, measureOf, moveEntryBlock, moveStone, moveTargets,
+  createRun, discardStone, editMeasure, grantEngraving, leaveShop, setTarget, measureOf, moveEntryBlock, moveStone, moveTargets,
   placeStone, previewMove, previewProcession, processionMove, processionSteps, unlockAffliction, wormholeOf,
 } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
+import { relicTray } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
 /** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
@@ -123,6 +124,50 @@ describe('A Trickster beside its Wormhole partner', () => {
   }
   const trickster = () => stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon' });
 
+  it('shares one free slide across both directions and resets it after the Workshop', () => {
+    const s = table(22, { 22: stone({ id: 'traveler' }), 0: stone({ id: 'a' }), 2: stone({ id: 'b' }) });
+    const preview = previewMove(s, 22, 1);
+    expect(preview?.mills).toHaveLength(1);
+    expect(s.memory.usedWormholes).toBeUndefined();
+    const first = moveStone(s, 22, 1);
+    expect(first.score).toEqual(preview);
+    expect(first.state.actions).toBe(s.actions);
+    expect(first.state.memory.actionNumber).toBe(s.memory.actionNumber);
+    const back = moveStone(first.state, 1, 22);
+    expect(back.state.actions).toBe(s.actions - 1);
+    expect(leaveShop(setTarget(back.state, 0)).memory.usedWormholes).toBeUndefined();
+  });
+
+  it('keeps the free slide separate for each pair and preserves Undertow', () => {
+    const s = table(22, { 1: stone({ id: 'a' }), 2: stone({ id: 'b' }) });
+    s.engravings[2] = ['wormhole'];
+    s.engravings[18] = ['wormhole'];
+    s.wormholes!.push([2, 18]);
+    s.memory.freeSlides = 1;
+    const first = moveStone(s, 1, 22).state;
+    const second = moveStone(first, 2, 18).state;
+    expect(second.memory.usedWormholes).toEqual([1, 2]);
+    expect(second.memory.freeSlides).toBe(1);
+    const third = moveStone(second, 22, 1).state;
+    expect(third.memory.freeSlides).toBe(0);
+    expect(third.actions).toBe(s.actions);
+  });
+
+  it('allows only the unused tunnel after the last paid action', () => {
+    const s = table(22, { 0: stone({ id: 'traveler' }) });
+    s.actions = 1;
+    const last = moveStone(s, 0, 1).state;
+    expect(last.actions).toBe(0);
+    expect(last.phase).toBe('playing');
+    expect(moveTargets(last, 1)).toEqual([22]);
+    expect(relicTray(last, null, null)?.prompt).toContain('Wormhole');
+    expect(moveStone(last, 1, 0).ok).toBe(false);
+    const free = moveStone(last, 1, 22);
+    expect(free.ok).toBe(true);
+    expect(free.state.actions).toBe(0);
+    expect(free.state.phase).toBe('defeat');
+  });
+
   it.each([1, 22])('needs both Wormhole ends awake and reopens after unlocking point %i', pos => {
     const s = table(22, { 1: stone({ id: 'traveler' }) });
     s.relics = ['the-black-key'];
@@ -142,6 +187,8 @@ describe('A Trickster beside its Wormhole partner', () => {
     const preview = previewMove(state, 1, 9);
     const result = moveStone(state, 1, 9);
     expect(result.ok).toBe(true);
+    expect(result.state.actions).toBe(state.actions - 1);
+    expect(result.state.memory.usedWormholes).toBeUndefined();
     expect(result.state.board[9]?.id).toBe('t');
     expect(result.state.board[1]?.id).toBe('b');
     expect(result.score).toEqual(preview);

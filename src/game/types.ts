@@ -598,9 +598,12 @@ export interface LedgerEntry {
 }
 
 export interface RoundMemory {
+  /** Smaller endpoint of each Wormhole whose free slide has been used. */
+  usedWormholes?: number[];
   ledgerAtStart?: LedgerEntry[];
   notched?: string[];
   resonantLines?: number[];
+  orchardPaid?: number[];
   firstFigure?: FormationId;
   quietActions?: number;
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
@@ -1390,6 +1393,7 @@ export interface ActionScore {
   ledger?: { page: LedgerEntry[]; closed: LedgerEntry[][] };
   notched?: string[];
   resonantLines?: number[];
+  orchardPaid?: number[];
   firstFigure?: { id: FormationId; extra: number };
   forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];

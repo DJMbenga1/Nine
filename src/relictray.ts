@@ -21,6 +21,7 @@ import {
   altarTargets,
   exchangeTargets,
   keyTargets,
+  moveTargets,
   openPages,
   overflow,
   playGeometry,
@@ -515,7 +516,11 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
   const freeIndex = state.hand.findIndex(stone => stone.id === state.memory.compassStone);
   if (freeIndex >= 0 && !prompt) prompt = `The Compass · Stone ${freeIndex + 1} is free to place.`;
-  if (!keys.length && !choices.length && !pages.length && !slides && freeIndex < 0) return null;
+  // At zero actions, without Undertow, the only legal slides are unused Wormholes.
+  const tunnel = state.actions === 0 && !slides && state.wormholes?.some(([a, b]) =>
+    moveTargets(state, a).includes(b) || moveTargets(state, b).includes(a));
+  if (tunnel && !prompt) prompt = 'Wormhole · Slide to the other end for free.';
+  if (!keys.length && !choices.length && !pages.length && !slides && freeIndex < 0 && !tunnel) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };
 }
 

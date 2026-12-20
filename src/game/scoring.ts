@@ -76,6 +76,7 @@ export interface ScoreQuery {
   ledger?: readonly LedgerEntry[];
   notched?: readonly string[];
   resonantLines?: readonly number[];
+  orchardPaid?: readonly number[];
   firstFigure?: FormationId;
   /** Built once for large racks and shared by the action's tie-breaks and replays. */
   relicCounts?: ReadonlyMap<RelicId, number>;
@@ -514,6 +515,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const rubyMap = new Map<string, number>();
   const innateMap = new Map<string, number>();
   const orchardMap = new Map<string, number>();
+  // The two arms of a Double can share a point. Growth counts both, cash counts the point once.
+  const orchardPaid = new Set(query.orchardPaid);
   const infusionMap = new Map<string, number>();
   const removed: string[] = [];
   const sparks: Spark[] = [];
@@ -662,7 +665,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (!replay && color === 'green') for (const position of line) {
       const count = copies(activeMarksAt(query, position), 'orchard');
       if (!count) continue;
-      money.push({ source: ENGRAVING_DEFS.orchard.name, amount: 3 * count, position });
+      if (!orchardPaid.has(position)) {
+        orchardPaid.add(position);
+        money.push({ source: ENGRAVING_DEFS.orchard.name, amount: 3, position });
+      }
       for (const pos of line) {
         const partner = query.board[pos];
         if (partner && !partner.spectral) addGain(orchardMap, partner.id, 15 * count);
@@ -1233,6 +1239,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(ledger ? { ledger } : {}),
     ...(firstFigure ? { firstFigure } : {}),
     ...(resonantLines ? { resonantLines } : {}),
+    ...(orchardPaid.size > (query.orchardPaid?.length ?? 0) ? { orchardPaid: [...orchardPaid] } : {}),
     ...(notched && notched.size > (query.notched?.length ?? 0) ? { notched: [...notched] } : {}),
     mills,
     ...(principles.length ? { principles } : {}),
