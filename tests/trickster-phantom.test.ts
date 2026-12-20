@@ -77,15 +77,15 @@ describe('Phantom', () => {
     }
   });
 
-  it('keeps Growth, Amber and Jasper gains local to the ghost until it fades', () => {
+  it('keeps Growth and legacy Amber gains local to the ghost until it fades', () => {
     const start = haunt();
     start.board[1]!.enhancements = ['amber', 'jasper'];
     start.relics = ['haunted-ground'];
     const next = moveStone(start, 1, 9).state;
     const scored = placeStone(next, 0, 2).state;
-    expect(scored.board[1]?.baseValue).toBe(24 + 4 + 10 + 15);
+    expect(scored.board[1]?.baseValue).toBe(24 + 4 + 10);
     expect(scored.board[9]?.baseValue).toBe(24 + 4);
-    expect(scored.memory.jasper).toContain('ghost-p-1:simple');
+    expect(scored.memory.jasper).not.toContain('ghost-p-1:simple');
     const faded = discardStone(discardStone(scored, 0).state, 0).state;
     expect(faded.board[1]).toBeNull();
     expect(faded.memory.jasper).not.toContain('ghost-p-1:simple');
@@ -172,5 +172,5 @@ it('awards Exchange and Mercury to the stone moved back by a Trickster', () => {
   const plain = previewMove(start, 1, 9)!;
   expect(plain.mills[0].formation).toBe('exchange');
   start.board[9] = stone({ id: 'b9', color: 'blue', type: 'mercury' });
-  expect(previewMove(start, 1, 9)!.points).toBe(plain.points + 40);
+  expect(previewMove(start, 1, 9)!.points).toBe(plain.points + 50);
 });

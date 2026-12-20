@@ -1,6 +1,6 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
 import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
-import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
+import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
@@ -74,7 +74,7 @@ export function ruleContext(
   return {
     instrument,
     natures,
-    inscriptions: STONE_TYPES.filter((type) => cut.has(type)),
+    inscriptions: SAVED_STONE_TYPES.filter((type) => cut.has(type)),
     inscribed,
     relics: [...relics],
     engravings: (Object.keys(ENGRAVING_DEFS) as EngravingId[]).filter((id) => engraved.has(id)),
@@ -139,7 +139,7 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   // The Crown nature's ×2 multiplies the whole mill, so The Long Shadow leaves it be.
   const natures = (['void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
-  const cuts = (['crown', 'onyx', 'obsidian', 'lapis', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
+  const cuts = (['crown', 'onyx', 'obsidian', 'lapis', 'opal', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
   const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
   const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
   return [
@@ -236,7 +236,13 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
 export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext | null): string {
   if (ctx) {
     const text = tailored(id, pale, ctx);
-    if (text) return text;
+    if (text) {
+      if (!ctx.inscriptions.includes('hematite')) return text;
+      // Avoid listing Hematite itself among the inscriptions the Omen disables.
+      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. Other stones keep their marks and still count as inscribed.';
+      if (id === 'alchemists-folly') return 'Stones without Hematite score at 10 base with inactive inscriptions. Permanent base values and gains are preserved.';
+      return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
+    }
   }
   return omenEffect(id, pale, NATURE_NAMES);
 }
@@ -339,7 +345,12 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     const def = SEAL_DEFS[seal.kind];
     notes.push({ name: def.name, text: seal.open ? `Opened. (${def.condition})` : `Closed. Opens by itself when you ${def.condition.charAt(0).toLowerCase()}${def.condition.slice(1)}` });
   }
-  if (measure.dormant.includes(pos)) add('dormant');
+  if (measure.dormant.includes(pos)) {
+    const stone = board[pos];
+    if (stone && enhancementsOf(stone).includes('hematite')) {
+      notes.push({ name: AFFLICTION_DEFS.dormant.name, text: 'Hematite keeps this stone active. Engravings on this point remain dormant.' });
+    } else add('dormant');
+  }
   if (measure.bound.includes(pos)) add('binding');
   if (measure.insulated.includes(pos)) add('insulated');
   if (measure.fracture.includes(pos)) {

@@ -22,30 +22,30 @@ function modelOf(game: GameState, extra: Partial<Model> = {}): Model {
 }
 
 describe('K30: an inscription is shown at the price it is sold for', () => {
-  const magnetic = (money: number) => {
+  const hematite = (money: number) => {
     const game = workshop([], money);
-    return { ...game, shop: { ...game.shop!, stones: [{ type: 'magnetic' as const, sold: false }] } };
+    return { ...game, shop: { ...game.shop!, stones: [{ type: 'hematite' as const, sold: false }] } };
   };
 
-  it('prices Magnetic at $5 on the stand, and says $4 is $1 short', () => {
-    expect(inscriptionPrice('magnetic')).toBeGreaterThan(PRICES.stone);
-    const price = inscriptionPrice('magnetic');
-    const poor = magnetic(price - 1);
+  it('prices Hematite at $3 on the stand, and says $2 is $1 short', () => {
+    expect(inscriptionPrice('hematite')).toBe(PRICES.stone);
+    const price = inscriptionPrice('hematite');
+    const poor = hematite(price - 1);
     const detail = detailFor(modelOf(poor), { kind: 'stone', offer: 0 });
     expect(detail).toContain(`<b>$${price}</b></button>`);
     expect(detail).toContain('aria-disabled="true" data-why="short $1"');
-    // The engine agrees: $4 does not buy it.
+    // The engine agrees: $2 does not buy it.
     expect(buyStone(poor, 0, poor.bag[0].id)).toMatchObject({ ok: false, reason: 'funds' });
   });
 
   it('tells the purse after as the engine leaves it, and the tray names the same price', () => {
-    const game = magnetic(10);
+    const game = hematite(10);
     const detail = detailFor(modelOf(game), { kind: 'stone', offer: 0 });
     const bought = buyStone(game, 0, game.bag[0].id);
     expect(bought.ok).toBe(true);
     expect(detail).toContain(`will hold $${bought.state.money} after`);
     const tray = stonePickMarkup(modelOf(game, { picking: { kind: 'stone', offer: 0 } }));
-    expect(tray).toContain(`Inscription · Magnetic · $${inscriptionPrice('magnetic')}</p>`);
+    expect(tray).toContain(`Inscription · Hematite · $${inscriptionPrice('hematite')}</p>`);
   });
 
   it('keeps the usual inscriptions at the usual price', () => {

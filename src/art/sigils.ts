@@ -76,6 +76,7 @@ export const STONE_SIGILS: Record<StoneType, Prim[]> = {
   obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
   // A horseshoe magnet, its poles capped. Pulls a neighbor after it.
   chalcedony: [C(12, 14, 3.2), A(12, 12, 8, 180, 465), O(4, 6, 4, 12, 9, 9), A(12, 12, 5.5, 201, 313)],
+  hematite: [L(4, 6, 12, 3), L(12, 3, 20, 6), L(20, 6, 18, 16), L(18, 16, 12, 21), L(12, 21, 6, 16), L(6, 16, 4, 6), L(12, 7, 12, 16), L(8, 10, 16, 10)],
   magnetic: [L(6, 3, 6, 13), L(18, 3, 18, 13), A(12, 13, 6, 0, 180), L(3.4, 6.5, 8.6, 6.5), L(15.4, 6.5, 20.6, 6.5)],
   // A jagged star, cracked through the middle. Scores hard, then flies apart.
   unstable: [P(...star(12, 12, 10.5, 5, 8)), O(9.5, 7.5, 12, 11, 10.5, 13, 13.5, 16.5)],

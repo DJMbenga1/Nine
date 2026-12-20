@@ -57,11 +57,11 @@ describe('Phantom with each relic equipped separately', () => {
 });
 
 describe('relic interactions with copied inscriptions', () => {
-  it.each(['revolving-door', 'the-inverted-world'] as const)('%s clears Jasper when a real stone displaces a ghost', id => {
+  it.each(['revolving-door', 'the-inverted-world'] as const)('%s keeps Jasper inactive when a real stone displaces a ghost', id => {
     const state = setup([id, 'haunted-ground'], 'jasper');
     state.board[5] = stone({ id: 'opposite' });
     const moved = moveStone(state, 1, 2).state;
-    expect(moved.memory.jasper).toContain(ghost + ':simple');
+    expect(moved.memory.jasper).not.toContain(ghost + ':simple');
     const turn = { ring: 0, direction: 1 as const };
     const tablet = id === 'the-inverted-world';
     const preview = tablet ? previewInvert(moved) : previewWheel(moved, turn);
@@ -70,7 +70,7 @@ describe('relic interactions with copied inscriptions', () => {
     expect(result.score).toEqual(preview?.score);
     expect(result.state.board[1]?.id).toBe(tablet ? 'opposite' : 'a');
     expect(result.state.memory.jasper).not.toContain(ghost + ':simple');
-    expect(result.state.memory.jasper).toContain('p:simple');
+    expect(result.state.memory.jasper).not.toContain('p:simple');
   });
 
   it('lets the Sacrificial Altar replay ghost inscriptions without aging the ghost', () => {

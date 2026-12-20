@@ -305,6 +305,7 @@ export const motions = {
   'stone:jasper': move(520, pose(-2, -3, -7), pose(2, 1, 5), pose(0, 1)),
   'stone:topaz': move(640, turn(32, -3, -3), glow(148, 2), rock(3)),
   'stone:obsidian': move(550, turn(44, 4), glow(77), pose(0, 1, -2)),
+  'stone:hematite': move(650, pose(0, 0, 2), pose(0, 0, -1), pose(0)),
   'stone:magnetic': move(650, pose(4, 0, 3), pose(-4, 0, -3), pose(1), pose(-1)),
   'stone:unstable': move(590, rock(-8), rock(6), rock(-5), rise(4, 4), pose(0, 1)),
 

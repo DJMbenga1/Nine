@@ -55,7 +55,7 @@ for (const [formation, { points, to, from, test }] of Object.entries(setups)) {
       const direct = preview.mills.some(m => boardOf(run.boardId).mills[m.millId].includes(test));
       const burns = intrinsic === 'ember' ? 3 : 1;
       const repeat = test !== (from ?? to) ? 1 : 0;
-      const count = burns * (mark === 'echo' && direct ? 2 : 1) + repeat;
+      const count = burns + (mark === 'echo' && direct ? 2 : 0) + repeat;
       equal(preview.mills.flatMap(m => m.parts).filter(p => p.stoneId === subject.id).length, count);
       const paid = (source: string) => preview.money.filter(g => g.source === source && g.stoneId === subject.id)
         .reduce((sum, g) => sum + g.amount, 0);
@@ -65,7 +65,7 @@ for (const [formation, { points, to, from, test }] of Object.entries(setups)) {
       equal(paid('Coffer'), mark === 'gilded' ? 2 * count : 0);
       const growth = preview.rubyGains.filter(g => g.stoneId === subject.id && (!g.label || g.label === 'Pearl'));
       equal(growth.reduce((sum, g) => sum + g.amount, 0),
-        count * ((intrinsic === 'ruby' ? 10 : 0) + (type === 'ruby' ? 6 : 0)));
+        count * ((intrinsic === 'ruby' ? 10 : 0) + (type === 'ruby' ? 10 : 0)));
       checked++;
     } catch (error) {
       console.error({ formation, intrinsic, type, mark });

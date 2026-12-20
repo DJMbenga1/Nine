@@ -31,6 +31,15 @@ describe('saved Attempt', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('loads retired cuts alongside the new inscriptions', () => {
+    const run = attempt();
+    const original = run.game.bag[0];
+    original.type = 'magnetic';
+    original.enhancements = ['sapphire', 'amber', 'hematite'];
+    expect(saveAttempt(run)).toBe(true);
+    expect(loadAttempt()?.game.bag[0]).toEqual(original);
+  });
+
   it('keeps desktop progress separate without changing browser saves', () => {
     const run = attempt();
     saveAttempt(run);

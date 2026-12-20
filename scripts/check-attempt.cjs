@@ -9,9 +9,22 @@ async function check(browser) {
   const degree = Number(process.env.NINEFOLD_DEGREE || 0);
   assert.ok([0, 6, 9].includes(degree), 'Supported replay Degrees are 0, 6 and 9');
   const win = degree === 6 ? engine.solve(32, 3, { board: 'weaver', instrument: 'carillon', degree })
-    : degree === 9 ? engine.solve(3, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
+    : degree === 9 ? engine.solve(6, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
   assert.equal(win.status, 'win');
   const { seed, board, instrument, steps } = win.route;
+  // The solver assigns nature gifts automatically. The browser prompts for
+  // their recipients, so replay the same choices before leaving the Workshop.
+  const recipients = new Map();
+  // The solver can buy an Hourglass, changing subsequent action allowances.
+  const expectedOpenings = [];
+  engine.replay(win.route, (before, step, after) => {
+    if (before.phase === 'playing' && before.round > expectedOpenings.length) {
+      expectedOpenings.push(before.actions);
+    }
+    if (!['relic', 'bonus'].includes(step.move[0])) return;
+    const changed = after.bag.filter(s => before.bag.some(b => b.id === s.id && b.intrinsic !== s.intrinsic));
+    if (changed.length) recipients.set(step, changed.map(s => s.id));
+  });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -75,7 +88,7 @@ async function check(browser) {
     console.log('Measure', round, 'complete');
   }
 
-  for (const [index, { move: [kind, a, b] }] of steps.entries()) {
+  for (const [index, { move: [kind, a, b, color] }] of steps.entries()) {
     const before = await game();
     if (before.phase === 'playing') {
       if (await page.locator('#omen-intro').isVisible()) {
@@ -90,6 +103,11 @@ async function check(browser) {
         openingActions.push(before.actions);
         assert.equal(await page.locator('#actions').textContent(), String(before.actions));
         assert.equal(await page.locator('#pegs .peg').count(), before.actions);
+      }
+      if (kind === 'return') {
+        await click('[data-act="relic"][data-arg="chalcedony:' + a + '"]');
+        await idle(page);
+        continue;
       }
       if (kind === 'move') await click('.piece[data-pos="' + a + '"]');
       else await press(String(a + 1));
@@ -141,8 +159,12 @@ async function check(browser) {
         assert.ok((await sign.boundingBox()).x > target.x + target.width, 'Omen overlaps the next target');
       }
       await click('[data-act="buy-ware"]' + offer);
-      if (kind === 'service') {
+      if (recipients.has(steps[index])) {
+        for (const id of recipients.get(steps[index])) await click('[data-act="nature-stone"][data-id="' + id + '"]');
+        await act('confirm-nature');
+      } else if (kind === 'service') {
         await click('[data-act="service-stone"][data-id="' + b + '"]');
+        if (color) await click('[data-act="service-color"][data-color="' + color + '"]');
         await act('confirm-service');
       } else if (kind === 'cut') await click('[data-act="choose-stone"][data-id="' + b + '"]');
       else if (kind === 'engrave') {
@@ -153,8 +175,8 @@ async function check(browser) {
     }
   }
   assert.equal(records, 9);
-  // Seed 1 has no opening action modifiers on this route.
-  if (!degree) assert.deepEqual(openingActions, [11, 11, 11, 12, 12, 12, 13, 13, 13]);
+  assert.equal(expectedOpenings.length, 9);
+  assert.deepEqual(openingActions, expectedOpenings);
   await page.locator('.end-screen').waitFor();
   await act('reckoning');
   const review = page.locator('.reckon-sheet');

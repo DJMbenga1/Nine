@@ -110,9 +110,9 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm' },
     );
-    expect(moved.points).toBe(70);
+    expect(moved.points).toBe(80);
     expect(moved.mills[0]?.flats).toEqual([]);
-    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(50);
+    expect(moved.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(60);
 
     const placed = line(
       [
@@ -145,10 +145,10 @@ describe('scoring', () => {
       ],
       { action: 'move', movedStoneId: 'm', relics: ['traveler', 'ouroboros'], scoredLines: [0] },
     );
-    // (10 + 80) + 10 + 10, plus The Wanderer's Staff 30 and the level-1 Restoration 15 = 155, then Ouroboros ×2.
-    expect(stacked.mills[0]?.raw).toBe(155);
+    // (10 + 100) + 10 + 10, plus The Wanderer's Staff 30 and the level-1 Restoration 15 = 175, then Ouroboros ×2.
+    expect(stacked.mills[0]?.raw).toBe(175);
     expect(stacked.mills[0]?.factor).toBe(2);
-    expect(stacked.points).toBe(310);
+    expect(stacked.points).toBe(350);
     expect(stacked.mills[0]?.multipliers.map((mult) => mult.label)).toEqual(['Ouroboros']);
 
     // Brotherhood needs a shared inscription: all three stones carry Ruby, which adds nothing here.
@@ -172,15 +172,15 @@ describe('scoring', () => {
     expect(engine.mills[0]?.multipliers.map((mult) => mult.factor)).toEqual([2, 3, 3]);
   });
 
-  it('pays emerald for each empty neighbor after the action', () => {
+  it('pays lapis for each empty neighbor after the action', () => {
     const scored = line([
       [8, stone({ id: 'a' })],
-      [9, stone({ id: 'e', type: 'emerald' })],
+      [9, stone({ id: 'e', type: 'lapis' })],
       [10, stone({ id: 'b' })],
     ]);
-    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 + 12 + 2 × 12.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(46);
-    expect(scored.points).toBe(66);
+    // Middle north midpoint touches two mill-mates plus the outer and inner files: 10 × 3.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'e')?.amount).toBe(30);
+    expect(scored.points).toBe(50);
   });
 
   it('pays sapphire only the first time a line scores', () => {
@@ -215,7 +215,7 @@ describe('scoring', () => {
       ...[1, 2, 6, 7].map((p): [number, Stone] => [p, stone({ id: String(p) })]),
     ], { action: 'move', movedStoneId: 'm', scoredLines: [0] });
     expect(score.double).toBe(true);
-    expect(score.mills.map(m => m.parts.find(p => p.stoneId === 'm')?.amount)).toEqual([90, undefined]);
+    expect(score.mills.map(m => m.parts.find(p => p.stoneId === 'm')?.amount)).toEqual([110, undefined]);
   });
 
   it('applies relic flats and the formation bonus before multipliers', () => {
@@ -435,7 +435,7 @@ describe('scoring', () => {
     ]);
     // Only the first line scores the gem.
     expect(scored.mills.map(m => m.total)).toEqual([89, 75]);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
   });
 
   it('gives simultaneous mills the same architect bonus and withholds empty throne past five stones', () => {
@@ -504,7 +504,7 @@ describe('scoring', () => {
     const third = placeStone(second.state, thirdIndex, 2);
     expect(thirdPreview?.points).toBe(third.score?.points);
     expect(third.state.score).toBe(30);
-    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(16);
+    expect(third.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(20);
 
     const away = previewMove(third.state, 2, 3);
     const moved = moveStone(third.state, 2, 3);
@@ -514,11 +514,11 @@ describe('scoring', () => {
 
     const backPreview = previewMove(moved.state, 3, 2);
     const back = moveStone(moved.state, 3, 2);
-    // 16 + 10 + 10 + Restoration 15 = 51, then Ouroboros ×2.
-    expect(backPreview?.points).toBe(102);
-    expect(back.score?.points).toBe(102);
-    expect(back.state.score).toBe(132);
-    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(22);
+    // 20 + 10 + 10 + Restoration 15 = 55, then Ouroboros ×2.
+    expect(backPreview?.points).toBe(110);
+    expect(back.score?.points).toBe(110);
+    expect(back.state.score).toBe(140);
+    expect(back.state.board.find((entry) => entry?.id === reds[0])?.baseValue).toBe(30);
     expect(back.score?.mills[0]?.reformed).toBe(true);
   });
 

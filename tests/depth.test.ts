@@ -359,7 +359,7 @@ describe('the Workshop sets the new stone aside', () => {
   });
 
   it('prices an inscription and a dye at their new cost', () => {
-    expect(PRICES.stone).toBe(4);
+    expect(PRICES.stone).toBe(3);
     expect(PRICES.dye).toBe(5);
   });
 });

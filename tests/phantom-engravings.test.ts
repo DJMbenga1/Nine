@@ -65,7 +65,7 @@ describe('inscribed Phantom ghosts on engraved points', () => {
       const waiting = slide(game, 0, 7).state;
       const score = finish(waiting, 2).score!;
       expect(score.resonance[0]).toMatchObject({
-        amethyst: true, retention: id === 'conductor' ? 110 : 80, seal: id === 'amplifying-seal',
+        amethyst: true, retention: id === 'conductor' ? 130 : 100, seal: id === 'amplifying-seal',
       });
       if (id === 'convergence') expect(score.mills[0].parts.find(p => p.position === 0)?.amount).toBe(105);
       return;

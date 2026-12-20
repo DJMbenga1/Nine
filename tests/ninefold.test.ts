@@ -523,11 +523,11 @@ describe('Reflection', () => {
     expect(completionsOf(forgotten)).toEqual([{ id: 'reflection', count: 1 }]);
   });
 
-  it('uses Reflection mastery on Quartz without doubling the stone or granting Restoration', () => {
+  it('lends the Quartz base to a weaker partner in Reflection', () => {
     const withQuartz: [number, Stone][] = [...pair, [5, red('quartz', { type: 'quartz', baseValue: 30 })]];
     const paid = score(withQuartz, { previousCompleted: [0], scoredLines: [0, 2], mastery: { reflection: 2, restoration: 7 } });
-    expect(paid.mills[0].total).toBe(110); // 40 + (30 + 2 × 15) + 10
-    expect(paid.points).toBe(860);
+    expect(paid.mills[0].total).toBe(120); // 40 + 40 + 40
+    expect(paid.points).toBe(870);
   });
 
   it('keeps Restoration on an unrelated line that closes alongside a new Reflection', () => {
@@ -1077,11 +1077,11 @@ describe('the nine formations together', () => {
     });
     expect(slid.mills[0].formation).toBe('exchange');
     expect(flat(slid, 'The Compasses')).toEqual([]);
-    // Quartz reads the mill's own formation: Exchange studied to III adds 15 × 3.
+    // Quartz lends its base independently of formation mastery.
     const quartz = score([[0, red('a')], [2, red('c')], [8, red('d')], [9, red('m', { type: 'quartz' })], [10, red('e')]], {
       action: 'move', movedStoneId: 'm', movedFrom: 1, previousCompleted: [0], scoredLines: [0], mastery: { exchange: 3 },
     });
-    expect(quartz.mills[0].parts.find((part) => part.stoneId === 'm')?.amount).toBe(10 + 45);
+    expect(quartz.mills[0].parts.find((part) => part.stoneId === 'm')?.amount).toBe(10);
   });
 
   it('reads an older Attempt that never knew the new formations', () => {
@@ -1166,17 +1166,17 @@ describe('Formation support', () => {
     expect(FORMATION_IDS).toEqual(pool);
   });
 
-  it('Lapis triples only the inscribed contribution to a Linked Mill, including its resonance basis', () => {
+  it('a surrounded Lapis has no empty neighbor, even in a Linked Mill', () => {
     const entries: [number, Stone][] = [...reds([0, 1, 3, 4]), [2, red('shared', { type: 'lapis' })]];
     const linked = { previousCompleted: [0], scoredLines: [0] };
     const paid = score(entries, linked);
-    expect(paid.mills[0].total).toBe(110);
-    expect(paid.resonance[0].points).toBe(55);
+    expect(paid.mills[0].total).toBe(90);
+    expect(paid.resonance[0].points).toBe(45);
     expect(score(entries, linked, ['eclipse']).mills[0].total).toBe(90);
     expect(score(entries, { ...linked, scoredLines: [0, 1] }).mills[0].total).toBe(45);
     expect(score(entries).mills.map(m => m.total)).toEqual([85, 75]);
     entries[4][1].enhancements = ['lapis'];
-    expect(score(entries, linked).mills[0].total).toBe(170);
+    expect(score(entries, linked).mills[0].total).toBe(90);
   });
 
   it('Lapis ignores an Exchange even when the new line touches a standing mill', () => {

@@ -129,8 +129,8 @@ function stones(): string {
   const plain = (['red', 'blue', 'green'] as const).map((color, i) => stoneSvg({ id: `plain-${color}`, color, type: 'ordinary', baseValue: 10 + i * 6 })).join('');
   const rich = [
     stoneSvg({ id: 'rich-1', color: 'red', type: 'golden', enhancements: ['ruby'], baseValue: 14 }),
-    stoneSvg({ id: 'rich-2', color: 'blue', type: 'mercury', enhancements: ['crown', 'emerald'], baseValue: 22 }),
-    stoneSvg({ id: 'rich-3', color: 'green', type: 'sapphire', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
+    stoneSvg({ id: 'rich-2', color: 'blue', type: 'mercury', enhancements: ['lapis', 'emerald'], baseValue: 22 }),
+    stoneSvg({ id: 'rich-3', color: 'green', type: 'hematite', enhancements: ['prism', 'golden', 'ruby'], baseValue: 30 }),
   ].join('');
   const inks = ['red', 'blue', 'green'] as const;
   const innate = INTRINSIC_IDS.map((id, i) => `<figure class="innate-card">${stoneSvg({ id: `innate-${id}`, color: inks[i % 3], type: 'ordinary', intrinsic: id }, 'stone-art', true)}<figcaption><b>${INTRINSIC_DEFS[id].name}</b><i class="rarity ${INTRINSIC_DEFS[id].rarity}">${INTRINSIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');

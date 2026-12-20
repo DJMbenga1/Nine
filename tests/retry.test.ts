@@ -3,7 +3,7 @@ import { fixed, replay, retry } from '../scripts/balance/solver/search';
 
 describe('shared search without Double Mills', () => {
   it('stops at the first verified win and replays from the original seed', () => {
-    const seed = 6;
+    const seed = 12;
     expect(retry(seed, 4)).toMatchObject({ status: 'unresolved', attempts: 4 });
     const win = retry(seed, 8);
     if (win.status !== 'win') throw new Error('Expected a winning continuation');
@@ -17,7 +17,7 @@ describe('shared search without Double Mills', () => {
   });
 
   it('varies search decisions across passes while keeping the game seed and setup fixed', () => {
-    const seed = 8;
+    const seed = 28;
     expect(retry(seed, 2, 0).status).toBe('unresolved');
     expect(retry(seed, 2, 1).status).toBe('unresolved');
     const win = retry(seed, 2, 2);
@@ -29,7 +29,7 @@ describe('shared search without Double Mills', () => {
   });
 
   it('keeps late-pass purchases and tactical openings under the same ban', () => {
-    const win = retry(3, 1, 5);
+    const win = retry(7, 1, 5);
     if (win.status !== 'win') throw new Error('Expected a sixth-pass win');
     expect(replay(win.route, undefined, true)).toEqual(win.report);
     expect(win.report.measures.every((m) => m.doubles === 0)).toBe(true);

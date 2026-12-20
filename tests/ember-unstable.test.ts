@@ -124,7 +124,7 @@ describe('Ember with Unstable', () => {
     ember.type = 'ordinary';
     ember.enhancements = [];
     const cut = buyStone(shop, 0, ember.id).state;
-    expect(cut.money).toBe(15);
+    expect(cut.money).toBe(17);
     const doubled = leaveShop(grantRelic(cut, 'second-creation'));
     const twins = allStones(doubled).filter(s => s.intrinsic === 'ember');
     expect(twins).toHaveLength(2);

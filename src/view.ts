@@ -3359,7 +3359,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const measure = next.challenge.measure;
       const dormant = !!measure?.dormant.includes(pos);
       node.classList.toggle('wild', !!wild);
-      node.classList.toggle('dormant', dormant);
+      node.classList.toggle('dormant', dormant && !hasEnhancement(stone, 'hematite'));
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       const protectedHere = !stone.chalk && !stone.reflection && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
       markSilence(node, stone, protectedHere ? null : measure);
@@ -4756,7 +4756,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
  * and still, the way a lamp looks when it is not lit. Inspection says why.
  */
 function markSilence(node: HTMLElement, stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']) {
-  const live = measure?.kind === 'omen' ? measure : null;
+  const live = measure?.kind === 'omen' && !hasEnhancement(stone, 'hematite') ? measure : null;
   node.classList.toggle('nature-quiet', !!natureNote(live, intrinsicOf(stone)));
   node.classList.toggle('cuts-quiet', enhancementsOf(stone).length > 0 && !!inscriptionNote(live));
 }
@@ -4764,6 +4764,7 @@ function markSilence(node: HTMLElement, stone: Pick<Stone, 'type' | 'enhancement
 /** What an Omen is silencing in this stone, if anything. */
 function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']): string {
   if (!measure || measure.kind !== 'omen') return '';
+  if (hasEnhancement(stone, 'hematite')) return '';
   const notes = [natureNote(measure, intrinsicOf(stone)), enhancementsOf(stone).length ? inscriptionNote(measure) : null].filter(Boolean);
   return notes.map((note) => `<p class="omen-note">${note}</p>`).join('');
 }
@@ -4793,7 +4794,7 @@ export function wildSource(model: Model, stone: Stone, pos?: number, rules = sup
   if (granted.includes(stone.id) && model.instrumentId === 'prism' && rules.instrument !== 'closed' && model.instrument.wilds.includes(stone.id)) return 'prism';
   if (stone.color === 'prismatic') return 'natural';
   if (granted.includes(stone.id)) return 'temporary';
-  if (hasEnhancement(stone, 'prism') && (!rules.inscriptions || marks?.includes('sanctuary'))) return 'tourmaline';
+  if (hasEnhancement(stone, 'prism') && (!rules.inscriptions || hasEnhancement(stone, 'hematite') || marks?.includes('sanctuary'))) return 'tourmaline';
   return 'point';
 }
 
@@ -6719,13 +6720,12 @@ function cutRule(id: StoneType, n: number): string {
     case 'amber': return `Permanently gains ${2*n} base value after each action on the board.`;
     case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
     case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
-    case 'lapis': case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
-    case 'amethyst': return ability.replace('30%', 30*n + '%');
+    case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
+    case 'amethyst': return ability.replace('50%', 50*n + '%');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
-    case 'quartz': return ability.replace('+15', '+' + 15*n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
-    case 'opal': return stackedPoints(ability, n).replace('doubles', 'scores ×' + 2n ** BigInt(n));
+    case 'opal': return `Scores ×${2n ** BigInt(n)} per different inscription on its partners, up to ×${8n ** BigInt(n)}.`;
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
-    case 'emerald': case 'mercury': case 'sapphire': case 'jasper': return stackedPoints(ability, n);
+    case 'mercury': case 'sapphire': return stackedPoints(ability, n);
     case 'golden': return `Earn $${n} whenever this stone scores, or $${2*n} when placed to form the mill.`;
     default: return `Each of ${n} copies applies. ${ability}`;
   }

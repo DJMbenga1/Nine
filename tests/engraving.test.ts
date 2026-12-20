@@ -54,10 +54,10 @@ describe('board engravings', () => {
       { 0: ['momentum', 'royal'] },
       { action: 'move', movedStoneId: 'm' },
     );
-    // The stone: (40 + Mercury 40) × Royal 2 = 160. Momentum raises the whole line: (160 + 10 + 10) × 2.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(160);
+    // The stone: (40 + Mercury 50) × Royal 2 = 180. Momentum raises the whole line: (180 + 10 + 10) × 2.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(180);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Momentum ×2', factor: 2 }]);
-    expect(scored.points).toBe(360);
+    expect(scored.points).toBe(400);
     expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 10 }]);
     expect(scored.infusionGains).toEqual([]);
   });
@@ -166,7 +166,7 @@ describe('board engravings', () => {
     expect(scored.mills).toHaveLength(2);
     expect(scored.mills.flatMap(m => m.parts).filter(p => p.stoneId === 'gem').map(p => p.amount)).toEqual([10]);
     // The shared stone earns one growth and one Infusion.
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
     expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 7 }]);
   });
 

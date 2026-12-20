@@ -6,7 +6,7 @@ import { INTRINSIC_IDS } from './game/intrinsic';
 import { OMEN_IDS } from './game/omens';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
-  ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, STONE_TYPES,
+  ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, SAVED_STONE_TYPES,
 } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
 import { relicNatureGift } from './game/relics';
@@ -99,9 +99,9 @@ function validStone(stone: Stone): boolean {
   return !!stone && typeof stone.id === 'string' && Number.isInteger(stone.baseValue)
     && (isOrdinaryColor(stone.color) || stone.color === 'prismatic')
     && (stone.intrinsic === undefined || INTRINSIC_IDS.includes(stone.intrinsic))
-    && STONE_TYPES.includes(stone.type)
+    && SAVED_STONE_TYPES.includes(stone.type)
     && (stone.enhancements === undefined || (Array.isArray(stone.enhancements)
-      && stone.enhancements.every(type => STONE_TYPES.includes(type))))
+      && stone.enhancements.every(type => SAVED_STONE_TYPES.includes(type))))
     && (!stone.borrowed || (Number.isInteger(stone.borrowed.base) && validStone(stone.borrowed.original)));
 }
 
@@ -111,7 +111,7 @@ function validShop(shop: Shop | null): boolean {
     engraving: shop.engravings, mastery: shop.mastery };
   return Object.values(wares).every(Array.isArray)
     && shop.stock.every(item => validStone(item.stone) && Number.isInteger(item.price))
-    && shop.stones.every(item => STONE_TYPES.includes(item.type))
+    && shop.stones.every(item => SAVED_STONE_TYPES.includes(item.type))
     && shop.relics.every(item => RELIC_IDS.includes(item.id))
     && (!shop.bonus || shop.bonus.every(item => RELIC_IDS.includes(item.id)))
     && shop.services.every(item => SERVICE_IDS.includes(item.id))

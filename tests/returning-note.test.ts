@@ -93,7 +93,7 @@ describe('The Returning Note and Unstable', () => {
 });
 
 describe('The Returning Note on formation partners', () => {
-  it('keeps Linked Mill bonuses for a supporting stone and each Ember burn', () => {
+  it('reads occupied neighbors for a supporting stone and each Ember burn', () => {
     const game = setup();
     Object.assign(game.board[0]!, { intrinsic: 'ember', type: 'lapis', enhancements: ['quartz'] });
     game.mastery = { ...game.mastery, linked: 3 };
@@ -102,14 +102,14 @@ describe('The Returning Note on formation partners', () => {
     const score = result.score!;
     expect(score).toEqual(preview);
     expect(score.mills[0].formation).toBe('linked');
-    // Base 40 plus Quartz 45, doubled by Quartz, tripled by Lapis, three burns.
-    expect(score.returning?.amount).toBe(1530);
-    expect(forecastReturningNote(score)).toBe('The Returning Note · 1530 ×5 = 7650');
-    expect(score.bonuses.find(b => b.relic === 'the-returning-note')?.amount).toBe(7650);
+    // Base 40 with no empty neighbors, three burns.
+    expect(score.returning?.amount).toBe(120);
+    expect(forecastReturningNote(score)).toBe('The Returning Note · 120 ×5 = 600');
+    expect(score.bonuses.find(b => b.relic === 'the-returning-note')?.amount).toBe(600);
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
   });
 
-  it('reads Perfect Ring mastery on the receiving side without adding another formation', () => {
+  it('keeps the receiving Quartz base without adding another formation', () => {
     const start = asOrdinary(createRun(137, { challenges: false, keepsakes: false }));
     const stones = allStones(start);
     for (const stone of stones) stone.color = 'red';
@@ -122,7 +122,7 @@ describe('The Returning Note on formation partners', () => {
     game.mastery = { ...game.mastery, 'perfect-ring': 4 };
     const result = placeStone(game, 0, 7);
     expect(result.score?.mills.map(m => m.formation)).toEqual(['perfect-ring']);
-    expect(result.score?.returning).toMatchObject({ position: 1, amount: 100 });
+    expect(result.score?.returning).toMatchObject({ position: 1, amount: 40 });
     expect(result.practice?.map(g => g.id)).toEqual(['perfect-ring']);
   });
 
