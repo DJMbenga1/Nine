@@ -1286,7 +1286,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-penumbra',
     name: 'The Penumbra',
     rarity: 'rare',
-    effect: 'Once each Measure, the first Eclipse to absorb its partners gains its usual three quarters of their combined base without removing them or taking their value.',
+    effect: 'Once each Measure, the first Eclipse that would absorb its partners gains 100% of their combined base value while leaving them on the board at full value.',
   },
   'resonant-wire': {
     id: 'resonant-wire',

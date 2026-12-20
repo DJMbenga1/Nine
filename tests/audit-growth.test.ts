@@ -65,8 +65,8 @@ describe('Bellows and The Furnace answer only an Ember that burns out', () => {
     expect(result.score).toEqual(preview);
     expect(result.score?.absorbed?.slice().sort()).toEqual(['emb', 'plain']);
     expect(result.score?.rubyGains.filter((gain) => gain.label === 'The Furnace')).toEqual([]);
-    // The Eclipse's own gain stands: three quarters of 40 and 20.
-    expect(result.score?.rubyGains).toContainEqual({ stoneId: 'ecl', amount: 45, label: 'Eclipse' });
+    // The Eclipse's own gain stands: the full 40 and 20.
+    expect(result.score?.rubyGains).toContainEqual({ stoneId: 'ecl', amount: 60, label: 'Eclipse' });
   });
 });
 
@@ -88,15 +88,15 @@ describe('An Eclipse and The Rekindling', () => {
     expect(result.score).toEqual(preview);
     expect(result.score?.returned).toEqual(['emb']);
     expect(result.score?.removed).toEqual(['plain']);
-    expect(result.score?.rubyGains.filter((gain) => gain.label === 'Eclipse')).toEqual([{ stoneId: 'ecl', amount: 15, label: 'Eclipse' }]);
-    expect(allStones(result.state).find((entry) => entry.id === 'ecl')?.baseValue).toBe(25);
+    expect(result.score?.rubyGains.filter((gain) => gain.label === 'Eclipse')).toEqual([{ stoneId: 'ecl', amount: 20, label: 'Eclipse' }]);
+    expect(allStones(result.state).find((entry) => entry.id === 'ecl')?.baseValue).toBe(30);
     // The hand is full, so the Ember waits on top of the bag.
     expect(result.state.bag[0]?.id).toBe('emb');
   });
 
-  it('still gains three quarters of both stones without it', () => {
+  it('gains both full base values without it', () => {
     const result = placeStone(eclipseLine(), 0, 0);
-    expect(result.score?.rubyGains.filter((gain) => gain.label === 'Eclipse')).toEqual([{ stoneId: 'ecl', amount: 45, label: 'Eclipse' }]);
+    expect(result.score?.rubyGains.filter((gain) => gain.label === 'Eclipse')).toEqual([{ stoneId: 'ecl', amount: 60, label: 'Eclipse' }]);
   });
 });
 

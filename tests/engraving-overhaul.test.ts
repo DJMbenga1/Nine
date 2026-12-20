@@ -44,7 +44,7 @@ it('uses depleted donors for Eclipse and Furnace, without duplicating their old 
   const state = setup('forge');
   state.hand[0].intrinsic = 'eclipse';
   const eclipse = placeStone(state,0,1);
-  expect(eclipse.state.board[1]?.baseValue).toBe(29);
+  expect(eclipse.state.board[1]?.baseValue).toBe(30);
   expect(eclipse.state.ashes.map(s => s.baseValue)).toEqual([1,1]);
   const fire = setup('forge');
   fire.relics = ['furnace'];

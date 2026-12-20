@@ -18,7 +18,7 @@ With common and uncommon relics, median scores rose from 1,461.5 to 1,631.5 in V
 - Sanctuary costs $5 and shields the occupant from removal, Black Sun, Pale Stone, Unread Marks, Alchemist’s Folly and Long Shadow. It can appear with challenges enabled or with a removal threat. It does not override Dormancy, The Unwritten, movement bans or whole-mill penalties. Its median gain was 16 points.
 - The [formation table](formation-mastery.md) gives current awards and mastery increments. Only the seven advanced formations changed. All starting values, practice thresholds and Measure targets stayed the same.
 - Growth gives +6 permanent base per scoring, or +10 with another inscription. Amber gives +3 per action in place with a minimum of +6. Jasper gives +10 per distinct formation each Measure. Pearl grows by 5 on Simple, 15 on Restoration and 10 on other lines.
-- Quartz doubles the stone’s points at 30 scoring base in Linked, Double, Exchange and Bridge. Opal doubles its own points with two distinct inscriptions among its partners. Unstable scores ×7 before shattering. Eclipse takes three quarters of the absorbed base, rounded down after summing eligible partners.
+- Quartz doubles the stone’s points at 30 scoring base in Linked, Double, Exchange and Bridge. Opal doubles its own points with two distinct inscriptions among its partners. Unstable scores ×7 before shattering. Eclipse gains 100% of its eligible partners’ combined base value after Forge transfers.
 - The remaining natures and inscriptions retain their existing roles in movement, color flexibility, resonance, income and extra scoring. The simulation did not isolate each upgrade, so the comparison measures the combined effect of the changes.
 
 ## Original audit

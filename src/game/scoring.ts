@@ -1103,7 +1103,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const forge = forgeTransfers(query, mills, geometry, baseBeforeForge);
   const remainingBase = (stone: Stone) => baseBeforeForge(stone) + (forge.find(g => g.stoneId === stone.id)?.amount ?? 0);
   const burntOut = split.removed.filter((id) => burnt.has(id));
-  // Eclipse gains three quarters of the base of the stones it could take. Sanctuary keeps its
+  // Eclipse gains the full remaining base of each eligible partner. Sanctuary keeps its
   // own, and an Ember The Rekindling sends back to the hand was never taken in.
   // One Eclipse can score in several lines at once. Protect its entire absorption,
   // without cancelling an independent burnout or shatter.
@@ -1118,8 +1118,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         relics.add('the-penumbra');
       }
     }
-    const total = gone.reduce((sum, id) => sum + remainingBase(query.board.find(stone => stone?.id === id)!), 0);
-    const gain = Math.floor(3 * total / 4);
+    const gain = gone.reduce((sum, id) => sum + remainingBase(query.board.find(stone => stone?.id === id)!), 0);
     if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
   }
   const taken = absorbed.filter(id => !penumbra.has(id));

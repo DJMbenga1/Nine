@@ -8,6 +8,7 @@ import {
   createRun,
   engraveCopy,
   grantEngraving,
+  leaveShop,
   moonCharges,
   moveStone,
   moveTargets,
@@ -121,7 +122,7 @@ describe('Moonstone', () => {
 });
 
 describe('Eclipse', () => {
-  it('absorbs the rest of a mill it forms and gains three quarters of their base value, rounded down', () => {
+  it('absorbs the other stones in a mill it forms and gains 100% of their combined base value', () => {
     const scored = score(
       [[0, stone({ id: 'a', baseValue: 10 })], [1, natured('e', 'eclipse')], [2, stone({ id: 'b', baseValue: 21 })]],
       { placedStoneId: 'e' },
@@ -129,7 +130,7 @@ describe('Eclipse', () => {
     expect(scored.absorbed).toEqual(['a', 'b']);
     expect(scored.removed).toEqual(expect.arrayContaining(['a', 'b']));
     expect(scored.removed).not.toContain('e');
-    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 23, label: INTRINSIC_DEFS.eclipse.name });
+    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 31, label: INTRINSIC_DEFS.eclipse.name });
   });
 
   it('absorbs nothing when another stone forms the mill', () => {
@@ -152,8 +153,13 @@ describe('Eclipse', () => {
     expect(placed.state.board[0]).toBeNull();
     expect(placed.state.board[2]).toBeNull();
     expect(placed.state.ashes.map((entry) => entry.id).sort()).toEqual([reds[0], reds[1]].sort());
-    expect(placed.state.board[1]?.baseValue).toBe(34);
+    expect(placed.state.board[1]?.baseValue).toBe(42);
+    expect(placed.state.ashes.map(stone => stone.baseValue).sort((a, b) => a - b)).toEqual([12, 20]);
     expect(allStones(placed.state)).toHaveLength(allStones(state).length);
+    const next = leaveShop(setTarget(placed.state, 0));
+    expect(next.round).toBe(state.round + 1);
+    const bases = new Map([...next.bag, ...next.hand].map(stone => [stone.id, stone.baseValue]));
+    expect(reds.slice(0, 3).map(id => bases.get(id))).toEqual([12, 20, 42]);
   });
 });
 

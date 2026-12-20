@@ -63,14 +63,23 @@ describe('Eclipse, burnout and shattering', () => {
     expect(first.score).toEqual(preview);
     expect(first.score?.removed).toEqual([]);
     expect(first.score?.absorbed).toBeUndefined();
-    expect(first.state.board.slice(0, 3).map(x => x?.baseValue)).toEqual([16, 31, 12]);
+    expect(first.state.board.slice(0, 3).map(x => x?.baseValue)).toEqual([16, 38, 12]);
     expect(first.state.memory.penumbraUsed).toBe(true);
     expect(first.state.memory.funeralUrn).toBeUndefined();
     const second = moveStone(moveStone(first.state, 1, 9).state, 9, 1);
     expect(second.score?.absorbed).toEqual(['a', 'b']);
-    expect(second.state.board[1]?.baseValue).toBe(52);
+    expect(second.state.board[1]?.baseValue).toBe(66);
     expect(second.state.memory.funeralUrn).toBe(120);
     expect(leaveShop(setTarget(second.state, 0)).memory.penumbraUsed).toBeUndefined();
+  });
+
+  it('copies the full bases after the Red King equalizes partners protected by The Penumbra', () => {
+    const s = line('the-penumbra', 'the-red-king');
+    s.hand[0].intrinsic = 'eclipse';
+    const result = placeStone(s, 0, 1);
+    expect(result.score).toEqual(previewPlace(s, 0, 1));
+    expect(result.state.board.slice(0, 3).map(stone => stone?.baseValue)).toEqual([16, 48, 16]);
+    expect(result.score?.removed).toEqual([]);
   });
 
   it('protects the entire first Eclipse play without preventing separate shattering or burnout', () => {
@@ -83,7 +92,7 @@ describe('Eclipse, burnout and shattering', () => {
     expect(result.score?.absorbed).toBeUndefined();
     expect(result.score?.shattered).toEqual(['a']);
     expect(result.state.ashes.map(x => x.id).sort()).toEqual(['a', 'b']);
-    expect(result.state.board[1]?.baseValue).toBe(46);
+    expect(result.state.board[1]?.baseValue).toBe(58);
     expect(result.state.board[9]?.baseValue).toBe(10);
     expect(result.state.board[17]?.baseValue).toBe(10);
     expect(result.state.memory.funeralUrn).toBe(120);

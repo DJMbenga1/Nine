@@ -98,7 +98,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'eclipse',
     name: 'Eclipse',
     rarity: 'legendary',
-    ability: 'Only when placed or slid to form a mill, Eclipse absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down. They leave the board until the Measure ends.',
+    ability: 'When placed or slid to form a mill, Eclipse absorbs its partners in each mill it forms and permanently gains 100% of their combined base value. They leave the board and return to the bag at full value when the Measure ends.',
   },
 };
 

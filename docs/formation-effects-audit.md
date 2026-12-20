@@ -26,7 +26,7 @@ Run `npx vite-node scripts/check-formation-effects.ts` for 74,880 scoring cases.
 | Phantom | [starts a Phantom follower's new ghost on its point as a plain slide would](../tests/audit-moves.test.ts#L78) |
 | Moonstone | [scores a direct mill ×2 on one charge and ×4 on two, and spends them](../tests/newpieces.test.ts#L75) |
 | Malachite | [previews and settles older stones, growth, money and investment exactly once](../tests/formation-stones.test.ts#L87) |
-| Eclipse | [absorbs the rest of a mill it forms and gains three quarters of their base value, rounded down](../tests/newpieces.test.ts#L124) |
+| Eclipse | [absorbs the other stones in a mill it forms and gains 100% of their combined base value](../tests/newpieces.test.ts#L124) |
 
 ## Inscriptions
 

@@ -158,7 +158,7 @@ At the preparation ("Preparation: Pick a board and a device.") you choose one of
 
 **Malachite (Rare)** lets you spend $5 when it scores to permanently double its base value. You can invest once per stone each Measure. Passing keeps the option open. The current mill keeps its score. **The Moneylender's Stone (Rare)** reduces the price to $3 per stone and lets you turn an eligible plain Stone of your choice into Malachite.
 
-**The Penumbra (Rare)** lets the first Eclipse that would absorb partners each Measure gain the usual 75% of their combined base while leaving them on the board at full value. Other effects such as Ember burnout or Unstable shattering still resolve. **The Funeral Urn (Uncommon)** stores the base of the first real stone lost to burnout or absorption each Measure and adds it to the next direct mill that Measure, before multipliers.
+**The Penumbra (Rare)** lets the first Eclipse that would absorb partners each Measure gain 100% of their combined base value while leaving them on the board at full value. Other effects such as Ember burnout or Unstable shattering still resolve. **The Funeral Urn (Uncommon)** stores the base of the first real stone lost to burnout or absorption each Measure and adds it to the next direct mill that Measure, before multipliers.
 
 **The Aqueduct ($6)** connects two points for resonance. Choose one point and then a second unengraved point. Standing mills through the two ends can send a pulse in either direction across colors. It travels one step at ordinary retention and can continue onward. This creates neither a slide nor a Linked Mill. **The Resonant Wire (Common)** adds five percentage points of retention per standing mill after the first, up to twenty per copy.
 
@@ -166,7 +166,7 @@ At the preparation ("Preparation: Pick a board and a device.") you choose one of
 
 See the [Malachite audit](docs/malachite.md) for screenshots and results from an earlier Workshop balance.
 
-**Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)**, placed or slid to form a direct mill, absorbs the other two stones of that mill and gains three quarters of their combined base value, rounded down; they are out of play until the Measure ends, then go back to the bag.
+**Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)** permanently gains 100% of the combined base value of the partners it absorbs when placed or slid to form a mill. They return to the bag at the end of the Measure with their base values intact.
 
 **Flying.** The Winged Sandals are a rare Workshop relic. While you own six or fewer stones, you can fly a stone to any legal, nonadjacent empty point for the usual move cost. Each direct mill formed by flying scores ×2, including a mill you form again. A flight never spends The Ferryman's crossing.
 

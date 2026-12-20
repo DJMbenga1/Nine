@@ -272,6 +272,13 @@ describe('formation stones', () => {
     expect(result.mills[0].parts.filter(part => part.position === 0).map(part => part.amount)).toEqual([30, 30]);
   });
 
+  it('absorbs only the closing line once when Eternal repeats Eclipse in a Perfect Ring', () => {
+    const result = play(ring, [0, 1, 2], { 2: 'eternal', 7: 'eclipse' }, { placedStoneId: '7' });
+    expect(counts(result, [7])).toEqual([2]);
+    expect(result.absorbed?.slice().sort()).toEqual(['0', '6']);
+    expect(result.rubyGains).toEqual([{ stoneId: '7', amount: 20, label: 'Eclipse' }]);
+  });
+
   it('keeps a standing Crown, charged Moonstone and Eclipse out of direct line effects', () => {
     const result = play(ring, [0, 1, 2], { 2: 'crown', 3: 'moonstone', 4: 'eclipse' },
       { moon: { '3': 2 }, placedStoneId: '7' });
