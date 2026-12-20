@@ -236,6 +236,7 @@ export const INSCRIPTION_FLAVOR: Partial<Record<StoneType, string>> = {
   lapis: 'The painter ground two fragments from the same vein. The blue ran back together across his palette.',
   obsidian: 'Volcanic glass, like Dr. Dee\'s black mirror. The die is older than Alexandria.',
   chalcedony: 'A pale stone with a thumbprint in it. Turn it over and the print is on the other side.',
+  hematite: 'The other marks faded in the night. Under this little shield, even the smallest strokes remained.',
   magnetic: 'Its die was cut from lodestone. The word magnet comes from Magnesia, in Greece, where the stone was found. The pins on the Shopkeeper\'s counter turn to face it when he takes it out.',
   unstable: 'A jagged mark, cut quickly. Every alchemist\'s workroom had a vessel that burst in the furnace, and the stones went with it.',
 };

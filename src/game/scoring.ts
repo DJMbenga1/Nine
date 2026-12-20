@@ -278,6 +278,7 @@ function cut(query: ScoreQuery, stone: Stone, type: Parameters<typeof hasEnhance
 // A Mirror may score with a different object carrying the same identity.
 function sheltered(query: ScoreQuery, stone: Stone): boolean {
   // A Phantom ghost occupies its point with its own base and copied inscriptions.
+  if (hasEnhancement(stone, 'hematite')) return true;
   if (stone.reflection || stone.chalk || sup(query).engravings) return false;
   const pos = query.board.findIndex(s => s?.id === stone.id);
   return pos >= 0 && activeMarksAt(query, pos).includes('sanctuary');
@@ -290,7 +291,9 @@ function stoneRules(query: ScoreQuery, stone: Stone): Suppression {
 }
 
 function dormantAt(query: ScoreQuery, position: number): boolean {
-  return query.challenge?.dormant?.includes(position) ?? false;
+  if (!query.challenge?.dormant?.includes(position)) return false;
+  const stone = query.board[position];
+  return !stone || !hasEnhancement(stone, 'hematite');
 }
 
 /**
@@ -514,7 +517,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const sparks: Spark[] = [];
   // Echo answers every stone that scores on it, once an action: nothing carries between actions.
   const echoSpent = new Set<number>();
-  const jasperUsed = new Set(query.jasper ?? []);
   const jasperGains: RubyGain[] = [];
   const rosetta = hasRelic(query.relics, 'the-rosetta-stone');
   const prodigies = prodigyIds(query);
@@ -819,13 +821,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const [stoneId, amount] of activated.infusion) infusionMap.set(stoneId, (infusionMap.get(stoneId) ?? 0) + amount);
     for (const id of activated.removed) if (!removed.includes(id)) removed.push(id);
     for (const id of activated.relics) relics.add(id);
-    noteJasper(query, line, formation, jasperUsed, jasperGains);
-    // Jasper tracks formation membership. Its stone/formation key deduplicates
-    // corners shared by multiple sides, including those scored on another line.
-    for (const support of plan?.support ?? []) {
-      noteJasper(query, geometry.mills[support.id], formation, jasperUsed, jasperGains);
-    }
-
     const rawPacked = pack(rawExact);
     const totalPacked = pack(totalExact);
     return {
@@ -1305,7 +1300,7 @@ function sharedStacks(stones: readonly Stone[]): StoneType[] {
 }
 
 /** Inscriptions whose scoring effects The Chymical Wedding lets the three stones share. */
-const WEDDED: readonly StoneType[] = ['mercury', 'emerald', 'sapphire', 'quartz', 'opal', 'crown', 'onyx', 'obsidian', 'lapis', 'golden', 'unstable'];
+const WEDDED: readonly StoneType[] = ['mercury', 'sapphire', 'opal', 'crown', 'onyx', 'obsidian', 'lapis', 'golden', 'unstable'];
 
 /**
  * The Chymical Wedding: a line of three stones of three different innate types shares the scoring
@@ -1931,7 +1926,8 @@ function highlightLines(
 }
 
 function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
-  return query.engravings?.[position] ?? [];
+  // Hematite wakes its stone only. The engraving underneath still sleeps.
+  return query.challenge?.dormant?.includes(position) ? [] : query.engravings?.[position] ?? [];
 }
 
 /** The engravings that act at a point. Dormancy silences them; they stay cut into the point. */
@@ -2373,10 +2369,18 @@ function contribute(
   hits: EngravingHit[],
 ): { part: StonePart; money: MoneyGain[]; growth: number; innate: number; infusion: number; sandal: number; relics: RelicId[] } {
   const rules = stoneRules(query, stone);
-  const base = rules.base ?? stone.baseValue;
+  // Read actual partners before borrowing or multiplying. Quartz never feeds itself.
+  const own = rules.base ?? stone.baseValue;
+  let base = own;
+  if (!context.standing && rules.base == null) {
+    for (const partner of stones) {
+      if (partner.id !== stone.id && cut(query, partner, 'quartz')) base = Math.max(base, baseOf(query, partner));
+    }
+  }
   let exact = BigInt(base);
   let baseSource: string | undefined;
-  if (rules.base != null && base !== stone.baseValue) baseSource = OMEN_DEFS['alchemists-folly'].name;
+  if (base > own) baseSource = 'Quartz';
+  else if (rules.base != null && base !== stone.baseValue) baseSource = OMEN_DEFS['alchemists-folly'].name;
   else if (context.lent) {
     baseSource = !rules.eclipse && hasRelic(query.relics, 'looking-glass')
       ? RELIC_DEFS['looking-glass'].name : INTRINSIC_DEFS.mirror.name;
@@ -2445,13 +2449,8 @@ function contribute(
     }
   }
   if (has('mercury') && movedHere) {
-    const bonus = context.reformed ? 80 : 40;
+    const bonus = context.reformed ? 100 : 50;
     add(bonus, named('mercury', `Moved +${bonus}`), count('mercury'));
-  }
-  if (has('emerald')) {
-    const vacant = (geo(query).neighbors[position] ?? []).filter((neighbor) => vacantAt(query, neighbor)).length;
-    const bonus = 12 + 12 * vacant;
-    add(bonus, named('emerald', `Open sides +${bonus}`), count('emerald'));
   }
   if (has('sapphire') && !query.scoredLines.includes(context.millId)) {
     const bonus = Math.min(75, 25 + 10 * (masteryLevel(query, context.formation) - 1));
@@ -2475,15 +2474,6 @@ function contribute(
     if (shared > 0) {
       addRelic('sympathetic-cut', 25 * shared, 'Shared');
     }
-  }
-  if (has('quartz') && rules.formations !== 'forgotten') {
-    const quartz = 15 * masteryLevel(query, context.formation);
-    add(quartz, named('quartz', `Quartz +${quartz}`), count('quartz'));
-  }
-  if (has('opal')) {
-    const others = otherCuts(stone, stones);
-    const bonus = 10 + 20 * others;
-    add(bonus, named('opal', `Opal +${bonus}`), count('opal'));
   }
   if (!stone.spectral && stay > 0 && hasRelic(query.relics, 'ancient-foundation')) {
     addRelic('ancient-foundation', 6 * stay);
@@ -2553,14 +2543,16 @@ function contribute(
     }
   }
 
-  if (has('quartz') && base >= 30 && rules.formations !== 'forgotten' && isDirectFormation(context.formation) &&
-      context.formation !== 'simple' && context.formation !== 'restoration') {
-    scale(2, named('quartz', 'Quartz ×2'), count('quartz'));
+  if (has('opal')) {
+    const factor = 2 ** Math.min(3, otherCuts(stone, stones));
+    scale(factor, named('opal', `Opal ×${factor}`), count('opal'));
   }
-  if (has('opal') && otherCuts(stone, stones) >= 2) scale(2, named('opal', 'Opal ×2'), count('opal'));
   if (context.ability === 'void' && voidAlone(stone, context.voids)) scale(3, 'Void ×3');
   if (has('crown') && context.double) scale(4, named('crown', 'Sovereign ×4'), count('crown'));
-  if (has('lapis') && context.formation === 'linked') scale(3, named('lapis', 'Lapis ×3'), count('lapis'));
+  if (has('lapis')) {
+    const factor = 1 + geo(query).neighbors[position].filter(pos => vacantAt(query, pos)).length;
+    scale(factor, named('lapis', `Lapis ×${factor}`), count('lapis'));
+  }
   if (has('onyx') && context.alone) scale(3, named('onyx', 'Onyx ×3'), count('onyx'));
   if (has('obsidian') && query.scoredLines.includes(context.millId)) scale(3, named('obsidian', 'Obsidian ×3'), count('obsidian'));
   // The Wedding lends the multiplier. Only the scorer's own cuts schedule a shatter in activateMill.
@@ -2621,7 +2613,7 @@ function contribute(
     },
     money: purse,
     relics: triggered,
-    growth: count('ruby') * (inscriptions.length > 1 ? 10 : 6),
+    growth: count('ruby') * 10,
     // The Rubedo triples only an innate Pearl's growth. A Mirror gets the ordinary gain.
     innate: context.ability === 'ruby'
       ? PEARL_GROWTH * (redoubled ? 3 ** relicCount(query, 'redoubled') : 1)
@@ -3271,7 +3263,7 @@ function transmit(
     const seal = !dormantAt(query, position) && marks.includes('amplifying-seal');
     const stone = query.board[position];
     const amethyst = !!stone && !dormantAt(query, position) && cut(query, stone, 'amethyst');
-    const used = retention + (conductor ? 30 : 0) + (amethyst ? 30 * copies(enhancementsOf(stone), 'amethyst') : 0);
+    const used = retention + (conductor ? 30 : 0) + (amethyst ? 50 * copies(enhancementsOf(stone), 'amethyst') : 0);
     // The Waning Moon halves retention after every bonus to it, Rosenkreutz's Lamp included. Flat additions stay.
     const waning = sup(query).waning;
     const retained = (incoming * BigInt(used)) / (waning ? 200n : 100n);
@@ -3410,26 +3402,6 @@ export function amberGrowth(query: ScoreQuery, ashes: readonly string[] = [], re
     gains.push({ stoneId: stone.id, amount: 2 * copies(enhancementsOf(stone), 'amber'), label: STONE_DEFS.amber.name });
   }
   return gains;
-}
-
-function noteJasper(
-  query: ScoreQuery,
-  line: readonly number[],
-  formation: FormationId,
-  jasperUsed: Set<string>,
-  jasperGains: RubyGain[],
-): void {
-  for (const position of line) {
-    const stone = query.board[position];
-    if (!stone || dormantAt(query, position)) continue;
-    if (cut(query, stone, 'jasper')) {
-      const key = `${stone.id}:${formation}`;
-      if (!jasperUsed.has(key)) {
-        jasperUsed.add(key);
-        jasperGains.push({ stoneId: stone.id, amount: 15 * copies(enhancementsOf(stone), 'jasper'), label: 'Jasper', key });
-      }
-    }
-  }
 }
 
 function splitRemoval(

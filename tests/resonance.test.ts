@@ -271,7 +271,7 @@ describe('resonance', () => {
     expect(scored.resonance.map((award) => award.points)).toEqual([40]);
     expect(scored.points).toBe(495);
     expect(scored.money).toEqual([{ source: 'Gilded', amount: 1, position: 9, stoneId: 'c' }]);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'd', amount: 6 }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'd', amount: 10 }]);
   });
 
   it('matches the preview and counts resonance before the round can end', () => {

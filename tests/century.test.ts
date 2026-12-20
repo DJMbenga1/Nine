@@ -231,12 +231,12 @@ describe('relic audit adjustments', () => {
     const state = setup('red', 'hall-of-mirrors', 'looking-glass');
     state.board[0]!.type = 'golden';
     state.board[1]!.intrinsic = 'mirror';
-    state.hand[0].type = 'emerald';
+    state.hand[0].type = 'lapis';
     state.hand[0].baseValue = 45;
     const result = placeStone(state, 0, 2);
     const mirror = result.score?.mills[0].parts.find(part => part.stoneId === 'p1');
     expect(mirror?.notes).toContain('Base 90 (Dee\'s Black Mirror)');
-    expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
+    expect(mirror?.notes.some(note => note.includes('Lapis ×'))).toBe(true);
     expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
     expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
     expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'Hall of Mirrors', amount: 20 });

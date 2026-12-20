@@ -144,9 +144,9 @@ describe('Eclipse, burnout and shattering', () => {
 });
 
 describe('Chalcedony', () => {
-  it('costs $5 and is cut into an existing stone', () => {
+  it('costs $3 and is cut into an existing stone', () => {
     const s = setTarget(line(), 0);
-    s.money = 5;
+    s.money = 3;
     s.shop!.stones = [{ type: 'chalcedony', sold: false }];
     const cut = buyStone(s, 0, s.bag[0].id);
     expect(cut.state.money).toBe(0);

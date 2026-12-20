@@ -50,7 +50,7 @@ Make a mill on the north side, slide its middle stone out, and build the other t
 
 ![The Turnstile, The Abutments, The Memory Glass and The Silver Diptych](screens/ninefold/formation-relics.png)
 
-- **Linked Mill** now levels every three completions. The $4 Lapis inscription triples that stone’s contribution when the scoring line is named Linked Mill. For example, five 10-point stones with one Lapis earn 40 + 30 + 40 = 110 before resonance. It has no effect on a Bridge, Exchange, Restoration or Double Mill, even if the line shares a stone with a standing mill.
+- **Linked Mill** levels every three completions. Lapis counts empty neighboring points in any formation. Two empty neighbors triple the inscribed stone’s own score.
 - **The Turnstile** refunds two actions on the first Exchange each Measure.
 - **The Abutments** grant two actions once per Measure when a newly completed mill leaves two or more separate groups standing. Mills that share stones, even through a chain, form one group. This pays for setting up a Bridge before the connecting mill is made.
 - **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection brings the bonus to 80, even in the same Measure. The mill that earned the first award gets no bonus from it.

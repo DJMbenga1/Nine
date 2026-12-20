@@ -60,7 +60,7 @@ const reds = (ids: string[], patch: Partial<Stone> = {}): [number, Stone][] =>
 describe('synergy inventory', () => {
   it('includes thirteen intrinsics and adds the new relics, enhancements, and engravings', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
-    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(19);
+    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(13);
     expect(ENGRAVING_IDS).toHaveLength(26);
     expect(RELIC_IDS).toHaveLength(216);
     expect(FORMATION_IDS).toHaveLength(9);
@@ -345,14 +345,14 @@ describe('intrinsic and enhancement relics', () => {
     ];
     const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
     const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
-    // The Pearl earns 10 × 3. Its Growth inscription still earns 6.
+    // The Pearl earns 10 × 3. Its Growth inscription still earns 10.
     const ruby = play(rubyLine, { relics: ['redoubled'] });
     expect(innate(ruby)).toBe(30);
-    expect(growth(ruby)).toBe(6);
+    expect(growth(ruby)).toBe(10);
     const restored = play(rubyLine, { relics: ['redoubled'], scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
     expect(innate(restored)).toBe(30);
-    expect(growth(restored)).toBe(6);
+    expect(growth(restored)).toBe(10);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
     expect(gilded.money.some((gain) => gain.source === 'The Chrysopoeia')).toBe(false);
@@ -386,10 +386,10 @@ describe('acquired enhancements', () => {
       [1, piece('b', { type: 'opal' })],
       [2, piece('c', { type: 'quartz' })],
     ], { mastery: { simple: 10 } });
-    // Onyx 10 × 3; Quartz 10 + 15 × 10; Opal 10 + 10 + 20 for each of the two other inscriptions, doubled.
+    // Quartz has no weaker partner. Opal sees two distinct cuts.
     expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
-    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(160);
-    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(120);
+    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10);
+    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(40);
 
     const joined = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
@@ -406,14 +406,14 @@ describe('acquired enhancements', () => {
     expect(restored.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
   });
 
-  it('grows Amber and Jasper after the action, once per allowed event', () => {
+  it('grows legacy Amber but leaves Jasper unchanged after the action, once per allowed event', () => {
     const amber = play([
       [0, piece('a', { type: 'amber' })],
       [1, piece('b', { type: 'jasper' })],
       [2, piece('c')],
     ], { tenure: [5] });
     expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 2, label: 'Amber' }]);
-    expect(amber.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 15, label: 'Jasper', key: 'b:simple' }]);
+    expect(amber.aftermath.jasper).toEqual([]);
     expect(amber.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
     const again = play([
       [0, piece('a', { type: 'amber' })],
@@ -424,12 +424,12 @@ describe('acquired enhancements', () => {
     expect(again.aftermath.jasper).toHaveLength(0);
   });
 
-  it('banks 15 per Jasper copy for a new formation after scoring the line', () => {
+  it('banks no growth for duplicate legacy Jaspers for a new formation after scoring the line', () => {
     const result = play([
       [0, piece('a')], [1, piece('b', { type: 'jasper', enhancements: ['jasper'] })], [2, piece('c')],
     ], { jasper: ['b:linked'] });
     expect(result.mills[0].parts.find(part => part.stoneId === 'b')?.amount).toBe(10);
-    expect(result.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 30, label: 'Jasper', key: 'b:simple' }]);
+    expect(result.aftermath.jasper).toEqual([]);
   });
 
   it('pays Topaz once when a mill receives resonance and does not retrigger Gold', () => {
@@ -457,11 +457,11 @@ describe('acquired enhancements', () => {
       [4, piece('b3', { color: 'blue' })],
     ], { previousCompleted: [0], relics: ['chromatic-bridge'], engravings: marks });
     // 50 base, Conductor 30, Amethyst 30, The Painted Span 30 for each of red and blue.
-    expect(hopped.resonance[0]?.retention).toBe(170);
+    expect(hopped.resonance[0]?.retention).toBe(190);
     expect(hopped.resonance[0]?.amethyst).toBe(true);
     expect(hopped.resonance[0]?.conductor).toBe(true);
-    // The Linked Mill sends 90 at 170% retention.
-    expect(hopped.resonance[0]?.points).toBe(153);
+    // The Linked Mill sends 90 at 190% retention.
+    expect(hopped.resonance[0]?.points).toBe(171);
     expect(hopped.relics).toContain('chromatic-bridge');
   });
 });
@@ -1196,8 +1196,8 @@ describe('extreme builds', () => {
       ['Palimpsest ×2', 2],
     ]);
     expect(full.mills[0]?.factor).toBe(72);
-    // Only Mercury's 80 for restoring the line is added to the stone itself.
-    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 80);
+    // Only Mercury's 100 for restoring the line is added to the stone itself.
+    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 100);
     const quiet = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
     ], { ...base, cast: ['a,b,c'], lastAction: 'move' });
@@ -1286,12 +1286,12 @@ describe('extreme builds', () => {
       mastery: { simple: 4 },
       seen: ['double', 'linked'],
     });
-    // Quartz 15 × Simple IV.
-    expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
+    // Quartz no longer scales with mastery.
+    expect(scored.mills[0]?.parts[0]?.amount).toBe(10);
     // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × three formations including Simple.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(120);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
-    expect(scored.aftermath.jasper).toHaveLength(3);
+    expect(scored.aftermath.jasper).toHaveLength(0);
   });
 });

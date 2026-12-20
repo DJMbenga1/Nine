@@ -108,7 +108,7 @@ describe('formation stones', () => {
     expect(result.investment?.stones.map(s => s.stone.id)).toEqual([stones[4].id]);
   });
 
-  it('banks Jasper once for an older ring stone even at a corner repeated by Eternal', () => {
+  it('gives no Jasper growth for an older ring stone even at a corner repeated by Eternal', () => {
     const run = asOrdinary(createRun(114, { challenges: false, keepsakes: false }));
     const stones = allStones(run);
     for (const stone of stones) stone.color = 'red';
@@ -120,7 +120,7 @@ describe('formation stones', () => {
     });
     const key = stones[2].id + ':perfect-ring';
     const preview = previewPlace(state, 0, 7);
-    expect(preview?.aftermath.jasper).toEqual([{ stoneId: stones[2].id, label: 'Jasper', amount: 15, key }]);
+    expect(preview?.aftermath.jasper).toEqual([]);
     expect(state.memory.jasper).not.toContain(key);
     const result = placeStone(state, 0, 7);
     expect(result.score).toEqual(preview);
@@ -128,17 +128,17 @@ describe('formation stones', () => {
       beats: reckon(result), board: result.snapshot!.board, motion: result.motion!, mastery: state.mastery,
       action: 8, before: '0', after: result.state.scoreExact, total: result.score!.exact, round: 1,
     })).toEqual([['Stone Score', 150n], ['Perfect Ring bonus', 1000n], ['Resonance', 187n]]);
-    expect(result.state.memory.jasper).toContain(key);
-    expect(result.state.board[2]?.baseValue).toBe(stones[2].baseValue + 15);
+    expect(result.state.memory.jasper).not.toContain(key);
+    expect(result.state.board[2]?.baseValue).toBe(stones[2].baseValue);
   });
 
-  it('respects prior Jasper growth on a supporting line and stacks fresh copies', () => {
+  it('ignores legacy Jasper history and copies on supporting lines', () => {
     const board = emptyBoard();
     for (const p of [0, 1, 2, 3, 4]) board[p] = stone({
       id: String(p), type: p < 2 ? 'jasper' : 'ordinary', enhancements: p === 1 ? ['jasper'] : [],
     });
     const result = play([], [0], {}, { board, jasper: ['0:linked', '1:simple'] });
-    expect(result.aftermath.jasper).toEqual([{ stoneId: '1', label: 'Jasper', amount: 30, key: '1:linked' }]);
+    expect(result.aftermath.jasper).toEqual([]);
   });
 
   it('highlights only the Linked Mill partner used for scoring when resonance is silent', () => {

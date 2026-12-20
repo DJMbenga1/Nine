@@ -115,7 +115,7 @@ describe('Playtest 10 · duplication relics', () => {
     const mark = buyEngraving(cut, 0, 3).state;
     expect(stoneTitle(cut.bag[0])).toBe('Amber ×3');
     expect(cut.bag[0].baseValue).toBe(state.bag[0].baseValue + 30);
-    expect(mark.money).toBe(92);
+    expect(mark.money).toBe(93);
     expect(mark.engravings[3]).toEqual(['royal', 'royal']);
     expect(state.engravings[3]).toEqual([]);
   });

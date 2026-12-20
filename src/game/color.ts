@@ -31,7 +31,7 @@ export function matchesHandColor(stone: Stone, color: OrdinaryColor): boolean {
 }
 
 export function isWildStone(stone: Stone, positional = false, wildId = false, inscriptions = true): boolean {
-  return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
+  return positional || wildId || stone.color === 'prismatic' || (hasEnhancement(stone, 'prism') && (inscriptions || hasEnhancement(stone, 'hematite')));
 }
 
 // Dormancy silences the point and its inscriptions. Natural color and instrument gifts remain.

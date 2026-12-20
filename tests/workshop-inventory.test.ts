@@ -185,8 +185,8 @@ describe('the curio case', () => {
   it('Playtest 8 · offers an inscription only where some stone lacks it, and an engraving only where a point is open', () => {
     legacyPool();
     const base = visit(5);
-    // Every stone carries every inscription but sapphire.
-    const carried = SPECIAL_TYPES.filter((type) => type !== 'sapphire');
+    // Every stone carries every inscription but quartz.
+    const carried = SPECIAL_TYPES.filter((type) => type !== 'quartz');
     const inscribed = {
       ...base,
       bag: base.bag.map((stone) => ({ ...stone, type: carried[0], enhancements: carried.slice(1) })),
@@ -194,7 +194,7 @@ describe('the curio case', () => {
       discard: [],
     };
     const types = new Set(draws(inscribed, 80, 'stone'));
-    expect([...types]).toEqual(['sapphire']);
+    expect([...types]).toEqual(['quartz']);
 
     // Every point carries every engraving: no engraving, and the fourth bay holds a study or a relic.
     const engraved = { ...base, engravings: base.engravings.map(() => [...ENGRAVING_IDS]) };
@@ -396,8 +396,8 @@ describe('duplicate offer weights', () => {
   function stacked(n: number) {
     const s = createRun(1, { keepsakes: false });
     s.relics = Array(n).fill('opening-move');
-    s.bag[0].type = n ? 'crown' : 'ordinary';
-    s.bag[0].enhancements = Array(Math.max(0, n - 1)).fill('crown');
+    s.bag[0].type = n ? 'mercury' : 'ordinary';
+    s.bag[0].enhancements = Array(Math.max(0, n - 1)).fill('mercury');
     s.engravings[0] = Array(n).fill('royal');
     s.challenge.extraRelics = 1;
     return s;
@@ -406,21 +406,21 @@ describe('duplicate offer weights', () => {
   it.each([[0, 100], [1, 75], [2, 40], [3, 25], [4, 15], [8, 15]])('weights %i copies at %i', (index, weight) => {
     const { pools } = inventoryReport(stacked(index));
     expect(pools.relic.find(r => r.id === 'opening-move')?.weight).toBe(weight);
-    expect(pools.stone.find(r => r.id === 'crown')?.weight).toBe(weight);
+    expect(pools.stone.find(r => r.id === 'mercury')?.weight).toBe(weight);
     expect(pools.engraving.find(r => r.id === 'royal')?.weight).toBe(weight);
   });
 
   it('counts the largest stack on one real stone or point, including the primary inscription', () => {
     const s = stacked(1);
-    s.hand[0].type = 'crown';
-    s.board[0] = { ...s.bag[0], spectral: true, enhancements: ['crown', 'crown'] };
+    s.hand[0].type = 'mercury';
+    s.board[0] = { ...s.bag[0], spectral: true, enhancements: ['mercury', 'mercury'] };
     s.engravings[1] = ['royal'];
     const weights = () => {
       const { stone, engraving } = inventoryReport(s).pools;
-      return [stone.find(r => r.id === 'crown')?.weight, engraving.find(r => r.id === 'royal')?.weight];
+      return [stone.find(r => r.id === 'mercury')?.weight, engraving.find(r => r.id === 'royal')?.weight];
     };
     expect(weights()).toEqual([75, 75]);
-    s.hand[0].enhancements = ['crown'];
+    s.hand[0].enhancements = ['mercury'];
     s.engravings[1].push('royal', 'royal');
     expect(weights()).toEqual([40, 25]);
   });
@@ -432,7 +432,7 @@ describe('duplicate offer weights', () => {
         const { shop } = openInventory({ ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } });
         if (shop.relics[0].id === 'opening-move') hits[0]++;
         if (shop.bonus?.[0].id === 'opening-move') hits[1]++;
-        if (shop.stones[0]?.type === 'crown') hits[2]++;
+        if (shop.stones[0]?.type === 'mercury') hits[2]++;
         if (shop.engravings[0]?.id === 'royal') hits[3]++;
       }
       return hits;

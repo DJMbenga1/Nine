@@ -54,19 +54,20 @@ describe('individual Phantom inscriptions', () => {
         expect(score(type).result.score!.money).toContainEqual(expect.objectContaining({ stoneId: 'ghost-p-1', amount: 1 }));
         break;
       case 'ruby':
-        expect(score(type).result.state.board[1]?.baseValue).toBe(36);
+        expect(score(type).result.state.board[1]?.baseValue).toBe(40);
         break;
       case 'mercury': {
         const parts = slide(type, 2).score!.mills[0].parts;
         expect(parts.find(p => p.position === 1)?.amount).toBe(30);
-        expect(parts.find(p => p.position === 2)?.amount).toBe(70);
+        expect(parts.find(p => p.position === 2)?.amount).toBe(80);
         break;
       }
       case 'crown':
         expect(score(type, [3, 4]).part.amount).toBe(120);
         break;
+      case 'hematite':
       case 'emerald':
-        expect(score(type).part.amount).toBe(42);
+        expect(score(type).part.amount).toBe(30);
         break;
       case 'sapphire':
         expect(score(type).part.amount).toBe(55);
@@ -81,7 +82,7 @@ describe('individual Phantom inscriptions', () => {
         const next = moveStone(state, 0, 7).state;
         const result = placeStone(next, 0, 2);
         expect(result.score).toEqual(previewPlace(next, 0, 2));
-        expect(result.score!.resonance[0]).toMatchObject({ amethyst: true, retention: 80 });
+        expect(result.score!.resonance[0]).toMatchObject({ amethyst: true, retention: 100 });
         break;
       }
       case 'onyx':
@@ -89,16 +90,16 @@ describe('individual Phantom inscriptions', () => {
         expect(score(type, [6, 7]).part.amount).toBe(30);
         break;
       case 'quartz':
-        expect(score(type, [6, 7]).part.amount).toBe(90);
+        expect(score(type, [6, 7]).part.amount).toBe(30);
         break;
       case 'opal':
-        expect(score(type).part.amount).toBe(160);
+        expect(score(type).part.amount).toBe(120);
         break;
       case 'amber':
         expect(score(type).result.state.board[1]?.baseValue).toBe(34);
         break;
       case 'jasper':
-        expect(score(type).result.state.board[1]?.baseValue).toBe(45);
+        expect(score(type).result.state.board[1]?.baseValue).toBe(30);
         break;
       case 'topaz': {
         const state = slide(type, 2).state;
@@ -128,7 +129,7 @@ describe('individual Phantom inscriptions', () => {
         expect(chalcedonyTargets(slide(type, 2).state)).toEqual([2]);
         break;
       case 'lapis':
-        expect(score(type, [6, 7]).part.amount).toBe(90);
+        expect(score(type, [6, 7]).part.amount).toBe(30);
         break;
       default:
         throw new Error('Missing ghost check for ' + type);
@@ -147,7 +148,7 @@ describe('ghost scoring receipts', () => {
   it('separates temporary Growth from permanent Growth on the same slide', () => {
     const result = slide('ruby', 2);
     const markup = sheet(result);
-    expect(markup).toMatch(/Until the ghost fades.*Phantom’s ghost.*Growth \+6/s);
+    expect(markup).toMatch(/Until the ghost fades.*Phantom’s ghost.*Growth \+10/s);
     expect(markup.split('Lasts for the rest of the Attempt')[1]).not.toContain('Phantom’s ghost');
     expect(winReceipt(reckon(result)).details).toContain('1 stone grew · 1 ghost grew');
   });

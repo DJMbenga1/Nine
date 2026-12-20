@@ -522,8 +522,25 @@ function isFlight(state: GameState, from: number, to: number): boolean {
   return !state.board[to] && canFly(state) && !areAdjacent(from, to, boardOf(state.boardId));
 }
 
+// An Emerald connects its open neighbors through its occupied point.
+function pivots(state: GameState, from: number): number[] {
+  const geometry = boardOf(state.boardId);
+  const measure = measureOf(state);
+  const targets = new Set<number>();
+  for (const via of geometry.neighbors[from]) {
+    const pivot = state.board[via];
+    if (!pivot || !hasEnhancement(pivot, 'emerald') || isSevered(measure, from, via)) continue;
+    if (!hasEnhancement(pivot, 'hematite') && (measure?.dormant.includes(via)
+        || (suppressionFor(measure).inscriptions && !activeCut(state, via, 'sanctuary')))) continue;
+    for (const to of geometry.neighbors[via]) {
+      if (!state.board[to] && !isSevered(measure, via, to) && !isSevered(measure, from, to)) targets.add(to);
+    }
+  }
+  return [...targets];
+}
+
 function passage(state: GameState, from: number, to: number): RelicId | null {
-  if (state.board[to] || hub(state, from, to) || areAdjacent(from, to, boardOf(state.boardId)) || wormholeOf(state, from) === to) return null;
+  if (state.board[to] || hub(state, from, to) || areAdjacent(from, to, boardOf(state.boardId)) || wormholeOf(state, from) === to || pivots(state, from).includes(to)) return null;
   const relics = activeRelics(state);
   const geometry = boardOf(state.boardId);
   if (relics.includes('secret-passage') && opposite(state, from, to)) return 'secret-passage';
@@ -610,7 +627,9 @@ function withReflections(state: GameState, board: readonly (Stone | null)[]): (S
 // Movement abilities answer at the point the stone leaves, before any new face is borrowed.
 function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phantom' | 'void'): boolean {
   const stone = state.board[pos];
-  if (!stone || intrinsicOf(stone) !== nature || measureOf(state)?.dormant.includes(pos)) return false;
+  if (!stone || intrinsicOf(stone) !== nature) return false;
+  if (hasEnhancement(stone, 'hematite')) return true;
+  if (measureOf(state)?.dormant.includes(pos)) return false;
   const rules = suppressionOfState(state);
   return (!rules.innate && rules.pale !== nature) || activeCut(state, pos, 'sanctuary');
 }
@@ -714,6 +733,7 @@ export function moveReach(state: GameState, from: number): number[] {
     !closed.has(pos) && !isSevered(measure, from, pos)
   ));
   const far = glides(state, from);
+  for (const to of pivots(state, from)) if (!closed.has(to) && !far.includes(to)) far.push(to);
   // A Wormhole joins its two points as a groove would, however far apart they are.
   const tunnel = wormholeOf(state, from);
   if (tunnel != null && !state.board[tunnel] && !closed.has(tunnel) && !far.includes(tunnel)) far.push(tunnel);
@@ -879,7 +899,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   // A Wormhole takes a stone only to an empty end. A stone on a neighboring end is swapped as any neighbor is.
   const tunnel = wormholeOf(state, from) === to && !state.board[to];
   if (!state.board[to] && !flying && !gliding && !tunnel && !hub(state, from, to)
-      && !passage(state, from, to) && !areAdjacent(from, to, boardOf(state.boardId))) return fail(state, 'not-adjacent');
+      && !areAdjacent(from, to, boardOf(state.boardId)) && !pivots(state, from).includes(to) && !passage(state, from, to)) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
   if (!gliding && !tunnel && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
@@ -2022,20 +2042,20 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const living = livingStart(state, everything);
   // The Living Board's stones open the Measure on their points, not in the bag.
   const pool = living ? everything.filter((stone) => !living.ids.includes(stone.id)) : everything;
+  const prepared = state.challenge.upcoming?.round === state.round
+    ? state.challenge.upcoming
+    : challengeFor(state, state.round);
   const mixed = shuffle(state.rng, pool);
   // A stone set aside in the Workshop opens the Measure in hand.
-  const kept = [...new Set([...(state.reserved ?? []), ...(state.anchored ?? [])])].filter((id) => pool.some((stone) => stone.id === id));
-  // Preserve the seeded draw order for ordinary reservations. An Anchor gives
-  // the most recent Workshop purchase first call if the hand would overflow.
-  const priority = state.anchored?.length
+  const faithful = jasperIds(pool, suppressionFor(prepared));
+  const kept = [...new Set([...(state.reserved ?? []), ...(state.anchored ?? []), ...faithful])].filter((id) => pool.some((stone) => stone.id === id));
+  // Preserve seeded order unless spaces are claimed in priority order: purchase, Anchor, Jasper.
+  const priority = state.anchored?.length || faithful.length
     ? kept.map(id => pool.find(s => s.id === id)!)
     : mixed.items.filter(stone => kept.includes(stone.id));
   const shuffled = kept.length
     ? { rng: mixed.rng, items: [...priority, ...mixed.items.filter(stone => !kept.includes(stone.id))] }
     : mixed;
-  const prepared = state.challenge.upcoming?.round === state.round
-    ? state.challenge.upcoming
-    : challengeFor(state, state.round);
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,
@@ -2174,6 +2194,10 @@ function livingWithout(plan: LivingBoard, id: string): LivingBoard {
   return { ...plan, options, chosen };
 }
 
+function jasperIds(pool: readonly Stone[], rules: ReturnType<typeof suppressionFor>): string[] {
+  return pool.filter(s => hasEnhancement(s, 'jasper') && (!rules.inscriptions || hasEnhancement(s, 'hematite'))).map(s => s.id);
+}
+
 /**
  * The stones set aside in the Workshop that will open the next Measure in hand, as it will begin. A stone
  * of the mill chosen for The Living Board opens on its point instead, so it is not among them; it stays
@@ -2181,15 +2205,15 @@ function livingWithout(plan: LivingBoard, id: string): LivingBoard {
  */
 export function openingReserved(state: GameState): Stone[] {
   const reserved = [...(state.reserved ?? []), ...(state.anchored ?? [])];
-  if (!reserved.length) return [];
   const everything = allStones(state);
+  if (!reserved.length && !everything.some(s => hasEnhancement(s, 'jasper'))) return [];
   const round = state.round + 1;
   const next = { ...state, round, endless: state.endless || round > 9 };
   const living = state.phase === 'shop' ? livingStart(next, everything) : null;
-  const available = everything.filter(s => reserved.includes(s.id) && !living?.ids.includes(s.id));
-  if (!state.anchored?.length) return available;
   const prepared = state.challenge.upcoming?.round === round ? state.challenge.upcoming : challengeFor(next, round);
   const rules = suppressionFor(prepared);
+  reserved.push(...jasperIds(everything, rules));
+  const available = everything.filter(s => reserved.includes(s.id) && !living?.ids.includes(s.id));
   const { hold } = handLimits(state.relics, rules);
   return available.sort((a,b) => reserved.indexOf(a.id) - reserved.indexOf(b.id)).slice(0, hold);
 }
@@ -3504,8 +3528,9 @@ function moonAfter(state: GameState, memory: RoundMemory, board: readonly (Stone
   if (charging) {
     const dormant = measureOf(state)?.dormant ?? [];
     board.forEach((stone, pos) => {
-      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone' || dormant.includes(pos)) return;
-      if ((rules.innate || rules.pale === 'moonstone') && !activeCut(state, pos, 'sanctuary')) return;
+      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone') return;
+      if (dormant.includes(pos) && !hasEnhancement(stone, 'hematite')) return;
+      if ((rules.innate || rules.pale === 'moonstone') && !hasEnhancement(stone, 'hematite') && !activeCut(state, pos, 'sanctuary')) return;
       moon[stone.id] = Math.min(MOON_CHARGES, (moon[stone.id] ?? 0) + 1);
     });
   }
@@ -3535,7 +3560,9 @@ function magnetOffer(state: GameState, motion: Motion): MagnetOffer | null {
   if (!stone || stone.id !== motion.stoneId) return null;
   const measure = measureOf(state);
   const rules = suppressionFor(measure);
-  if ((rules.inscriptions && !activeCut(state, motion.to, 'sanctuary')) || !hasEnhancement(stone, 'magnetic') || measure?.dormant.includes(motion.to)) return null;
+  if (!hasEnhancement(stone, 'magnetic')) return null;
+  if (!hasEnhancement(stone, 'hematite') && (measure?.dormant.includes(motion.to)
+      || (rules.inscriptions && !activeCut(state, motion.to, 'sanctuary')))) return null;
   const from = pullSources(state, motion.from, stone.id);
   return from.length ? { stoneId: stone.id, to: motion.from, from } : null;
 }

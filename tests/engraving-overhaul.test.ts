@@ -315,18 +315,18 @@ it('rewards developing Quartz in a Double and growing a multi-inscribed stone', 
   const state = setup('spring',[0,2,9,17]);
   state.hand[0] = stone({id:'gem',baseValue:30,type:'quartz',enhancements:['ruby'],intrinsic:'ruby'});
   const result = placeStone(state,0,1);
-  expect(result.score?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([90, undefined]);
+  expect(result.score?.mills.map(m => m.parts.find(p => p.position === 1)?.amount)).toEqual([30, undefined]);
   expect(result.state.board[1]?.baseValue).toBe(50);
 });
 
-it('doubles Opal only with two distinct partner inscriptions', () => {
+it('doubles Opal once per distinct partner inscription', () => {
   const state = setup('spring');
   state.hand[0].type = 'opal';
   state.board[0]!.type = state.board[2]!.type = 'golden';
   const amount = () => previewPlace(state,0,1)?.mills[0].parts.find(p => p.position === 1)?.amount;
-  expect(amount()).toBe(40);
+  expect(amount()).toBe(20);
   state.board[2]!.type = 'sapphire';
-  expect(amount()).toBe(120);
+  expect(amount()).toBe(40);
 });
 
 it('prices movement and copying below the three premium cuts', () => {

@@ -47,6 +47,7 @@ export type StoneType =
   | 'jasper'
   | 'topaz'
   | 'obsidian'
+  | 'hematite'
   | 'magnetic'
   | 'chalcedony'
   | 'lapis'

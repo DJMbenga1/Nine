@@ -187,22 +187,22 @@ describe('a ghost or a reflection is no stone beside a point (K195, K196)', () =
   });
 });
 
-describe('an Emerald counts a reflecting glass point as open (K197)', () => {
-  // An Emerald red placed on 0, beside 1 and 7.
-  const emerald = (board: Record<number, Color>) => inHand(lay({ board, hand: ['red'] }), { type: 'emerald' });
+describe('an Lapis counts a reflecting glass point as open (K197)', () => {
+  // An Lapis red placed on 0, beside 1 and 7.
+  const lapis = (board: Record<number, Color>) => inHand(lay({ board, hand: ['red'] }), { type: 'lapis' });
 
-  it('keeps Open sides beside a Looking Glass that shows a reflection', () => {
-    const plain = only(place(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
-    expect(notesAt(plain, 0)).toContain('Open sides +24');
-    const glass = only(place(grantEngraving(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
-    expect(notesAt(glass, 0)).toContain('Open sides +24');
+  it('keeps the multiplier beside a Looking Glass that shows a reflection', () => {
+    const plain = only(place(lapis({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
+    expect(notesAt(plain, 0)).toContain('Lapis ×2');
+    const glass = only(place(grantEngraving(lapis({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
+    expect(notesAt(glass, 0)).toContain('Lapis ×2');
     expect(glass.total).toBe(plain.total);
   });
 
   it('still reads a ghost\'s point or a stone\'s point as taken', () => {
-    const ghost = haunt(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
-    expect(notesAt(only(place(ghost, 0)), 0).join('|')).toContain('Open sides +12');
-    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).toContain('Open sides +12');
+    const ghost = haunt(lapis({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
+    expect(notesAt(only(place(ghost, 0)), 0).join('|')).not.toContain('Lapis ×');
+    expect(notesAt(only(place(lapis({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).not.toContain('Lapis ×');
   });
 });
 

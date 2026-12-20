@@ -109,7 +109,7 @@ describe('planning a pair of standing mills', () => {
   });
 
   it.each(pairedRoles)('retains a verifiable miss separately from a victory for %s', (role) => {
-    const miss = solve(2, 1, fixed, role);
+    const miss = solve(role === 'bridge' ? 3 : 2, 1, fixed, role);
     if (miss.status !== 'unresolved' || !miss.nearMiss) throw new Error('Expected a diagnostic route');
     const { nearMiss, furthest, closest } = miss;
     expect(replayMiss(nearMiss, furthest, closest).totalDoubles).toBe(0);
@@ -148,7 +148,7 @@ describe('isolating Bridge and Reflection', () => {
 
   it.each(pairedRoles)('replays an isolated %s win and rejects an incorrect ban', (role) => {
     const banned = otherFormation(role);
-    const result = solve(role === 'bridge' ? 49 : 145, 1, fixed, role, true);
+    const result = solve(role === 'bridge' ? 1 : 145, 1, fixed, role, true);
     if (result.status !== 'win') throw new Error('Expected a win');
     expect(result.route.banned).toBe(banned);
     const report = replay(result.route, (before, step, after) => {

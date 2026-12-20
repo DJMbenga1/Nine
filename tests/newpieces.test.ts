@@ -285,13 +285,13 @@ describe('Magnetic', () => {
     expect(tray?.prompt).toMatch(/pull a neighboring stone into point 10/);
   });
 
-  it('costs $5 to cut', () => {
-    expect(inscriptionPrice('magnetic')).toBe(5);
-    expect(inscriptionPrice('unstable')).toBe(5);
+  it('costs $3 to cut', () => {
+    expect(inscriptionPrice('magnetic')).toBe(3);
+    expect(inscriptionPrice('unstable')).toBe(3);
     const state = setTarget(createRun(4), 0);
     const shop = { ...state, money: 20, shop: { ...state.shop!, stones: [{ type: 'magnetic' as const, sold: false }] } };
     const target = allStones(shop)[0].id;
-    expect(buyStone(shop, 0, target).state.money).toBe(15);
+    expect(buyStone(shop, 0, target).state.money).toBe(17);
   });
 });
 

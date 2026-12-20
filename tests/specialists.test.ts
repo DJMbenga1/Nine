@@ -7,16 +7,16 @@ import type { Role } from '../scripts/balance/solver/specialists';
 describe('matched specialists', () => {
   const fixtures: Record<Role, number> = {
     general: 49,
-    restoration: 1,
+    restoration: 18,
     linked: 65,
     exchange: 1,
     small: 4,
     relics: 6,
     monochrome: 8,
-    fallback: 27,
+    fallback: 9,
     reflection: 16,
     bridge: 1,
-    spectrum: 5,
+    spectrum: 13,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {

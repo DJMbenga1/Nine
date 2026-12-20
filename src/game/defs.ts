@@ -31,13 +31,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Gains +6 base value whenever it scores, or +10 if it carries another inscription.',
+    ability: 'Permanently gains +10 base value whenever it scores.',
     special: true,
   },
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Gains +40 points when its own move forms a mill, or +80 when it restores the line.',
+    ability: 'Gains +50 points when its own move forms a mill, or +100 when it restores the line.',
     special: true,
   },
   crown: {
@@ -49,7 +49,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   emerald: {
     type: 'emerald',
     name: 'Emerald',
-    ability: 'Gains +12 points, plus +12 for each empty point next to it.',
+    ability: 'For one action, move a neighboring stone around this stone to another empty neighboring point along two open grooves.',
     special: true,
   },
   sapphire: {
@@ -67,7 +67,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   amethyst: {
     type: 'amethyst',
     name: 'Amethyst',
-    ability: 'Resonance passing through this stone gains +30% retention.',
+    ability: 'Resonance passing through this stone gains +50% retention.',
     special: true,
   },
   onyx: {
@@ -79,13 +79,13 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   quartz: {
     type: 'quartz',
     name: 'Quartz',
-    ability: 'Gains +15 points for each mastery level of its mill\'s formation. At 30 base or more, doubles its own points in a Linked Mill, Double Mill, Exchange or Bridge.',
+    ability: 'In a direct mill, each partner scores with at least this stone’s base value. Their permanent values do not change.',
     special: true,
   },
   opal: {
     type: 'opal',
     name: 'Opal',
-    ability: 'Gains +10 points, plus +20 for each different inscription on the other two stones of its mill. With two or more different inscriptions among those partners, doubles its own points.',
+    ability: 'Doubles its own points for each different inscription on its two partners, up to ×8.',
     special: true,
   },
   amber: {
@@ -97,7 +97,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Gains +15 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
+    ability: 'Starts each Measure in your opening hand, space permitting.',
     special: true,
   },
   topaz: {
@@ -112,31 +112,34 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
     ability: 'Triples its own points when its line has already scored this Measure.',
     special: true,
   },
+  hematite: {
+    type: 'hematite',
+    name: 'Hematite',
+    ability: 'Omens and Dormancy cannot suppress this stone’s nature, inscriptions, base value or individual multipliers. Movement restrictions still apply.',
+    special: true,
+  },
   magnetic: {
     type: 'magnetic',
     name: 'Magnetic',
     ability: 'After this stone slides and forms no mill, you may pull one stone from a neighboring point into the point it left, for no action. A mill the pulled stone forms scores as usual. The offer lasts until your next action.',
     special: true,
-    price: 5,
   },
   unstable: {
     type: 'unstable',
     name: 'Unstable',
     ability: 'Scores ×7 its own points. After the scoring action and all repeats, this stone shatters. It is lost permanently unless The Black Testament saves it.',
     special: true,
-    price: 5,
   },
   chalcedony: {
     type: 'chalcedony',
     name: 'Chalcedony',
     ability: 'The first time this stone scores in a direct mill each Measure, you may return it to your hand for free after scoring. The choice expires on your next action.',
     special: true,
-    price: 5,
   },
   lapis: {
     type: 'lapis',
     name: 'Lapis',
-    ability: 'Triples its own points in a Linked Mill.',
+    ability: 'Multiplies its own points by 1 plus the number of empty neighboring points.',
     special: true,
   },
 };
@@ -144,7 +147,10 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
 /** What a stone's own points are multiplied by while it carries Unstable. */
 export const UNSTABLE_FACTOR = 7;
 
-export const STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
+// Retired cuts remain readable on stones and offers in saved Attempts.
+export const SAVED_STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
+const retired = new Set<StoneType>(['crown', 'sapphire', 'onyx', 'amber', 'topaz', 'obsidian', 'magnetic']);
+export const STONE_TYPES = SAVED_STONE_TYPES.filter(id => !retired.has(id));
 
 /** What cutting this inscription costs in the Workshop. */
 export function inscriptionPrice(type: StoneType): number {
@@ -476,7 +482,7 @@ function replaceBalance(next: BalanceConfig): void {
 }
 
 export const PRICES = {
-  stone: 4,
+  stone: 3,
   mastery: 4,
   carve: 3,
   cull: 4,
@@ -910,7 +916,7 @@ export function canOwn(ids: readonly RelicId[], id: RelicId): boolean {
 }
 
 export function repeatCut(id: StoneType): boolean {
-  return stacking() && id !== 'ordinary' && id !== 'prism' && id !== 'magnetic' && id !== 'chalcedony';
+  return stacking() && !['ordinary', 'prism', 'magnetic', 'chalcedony', 'emerald', 'quartz', 'jasper', 'hematite'].includes(id);
 }
 
 const repeatedMarks = new Set<EngravingId>([
