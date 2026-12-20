@@ -1,7 +1,7 @@
 import { RELIC_ART } from './relic-art';
 import { RELIC_DEFS } from '../game/defs';
 import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
-import { INK, type InkName } from './palette';
+import { ENAMEL, INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
 import { fetchRelicBook, relicBook, relicBookFailed } from './relics/shelf';
@@ -115,8 +115,8 @@ function crescent(cx: number, cy: number, r: number, bite: number): number[] {
 }
 
 /**
- * Auspices: the few points that favor the practitioner this Measure. Smaller and lighter than an
- * engraving, drawn in gilt beside the point rather than cut into it, and gone once they have acted.
+ * Auspices: the few points that favor the practitioner this Measure. Inlaid in gold beside
+ * the point and gone once they have acted.
  */
 export const AUSPICE_SIGILS: Record<AuspiceKind, Prim[]> = {
   // A wave over a still line: the water gives an action back.
@@ -133,8 +133,30 @@ export const AUSPICE_SIGILS: Record<AuspiceKind, Prim[]> = {
   confluence: [L(2, 2, 22, 22), L(22, 2, 2, 22), C(12, 12, 5), D(12, 12, 1.6)],
 };
 
-export function auspiceMark(kind: AuspiceKind, seed = 0): string {
-  return sigilSvg(AUSPICE_SIGILS[kind], { seed: hash(kind) + seed, weight: 1.8, amp: 0.2 }, 'auspice-art');
+// The board cuts have tapered ends and open counters to keep the drawings legible at
+// playing size. Coordinates follow the 24-unit sigils on the Workshop's stencils.
+const goldCuts: Record<AuspiceKind, string> = {
+  tide: 'M1 14Q5 3 13 10Q18 14 23 6Q20 18 11 13Q6 9 1 14ZM2 18Q12 16 22 18Q12 21 2 18Z',
+  lamp: 'M13 1C13 5 17 6 16 10Q15 14 12 14C5 13 8 7 13 1ZM12 7Q9 11 12 12Q14 11 12 7ZM2 14Q12 19 22 14Q20 20 14 20L17 22H7L10 20Q4 20 2 14Z',
+  purse: 'M7 2Q12 4 17 2L14 7H10ZM9 8H15C18 12 25 19 18 21Q12 23 6 21C-1 19 6 12 9 8ZM10 11Q2 20 12 19Q22 20 14 11ZM12 12L14 15L12 17L10 15Z',
+  seed: 'M12 15C11 9 6 12 3 4Q11 3 12 9Q13 2 22 2Q21 9 15 10L14 15C20 21 11 26 8 20Q6 16 12 15ZM12 17A1.7 1.7 0 1 0 12.1 17Z',
+  current: 'M1 9Q5 3 11 6Q15 8 18 5Q16 11 10 9Q5 7 1 9ZM1 16Q5 10 11 13Q14 14 17 13L15 10L23 13L16 20L17 16Q14 17 10 16Q5 14 1 16Z',
+  confluence: 'M2 2L9 7Q12 5 15 7L22 2L17 9Q19 12 17 15L22 22L15 17Q12 19 9 17L2 22L7 15Q5 12 7 9ZM12 8.5A3.5 3.5 0 1 0 12.1 8.5ZM12 10L14 12L12 14L10 12Z',
+};
+
+export function auspiceMark(kind: AuspiceKind, seed = 0, surface: 'page' | 'board' = 'page'): string {
+  if (surface === 'page') return sigilSvg(AUSPICE_SIGILS[kind], { seed: hash(kind) + seed, weight: 1.8, amp: 0.2 }, 'auspice-art');
+
+  // The light catches the lower lip of the recess. Only the cut itself holds gold.
+  const d = goldCuts[kind];
+  return `<svg class="auspice-art" data-engraved viewBox="-1 -1 26 26" fill-rule="evenodd" stroke-linejoin="round" aria-hidden="true">
+    <path d="${d}" transform="translate(.4 1)" fill="${ENAMEL.light}" stroke="${ENAMEL.light}" stroke-width="1.7"/>
+    <path d="${d}" stroke="${INK.umber}" stroke-width="1.4" fill="${ENAMEL.rim}"/>
+    <g transform="translate(.1 .5)">
+      <path d="${d}" fill="${ENAMEL.gold}" opacity=".8"/>
+      <path d="${d}" fill="${ENAMEL.light}" opacity=".64" style="clip-path:polygon(0 54%,100% 10%,100% 27%,0 71%)"/>
+    </g>
+  </svg>`;
 }
 
 export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
@@ -319,9 +341,38 @@ export function stoneSigil(type: StoneType, style: SigilStyle = {}, className?: 
   return sigilSvg(STONE_SIGILS[type], { seed: hash(type), ...style }, className);
 }
 
+// Full silhouettes for the Workshop cuts. Older saves use the same recessed edge
+// around the original line drawings, including the Chromatic Seal's three inks.
+const boardCuts: Partial<Record<EngravingId, string>> = {
+  forge: 'M1 6H23Q21 12 15 13Q14 18 20 19V21H4V19Q10 18 9 13Q3 12 1 6ZM5 8Q12 15 19 8ZM12 0L14 3L12 5L10 3Z',
+  crossroads: 'M12 0L14 6L18 10L24 12L18 14L14 18L12 24L10 18L6 14L0 12L6 10L10 6ZM12 7L7 12L12 17L17 12ZM12 10L14 12L12 14L10 12Z',
+  bell: 'M10 4C8 0 16 0 14 4C21 6 17 12 22 17Q12 20 2 17C7 12 3 6 10 4ZM6 16H18C15 13 18 6 12 6S9 13 6 16ZM9 20H15Q12 25 9 20Z',
+  wormhole: 'M9 14Q10 10 13 10C11 -1 27 0 22 10Q20 14 15 11Q12 12 11 15C15 26 -3 24 2 15Q4 11 9 14ZM18 4A3 3 0 1 0 18.1 4ZM6.5 14.7A3 3 0 1 0 6.6 14.7Z',
+  'looking-glass': 'M10 17A8 8 0 1 1 14 17L16 23H8ZM12 3.5A5.7 5.7 0 1 0 12.1 3.5ZM8 11Q7 5 14 5Q10 6 8 11Z',
+  spring: 'M12 1Q17 7 12 7Q7 7 12 1ZM7 8Q31 10 12 14Q4 15 13 16C28 19 12 22 4 22L16 19Q-7 15 11 12Q19 11 7 8Z',
+  palimpsest: 'M1 6Q7 3 23 5Q17 8 1 6ZM1 12Q7 9 23 11Q17 14 1 12ZM1 18Q7 15 23 17Q17 20 1 18Z',
+  pyre: 'M3 22L12 20L21 22L22 20L17 19L22 17L21 15L12 18L3 15L2 17L7 19L2 20ZM7 14Q2 11 6 5Q6 9 9 9Q8 5 13 0Q13 5 17 7L18 4Q22 11 16 14Q17 11 12 7Q8 12 10 15Z',
+  whirlpool: 'M1 15C-1 3 14 -4 21 7C13 1 3 6 1 15ZM23 9C25 21 10 28 3 17C11 23 21 18 23 9ZM6 15Q6 4 17 8Q9 8 6 15ZM18 9Q18 20 7 16Q15 16 18 9ZM12 10A2 2 0 1 0 12.1 10Z',
+  orchard: 'M11 11L12 5L13 11L22 9L14 14Q13 19 21 21L12 20L3 21Q11 19 10 14L2 9ZM5 3A3 3 0 1 0 5.1 3ZM19 3A3 3 0 1 0 19.1 3ZM12 0A2 2 0 1 0 12.1 0Z',
+  prismatic: 'M12 0L13.5 5L20 17L24 21L18 19H6L0 21L4 17L10.5 5ZM12 7L7 17H17ZM12 11L14 14L12 16L10 14Z',
+  sanctuary: 'M12 1L22 8L18 21H6L2 8ZM12 4L5 9L8 19H10V15Q12 11 14 15V19H16L19 9Z',
+  echo: 'M2 8A11 11 0 1 1 2 16L4 16A9 9 0 1 0 4 8ZM5.6 9A7 7 0 1 1 5.6 15L8 15A5 5 0 1 0 8 9ZM10 10A3 3 0 1 1 10 14Q14 12 10 10Z',
+};
+
 /** An engraving mark. Coloured by CSS (currentColor), so it can light up. */
-export function engravingMark(id: EngravingId, seed = 0): string {
-  return sigilSvg(ENGRAVING_SIGILS[id], { seed: hash(id) + seed, weight: 2.1, amp: 0.25 }, 'engrave-art');
+export function engravingMark(id: EngravingId, seed = 0, surface: 'page' | 'board' = 'page'): string {
+  const style = { seed: hash(id) + seed, amp: 0.25 };
+  if (surface === 'page') return sigilSvg(ENGRAVING_SIGILS[id], { ...style, weight: 2.1 }, 'engrave-art');
+
+  const d = boardCuts[id];
+  const slash = id === 'palimpsest' ? '<path d="M5 1Q13 9 18 23Q10 15 5 1Z"/>' : '';
+  const shape = d ? `<path d="${d}"/>${slash}` : null;
+  const cut = shape
+    ? `<g fill="${ENAMEL.light}" transform="translate(.5 1.2)">${shape}</g>
+       <g fill="currentColor">${shape}</g>
+       <g fill="${INK.brass}" opacity=".34" transform="translate(.25 .8)">${shape}</g>`
+    : drawSigil(ENGRAVING_SIGILS[id], { ...style, weight: 2.3, depth: 1, cut: ENAMEL.light });
+  return `<svg class="engrave-art" data-engraved viewBox="-1 -1 26 26" fill-rule="evenodd" aria-hidden="true">${cut}</svg>`;
 }
 
 /** Enamel colors follow the Workshop labels. The silhouette also identifies each tier. */

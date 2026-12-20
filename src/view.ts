@@ -100,7 +100,7 @@ import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/sett
 import type { RelicLink } from './reliclinks';
 import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry } from './game/board';
+import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
@@ -3999,12 +3999,69 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
+  // Prefer the diagonals away from the stone's flag (upper left) and shadow (lower right).
+  // At the frame turn inward, and on the Labyrinth's last ring keep the center clear.
+  function markCorners(point: Point, auspice: boolean): number[] {
+    const corners = auspice ? [135, -45, 45] : [-45, 135, 45];
+    const fits = (angle: number) => {
+      const x = point.x + (angle === 135 ? -5 : 5);
+      const y = point.y + (angle < 0 ? -5 : 5);
+      if (point.ring === 3) return Math.max(Math.abs(x - 50), Math.abs(y - 50)) > 7;
+      // Leave space for the central sun on the three-ring boards.
+      if (point.ring === 2 && geometry.id !== 'labyrinth' && Math.hypot(x - 50, y - 50) < 13) return false;
+      return x >= 5 && x <= 95 && y >= 5 && y <= 95;
+    };
+    const preferred = corners.filter(fits);
+    // The bottom right corner only has room above the stone, just to the right of its crown.
+    if (!preferred.length) return [-65, 135, 45, -135];
+    return [...preferred, ...corners.filter(angle => !fits(angle)), -135];
+  }
+
+  function markRadius(): number {
+    return geometry.id === 'labyrinth' ? 5.45 : geometry.id === 'ascetic' ? 7.4 : 7;
+  }
+
+  function engravingLayout(point: Point, count: number, favored: boolean) {
+    const goldAngle = markCorners(point, true)[0];
+    const slots = count + Number(favored);
+    const single = geometry.id === 'labyrinth' ? 3.9 : 4.6;
+    const size = single / (1 + .06 * (count - 1));
+    if (slots <= 4) {
+      const angles = markCorners(point, false).filter(angle => !favored || angle !== goldAngle);
+      return { angles, radius: markRadius(), width: size, pulse: 1.5 };
+    }
+
+    // Keep a full-size Auspice in its own gap. At the frame, leave half a mark at the edge.
+    const gap = favored ? Math.max(55, 360 / slots) : 0;
+    const step = favored ? (360 - 2 * gap) / (count - 1) : 360 / count;
+    // On a square ring, face the inward diagonal. For multiples of four keep
+    // the horizontal and vertical lines midway between neighboring symbols.
+    const quadrant = 90 * Math.floor(point.slot / 2);
+    const start = favored ? goldAngle + gap : quadrant + (count % 4 === 0 ? step / 2 : 45);
+    const angles = Array.from({ length: count }, (_, i) => start + i * step);
+    const edge = Math.min(point.x, point.y, 100 - point.x, 100 - point.y);
+    const radius = Math.min(markRadius(), edge - size / 2);
+    // Even at the peak of a scoring pulse, the square's diagonal must fit between centers.
+    const chord = 2 * radius * Math.sin(step * Math.PI / 360);
+    const limit = chord * .94 / Math.SQRT2;
+    const width = Math.min(size, limit);
+    // Use a little of the freed space to clear a stone's highlight on roomy rings.
+    const clearance = geometry.id === 'labyrinth' ? 0 : (single - width) / 4;
+    return { angles, radius: Math.min(radius + clearance, edge - width / 2), width, pulse: Math.min(1.5, limit / width) };
+  }
+
+  function markPosition(point: Point, angle: number, radius = markRadius()): string {
+    const radians = angle * Math.PI / 180;
+    return `left:${point.x + Math.cos(radians) * radius}%;top:${point.y + Math.sin(radians) * radius}%`;
+  }
+
   function updateMarks(next: Model) {
     const host = root.querySelector('#marks') as HTMLElement | null;
     if (!host) return;
     const tunnels = next.wormholes.filter(([a, b]) => next.engravings[a]?.includes('wormhole') && next.engravings[b]?.includes('wormhole'));
     const channels = (next.aqueducts ?? []).filter(([a, b]) => next.engravings[a]?.includes('aqueduct') && next.engravings[b]?.includes('aqueduct'));
-    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.join('|')}/${channels.join('|')}`;
+    const favored = new Set(next.auspices.map(a => a.pos));
+    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.join('|')}/${channels.join('|')}/${[...favored]}`;
     if (key !== markKey) {
       markKey = key;
       // Dots represent movement through Wormholes, dashes represent resonance through Aqueducts.
@@ -4015,13 +4072,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (!marks.length) return '';
         const point = geometry.points[pos];
         if (!point) return '';
-        const icons = marks.map((id, index) => {
-          const angle = ((-90 + 45 + (index * 360) / Math.max(4, marks.length)) * Math.PI) / 180;
-          const x = 50 + Math.cos(angle) * 40;
-          const y = 50 + Math.sin(angle) * 40;
-          return `<i class="engrave" data-tip="position" data-pos="${pos}" style="left:${x}%;top:${y}%;--i:${pos + index}">${engravingMark(id, pos * 13 + index)}</i>`;
-        }).join('');
-        return `<div class="mark-cluster${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
+        const { angles, radius, width, pulse } = engravingLayout(point, marks.length, favored.has(pos));
+        const icons = marks.map((id, index) =>
+          `<i class="engrave" data-tip="position" data-pos="${pos}" style="${markPosition(point, angles[index], radius)};--i:${pos + index}">${engravingMark(id, pos * 13 + index, 'board')}</i>`
+        ).join('');
+        return `<div class="mark-cluster${marks.length >= 4 ? ' stacked' : ''}${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="--cut-width:${width}%;--cut-pulse:${pulse}">${icons}</div>`;
       }).join('');
     }
     host.classList.toggle('inactive', !!engravingNote(next.challenge.measure));
@@ -4046,7 +4101,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const point = geometry.points[auspice.pos];
         if (!point) return '';
         const name = AUSPICE_DEFS[auspice.kind].name;
-        return `<i class="auspice kind-${auspice.kind}" data-tip="position" data-pos="${auspice.pos}" aria-label="${name}" style="left:${point.x}%;top:${point.y}%">${auspiceMark(auspice.kind, auspice.pos)}</i>`;
+        return `<i class="auspice kind-${auspice.kind}" data-tip="position" data-pos="${auspice.pos}" aria-label="${name}" style="${markPosition(point, markCorners(point, true)[0])}">${auspiceMark(auspice.kind, auspice.pos, 'board')}</i>`;
       }).join('');
     }
     host.querySelectorAll<HTMLElement>('.auspice').forEach((mark) => {
@@ -4054,7 +4109,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const auspice = shown.find((entry) => entry.pos === pos);
       mark.classList.toggle('spent', !!auspice?.spent);
       mark.classList.toggle('waking', next.waking.includes(pos) && !auspice?.spent);
-      mark.classList.toggle('covered', !!next.board[pos]);
     });
   }
 

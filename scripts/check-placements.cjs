@@ -111,6 +111,60 @@ async function check(browser) {
   await drag(page.locator('[data-drag="board:0"]'), [3, 7]);
   await idle(page);
   assert.equal(await page.evaluate(() => window.__ninefold.game().board[7]?.id), 'red');
+  // A favored point can also carry several cuts. Check the printed result, since the
+  // engraved edition converts ordinary SVG colors to ink after the view draws them.
+  await page.evaluate(() => window.__ninefold.adopt(game => ({
+    ...game,
+    auspices: [{ pos: 4, kind: 'lamp' }],
+    engravings: game.engravings.map((cuts, pos) => pos === 4 ? ['royal', 'echo'] : cuts),
+  })));
+  const inlay = page.locator('.auspice[data-pos="4"]');
+  const cuts = page.locator('.engrave[data-pos="4"]');
+  assert.equal(await cuts.count(), 2);
+  assert.ok(await inlay.evaluate(async el => {
+    const { ENAMEL } = await import('/src/art/palette.ts');
+    const gold = document.createElement('span');
+    gold.style.color = ENAMEL.gold;
+    el.append(gold);
+    const color = getComputedStyle(gold).color;
+    gold.remove();
+    return [...el.querySelectorAll('path')].some(c => getComputedStyle(c).fill === color);
+  }), 'The press removed the gold from the Auspice');
+  const face = await page.locator('.face').boundingBox();
+  assert.ok((await cuts.first().boundingBox()).width > face.width * .035);
+
+  // Fill both an occupied outer corner with an Auspice and a plain interior point.
+  // Check every increment and the maximum size during fresh-cut and scoring pulses.
+  const stacks = await page.evaluate(async () => {
+    const { ENGRAVING_IDS } = await import('/src/game/defs.ts');
+    return ENGRAVING_IDS.map((_, i) => {
+      window.__ninefold.adopt(game => ({
+        ...game,
+        engravings: game.engravings.map((cuts, pos) => pos === 4 || pos === 8 ? ENGRAVING_IDS.slice(0, i + 1) : cuts),
+      }));
+      return [4, 8].map(pos => Array.from(document.querySelectorAll(
+        `.engrave[data-pos="${pos}"], .auspice[data-pos="${pos}"]`
+      ), el => {
+        const { x, y, width } = el.getBoundingClientRect();
+        const pulse = Number(getComputedStyle(el).getPropertyValue('--cut-pulse')) || 1;
+        return { x: x + width / 2, y: y + width / 2, width, peak: width * pulse };
+      }));
+    });
+  });
+  for (const [i, points] of stacks.entries()) {
+    for (const [j, boxes] of points.entries()) {
+      assert.equal(boxes.length, i + 1 + (j === 0 ? 1 : 0));
+      if (i) assert.ok(boxes[0].width < stacks[i - 1][j][0].width, 'Cuts should shrink as the stack grows');
+      for (const [index, a] of boxes.entries()) {
+        assert.ok(a.x - a.width / 2 >= face.x - .1 && a.x + a.width / 2 <= face.x + face.width + .1);
+        assert.ok(a.y - a.width / 2 >= face.y - .1 && a.y + a.width / 2 <= face.y + face.height + .1);
+        for (const b of boxes.slice(index + 1)) {
+          const distance = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+          assert.ok(distance >= (a.peak + b.peak) / 2, `Overlapping marks with ${i + 1} engravings`);
+        }
+      }
+    }
+  }
   assert.deepEqual(page.errors, []);
   console.log('Placement cues, layers, keyboard selection, opaque drags and drops passed.');
 }

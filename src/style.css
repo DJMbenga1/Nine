@@ -856,18 +856,21 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .marks { z-index: 2; }
-.mark-cluster { position: absolute; width: 17%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
 .engrave {
   position: absolute;
-  width: 15%;
+  width: var(--cut-width);
   aspect-ratio: 1;
   color: var(--lacquer);
   transform: translate(-50%, -50%);
 }
 .engrave-art { width: 100%; height: 100%; display: block; overflow: visible; }
+/* Leave a little bare board where the ring of cuts crosses a playing line. */
+@supports (--engraved: 1) {
+  .mark-cluster.stacked .engrave { background: var(--mark, var(--bone)); border-radius: 50%; }
+}
 .mark-cluster.lit .engrave { color: var(--oxblood); animation: lit 600ms ease; }
 @keyframes lit {
-  30% { transform: translate(-50%, -50%) scale(1.5); color: var(--gilt); }
+  30% { transform: translate(-50%, -50%) scale(var(--cut-pulse)); color: var(--oxblood); }
 }
 
 .crack { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; z-index: 4; }
@@ -1303,11 +1306,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 @keyframes shimmer {
   0%, 82%, 100% { color: var(--lacquer); }
-  90% { color: var(--brass); }
+  90% { color: var(--umber); }
 }
 @keyframes glowing {
-  0%, 100% { color: var(--umber); filter: none; }
-  50% { color: var(--brass); filter: drop-shadow(0 0 3px var(--gilt)); }
+  0%, 100% { color: var(--lacquer); }
+  50% { color: var(--umber); }
 }
 @keyframes rattle {
   0%, 70%, 100% { transform: translate(0, 0); }
@@ -4314,8 +4317,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* A point engraved upstairs catches the light once as the table comes back into view. */
 .mark-cluster.fresh .engrave { animation: fresh-cut 1.4s ease-out 1.1s 1 both; }
 @keyframes fresh-cut {
-  0% { color: var(--gilt); transform: translate(-50%, -50%) scale(1.5); }
-  60% { color: var(--gilt); }
+  0% { color: var(--oxblood); transform: translate(-50%, -50%) scale(var(--cut-pulse)); }
+  60% { color: var(--oxblood); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
 
@@ -5406,27 +5409,22 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .entry-note.below { transform: translate(var(--anchor), 22px); }
 .entry-note[hidden] { display: none; }
 
-/* ───────────── Auspices: a quiet gilt sign beside a favored point ───────────── */
-.auspices { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* ───────────── Auspices: gold inlaid beside a favored point ───────────── */
+.auspices { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .auspice {
   position: absolute;
-  width: 5%;
+  width: 4.85%;
   aspect-ratio: 1;
-  /* Gold leaf on parchment: the brass of the frame, edged in umber so it reads on the pale board. */
-  color: var(--brass);
-  opacity: 0.95;
-  filter: drop-shadow(0 0 0.6px var(--umber));
-  /* Below and to the right of the point, so a stone standing on it leaves the sign in view. */
-  transform: translate(28%, 28%);
+  transform: translate(-50%, -50%);
   pointer-events: auto;
-  transition: opacity 700ms ease, transform 400ms ease, filter 400ms ease;
+  transition: opacity 700ms ease, transform 400ms ease;
 }
+.board-labyrinth .auspice { width: 4.5%; }
 .auspice-art { width: 100%; height: 100%; display: block; overflow: visible; }
-.auspice.covered { transform: translate(62%, 62%) scale(0.86); }
-.auspice.waking { opacity: 1; color: var(--oxblood); filter: drop-shadow(0 0 2px var(--gilt)); animation: auspice-glint 1.6s ease-in-out infinite; }
-.auspice.spent { opacity: 0; pointer-events: none; transform: translate(28%, 28%) scale(0.6); }
+.auspice.waking { transform: translate(-50%, -50%) scale(1.14); animation: auspice-glint 1.6s ease-in-out infinite; }
+.auspice.spent { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(0.6); }
 @keyframes auspice-glint {
-  50% { filter: drop-shadow(0 0 4px var(--gilt)); }
+  50% { transform: translate(-50%, -50%) scale(1.28); }
 }
 .auspice-meta { color: var(--gilt); }
 .codex-point .auspice-art { width: 26px; height: 26px; color: var(--gilt); }
