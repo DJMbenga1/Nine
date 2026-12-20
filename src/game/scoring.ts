@@ -277,7 +277,8 @@ function cut(query: ScoreQuery, stone: Stone, type: Parameters<typeof hasEnhance
 
 // A Mirror may score with a different object carrying the same identity.
 function sheltered(query: ScoreQuery, stone: Stone): boolean {
-  if (stone.spectral || sup(query).engravings) return false;
+  // A Phantom ghost occupies its point with its own base and copied inscriptions.
+  if (stone.reflection || stone.chalk || sup(query).engravings) return false;
   const pos = query.board.findIndex(s => s?.id === stone.id);
   return pos >= 0 && activeMarksAt(query, pos).includes('sanctuary');
 }

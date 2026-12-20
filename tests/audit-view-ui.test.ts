@@ -148,6 +148,16 @@ describe("K122: a stone's tip and the Trickster", () => {
     } as unknown as Model;
   };
 
+  it('shows when an Omen silences ghost inscriptions unless Sanctuary protects them', () => {
+    const model = tableModel({});
+    model.board[1] = { ...plain('ghost'), spectral: true, ghostActions: 1, type: 'golden' };
+    const measure = measureOf(forceChallenge(createRun(5, { keepsakes: false }), { omens: ['erasure'] }));
+    model.challenge = { ...model.challenge, measure };
+    expect(positionTip(model, 1)).toContain('Inscriptions inactive during The Unread Marks');
+    model.engravings[1] = ['sanctuary'];
+    expect(positionTip(model, 1)).not.toContain('Inscriptions inactive');
+  });
+
   it('says nothing of a Trickster on the stones a relic key waits on', () => {
     // The Retort (or The Lodestone, or The Procession) marks these stones; no Trickster is selected.
     const model = tableModel({ legal: [0, 1, 9], swaps: [] });

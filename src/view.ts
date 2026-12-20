@@ -3361,7 +3361,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.classList.toggle('wild', !!wild);
       node.classList.toggle('dormant', dormant);
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
-      const protectedHere = !stone.spectral && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
+      const protectedHere = !stone.chalk && !stone.reflection && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
       markSilence(node, stone, protectedHere ? null : measure);
     });
     for (const [id, node] of pieces) {
@@ -4873,13 +4873,14 @@ export function positionTip(model: Model, pos: number): string {
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
   const { status } = pointFeedback(model, pos);
+  const protectedHere = marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos);
+  const silence = stone && !protectedHere ? stoneNotes(stone, measure) : '';
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
     : stone?.spectral
-    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
+    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + stoneNotes(stone,
-        marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)
+    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + silence
       + (stone.borrowed ? `<p>Doppelgänger · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
