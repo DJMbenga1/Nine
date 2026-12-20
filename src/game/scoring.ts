@@ -1066,7 +1066,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   // Resolve every line and replay before charging the cost of Unstable once per stone.
   // An Ember can also burn out, and an Eclipse can still take its share of the stone.
-  const shattered = [...shattering];
+  const fadedGhosts: string[] = [];
+  const shattered: string[] = [];
+  for (const id of shattering) {
+    if (query.board.some(stone => stone?.id === id && stone.spectral)) fadedGhosts.push(id);
+    else shattered.push(id);
+  }
   const burnt = new Set(removed);
   for (const id of [...absorbed, ...shattered]) if (!removed.includes(id)) removed.push(id);
   const split = splitRemoval(query, removed, burnt, shattering);
@@ -1255,6 +1260,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(taken.length ? { absorbed: taken } : {}),
     ...(urnStone ? { urnBanked: Math.max(120, 2 * remainingBase(urnStone)) } : {}),
     ...(shattered.length ? { shattered } : {}),
+    ...(fadedGhosts.length ? { fadedGhosts } : {}),
     ...(burntOut.length ? { burnt: burntOut } : {}),
   };
   // Use the same connected groups as Bridge. Two ends of a chain are still one group.
@@ -3396,7 +3402,7 @@ export function amberGrowth(query: ScoreQuery, ashes: readonly string[] = [], re
   if (query.offClock || query.action === 'event') return [];
   const gains: RubyGain[] = [];
   for (let pos = 0; pos < query.board.length; pos++) {
-    const stone = stoneAt(query, pos);
+    const stone = query.board[pos];
     if (!stone || !cut(query, stone, 'amber') || dormantAt(query, pos)) continue;
     if (ashes.includes(stone.id) || returned.includes(stone.id)) continue;
     gains.push({ stoneId: stone.id, amount: 2 * copies(enhancementsOf(stone), 'amber'), label: STONE_DEFS.amber.name });

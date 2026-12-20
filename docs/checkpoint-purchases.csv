@@ -228,7 +228,7 @@ Nature,Mirror,8,207.5,188.83,25.94,7,0,5,-9.08,,"When it scores in a mill, it us
 Nature,Crown,8,160.0,308.5,20.0,9,0,3,-9,,A mill formed through a Crown scores ×2 when the Crown is in two standing mills at once.
 Nature,Void,8,157.0,259.42,19.62,8,0,4,-9.08,,Triples its own points when it is the only Void in its mill. It can glide.
 Nature,Eternal,12,297.5,306.33,24.79,8,0,4,-13,,"When it scores in a direct mill, every other stone in that mill scores again, once. Those extra scorings make no stone score again."
-Nature,Phantom,12,420.0,397.33,35.0,8,0,4,-13.5,,"When it slides, it leaves a ghost on the point it left, with its color and base value, until the end of your next action. The ghost can form mills, cannot move, and has no inscriptions."
+Nature,Phantom,12,420.0,397.33,35.0,8,0,4,-13.5,,"When Phantom slides, it leaves a stationary ghost with its color, base value and all its inscriptions. The ghost can form mills and fades at the end of your next action."
 Nature,Moonstone,8,243.5,300.83,30.44,11,0,1,-9,,"Each slide that forms no mill gives every Moonstone on the board a charge, up to 2. The next direct mill through a Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Charges last until the Measure ends."
 Nature,Eclipse,12,140.5,100.92,11.71,7,0,5,-12.83,,"When placed or slid to form a mill, Eclipse absorbs its partners in each mill it forms and permanently gains 100% of their combined base value. They leave the board and return to the bag at full value when the Measure ends."
 Service,Polish,3,20.0,23.75,6.67,7,0,5,-3.42,,+10 base value

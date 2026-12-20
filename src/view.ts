@@ -3351,7 +3351,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
+        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -4876,7 +4876,7 @@ export function positionTip(model: Model, pos: number): string {
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
     : stone?.spectral
-    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
+    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
     ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + stoneNotes(stone,
         marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos) ? null : measure)

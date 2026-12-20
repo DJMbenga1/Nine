@@ -615,30 +615,45 @@ function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phan
   return (!rules.innate && rules.pale !== nature) || activeCut(state, pos, 'sanctuary');
 }
 
+function phantomGhost(state: GameState, stone: Stone, from: number): Stone {
+  return {
+    ghostActions: 1 + 2 * copies(activeRelics(state), 'haunted-ground'),
+    id: `ghost-${stone.id}-${from}`, spectral: true,
+    color: stone.color, baseValue: stone.baseValue, type: stone.type,
+    ...(stone.enhancements ? { enhancements: stone.enhancements.slice() } : {}),
+  };
+}
+
 function movedBoard(state: GameState, from: number, to: number): GameState['board'] {
   const board = state.board.slice();
   const stone = board[from]!;
   board[from] = board[to];
   board[to] = stone;
   if (!board[from] && activeNature(state, from, 'phantom')) {
-    board[from] = {
-      ghostActions: 1 + 2 * copies(activeRelics(state), 'haunted-ground'),
-      id: `ghost-${stone.id}-${from}`, spectral: true, type: 'ordinary',
-      color: stone.color, baseValue: stone.baseValue,
-    };
+    board[from] = phantomGhost(state, stone, from);
   }
   return board;
+}
+
+// A later ghost from the same point reuses the ID, but starts with fresh Jasper history.
+function forgetGhosts(state: GameState, ids: string[]): GameState {
+  if (!ids.length || !state.memory.jasper.length) return state;
+  const jasper = state.memory.jasper.filter(key => !ids.some(id => key.startsWith(id + ':')));
+  return { ...state, memory: { ...state.memory, jasper } };
 }
 
 /** Age only ghosts that were present before this action. A new ghost keeps its full duration. */
 function fadeGhosts(previous: GameState, next: GameState): GameState {
   if (!previous.board.some(stone => stone?.spectral)) return next;
+  const expired: string[] = [];
   const board = next.board.map((stone, pos) => {
     if (!stone?.spectral || stone.chalk || !previous.board[pos]?.spectral) return stone;
     const remaining = (stone.ghostActions ?? 1) - 1;
-    return remaining > 0 ? { ...stone, ghostActions: remaining } : null;
+    if (remaining > 0) return { ...stone, ghostActions: remaining };
+    expired.push(stone.id);
+    return null;
   });
-  return { ...next, board, completedMills: standing(next, board) };
+  return forgetGhosts({ ...next, board, completedMills: standing(next, board) }, expired);
 }
 
 /** A step the table forecasts before it is made: a placement, a slide, The Lodestone's exchange or a step of The Procession. */
@@ -667,7 +682,7 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
   } else if (step.kind === 'exchange') board = exchanged(state, step.hand, step.to).board;
   else if (step.kind === 'move') board = movedBoard(state, step.from, step.to);
   else board = processionBoard(state, step.step);
-  const leaving = new Set([...score.removed, ...score.returned]);
+  const leaving = new Set([...score.removed, ...score.returned, ...(score.fadedGhosts ?? [])]);
   const left = arrivals(state, board).map((stone, pos) =>
     stone && (leaving.has(stone.id) || chalkScored(state, score, pos, stone)) ? null : stone);
   const free = step.kind === 'chalk' || (step.kind === 'place' && compassPlacement(state, step.hand))
@@ -2633,11 +2648,7 @@ function processionBoard(state: GameState, step: ProcessionStep): (Stone | null)
   board[step.lead] = follower;
   board[step.follow] = null;
   if (activeNature(state, step.follow, 'phantom')) {
-    board[step.follow] = {
-      ghostActions: 1 + 2 * copies(activeRelics(state), 'haunted-ground'),
-      id: `ghost-${follower.id}-${step.follow}`, spectral: true, type: 'ordinary',
-      color: follower.color, baseValue: follower.baseValue,
-    };
+    board[step.follow] = phantomGhost(state, follower, step.follow);
   }
   return board;
 }
@@ -3194,6 +3205,7 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleDepartures(next, score);
+  if (score.fadedGhosts) next = forgetGhosts(next, score.fadedGhosts);
   if (next.memory.copyFrom != null && !next.board[next.memory.copyFrom]) {
     next = { ...next, memory: { ...next.memory, copyFrom: undefined } };
   }
@@ -3975,7 +3987,7 @@ function dropStone(state: GameState, id: string): GameState {
 }
 
 function settleDepartures(state: GameState, score: ActionScore): GameState {
-  const leaving = new Set([...score.removed, ...score.returned]);
+  const leaving = new Set([...score.removed, ...score.returned, ...(score.fadedGhosts ?? [])]);
   if (leaving.size === 0 && !state.board.some(stone => stone?.chalk)) {
     return {
       ...state,
@@ -3986,7 +3998,7 @@ function settleDepartures(state: GameState, score: ActionScore): GameState {
   const board = state.board.map((stone, pos) => {
     if (stone && chalkScored(state, score, pos, stone)) return null;
     if (stone && leaving.has(stone.id)) {
-      taken.set(stone.id, unmask(stone));
+      if (!stone.spectral) taken.set(stone.id, unmask(stone));
       return null;
     }
     return stone;

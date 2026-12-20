@@ -77,9 +77,9 @@ describe('The Procession and tenure', () => {
 
   it('starts a Phantom follower\'s new ghost on its point as a plain slide would', () => {
     // A red leader: the ghost at 4, the follower at 5 and the leader at 6 close [4, 5, 6] as well.
-    const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary' }, {});
+    const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary', type: 'sapphire', enhancements: ['golden'] }, {});
     const { result, part } = parts(state, 4);
-    expect(result.state.board[4]?.spectral).toBe(true);
+    expect(result.state.board[4]).toMatchObject({ spectral: true, type: 'sapphire', enhancements: ['golden'] });
     expect(part('ghost-f-4').notes.join('|')).not.toContain('Temple Step');
     expect(part('f').notes.join('|')).not.toContain('Temple Step');
     expect(result.state.memory.tenure[4]).toBe(1);

@@ -1444,6 +1444,8 @@ export interface ActionScore {
   urnBanked?: number;
   /** Stones shattered by Unstable after this action, each listed once. */
   shattered?: string[];
+  /** Unstable ghosts vanish without counting as lost collection stones. */
+  fadedGhosts?: string[];
   /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
   burnt?: string[];
 }

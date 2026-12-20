@@ -80,7 +80,7 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'phantom',
     name: 'Phantom',
     rarity: 'legendary',
-    ability: 'When it slides, it leaves a ghost on the point it left, with its color and base value, until the end of your next action. The ghost can form mills, cannot move, and has no inscriptions.',
+    ability: 'When Phantom slides, it leaves a stationary ghost with its color, base value and all its inscriptions. The ghost can form mills and fades at the end of your next action.',
   },
   moonstone: {
     id: 'moonstone',
