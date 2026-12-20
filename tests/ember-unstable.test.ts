@@ -26,9 +26,9 @@ describe('Ember with Unstable', () => {
     const result = placeStone(game, 0, 1);
     const score = result.score!;
     expect(score).toEqual(preview);
-    // Original, two Echoes and two Collector repeats. Each plays three times at ×49.
+    // Three original burns, six Collector burns and four Echo plays at ×49.
     const parts = score.mills[0].parts.filter(p => p.stoneId === id);
-    expect(parts.map(p => p.amount)).toEqual(Array(15).fill(490));
+    expect(parts.map(p => p.amount)).toEqual(Array(13).fill(490));
     expect(totalOf(reckon(result))).toBe(BigInt(score.exact));
     expect(score.burnt).toEqual([id]);
     expect(score.shattered).toEqual([id]);
@@ -48,7 +48,7 @@ describe('Ember with Unstable', () => {
     const result = placeStone(game, 0, 1);
     const score = result.score!;
     const hits = score.mills.map(m => m.parts.filter(p => p.position === 1));
-    expect(hits.map(parts => parts.length)).toEqual([9, 0]);
+    expect(hits.map(parts => parts.length)).toEqual([7, 0]);
     expect(hits.flat().every(p => p.amount === 490)).toBe(true);
     expect(result.state.relicGrowth?.bellows).toBe(12);
     expect(score.removed).toEqual([game.hand[0].id]);

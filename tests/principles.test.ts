@@ -106,7 +106,8 @@ describe('Paracelsus’s Three Principles', () => {
     marks[17] = ['orchard', 'orchard', 'gilded'];
     const score = evaluateTransition({ ...spectrum(), engravings: marks, relics: ['three-principles', 'three-principles'] });
     expect(score.money.filter(g => g.source === 'Coffer').map(g => g.amount)).toEqual([2, 2, 2]);
-    expect(score.money.filter(g => g.source === 'The Orchard').map(g => g.amount)).toEqual([2]);
+    expect(score.money.filter(g => g.source === 'The Orchard').map(g => g.amount)).toEqual([6]);
+    expect(score.orchardGains?.map(g => g.amount)).toEqual([30, 30, 30]);
   });
 
   it('does not retroactively pay Discovery on the first scoring action', () => {
@@ -147,7 +148,7 @@ describe('Paracelsus’s Three Principles', () => {
     expect(result.score).toEqual(preview);
     expect(result.score!.principles?.every(m => m.parts.length === 3)).toBe(true);
     expect(result.score!.principles?.some(m => m.flats.some(f => f.relic === 'the-censer'))).toBe(false);
-    expect(result.state.money).toBe(4 + 3 + 1 + 1);
+    expect(result.state.money).toBe(4 + 3 + 2 + 1);
     expect(result.state.board[0]?.baseValue).toBe(30);
     expect(result.state.spectrumAwarded).toBe(true);
     expect(result.practice?.map(x => x.id)).toEqual(['spectrum']);

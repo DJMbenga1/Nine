@@ -49,7 +49,7 @@ describe('stacked scoring across the preview and table', () => {
     s.hand[0].intrinsic = 'trickster';
     s.engravings[1] = ['echo'];
     const result = play(s);
-    expect(result.score!.mills[0].parts.map(p => p.amount)).toEqual([60, 60, 60, 60]);
+    expect(result.score!.mills[0].parts.map(p => p.amount)).toEqual([60, 60, 60, 60, 60]);
     expect(result.state.board[1]?.type).toBe('ordinary');
   });
 

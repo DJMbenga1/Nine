@@ -23,14 +23,14 @@ export function chooseOffering(game: GameState, initial: ActionResult, play: (re
     const offer = current.pyre;
     if (!offer) return finish();
     dialog.innerHTML = `<header>${engravingMark('pyre')}<h2 id="pyre-title">The Pyre</h2></header>
-      <p>Offer one red stone per mill. Each active Pyre triples its score. The stone returns next Measure.</p>
+      <p>Each Pyre already triples the mill. Offer one red stone to raise each Pyre to ×9. The stone returns next Measure.</p>
       <button type="button" class="key gilt" autofocus>Keep my hand · +${points(current)}</button>`;
     const keep = dialog.querySelector('button')!;
     keep.onclick = finish;
     for (const line of offer.lines) {
       const group = document.createElement('fieldset');
       const legend = document.createElement('legend');
-      legend.textContent = 'Mill · ' + line.points.map(pos => pos + 1).join(' – ') + ' · ×' + formatPoints(line.factor);
+      legend.textContent = 'Mill · ' + line.points.map(pos => pos + 1).join(' – ') + ' · additional ×' + formatPoints(line.factor);
       group.append(legend);
       offer.stones.forEach(stone => {
         const next = offer.sacrifice(line.millId, stone.id);

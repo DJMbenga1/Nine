@@ -238,7 +238,7 @@ describe('board engravings', () => {
     const preview = previewMove(state, 9, 1);
     const moved = moveStone(state, 9, 1);
     expect(preview?.points).toBe(moved.score?.points);
-    expect(moved.score?.points).toBe(30);
+    expect(moved.score?.points).toBe(50);
     expect(moved.state.board[1]?.color).toBe(other.color);
     expect(moved.state.board[1]?.type).not.toBe('prism');
     expect(moved.state.completedMills).toEqual([0]);

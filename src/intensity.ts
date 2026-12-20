@@ -87,7 +87,7 @@ export function shapeOf(score: ActionScore | null | undefined, extra: { kept?: b
   const depth = score.resonance.reduce((most, award) => Math.max(most, award.distance), 0);
   const kept = !!extra.kept
     || score.rubyGains.length > 0
-    || score.infusionGains.length > 0
+    || (score.orchardGains?.length ?? 0) > 0 || score.infusionGains.length > 0
     || score.aftermath.amber.length > 0
     || score.aftermath.jasper.length > 0
     || score.aftermath.crucible.length > 0

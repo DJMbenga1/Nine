@@ -61,7 +61,7 @@ describe('synergy inventory', () => {
   it('includes thirteen intrinsics and adds the new relics, enhancements, and engravings', () => {
     expect(INTRINSIC_IDS).toHaveLength(13);
     expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(19);
-    expect(ENGRAVING_IDS).toHaveLength(26);
+    expect(ENGRAVING_IDS).toHaveLength(13);
     expect(RELIC_IDS).toHaveLength(216);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
@@ -368,14 +368,14 @@ describe('intrinsic and enhancement relics', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const echoed = play(eternals, { relics: ['the-last-word'], engravings: marks });
-    expect(echoed.mills[0]?.parts).toHaveLength(16);
-    expect(echoed.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
-    // Five extra activations at point 0 (its Echo and two from each other Eternal), +5 each.
-    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(40);
-    // Echo is not spent for the Measure: a later action that has seen it answer still echoes once.
+    expect(echoed.mills[0]?.parts).toHaveLength(17);
+    expect(echoed.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
+    // Two Echo plays and two from each other Eternal, +8 each.
+    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(48);
+    // Echo is not spent for the Measure: a later action that has seen it answer still echoes twice.
     const later = play(eternals, { relics: ['the-last-word'], engravings: marks, echo: [true] });
-    expect(later.mills[0]?.parts).toHaveLength(16);
-    expect(later.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
+    expect(later.mills[0]?.parts).toHaveLength(17);
+    expect(later.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
   });
 });
 
@@ -639,7 +639,7 @@ describe('engravings and resonance relics', () => {
     expect(ember.removed).toEqual(['ember']);
   });
 
-  it('gives Echo one extra activation an action and Crucible one spark for each extra activation', () => {
+  it('gives Echo two extra activations an action and Crucible one spark for each extra activation', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const ember = play([
@@ -647,13 +647,13 @@ describe('engravings and resonance relics', () => {
       [1, piece('b')],
       [2, piece('c')],
     ], { engravings: marks });
-    // The Ember burns three times, and its Echo burns three times again.
-    expect(ember.mills[0]?.parts.filter((part) => part.stoneId === 'e')).toHaveLength(6);
-    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
-    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Ember again from Echo'))).toHaveLength(2);
+    // The Ember burns three times. Its two Echo plays do not start more burns.
+    expect(ember.mills[0]?.parts.filter((part) => part.stoneId === 'e')).toHaveLength(5);
+    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
+    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Ember again from Echo'))).toHaveLength(0);
     expect(ember.removed).toEqual(['e']);
-    // Five extra activations (two Ember burns, the Echo, and its two burns), +5 each.
-    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(40);
+    // Four extra activations at +8 each.
+    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(32);
 
     // Once an action: a stone on the Echo that scores in two lines at once is echoed in the first only.
     const twice = play([
@@ -661,8 +661,8 @@ describe('engravings and resonance relics', () => {
       [6, piece('d')], [7, piece('e')],
     ], { engravings: marks });
     expect(twice.mills.map((mill) => mill.millId)).toEqual([0, 3]);
-    expect(twice.mills.map((mill) => mill.parts.filter((part) => part.notes.includes('Echo')).length)).toEqual([1, 0]);
-    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 8, label: 'Crucible' }]);
+    expect(twice.mills.map((mill) => mill.parts.filter((part) => part.notes.includes('Echo')).length)).toEqual([2, 0]);
+    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 16, label: 'Crucible' }]);
   });
 });
 

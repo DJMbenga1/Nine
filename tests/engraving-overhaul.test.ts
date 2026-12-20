@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ENGRAVING_DEFS, ENGRAVING_IDS } from '../src/game/defs';
 import {
-  allStones, grantRelic, transmuteStone, chooseCopy, createRun, editMeasure, grantEngraving, leaveShop, moveStone,
+  allStones, buyEngraving, grantRelic, transmuteStone, chooseCopy, createRun, editMeasure, grantEngraving, leaveShop, moveStone,
   moveTargets, placeStone, placementTargets, previewMove, previewPlace, reverseStones,
   reversalSteps, setTarget, springStone, springTargets,
 } from '../src/game/game';
@@ -163,7 +163,7 @@ it('keeps retired marks out of shops and offers protection against Omens or remo
   expect(inventoryReport({ ...state, challenge: { ...state.challenge, enabled: true } }).pools.engraving.map(o => o.id)).toContain('sanctuary');
   state.hand[0].intrinsic = 'ember';
   expect(offers()).toContain('sanctuary');
-  for (const id of ['forge','doppelganger','spring','bell','crossroads','reversal']) expect(offers()).toContain(id);
+  expect(offers().sort()).toEqual([...ENGRAVING_IDS].sort());
   for (const id of ['lens','crucible','foundation','conductor','convergence','chromatic-seal']) expect(ENGRAVING_IDS).not.toContain(id);
 });
 
@@ -329,10 +329,12 @@ it('doubles Opal only with two distinct partner inscriptions', () => {
   expect(amount()).toBe(120);
 });
 
-it('prices movement and copying below the three premium cuts', () => {
-  expect(ENGRAVING_DEFS.reversal.price).toBe(5);
-  expect(ENGRAVING_DEFS.doppelganger.price).toBe(6);
-  for (const id of ['forge','bell','crossroads'] as const) expect(ENGRAVING_DEFS[id].price).toBe(7);
+it('offers only the thirteen selected cuts at $3 each', () => {
+  expect([...ENGRAVING_IDS].sort()).toEqual([
+    'bell', 'crossroads', 'echo', 'forge', 'looking-glass', 'orchard', 'palimpsest',
+    'prismatic', 'pyre', 'sanctuary', 'spring', 'whirlpool', 'wormhole',
+  ]);
+  for (const id of ENGRAVING_IDS) expect(ENGRAVING_DEFS[id].price).toBe(3);
 });
 
 it('does not let Sanctuary override an Omen that stops movement everywhere', () => {
@@ -357,4 +359,28 @@ it('allows a stacked Royal Double to beat 100,000 before Unstable shatters', () 
   const played = placeStone(state,0,1);
   expect(played.score).toEqual(preview);
   expect(played.score?.shattered).toContain('royal-crown');
+});
+
+
+it('charges exactly $3 for every active engraving, including both ends of Wormhole', () => {
+  const shop = setTarget(createRun(78), 0);
+  for (const id of ENGRAVING_IDS) {
+    const state = { ...shop, money: 3, shop: { ...shop.shop!, engravings: [{ id, sold: false }] } };
+    const pair = id === 'wormhole' ? 4 : undefined;
+    expect(buyEngraving({ ...state, money: 2 }, 0, 0, pair).ok).toBe(false);
+    const bought = buyEngraving(state, 0, 0, pair);
+    expect(bought.ok).toBe(true);
+    expect(bought.state.money).toBe(0);
+    expect(bought.state.engravings[0]).toEqual([id]);
+    if (pair != null) expect(bought.state.engravings[pair]).toEqual([id]);
+  }
+});
+
+it('triples the wild stone on all three plays with The Prism Cut and The Echo', () => {
+  const state = grantEngraving(setup('prismatic'), 1, 'echo');
+  state.hand[0].color = 'blue';
+  const result = placeStone(state, 0, 1);
+  expect(result.score).toEqual(previewPlace(state, 0, 1));
+  expect(result.score?.mills[0].parts.map(p => p.amount)).toEqual([10, 30, 30, 30, 10]);
+  expect(result.state.board[1]?.color).toBe('blue');
 });

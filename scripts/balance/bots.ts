@@ -154,7 +154,7 @@ export function sideValue(state: GameState, score: ActionScore | null | undefine
   const perAction = Math.max(10, target / Math.max(1, state.openingActions));
   const actions = (score.boons ?? []).reduce((sum, boon) => sum + boon.actions, 0);
   const money = score.money.reduce((sum, gain) => sum + gain.amount, 0);
-  const growth = [...score.rubyGains, ...score.infusionGains].reduce((sum, gain) => sum + gain.amount, 0);
+  const growth = [...score.rubyGains, ...score.infusionGains, ...(score.orchardGains ?? [])].reduce((sum, gain) => sum + gain.amount, 0);
   return actions * perAction + money * 6 + growth * 1.5;
 }
 

@@ -37,7 +37,7 @@ describe('the two hundredth relic and the four commons', () => {
     expect(g.memory.notched).toBeUndefined();
     const played = placeStone(g, 0, 2);
     expect(played.score).toEqual(preview);
-    expect(preview.mills[0].parts.map(p => p.amount)).toEqual([30, 10, 30, 30]);
+    expect(preview.mills[0].parts.map(p => p.amount)).toEqual([30, 10, 10, 30, 30]);
     expect(preview.ledger?.closed[0].map(row => row.exact)).toEqual([...Array(6).fill('20'), '30', '30', '30']);
     expect(played.state.ledger).toEqual([]);
     const beats = reckon(played);

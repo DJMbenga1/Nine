@@ -12,11 +12,11 @@ describe('matched specialists', () => {
     exchange: 1,
     small: 4,
     relics: 6,
-    monochrome: 8,
-    fallback: 27,
+    monochrome: 12,
+    fallback: 40,
     reflection: 16,
     bridge: 1,
-    spectrum: 5,
+    spectrum: 1,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {

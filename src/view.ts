@@ -5431,7 +5431,7 @@ export function codexMarkup(met: readonly string[] = []): string {
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
-      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The Aqueduct can also carry resonance between separate mills, even across colors. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
+      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The Bell sends the full score to every other standing mill, even on a repeat. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
@@ -6742,10 +6742,10 @@ function markRule(id: EngravingId, n: number): string {
     case 'discovery': return stackedPoints(effect, n).replace('$2', '$' + 2*n);
     case 'anchor': case 'keystone': case 'reservoir': return stackedPoints(effect, n);
     case 'amplifying-seal': return `Per copy · ${effect}`;
-    case 'pyre': return `Sacrifice one red stone from your hand to multiply a direct red mill here by ${3n ** BigInt(n)}.`;
-    case 'orchard': return effect.replace('$1', '$' + n);
+    case 'pyre': return `Direct red mills here score ×${3n ** BigInt(n)}. Offer one red stone for ×${9n ** BigInt(n)} instead.`;
+    case 'orchard': return effect.replace('$3', '$' + 3*n).replace('+15', '+' + 15*n);
     case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;
-    case 'echo': return `The stone here scores ${n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
+    case 'echo': return `The stone here scores ${2*n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
     case 'momentum': case 'palimpsest': return effect.replace('×2', '×' + 2n ** BigInt(n));
     default: return `Each of ${n} copies applies. ${effect}`;
   }
@@ -6769,7 +6769,7 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
     else if (id === 'the-turnstile' || id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
-    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${n} additional times`);
+    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${2*n} additional times`);
     else if (id === 'the-memory-glass') effect = effect.replace('+40', '+' + 40*n);
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
     else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {
@@ -7403,7 +7403,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
       case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
       case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
-      case 'orchard': return 'Score different green lines, then return to this point to harvest them again.';
+      case 'orchard': return 'Rebuild green mills here to grow the stones and earn money each time.';
       case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
       case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
       case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';

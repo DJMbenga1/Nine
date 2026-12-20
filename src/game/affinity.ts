@@ -140,7 +140,7 @@ export function observe(
   for (const id of score.relics) add(seen, RELIC_TAGS[id], config.relic);
   if (score.resonance.length > 0) add(seen, { resonance: 1 }, config.resonance);
   if (score.money.some((gain) => gain.amount > 0)) add(seen, { economy: 1 }, config.economy);
-  if (score.rubyGains.length || score.infusionGains.length || score.aftermath.amber.length || score.aftermath.jasper.length || score.aftermath.crucible.length) {
+  if (score.rubyGains.length || (score.orchardGains?.length ?? 0) > 0 || score.infusionGains.length || score.aftermath.amber.length || score.aftermath.jasper.length || score.aftermath.crucible.length) {
     add(seen, { growth: 1 }, config.growth);
   }
   const occupied = board.filter(Boolean).length;

@@ -346,7 +346,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], mastery, 'reckoner');
     expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Flamel\'s Hourglass');
     expect(omenRule('erasure', null, ctx)).toContain('Gilded and Onyx, on two of your stones');
-    expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
+    expect(omenRule('unwritten', null, ctx)).toContain('Royal and The Echo, on two points');
     expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
     expect(omenRule('false-geometry', null, ctx)).toContain('Simple Mill (level III)');
     expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.');

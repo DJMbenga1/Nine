@@ -84,9 +84,9 @@ describe('Playtest 9 · repeated effects', () => {
     engravings[1] = ['echo', 'echo', 'gilded', 'gilded'];
     const score = line({ board, engravings });
     const hits = score.mills[0].parts.filter(p => p.position === 1);
-    expect(hits).toHaveLength(3);
+    expect(hits).toHaveLength(5);
     expect(score.aftermath.amber).toContainEqual({ stoneId: 'b', amount: 4, label: 'Amber' });
-    expect(score.money.filter(g => g.source === 'Gilded').map(g => g.amount)).toEqual([2, 2, 2]);
+    expect(score.money.filter(g => g.source === 'Gilded').map(g => g.amount)).toEqual([2, 2, 2, 2, 2]);
     expect(score.money.find(g => g.source === 'Coffer')?.amount).toBe(4);
   });
 

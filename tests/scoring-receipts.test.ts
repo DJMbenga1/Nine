@@ -193,17 +193,17 @@ describe('scoring previews and receipts', () => {
     expect(sheet(paid)).toContain('Malachite investment · 2 stones at $5 each −$10 Purse at purchase $11 → $1');
   });
 
-  it('keeps every source visible when sixteen plays collapse into three rows', () => {
+  it('keeps every source visible when seventeen plays collapse into three rows', () => {
     const game = grantEngraving(line(), 0, 'echo');
     game.relics = ['the-last-word'];
     for (const piece of [game.board[0]!, game.board[2]!, game.hand[0]]) piece.intrinsic = 'eternal';
     const result = placeStone(game, 0, 1);
     const text = sheet(result);
-    expect(text).toContain('Point 1 · green Eternal · 6 plays');
+    expect(text).toContain('Point 1 · green Eternal · 7 plays');
     expect(text).toContain('Echo');
     expect(text.match(/Eternal at point 2 · The Last Word/g)).toHaveLength(4);
-    expect(text).toContain('+240');
-    expect(result.score!.exact).toBe('340');
+    expect(text).toContain('+280');
+    expect(result.score!.exact).toBe('380');
   });
 
   it('keeps the original mastery and breakthrough on a board formation', () => {

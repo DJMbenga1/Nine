@@ -41,7 +41,7 @@ function finish(game: GameState, to: number) {
 
 const ghost = 'ghost-p-1';
 
-// Include the six retired engravings that can still be found in saved attempts.
+// Include retired engravings that can still be found in saved attempts.
 describe('inscribed Phantom ghosts on engraved points', () => {
   it.each(Object.keys(ENGRAVING_DEFS) as EngravingId[])('%s', id => {
     let game = setup(id);
@@ -110,7 +110,7 @@ describe('inscribed Phantom ghosts on engraved points', () => {
       if (id === 'anchor') {
         expect(part.amount).toBe(65);
         expect(setTarget(result.state, 0).anchored ?? []).not.toContain(ghost);
-      } else expect(part.amount).toBe(55);
+      } else expect(part.amount).toBe(165);
       return;
     }
 
@@ -130,14 +130,14 @@ describe('inscribed Phantom ghosts on engraved points', () => {
     };
     const expected = amounts[id] ?? 55;
     const repeats = id === 'echo' || id === 'crucible';
-    expect(hits.map(p => p.amount)).toEqual(repeats ? [expected, 55] : [expected]);
-    expect(score.money.filter(g => g.stoneId === ghost && g.source === 'Gilded')).toHaveLength(repeats ? 2 : 1);
+    expect(hits.map(p => p.amount)).toEqual(repeats ? [expected, 55, 55] : [expected]);
+    expect(score.money.filter(g => g.stoneId === ghost && g.source === 'Gilded')).toHaveLength(repeats ? 3 : 1);
     const next = result.state;
     switch (id) {
       case 'gilded': expect(score.money).toContainEqual(expect.objectContaining({ source: 'Coffer', amount: 2 })); break;
       case 'discovery': expect(score.money).toContainEqual(expect.objectContaining({ source: 'Discovery', amount: 2 })); break;
       case 'infusion': expect(next.board[1]?.baseValue).toBe(37); break;
-      case 'crucible': expect(next.board[1]?.baseValue).toBe(38); break;
+      case 'crucible': expect(next.board[1]?.baseValue).toBe(46); break;
       case 'momentum': expect(score.mills[0].factor).toBe(1); break;
       case 'palimpsest': expect(score.mills[0].factor).toBe(2); break;
       case 'forge': expect(next.board.slice(0, 3).map(s => s?.baseValue)).toEqual([10, 30, 30]); break;
@@ -145,7 +145,7 @@ describe('inscribed Phantom ghosts on engraved points', () => {
       case 'doppelganger': expect(copySources(next)).toEqual([0, 2]); break;
       case 'reversal': expect(reversalSteps(next)).toEqual([]); break;
       case 'looking-glass': expect(reflectionsOn(next, next.board)).toEqual([]); break;
-      case 'orchard': expect(score.money).toContainEqual(expect.objectContaining({ source: 'The Orchard', amount: 1 })); break;
+      case 'orchard': expect(score.money).toContainEqual(expect.objectContaining({ source: 'The Orchard', amount: 3 })); break;
       case 'pyre': {
         const paid = result.pyre!.sacrifice(0, game.hand[0].id);
         expect(paid.score!.mills[0].total).toBe(3 * score.mills[0].total);
@@ -163,8 +163,8 @@ it('Sanctuary restores Unstable through erasure but cannot prevent the ghost sha
   const active = editMeasure(game, m => ({ ...m, omens: ['erasure'] }));
   const result = slide(active);
   const score = result.score!;
-  expect(score.mills[0].parts.filter(p => p.stoneId === ghost).map(p => p.amount)).toEqual([210, 210]);
-  expect(score.money.filter(g => g.stoneId === ghost).map(g => g.amount)).toEqual([1, 2, 1, 2]);
+  expect(score.mills[0].parts.filter(p => p.stoneId === ghost).map(p => p.amount)).toEqual([210, 210, 210]);
+  expect(score.money.filter(g => g.stoneId === ghost).map(g => g.amount)).toEqual([1, 2, 1, 2, 1, 2]);
   expect(score.fadedGhosts).toEqual([ghost]);
   expect(result.state.board[1]).toBeNull();
   expect(result.state.board[2]?.id).toBe('p');

@@ -105,9 +105,9 @@ it('stacks additional inscriptions with Echo without recursively triggering them
   s.board[2] = stone({ id: 'b' });
   s.hand[0] = { ...s.hand[0], type: 'golden', enhancements: ['golden','ruby','onyx'] };
   const hits = (g: GameState) => previewPlace(g, 0, 1)!.mills[0].parts.filter(p => p.position === 1);
-  expect(hits(s)).toHaveLength(5); // Four inscriptions, including both Gilded cuts, and Echo.
+  expect(hits(s)).toHaveLength(6); // Four inscriptions and two Echo plays.
   expect(hits(editMeasure(s, m => ({ ...m, omens: ['extinguished'] })))).toHaveLength(1);
-  expect(hits(editMeasure(s, m => ({ ...m, omens: ['erasure'] })))).toHaveLength(2);
+  expect(hits(editMeasure(s, m => ({ ...m, omens: ['erasure'] })))).toHaveLength(3);
 });
 
 it('allows a second jump normally but only one under The Closed Eye', () => {

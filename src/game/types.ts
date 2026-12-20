@@ -724,8 +724,6 @@ export interface RoundMemory {
   censer?: number;
   /** Lines scored by a whole-mill replay this Measure, for inscriptions and Discovery. */
   replayedLines?: number[];
-  /** Distinct lines scored directly in green this Measure. */
-  greenLines?: number[];
   /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
   equilibriumActive?: boolean;
   /** The Self-Cutting Burin's offer, open until the next action. */
@@ -1359,7 +1357,6 @@ export interface ScoreAftermath {
   lastDirect?: string[];
   /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
   lastLineColor?: Partial<Record<number, MillColor>>;
-  greenLines?: number[];
   /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
   equilibriumActive?: boolean;
   undertow?: number[];
@@ -1405,6 +1402,7 @@ export interface ActionScore {
   money: MoneyGain[];
   rubyGains: RubyGain[];
   infusionGains: RubyGain[];
+  orchardGains?: RubyGain[];
   relics: RelicId[];
   double: boolean;
   achievements: BoardAchievement[];

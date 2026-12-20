@@ -79,13 +79,13 @@ For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After
 
 ## Copies in the Workshop
 
-In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item can return on later shelves. The same shelf still offers distinct choices. Pay the usual price each time. Bonuses add, whole multipliers multiply and active relics get more uses. Two Twin Crowns give ×16. Three Ambers on one stone give +6 base per action. A second Echo on one point adds one more scoring per action. Extra scorings cannot set off a chain. The Codex marks exceptions such as Tourmaline, Wormhole and The Empty Seat. The Closed Eye spends a triggered stack together.
+In [Playtest 9](https://djmbenga1.github.io/Nine/?balance=playtest-9) an item can return on later shelves. The same shelf still offers distinct choices. Pay the usual price each time. Bonuses add, whole multipliers multiply and active relics get more uses. Two Twin Crowns give ×16. Three Ambers on one stone give +6 base per action. Each copy of The Echo adds two extra scores on the first direct mill at that point each action. Extra scorings cannot set off a chain. The Codex marks exceptions such as Tourmaline, Wormhole and The Empty Seat. The Closed Eye spends a triggered stack together.
 
 [Playtest 10](https://djmbenga1.github.io/Nine/) adds four relics. The two rare ones, Multiplication and The Master Engraver, add one more repeatable cut per copy on each inscription or engraving purchase respectively. The Lapidary still rewards each purchase. The two legendaries work immediately. Della Porta’s Treasury copies the entire previous rack, including repeats and accrued bonuses, without replaying acquisition effects. Huygens’s Iceland Spar adds an independent copy of every owned stone to the bag. Both take a snapshot before adding anything. Playtest 10 raises the targets for all nine Measures. Across all presets, Pearls gain +10 base value per score and paid restocks rise in $2 steps.
 
 ## Balance playtest build
 
-The current item balance keeps the Playtest 10 targets, prices and action budgets. Sapphire gains +10 per formation mastery level above I on a fresh line, up to +75 total. Mercury pays +80 when its own move restores a line. The Compasses now rewards isolated Restorations as well as Simple Mills. Swell adds 10% of the retained pulse alongside its flat bonus. The Long Road pays the greater of +60 per hop and 30% of the received points per hop, with the percentage capped at 90%. Only Swell affects onward transmission.
+The current item balance keeps the Playtest 10 targets and action budgets. Sapphire gains +10 per formation mastery level above I on a fresh line, up to +75 total. Mercury pays +80 when its own move restores a line. The Compasses now rewards isolated Restorations as well as Simple Mills. In older saves, Swell adds 10% of the retained pulse alongside its flat bonus. The Long Road pays the greater of +60 per hop and 30% of the received points per hop, with the percentage capped at 90%. Only Swell affects onward transmission.
 
 The last regular Workshop for The Apprentice, The Pilgrim, Ashes to Ashes, The Miser, The Survivor, The Patient Purse and The Vault follows VI. The Historian and The Scavenger remain available through the visit after VII. Owned relics keep working, and Endless restores the full pool.
 
@@ -160,7 +160,7 @@ At the preparation ("Preparation: Pick a board and a device.") you choose one of
 
 **The Penumbra (Rare)** lets the first Eclipse that would absorb partners each Measure gain 100% of their combined base value while leaving them on the board at full value. Other effects such as Ember burnout or Unstable shattering still resolve. **The Funeral Urn (Uncommon)** stores the base of the first real stone lost to burnout or absorption each Measure and adds it to the next direct mill that Measure, before multipliers.
 
-**The Aqueduct ($6)** connects two points for resonance. Choose one point and then a second unengraved point. Standing mills through the two ends can send a pulse in either direction across colors. It travels one step at ordinary retention and can continue onward. This creates neither a slide nor a Linked Mill. **The Resonant Wire (Common)** adds five percentage points of retention per standing mill after the first, up to twenty per copy.
+**The Resonant Wire (Common)** adds five percentage points of retention per standing mill after the first, up to twenty per copy.
 
 **Chalcedony ($5)** offers a free return to hand after the inscribed stone's first direct mill each Measure. Choose it in the tray before taking your next action. Each stone gets its own choice, even on a Double.
 
@@ -170,23 +170,41 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Flying.** The Winged Sandals are a rare Workshop relic. While you own six or fewer stones, you can fly a stone to any legal, nonadjacent empty point for the usual move cost. Each direct mill formed by flying scores ×2, including a mill you form again. A flight never spends The Ferryman's crossing.
 
-**Color builds.** The Workshop now offers 216 relics, 26 engravings and 19 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 216 relics, 13 engravings and 19 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |
-| Red | Crimson Harvest, Scarlet Wax | Bloodline | Maier's Red King | The Pyre ($5) |
-| Blue | Blue Moon, Indigo Wax | The Undertow | Agrippa's Blue Hour | The Whirlpool ($6) |
-| Green | The Green Ledger, Jade Wax | The Golden Bough | Newton's Guinea | The Orchard ($5) |
+| Red | Crimson Harvest, Scarlet Wax | Bloodline | Maier's Red King | The Pyre ($3) |
+| Blue | Blue Moon, Indigo Wax | The Undertow | Agrippa's Blue Hour | The Whirlpool ($3) |
+| Green | The Green Ledger, Jade Wax | The Golden Bough | Newton's Guinea | The Orchard ($3) |
 
 - Red mills grow stones. Maier's Red King raises the first red line in scoring order after it scores and before the Forge takes its share.
 - Blue mills earn moves. The Undertow saves free slides until the end of the Measure and spends them automatically on moves to empty points. Swaps still cost an action. Agrippa's Blue Hour requires two blue lines in the same Double Mill.
 - Green mills earn money. Newton's Guinea counts purchases in the previous Workshop, including its own price. Restocks are excluded. Spending $15 makes direct green mills score ×4.
 
-The Pyre lets you offer a red stone from your remaining hand to triple one red mill through its point. Each line of a Double takes its own offering. The stone returns next Measure. Yardstick adds the base values of all stones left in your hand after offerings, before any draws. Sliding a blue stone away from The Whirlpool opens a free pull from anywhere on the board. Each green mill through The Orchard earns $1 per distinct green line scored this Measure, including all the green lines in the current action.
+**Engravings cost $3 each.** Each cut lasts for the Attempt. The Workshop offers the following thirteen cuts. Retired cuts still work on boards from older saves.
+
+| Engraving | What it does |
+| --- | --- |
+| The Forge | After scoring, the stone takes all but 1 base from each eligible partner. Multiple Forges split the proceeds. |
+| The Crossroads | Spend an action to slide from here to any empty point or from anywhere to this empty point. |
+| The Bell | Send the full direct mill score to every other standing mill, even on repeats. Only the strongest pulse reaches each mill. |
+| Wormhole | Connect this point to an unengraved point for slides in either direction. One purchase covers both ends. |
+| Looking Glass | While empty, reflect the opposite stone's color and base. The reflection can form mills. |
+| The Spring | Return a stone from a scored mill to hand for free. It cannot return to the same point on your next action. |
+| Palimpsest | Reformed mills through this point score ×2. |
+| The Pyre | Direct red mills score ×3. Offer one red stone from hand per mill to raise that to ×9. The stone returns next Measure. |
+| The Whirlpool | Slide a blue stone away to pull another movable stone into its place for free. Mills formed by the pull score ×3. |
+| The Orchard | Each direct green mill earns $3 and permanently adds 15 base to each real stone in that line. |
+| The Prism Cut | The stone is wild here and triples its own points. |
+| Sanctuary | Protect the stone from most removal and certain Omen penalties. Unstable still shatters. Dormancy and The Unwritten disable protection. |
+| The Echo | Score the stone twice more on its first direct mill each action. A shared stone gets one pair of extra scores per cut. |
+
+Each line of a Double takes its own Pyre offering. Yardstick counts the stones left in hand after offerings, before any draws.
 
 The [engraving guide and balance checks](docs/engraving-overhaul.md) cover the earlier 22 cuts and their combinations.
 
-**New engravings and inscriptions.** **Wormhole** ($6) is cut at two points: the one you choose and a second with no engraving at all. A stone may slide from either end to the other, as if a groove joined them, and a dotted path is drawn between them on the board. **Looking Glass** ($6) reflects, while no stone stands on it, the stone on the point opposite it across the board's center (the Nexus center reflects nothing): the reflection has that stone's color and base value, forms mills and scores, fades as soon as that stone leaves, shows nothing while the glass point is sealed, closed or under Dormancy, and is shown as a pale, turned copy. **Magnetic** ($5): after the stone slides and forms no mill, you may pull a stone from a neighboring point into the point it left, for no action; the pull scores as a slide and is offered in the tray beneath the board until your next action. **Unstable** ($5) multiplies the stone’s own points by 7 every time it scores in its next scoring action, including both lines of a Double Mill and all repeats. Once the action finishes, the stone and all its inscriptions are gone for the rest of the Attempt unless you hold **The Black Testament (Rare)**. With it, the stone returns next Measure with its base, nature and every inscription, including Unstable. Only that stone shatters. Sanctuary and The Rekindling cannot save it. An ordinary Ember still returns next Measure.
+**New engravings and inscriptions.** **Wormhole** ($3) is cut at two points: the one you choose and a second with no engraving at all. A stone may slide from either end to the other, as if a groove joined them, and a dotted path is drawn between them on the board. **Looking Glass** ($3) reflects, while no stone stands on it, the stone on the point opposite it across the board's center (the Nexus center reflects nothing): the reflection has that stone's color and base value, forms mills and scores, fades as soon as that stone leaves, shows nothing while the glass point is sealed, closed or under Dormancy, and is shown as a pale, turned copy. **Magnetic** ($5): after the stone slides and forms no mill, you may pull a stone from a neighboring point into the point it left, for no action; the pull scores as a slide and is offered in the tray beneath the board until your next action. **Unstable** ($5) multiplies the stone’s own points by 7 every time it scores in its next scoring action, including both lines of a Double Mill and all repeats. Once the action finishes, the stone and all its inscriptions are gone for the rest of the Attempt unless you hold **The Black Testament (Rare)**. With it, the stone returns next Measure with its base, nature and every inscription, including Unstable. Only that stone shatters. Sanctuary and The Rekindling cannot save it. An ordinary Ember still returns next Measure.
 
 Each Measure shuffles the bag, draws four stones, and gives 11 actions in Measures I–III, 12 in IV–VI and 13 in VII–IX under the default balance (two more with Flamel's Hourglass, one fewer with the Automaton). Drag a stone onto an empty point, or drag one along a line. A click does the same. Three stones of one color on a straight line make a mill and score. Stones stay on the board. Break a mill and reform it to score that line again. One action can complete two mills.
 

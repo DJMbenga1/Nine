@@ -571,6 +571,7 @@ export function reckon(result: ActionResult): Beat[] {
       // Unlabelled growth is the Growth inscription's; "Pearl" (code: ruby) is the stone's own nature.
       ...score.rubyGains.map((gain) => ({ ...gain, label: gain.label ?? STONE_DEFS.ruby.name })),
       ...(score.forge ?? []).map(gain => ({ ...gain, label: 'The Forge' })),
+      ...(score.orchardGains ?? []).map((gain) => ({ ...gain, label: 'The Orchard' })),
       ...score.infusionGains.map((gain) => ({ ...gain, label: 'Infusion' })),
       ...score.aftermath.amber.map((gain) => ({ ...gain, label: 'Amber' })),
       ...score.aftermath.jasper.map((gain) => ({ ...gain, label: 'Jasper' })),

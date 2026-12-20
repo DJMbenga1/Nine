@@ -80,9 +80,9 @@ describe('The Rekindling: a rekindled Ember has not burned out', () => {
   });
 });
 
-describe('Echo scores a stone again once each action', () => {
+describe('Echo scores a stone twice more once each action', () => {
   it('says so, as scoring does (tests/synergy.test.ts holds the rule)', () => {
-    expect(ENGRAVING_DEFS.echo.effect).toContain('once each action, however many mills it scores in');
+    expect(ENGRAVING_DEFS.echo.effect).toContain('twice more on its first direct mill each action');
   });
 });
 

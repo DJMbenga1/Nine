@@ -398,7 +398,7 @@ describe('duplicate offer weights', () => {
     s.relics = Array(n).fill('opening-move');
     s.bag[0].type = n ? 'crown' : 'ordinary';
     s.bag[0].enhancements = Array(Math.max(0, n - 1)).fill('crown');
-    s.engravings[0] = Array(n).fill('royal');
+    s.engravings[0] = Array(n).fill('palimpsest');
     s.challenge.extraRelics = 1;
     return s;
   }
@@ -407,21 +407,21 @@ describe('duplicate offer weights', () => {
     const { pools } = inventoryReport(stacked(index));
     expect(pools.relic.find(r => r.id === 'opening-move')?.weight).toBe(weight);
     expect(pools.stone.find(r => r.id === 'crown')?.weight).toBe(weight);
-    expect(pools.engraving.find(r => r.id === 'royal')?.weight).toBe(weight);
+    expect(pools.engraving.find(r => r.id === 'palimpsest')?.weight).toBe(weight);
   });
 
   it('counts the largest stack on one real stone or point, including the primary inscription', () => {
     const s = stacked(1);
     s.hand[0].type = 'crown';
     s.board[0] = { ...s.bag[0], spectral: true, enhancements: ['crown', 'crown'] };
-    s.engravings[1] = ['royal'];
+    s.engravings[1] = ['palimpsest'];
     const weights = () => {
       const { stone, engraving } = inventoryReport(s).pools;
-      return [stone.find(r => r.id === 'crown')?.weight, engraving.find(r => r.id === 'royal')?.weight];
+      return [stone.find(r => r.id === 'crown')?.weight, engraving.find(r => r.id === 'palimpsest')?.weight];
     };
     expect(weights()).toEqual([75, 75]);
     s.hand[0].enhancements = ['crown'];
-    s.engravings[1].push('royal', 'royal');
+    s.engravings[1].push('palimpsest', 'palimpsest');
     expect(weights()).toEqual([40, 25]);
   });
 
@@ -433,7 +433,7 @@ describe('duplicate offer weights', () => {
         if (shop.relics[0].id === 'opening-move') hits[0]++;
         if (shop.bonus?.[0].id === 'opening-move') hits[1]++;
         if (shop.stones[0]?.type === 'crown') hits[2]++;
-        if (shop.engravings[0]?.id === 'royal') hits[3]++;
+        if (shop.engravings[0]?.id === 'palimpsest') hits[3]++;
       }
       return hits;
     }

@@ -2921,6 +2921,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
 interface CommitOptions {
+  whirlpool?: number;
   /** One offering per chosen direct mill. Re-evaluate from the same pre-action state. */
   pyres?: { millId: number; stone: Stone }[];
   /** An event scores without a stone being placed or slid: The Sacrificial Altar, The Smaragdine Tablet, The Great Work. */
@@ -2989,6 +2990,7 @@ function commit(
     ...(motion.flying ? { flying: true } : {}),
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
     ...(motion.engraving === 'reversal' ? { reversal: true } : {}),
+    ...(options.whirlpool != null ? { whirlpool: options.whirlpool } : {}),
     ...(options.pyres ? { pyres: options.pyres.map(offer => offer.millId) } : {}),
     ...(options.forced ? { forced: options.forced } : {}),
     ...(options.convoy ? convoyQuery(query, options.convoy) : {}),
@@ -3580,7 +3582,8 @@ export function previewPull(state: GameState, from: number): ActionScore | null 
   const offer = state.memory.magnet;
   if (!offer || !pullTargets(state).includes(from)) return null;
   const stone = state.board[from] as Stone;
-  return evaluateTransition(offTheClock(scoreQuery(state, pulledBoard(state, from, offer.to), 'move', stone.id, state.hand, offer.to, from)));
+  const query = offTheClock(scoreQuery(state, pulledBoard(state, from, offer.to), 'move', stone.id, state.hand, offer.to, from));
+  return evaluateTransition(offer.whirlpool ? { ...query, whirlpool: offer.to } : query);
 }
 
 /**
@@ -3597,7 +3600,7 @@ export function pullStone(state: GameState, from: number): ActionResult {
   const memory: RoundMemory = { ...state.memory, magnet: null };
   return commit({ ...state, memory }, board, state.hand, state.bag, state.discard, state.hand, {
     kind: 'pull', stoneId: stone.id, from, to: offer.to,
-  }, { cost: 0, free: true });
+  }, { cost: 0, free: true, whirlpool: offer.whirlpool ? offer.to : undefined });
 }
 
 /**
@@ -3672,6 +3675,7 @@ function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
   for (const gain of [
     ...score.rubyGains,
     ...score.infusionGains,
+    ...(score.orchardGains ?? []),
     ...score.aftermath.amber,
     ...score.aftermath.jasper,
     ...score.aftermath.crucible,
@@ -4119,7 +4123,6 @@ function scoreQuery(
     seen: memory.seen,
     echo: memory.echo,
     harvested: memory.harvested,
-    greenLines: memory.greenLines,
     equilibriumActive: memory.equilibriumActive,
     undertow: memory.undertow,
     lastSpent: memory.lastSpent,
@@ -4403,7 +4406,6 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),
     ...(after.harvested ? { harvested: after.harvested } : {}),
-    ...(after.greenLines ? { greenLines: after.greenLines } : {}),
     ...(after.equilibriumActive ? { equilibriumActive: true } : {}),
     ...(after.undertow ? {
       undertow: [...(memory.undertow ?? []), ...after.undertow],

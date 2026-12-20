@@ -39,7 +39,7 @@
  *   variety         — many different innate types.
  *   red, blue, green, mono — one ordinary colour concentrated in the collection.
  *   polychrome      — all three ordinary colours scoring, side by side or in turn.
- *   wild            — prismatic stones, Tourmaline inscriptions, the Prismatic engraving.
+ *   wild            — prismatic stones, Tourmaline inscriptions, The Prism Cut.
  *   economy         — money earned in play, or held.
  *   actions         — more actions in a Measure.
  *   instrument      — the instrument's own help.
@@ -115,7 +115,7 @@ export const SERVICE_TAGS: Record<ServiceId, TagWeights> = {
 
 /** Engravings. Each also answers a little to a board already cut, as The Chisel does. */
 export const ENGRAVING_TAGS: Record<EngravingId, TagWeights> = {
-  'orchard': { green: 1, economy: 1, 'fresh-line': 0.7, engraved: 0.3 },
+  'orchard': { green: 1, economy: 1, growth: 1, engraved: 0.3 },
   'whirlpool': { blue: 1, move: 1, engraved: 0.3 },
   'pyre': { red: 1, engraved: 0.3 },
   empowered: { engraved: 0.3 },

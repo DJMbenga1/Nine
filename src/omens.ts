@@ -1,6 +1,6 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
 import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
+import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
@@ -77,7 +77,7 @@ export function ruleContext(
     inscriptions: STONE_TYPES.filter((type) => cut.has(type)),
     inscribed,
     relics: [...relics],
-    engravings: ENGRAVING_IDS.filter((id) => engraved.has(id)),
+    engravings: (Object.keys(ENGRAVING_DEFS) as EngravingId[]).filter((id) => engraved.has(id)),
     engraved: engravings.filter((marks) => marks.length > 0).length,
     echoes: engravings.filter((marks) => marks.includes('echo')).length,
     studied: FORMATION_IDS.filter((id) => (mastery[id] ?? 1) > 1).map((id) => ({ id, level: mastery[id] })),

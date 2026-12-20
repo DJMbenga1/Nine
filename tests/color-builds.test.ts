@@ -174,13 +174,13 @@ describe('red', () => {
     const initial = ids(s);
     const plain = placeStone(s, 0, 1);
     expect(plain.score).toEqual(previewPlace(s, 0, 1));
-    expect(plain.score?.points).toBe(110);
+    expect(plain.score?.points).toBe(330);
     const offer = plain.pyre!;
     const mill = offer.lines[0].millId;
     for (const invalid of [s.hand[0], s.hand[2], s.bag[0]]) expect(offer.sacrifice(mill, invalid.id).ok).toBe(false);
     expect(offer.sacrifice(999, s.hand[1].id).ok).toBe(false);
     const paid = offer.sacrifice(mill, s.hand[1].id);
-    expect(paid.score?.points).toBe(150); // Yardstick drops from 80 to 20 before tripling.
+    expect(paid.score?.points).toBe(450); // Yardstick drops from 80 to 20 before ×9.
     expect(paid.pyre).toBeUndefined();
     expect(paid.state.ashes).toEqual([s.hand[1]]);
     expect(paid.state.hand).toHaveLength(s.hand.length);
@@ -236,15 +236,15 @@ describe('red', () => {
   it('takes a separate Pyre offering for each line of a Double, even on the last action', () => {
     const s = grantEngraving(line('red', [], double), 1, 'pyre');
     s.actions = 1;
-    s.target = 400;
-    s.targetExact = '400';
+    s.target = 1200;
+    s.targetExact = '1200';
     const first = placeStone(s, 0, 1);
     expect(first.state.phase).toBe('defeat');
     const [a, b] = first.pyre!.lines;
     const second = first.pyre!.sacrifice(b.millId, s.hand[1].id);
     expect(second.pyre!.lines).toEqual([a]);
     expect(second.pyre!.sacrifice(a.millId, s.hand[1].id).ok).toBe(false);
-    expect(second.score?.mills.map(m => m.hits.some(h => h.id === 'pyre'))).toEqual([false, true]);
+    expect(second.score?.mills.map(m => m.multipliers.find(x => x.label === 'The Pyre')?.factor)).toEqual([3, 9]);
     const third = second.pyre!.sacrifice(a.millId, s.hand[2].id);
     expect(third.score!.points).toBe(first.score!.points * 3);
     expect(third.state.phase).toBe('shop');
@@ -303,6 +303,8 @@ describe('blue', () => {
     expect(relicTray(next, null, null)?.prompt).toContain('Whirlpool');
     const pull = pullStone(next, 18);
     expect(pull.score).toEqual(previewPull(next, 18));
+    expect(pull.score?.mills[0].factor).toBe(3);
+    expect(slide.score?.mills[0].factor).toBe(1);
     expect(pull.score?.mills[0].flats.some(f => f.relic === 'sleight-of-hand')).toBe(false);
     expect(pull.state.actions).toBe(next.actions);
     expect(pull.state.memory.understudies).toBeFalsy();
@@ -375,30 +377,30 @@ describe('blue', () => {
 });
 
 describe('green', () => {
-  it('rewards green lines previously scored elsewhere and ignores other colors', () => {
+  it('pays a flat $3 regardless of previous green lines and grows all three stones', () => {
     const s = grantEngraving(line('green', [], [0, 2, 4, 6, 8, 9]), 1, 'orchard');
     s.board[6]!.color = s.board[4]!.color = s.hand[1].color = 'red';
     const red = placeStone(s, 1, 5);
     expect(red.score?.mills[0].color).toBe('red');
     const a = red.state;
-    expect(a.memory.greenLines).toBeUndefined();
+    expect(red.score?.orchardGains).toBeUndefined();
     const b = placeStone(a, 0, 10).state;
-    expect(b.memory.greenLines).toHaveLength(1);
     const c = placeStone(b, 2, 1);
-    expect(c.state.money - b.money).toBe(2);
+    expect(c.state.money - b.money).toBe(3);
+    expect(c.state.board.slice(0, 3).map(x => x?.baseValue)).toEqual([25, 25, 25]);
   });
 
-  it('counts both new green lines for each Orchard payout and pays again without inflating the count', () => {
+  it('pays and grows per direct green line, including both arms and restorations', () => {
     const s = grantEngraving(line('green', ['the-golden-bough', 'emerald-ledger'], double), 1, 'orchard');
     s.board[6] = stone({ id: 'ghost', color: 'green', spectral: true });
     const first = placeStone(s, 0, 1);
     expect(first.score).toEqual(previewPlace(s, 0, 1));
-    expect(first.state.money - s.money).toBe(4 + 2 + 2);
+    expect(first.state.money - s.money).toBe(6 + 2 + 2);
+    expect(first.state.board[1]?.baseValue).toBe(40);
     const away = moveStone(first.state, 2, 3).state;
     const back = moveStone(away, 3, 2);
-    expect(back.state.money - away.money).toBe(4);
-    expect(back.state.memory.greenLines).toHaveLength(2);
-    expect(leaveShop(setTarget(back.state, 0)).memory.greenLines).toBeUndefined();
+    expect(back.state.money - away.money).toBe(5);
+    expect(back.state.board[1]?.baseValue).toBe(55);
   });
 
   it('counts purchases including the King itself, excludes restocks, and resets on the next visit', () => {

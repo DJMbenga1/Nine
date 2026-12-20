@@ -267,7 +267,7 @@ export function catalog(met: readonly string[]): Record<string, Chapter> {
         {
           name: 'Resonance',
           art: plate('head-formations'),
-          rule: 'The first mill on a line each Measure sends resonance through standing mills that share its stones. The Aqueduct can carry it between separate mills.',
+          rule: 'The first mill on a line each Measure sends resonance through standing mills that share its stones. The Bell sends the full score to every other standing mill, even on a repeat.',
           margin: 'practice-resonance',
         },
         {

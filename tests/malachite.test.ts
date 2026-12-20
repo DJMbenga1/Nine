@@ -97,7 +97,7 @@ describe('Malachite', () => {
     const pyre = placeStone(s, 0, 1).pyre!;
     const offered = pyre.sacrifice(pyre.lines[0].millId, s.hand[1].id);
     const paid = offered.investment!.invest(['p0'])!;
-    expect(paid.score?.points).toBe(180);
+    expect(paid.score?.points).toBe(540);
     expect(paid.state.ashes.map(x => x.id)).toContain(s.hand[1].id);
     expect(paid.state.board[0]?.baseValue).toBe(80);
   });

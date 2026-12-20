@@ -605,6 +605,8 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
 
 export const AUSPICE_KINDS = Object.keys(AUSPICE_DEFS) as AuspiceKind[];
 
+export const ENGRAVING_PRICE = 3;
+
 export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   empowered: {
     id: 'empowered',
@@ -626,9 +628,9 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   },
   prismatic: {
     id: 'prismatic',
-    name: 'Prismatic',
-    effect: 'The stone on this point is wild while it stands here. When it leaves, it is its own color again.',
-    price: 5,
+    name: 'The Prism Cut',
+    effect: 'The stone here is wild and triples its own points while it stands here.',
+    price: ENGRAVING_PRICE,
   },
   infusion: {
     id: 'infusion',
@@ -668,15 +670,15 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   },
   echo: {
     id: 'echo',
-    name: 'Echo',
-    effect: 'A stone on this point that scores in a direct mill scores again, once each action, however many mills it scores in. That second scoring makes nothing else score again.',
-    price: 6,
+    name: 'The Echo',
+    effect: 'The stone here scores twice more on its first direct mill each action, even if shared. These extra scorings cannot trigger more.',
+    price: ENGRAVING_PRICE,
   },
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
     effect: 'Prevents removal by stone effects except Unstable. Omens cannot silence its nature or inscriptions, change its base value or cancel its own multipliers. Dormancy and The Unwritten disable Sanctuary.',
-    price: 5,
+    price: ENGRAVING_PRICE,
   },
   convergence: {
     id: 'convergence',
@@ -718,7 +720,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'palimpsest',
     name: 'Palimpsest',
     effect: 'A mill formed again through this point scores ×2.',
-    price: 4,
+    price: ENGRAVING_PRICE,
   },
   crucible: {
     id: 'crucible',
@@ -729,25 +731,25 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   forge: {
     id: 'forge',
     name: 'The Forge',
-    price: 7,
+    price: ENGRAVING_PRICE,
     effect: 'After a mill scores directly here, this stone permanently takes all but 1 base from each partner. Real stones only. Copies cannot transfer value. Forges share the proceeds.',
   },
   spring: {
     id: 'spring',
     name: 'The Spring',
-    price: 6,
+    price: ENGRAVING_PRICE,
     effect: 'After a mill scores here, you may return one of its stones to hand for free. It cannot be placed back on the same point on your next action.',
   },
   crossroads: {
     id: 'crossroads',
     name: 'The Crossroads',
-    price: 7,
+    price: ENGRAVING_PRICE,
     effect: 'Slide from here to any empty point, or from anywhere to this empty point. Each slide costs an action.',
   },
   bell: {
     id: 'bell',
     name: 'The Bell',
-    price: 7,
+    price: ENGRAVING_PRICE,
     effect: 'A direct mill here sends its full score to every other standing mill, even on a repeat. Only the strongest resonance reaches each mill.',
   },
   doppelganger: {
@@ -766,31 +768,31 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'wormhole',
     name: 'Wormhole',
     effect: 'When you cut it, choose a second point with no engraving; it is cut there too. A stone may slide from either point to the other, however far apart they are, as if a groove joined them.',
-    price: 6,
+    price: ENGRAVING_PRICE,
   },
   'looking-glass': {
     id: 'looking-glass',
     name: 'Looking Glass',
     effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed, closed or under Dormancy, it shows nothing.',
-    price: 6,
+    price: ENGRAVING_PRICE,
   },
   'pyre': {
     id: 'pyre',
     name: 'The Pyre',
-    price: 5,
-    effect: 'You may sacrifice a red stone from your hand to triple a direct red mill here.',
+    price: ENGRAVING_PRICE,
+    effect: 'Direct red mills here score ×3. Offer a red stone from your hand to raise that to ×9 for one mill. The stone returns next Measure.',
   },
   'whirlpool': {
     id: 'whirlpool',
     name: 'The Whirlpool',
-    price: 6,
-    effect: 'When a blue stone slides away from here, you may pull any other movable stone into its place for free.',
+    price: ENGRAVING_PRICE,
+    effect: 'When a blue stone slides away from here, you may pull another movable stone into its place for free. Mills formed by the pull score ×3.',
   },
   'orchard': {
     id: 'orchard',
     name: 'The Orchard',
-    price: 5,
-    effect: 'Each direct green mill here earns $1 per distinct green line scored this Measure.',
+    price: ENGRAVING_PRICE,
+    effect: 'Each direct green mill here earns $3 and permanently gives every real stone in that mill +15 base.',
   },
   aqueduct: {
     id: 'aqueduct',
@@ -805,8 +807,10 @@ export function pairedEngraving(id: EngravingId): boolean {
 }
 
 // Retired cuts still resolve in existing saves, but never appear in new stock.
-const retiredCuts = new Set<EngravingId>(['crucible', 'foundation', 'convergence', 'conductor', 'lens', 'chromatic-seal']);
-export const ENGRAVING_IDS = (Object.keys(ENGRAVING_DEFS) as EngravingId[]).filter(id => !retiredCuts.has(id));
+export const ENGRAVING_IDS: EngravingId[] = [
+  'forge', 'crossroads', 'bell', 'wormhole', 'looking-glass', 'spring', 'palimpsest',
+  'pyre', 'whirlpool', 'orchard', 'prismatic', 'sanctuary', 'echo',
+];
 
 /** Every special cut into the stone, ignoring Ordinary. */
 export function enhancementsOf(stone: Pick<Stone, 'type' | 'enhancements'>): StoneType[] {

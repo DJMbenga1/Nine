@@ -132,7 +132,8 @@ export interface ScoreQuery {
   seen?: readonly FormationId[];
   echo?: readonly boolean[];
   harvested?: readonly number[];
-  greenLines?: readonly number[];
+  /** Destination of a free Whirlpool pull, distinct from a Magnetic pull. */
+  whirlpool?: number;
   replayedLines?: readonly number[];
   pyres?: readonly number[];
   aqueducts?: readonly [number, number][];
@@ -509,6 +510,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const money: MoneyGain[] = [];
   const rubyMap = new Map<string, number>();
   const innateMap = new Map<string, number>();
+  const orchardMap = new Map<string, number>();
   const infusionMap = new Map<string, number>();
   const removed: string[] = [];
   const sparks: Spark[] = [];
@@ -543,9 +545,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
   const shattering = new Set<string>();
   let ashen = query.ashen ?? false;
-  // An entire Double is already in bloom when either line pays.
-  const greenLines = new Set(query.greenLines);
-  for (const id of eligible) if (lineColor(query, id, geometry) === 'green') greenLines.add(id);
+
   // A whole-line replay counts for Sapphire, Obsidian and Discovery, but it
   // cannot turn a later direct completion into a Restoration. Simultaneous
   // lines still read the same pre-action history, apart from their own repeats.
@@ -658,8 +658,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
     }
     if (!replay && color === 'green') for (const position of line) {
-      if (!activeMarksAt(query, position).includes('orchard')) continue;
-      money.push({ source: ENGRAVING_DEFS.orchard.name, amount: greenLines.size * copies(activeMarksAt(query, position), 'orchard'), position });
+      const count = copies(activeMarksAt(query, position), 'orchard');
+      if (!count) continue;
+      money.push({ source: ENGRAVING_DEFS.orchard.name, amount: 3 * count, position });
+      for (const pos of line) {
+        const partner = query.board[pos];
+        if (partner && !partner.spectral) addGain(orchardMap, partner.id, 15 * count);
+      }
       hits.push({ position, id: 'orchard' });
     }
     if ((formation === 'simple' || (formation === 'restoration' && alone)) && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
@@ -718,12 +723,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (ids.length) absorbing.push({ eclipseId, ids });
     }
     for (const id of activated.unstable) shattering.add(id);
-    if (color === 'red' && query.pyres?.includes(millId)) {
+    if (!replay && query.whirlpool != null) {
+      hits.push({ position: query.whirlpool, id: 'whirlpool' });
+      multipliers.push({ label: ENGRAVING_DEFS.whirlpool.name, factor: 3 });
+    }
+    if (!replay && color === 'red') {
+      const factor = query.pyres?.includes(millId) ? 9 : 3;
       for (const position of line) {
         const count = copies(activeMarksAt(query, position), 'pyre');
         if (!count) continue;
         hits.push({ position, id: 'pyre' });
-        for (let i = 0; i < count; i++) multipliers.push({ label: ENGRAVING_DEFS.pyre.name, factor: 3 });
+        for (let i = 0; i < count; i++) multipliers.push({ label: ENGRAVING_DEFS.pyre.name, factor });
       }
     }
     multipliers.push(...engravedMultipliers(query, line, reformed, hits));
@@ -1198,7 +1208,6 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
   if (harvested?.size) aftermath.harvested = [...harvested];
-  if (greenLines.size > (query.greenLines?.length ?? 0)) aftermath.greenLines = [...greenLines];
   if (hasRelic(query.relics, 'the-undertow')) {
     const lines = mills.filter(mill => mill.color === 'blue' && !query.undertow?.includes(mill.millId));
     if (lines.length) {
@@ -1239,6 +1248,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     money,
     rubyGains,
     infusionGains,
+    ...(orchardMap.size ? { orchardGains: [...orchardMap].map(([stoneId, amount]) => ({ stoneId, amount })) } : {}),
     ...(forge.length ? { forge } : {}),
     relics: [...relics],
     double: mills.some(mill => mill.formation === 'double'),
@@ -2219,8 +2229,8 @@ function activateMill(
     addGain(innate, current.stone.id, direct.innate);
     addGain(infusion, current.stone.id, direct.infusion);
     if (act.retrigger) sparks.push({ stoneId: current.stone.id, position: current.position });
-    if (resolved.ability === 'ember' && (extinguished || act.source === 'eternal')) {
-      // Eternal adds exactly one score. Neither its repeat nor The Guttering Fire starts more burns.
+    if (resolved.ability === 'ember' && (extinguished || act.source === 'eternal' || act.source === 'echo')) {
+      // Neither Echo nor Eternal starts another series of burns.
       if (!removed.includes(current.stone.id)) removed.push(current.stone.id);
     } else if (resolved.ability === 'ember') {
       // An Ember burns three times in all: its own score and two more.
@@ -2288,9 +2298,11 @@ function activateMill(
       if (repeats > 1 && others.some(other => readable(other.index))) triggered.add('the-last-word');
       for (let copy = 0; copy < repeats; copy++) pending.splice(cursor + 1, 0, ...others);
     }
-    if (!extra.standing && !act.retrigger && !extinguished && marksAt(query, current.position).includes('echo') && !echoSpent.has(current.position)) {
+    // Only the primary slice of a direct mill can start Echo. A relic replay has no slice.
+    if (extra.slice && !extra.standing && !act.retrigger && !extinguished && marksAt(query, current.position).includes('echo') && !echoSpent.has(current.position)) {
       echoSpent.add(current.position);
-      for (const id of marksAt(query, current.position)) if (id === 'echo') pending.splice(cursor + 1, 0, { index: act.index, retrigger: true, source: 'echo' });
+      const extraScores = 2 * copies(marksAt(query, current.position), 'echo');
+      for (let i = 0; i < extraScores; i++) pending.splice(cursor + 1, 0, { index: act.index, retrigger: true, source: 'echo' });
     }
   }
 
@@ -2548,9 +2560,6 @@ function contribute(
     }
     if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
     if (!context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
-    if (marks.includes('prismatic') && !cut(query, stone, 'prism') && ownColor(query, position, stone) !== 'prismatic') {
-      hits.push({ position, id: 'prismatic' });
-    }
   }
 
   if (has('quartz') && base >= 30 && rules.formations !== 'forgotten' && isDirectFormation(context.formation) &&
@@ -2573,6 +2582,10 @@ function contribute(
   }
   if (ownColor(query, position, stone) === 'prismatic' && hasRelic(query.relics, 'the-colorless-crown')) {
     if (scale(3, `${RELIC_DEFS['the-colorless-crown'].name} ×3`, relicCount(query, 'the-colorless-crown'))) triggered.push('the-colorless-crown');
+  }
+  if (marks.includes('prismatic')) {
+    scale(3, `${ENGRAVING_DEFS.prismatic.name} ×3`);
+    if (!context.retrigger) hits.push({ position, id: 'prismatic' });
   }
   if (context.engravings && marks.includes('royal')) {
     const factor = stone.baseValue >= 60 ? 3 : 2;
