@@ -2739,7 +2739,8 @@ function prodigyIds(query: ScoreQuery): Set<string> {
   return ids;
 }
 
-// Spectral pieces can complete a line but have no nature or inscription set.
+// A ghost scores its copied inscriptions, but cannot supply a third real stone
+// for relics that compare the three stones' natures or inscription sets.
 function threeStones(stones: readonly Stone[]): boolean {
   return stones.length === 3 && stones.every(stone => !stone.spectral);
 }

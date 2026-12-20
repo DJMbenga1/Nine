@@ -3205,6 +3205,12 @@ function commit(
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
   next = settleDepartures(next, score);
+  // Wheels and the Tablet can displace a ghost before scoring, even on a free turn.
+  if (motion.kind === 'wheel' || motion.kind === 'invert') {
+    const displaced = state.board.flatMap((stone, pos) =>
+      stone?.spectral && board[pos]?.id !== stone.id ? [stone.id] : []);
+    next = forgetGhosts(next, displaced);
+  }
   if (score.fadedGhosts) next = forgetGhosts(next, score.fadedGhosts);
   if (next.memory.copyFrom != null && !next.board[next.memory.copyFrom]) {
     next = { ...next, memory: { ...next.memory, copyFrom: undefined } };
