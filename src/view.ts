@@ -6152,6 +6152,7 @@ export function reckoningMarkup(record: Reckoned): string {
   const lines = record.beats.filter(beat => beat.kind === 'mill');
   let lineIndex = 0;
   const kept: string[] = [];
+  const temporary: string[] = [];
   const purse: string[] = [];
   let investment: Extract<Beat, { kind: 'growth' }>['investmentPaid'];
   const fates: string[] = [];
@@ -6252,7 +6253,8 @@ export function reckoningMarkup(record: Reckoned): string {
           const changes = grown.sources.filter(source => source !== doubled)
             .map(source => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`);
           if (doubled) changes.push('Malachite ×2');
-          kept.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
+          const gains = stoneById(grown.stoneId)?.spectral ? temporary : kept;
+          gains.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
         }
         for (const gain of beat.relicGains ?? []) {
           kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
@@ -6291,6 +6293,7 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
         for (const place of beat.absorbed) fates.push(`<li>${INTRINSIC_DEFS.eclipse.name} took in ${stoneName(stoneAt(place.position))} until the Measure ends.</li>`);
+        for (const place of beat.fadedGhosts ?? []) fates.push(`<li>Unstable shattered ${stoneName(stoneAt(place.position))}.</li>`);
         for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered and ${beat.relics.includes('black-testament') ? 'will return next Measure' : 'is gone for the rest of this Attempt'}.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
         for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
@@ -6342,6 +6345,7 @@ export function reckoningMarkup(record: Reckoned): string {
     <p class="reckon-sums">${sums.map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
     <p class="reckon-from">${ENGRAVED ? 'Measure score ' : ''}${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
+    ${section('Until the ghost fades', temporary, 'reckon-kept')}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
     ${section(investment ? 'Purse' : 'Money earned', purse, 'reckon-purse')}
     ${section('Stones', fates, 'reckon-notes')}

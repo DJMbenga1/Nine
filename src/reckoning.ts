@@ -158,6 +158,7 @@ export interface BonusBeat {
   relics: RelicId[];
 }
 export interface Growth {
+  temporary?: boolean;
   stoneId: string;
   position: number | null;
   /** A stone in the hand: its slot there. */
@@ -167,7 +168,7 @@ export interface Growth {
   sources: { label: string; amount: number }[];
 }
 /**
- * Permanent growth, pinned as a tag and never counted as points: stones' base values, and the relics
+ * Growth, pinned as a tag and never counted as points: stones' base values, and the relics
  * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
  */
 export interface GrowthBeat {
@@ -195,7 +196,7 @@ export interface Place { stoneId: string; position: number | null }
  * Stones that leave the board after an action: `spent` burnt out, `absorbed` taken in by an Eclipse,
  * or `shattered` by Unstable. The Black Testament can keep shattered stones.
  */
-export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
+export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; fadedGhosts?: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
@@ -331,7 +332,10 @@ export function winReceipt(beats: readonly Beat[]) {
           .filter(source => source.label === RELIC_DEFS['the-red-king'].name)
           .reduce((sum, gain) => sum + gain.amount, 0);
         if (king) details.push(`Red King +${king} base`);
-        if (beat.stones.length) details.push(beat.stones.length === 1 ? '1 stone grew' : `${beat.stones.length} stones grew`);
+        const ghosts = beat.stones.filter(s => s.temporary).length;
+        const stones = beat.stones.length - ghosts;
+        if (stones) details.push(stones === 1 ? '1 stone grew' : `${stones} stones grew`);
+        if (ghosts) details.push(ghosts === 1 ? '1 ghost grew' : `${ghosts} ghosts grew`);
         if (beat.relicGains?.length) details.push(beat.relicGains.length === 1 ? '1 relic grew' : `${beat.relicGains.length} relics grew`);
         break;
       case 'money':
@@ -339,6 +343,7 @@ export function winReceipt(beats: readonly Beat[]) {
         details.push(`+$${beat.total}`);
         break;
       case 'fate':
+        if (beat.fadedGhosts?.length) details.push(beat.fadedGhosts.length === 1 ? '1 ghost shattered' : `${beat.fadedGhosts.length} ghosts shattered`);
         for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
           if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? (beat.relics.includes('black-testament') ? 'shattered until next Measure' : 'shattered permanently') : fate}`);
         }
@@ -578,8 +583,11 @@ export function reckon(result: ActionResult): Beat[] {
       let entry = grown.get(gain.stoneId);
       if (!entry) {
         const position = positionOf(before, gain.stoneId);
+        const temporary = position != null && before[position]?.spectral;
+        // A ghost that fades or shatters this action never uses the new base.
+        if (temporary && !result.state.board.some(s => s?.id === gain.stoneId)) continue;
         const was = position != null ? before[position]?.baseValue ?? 0 : findStone(result.state, gain.stoneId)?.baseValue ?? 0;
-        entry = { stoneId: gain.stoneId, position, before: was, after: was, sources: [] };
+        entry = { stoneId: gain.stoneId, position, before: was, after: was, sources: [], ...(temporary ? { temporary } : {}) };
         grown.set(gain.stoneId, entry);
       }
       entry.after += gain.amount;
@@ -622,7 +630,7 @@ export function reckon(result: ActionResult): Beat[] {
       });
     }
 
-    if (score.removed.length || score.spared.length || score.returned.length) {
+    if (score.removed.length || score.spared.length || score.returned.length || score.fadedGhosts?.length) {
       const place = (id: string): Place => ({ stoneId: id, position: positionOf(before, id) });
       const shattered = new Set(score.shattered ?? []);
       const absorbed = new Set((score.absorbed ?? []).filter((id) => !shattered.has(id)));
@@ -632,6 +640,7 @@ export function reckon(result: ActionResult): Beat[] {
         spent: score.removed.filter((id) => !absorbed.has(id) && !shattered.has(id)).map(place),
         absorbed: gone(absorbed),
         shattered: gone(shattered),
+        ...(score.fadedGhosts?.length ? { fadedGhosts: score.fadedGhosts.map(place) } : {}),
         spared: score.spared.map(place),
         returned: score.returned.map(place),
         relics: [

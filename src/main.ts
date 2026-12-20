@@ -2780,7 +2780,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'growth': {
-      // Growth is permanent: it is pinned beside the stone, not thrown up like points, and it has its
+      // Growth is pinned beside the stone, not thrown up like points, and it has its
       // own rising interval rather than the sound of points.
       for (const grown of beat.stones) {
         // A stone in the hand has no point: its tag is pinned at the board's foot, by the drawer.
@@ -2788,7 +2788,7 @@ async function playBeat(beat: Beat, at: Playback) {
         if (grown.slot != null) session.hot = grown.stoneId;
         const why = grown.sources.map((source) => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`).join(' · ');
         // Towards the middle of the board, so it never covers the line's own figure.
-        await scoreNotice(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `base ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
+        await scoreNotice(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `${grown.temporary ? 'Ghost base' : 'base'} ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
       // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later direct mill.
       for (const gain of beat.relicGains ?? []) {
@@ -2838,6 +2838,7 @@ async function playBeat(beat: Beat, at: Playback) {
     case 'fate': {
       for (const place of beat.spent) await floatOnStone(board, place.position, 'Burnt out', 'detail');
       for (const place of beat.absorbed) await floatOnStone(board, place.position, 'Absorbed', 'detail');
+      for (const place of beat.fadedGhosts ?? []) await floatOnStone(board, place.position, 'Ghost shattered', 'detail');
       for (const place of beat.shattered) await floatOnStone(board, place.position, beat.relics.includes('black-testament') ? 'Shattered · returns next Measure' : 'Shattered forever', 'detail');
       for (const place of beat.spared) await floatOnStone(board, place.position, 'Sanctuary: it stays', 'detail');
       for (const place of beat.returned) await floatOnStone(board, place.position, `${RELIC_DEFS['second-life'].name}: it returns`, 'detail');
@@ -4355,6 +4356,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
   const taken = new Set(score.absorbed ?? []);
   const broken = new Set(score.shattered ?? []);
+  if (score.fadedGhosts?.length) names.push(score.fadedGhosts.length === 1 ? 'Unstable shatters a ghost' : `Unstable shatters ${score.fadedGhosts.length} ghosts`);
   const absorbed = score.removed.filter((id) => taken.has(id) && !broken.has(id)).length;
   const shattered = score.removed.filter((id) => broken.has(id)).length;
   if (score.removed.length > absorbed + shattered) names.push('Ember leaves the board');

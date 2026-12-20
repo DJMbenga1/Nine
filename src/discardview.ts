@@ -114,7 +114,13 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
       : `The Painter permanently dyes the drawn stone ${stone.color} unless it is prismatic.`;
     lines.push({ text, tone: stone.color === 'prismatic' ? 'ash' : 'color', relic: 'painter' });
   }
-  const amber = result.score?.aftermath.amber;
+  const amber = result.score?.aftermath.amber.filter(gain => {
+    if (!state.board.some(s => s?.spectral && s.id === gain.stoneId)) return true;
+    if (result.state.board.some(s => s?.id === gain.stoneId)) {
+      lines.push({ text: `Amber · Ghost gains ${gain.amount} base value until it fades`, tone: 'growth' });
+    }
+    return false;
+  });
   if (amber?.length) {
     const stones = amber.length === 1 ? '1 stone gains' : `${amber.length} stones each gain`;
     const total = amber.reduce((sum, gain) => sum + gain.amount, 0);
