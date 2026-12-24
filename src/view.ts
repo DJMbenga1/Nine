@@ -58,6 +58,8 @@ import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
+import { lockedSlot } from './unlockView';
+import type { Opened } from './game/unlocks';
 import type { LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
@@ -162,6 +164,8 @@ export interface RunStats {
 }
 
 export interface Model {
+  /** What is open to the player. Absent in the complete edition, where nothing is locked. */
+  open?: Opened;
   parting?: string;
   degrees?: DegreeDisplay;
   canContinue: boolean;
@@ -1063,8 +1067,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = `${boardId}|${instrumentId}`;
     if (key === looking) return;
     looking = key;
-    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board);
-    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument);
+    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board, model.open);
+    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument, model.open);
   }
   root.addEventListener('pointerover', (event) => {
     const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
@@ -1538,8 +1542,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
         // The original painted look has no illustrated plates and keeps its text-only reference.
-        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'));
-        else screen.innerHTML = codexMarkup(next.metOmens);
+        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'), next.open);
+        else screen.innerHTML = codexMarkup(next.metOmens, next.open);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
@@ -5418,7 +5422,7 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-export function codexMarkup(met: readonly string[] = []): string {
+export function codexMarkup(met: readonly string[] = [], open?: Opened): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
@@ -5431,21 +5435,22 @@ export function codexMarkup(met: readonly string[] = []): string {
   const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
     stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
     INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
-  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
+  const listed = (kind: keyof Opened['pool'], id: string) => !open || (open.pool[kind] as readonly string[]).includes(id);
+  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special && listed('inscriptions', type)).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
     STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type], '$' + inscriptionPrice(type))).join('');
-  const engravings = ENGRAVING_IDS.map((id) => codexEntry(
+  const engravings = ENGRAVING_IDS.filter((id) => listed('engravings', id)).map((id) => codexEntry(
     `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id], '$' + ENGRAVING_DEFS[id].price)).join('');
   const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
-  const boards = BOARD_IDS.map((id) => {
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && listed('relics', id)).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const boards = (open?.boards ?? BOARD_IDS).map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
-  const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
+  const instruments = (open?.devices ?? INSTRUMENT_IDS).map((id, i) => codexEntry(
     ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
@@ -5564,7 +5569,7 @@ function settingsMarkup(model: Model): string {
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
-    ${editionSetting()}
+    ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;
 }
@@ -5782,8 +5787,8 @@ function playMarkup(model: Model): string {
  * choosing either. Every alternative is stacked in the same cell, so the longest sizes the line and
  * nothing below it moves; only the one shown is read aloud.
  */
-function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean): string {
-  const ids: readonly string[] = kind === 'board' ? BOARD_IDS : INSTRUMENT_IDS;
+function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean, open?: Opened): string {
+  const ids: readonly string[] = kind === 'board' ? open?.boards ?? BOARD_IDS : open?.devices ?? INSTRUMENT_IDS;
   return ids.map((id) => {
     const active = id === shown;
     const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
@@ -5798,6 +5803,7 @@ function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: bo
 /** Before a run: two drawers, six board plates and six devices, each in its own felt slot. */
 function cabinetMarkup(model: Model): string {
   const plates = BOARD_IDS.map((id, i) => {
+    if (model.open && !model.open.boards.includes(id)) return lockedSlot({ board: id }, i);
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
@@ -5805,6 +5811,7 @@ function cabinetMarkup(model: Model): string {
     </button>`;
   }).join('');
   const tools = INSTRUMENT_IDS.map((id, i) => {
+    if (model.open && !model.open.devices.includes(id)) return lockedSlot({ device: id }, i);
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
@@ -5821,11 +5828,11 @@ function cabinetMarkup(model: Model): string {
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates">${plates}</div>
-        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false)}</div>
+        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false, model.open)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
         <div class="slots tools">${tools}</div>
-        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false)}</div>
+        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false, model.open)}</div>
       </div>
     </div>
     <div class="menu">

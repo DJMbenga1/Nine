@@ -10,7 +10,7 @@ import {
 } from './game/defs';
 import { INSTRUMENT_IDS } from './game/instruments';
 import { relicNatureGift } from './game/relics';
-import type { FormationId, FormationProgress, GameState, IntrinsicId, RelicId, Shop, Stone } from './game/types';
+import type { FormationId, FormationProgress, GameState, IntrinsicId, Pool, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -122,6 +122,13 @@ function validShop(shop: Shop | null): boolean {
       Object.hasOwn(wares, kind) && Number.isInteger(offer) && !!wares[kind][offer]));
 }
 
+function validPool(pool: Pool): boolean {
+  return [pool?.relics, pool?.inscriptions, pool?.engravings].every(Array.isArray)
+    && pool.relics.every(id => RELIC_IDS.includes(id))
+    && pool.inscriptions.every(id => SAVED_STONE_TYPES.includes(id))
+    && pool.engravings.every(id => Object.hasOwn(ENGRAVING_DEFS, id));
+}
+
 // A damaged receipt should cost only its replay, even if the other record
 // is needed to restore the previous high score after Last Rites.
 function validRecord(record: Reckoned, points: number): boolean {
@@ -178,6 +185,7 @@ export function loadAttempt(): Attempt | null {
         || !game.pendingNatures.every(({ relic, nature, count }) => validNatureGift(game, relic, nature, count))))
       || game.engravings.length !== game.board.length
       || !game.engravings.every(list => Array.isArray(list) && list.every(id => Object.hasOwn(ENGRAVING_DEFS, id)))
+      || (game.pool !== undefined && !validPool(game.pool))
       || (game.phase === 'shop' && !validShop(game.shop))) return null;
     const stones = [...game.board.filter((s): s is Stone => s !== null), ...game.hand, ...game.bag, ...game.discard, ...game.ashes];
     if (!stones.every(validStone)) return null;

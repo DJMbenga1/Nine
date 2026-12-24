@@ -145,8 +145,12 @@ import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
+import './unlock.css';
+import { UNLOCK_CARD_MS, showUnlock } from './unlockView';
 import { loadDegrees, keepNinth, saveDegrees } from './degrees';
+import { ladderOn, loadLadder, markSeen, noteDeeds, opened } from './profile';
 import { validDegree } from './game/degrees';
+import { LADDER } from './game/unlocks';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
@@ -371,7 +375,10 @@ const session: Session = {
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
+const ladder = loadLadder(ladderOn(location.search), keeperBook);
 let selectedDegree = degreeBook.unlocked;
+let announcing = false;
+let unlockCardShown: HTMLElement | null = null;
 let recordedNinth = false;
 let newDegree: number | undefined;
 let unsavedDegree = false;
@@ -460,11 +467,13 @@ const view = createView(app, {
     paint();
   },
   chooseBoard(id) {
+    if (opened(ladder)?.boards.includes(id) === false) return;
     if (session.choice.board !== id) sound.board(BOARD_IDS.indexOf(id));
     session.choice = { ...session.choice, board: id };
     paint();
   },
   chooseInstrument(id) {
+    if (opened(ladder)?.devices.includes(id) === false) return;
     if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
@@ -479,7 +488,8 @@ const view = createView(app, {
       session.choice = { board: game.boardId, instrument: game.instrumentId };
       session.pendingSeed = game.seed;
       selectedDegree = game.degree ?? 0;
-      startRun(lesson ? firstLesson() : undefined);
+      // The same seed only deals the same wares from the same pool.
+      startRun(lesson ? firstLesson() : undefined, { pool: game.pool });
       window.scrollTo(0, 0);
     } } : undefined);
   },
@@ -1590,11 +1600,12 @@ function newRun(seed?: number) {
   paint();
 }
 
-function startRun(lesson?: GameState) {
+function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool: opened(ladder)?.pool }) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  const dealt = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
+  const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
+    : createRun(seed, { ...session.choice, degree: selectedDegree, pool });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
@@ -1667,11 +1678,41 @@ function noteEarned(game: GameState) {
     }
     unsavedDegree = !saveDegrees(degreeBook);
   }
+  noteDeeds(ladder, game, degreeBook.marks);
   const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
   if (!fresh.length) return;
   for (const id of fresh) earnedRooms.add(id);
   saveEarned(earnedRooms);
   freshRoom = fresh[fresh.length - 1];
+}
+
+/**
+ * Show what has been opened, once, when an Attempt closes or before the next begins: a card for each deed,
+ * in turn. Leaving the page puts away the card, and any not yet shown wait for the next such page.
+ */
+function announceUnlocks() {
+  const resting = () => session.screen === 'defeat' || session.screen === 'victory' || session.screen === 'select';
+  if (unlockCardShown && !resting()) {
+    unlockCardShown.remove();
+    unlockCardShown = null;
+  }
+  if (announcing || !ladder.unseen.size || !resting()) return;
+  announcing = true;
+  const next = () => {
+    unlockCardShown?.remove();
+    unlockCardShown = null;
+    const rung = LADDER.find(entry => ladder.unseen.has(entry.deed));
+    if (!rung || !resting()) {
+      announcing = false;
+      return;
+    }
+    markSeen(ladder, rung.deed);
+    unlockCardShown = showUnlock(rung);
+    sound.breakthrough(rung.drawers ? 2 : 1);
+    window.setTimeout(next, UNLOCK_CARD_MS);
+  };
+  // Let the page itself arrive first.
+  window.setTimeout(next, session.screen === 'select' ? 250 : 1100);
 }
 
 function resetAfterRites() {
@@ -3365,6 +3406,7 @@ function paint() {
     if (gift) session.picking = { kind: 'nature', ...gift, selected: [] };
   }
   if (session.game) noteEarned(session.game);
+  announceUnlocks();
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
@@ -3616,8 +3658,9 @@ function present(): Model {
     parting: game && (phase === 'defeat' || phase === 'victory') ? parting(keeperBook, game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
-      lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree,
+      lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree, open: opened(ladder),
     },
+    open: opened(ladder),
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,

@@ -4,6 +4,7 @@ import { bestMark, type DegreeBook } from './degrees';
 import { BOARD_IDS, boardOf } from './game/boards';
 import { DEGREES, sealSize } from './game/degrees';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
+import type { Opened } from './game/unlocks';
 
 export interface DegreeDisplay {
   book: DegreeBook;
@@ -11,6 +12,8 @@ export interface DegreeDisplay {
   lines: number;
   unlocked?: number;
   unsaved?: boolean;
+  /** The boards and devices to list. All of them when absent. */
+  open?: Pick<Opened, 'boards' | 'devices'>;
 }
 
 export const degreeName = (n: number) => n ? `Degree ${roman(n)}` : 'Ordinary';
@@ -42,14 +45,16 @@ export function sealLabel(round: number, level: number, lines: number) {
   return `${sun(level)}<span>${size ? `Seal ${roman(round / 3)} <small>${progress}</small>` : degreeName(level)}</span>`;
 }
 
-function table(book: DegreeBook) {
-  const headers = INSTRUMENT_IDS.map(i => `<th scope="col"><span>${INSTRUMENT_DEFS[i].name.replace(/^The /, '')}</span></th>`).join('');
+function table({ book, open }: DegreeDisplay) {
+  const boards = open?.boards ?? BOARD_IDS;
+  const devices = open?.devices ?? INSTRUMENT_IDS;
+  const headers = devices.map(i => `<th scope="col"><span>${INSTRUMENT_DEFS[i].name.replace(/^The /, '')}</span></th>`).join('');
   return `<table class="degree-table"><caption>Highest Degree kept</caption>
     <thead><tr><th scope="col">Board</th>${headers}<th scope="col">Best</th></tr></thead>
-    <tbody>${BOARD_IDS.map(b => `<tr><th scope="row">${boardOf(b).name.replace(/^The /, '')}</th>
-    ${INSTRUMENT_IDS.map(i => `<td>${mark(bestMark(book, b, i))}</td>`).join('')}
+    <tbody>${boards.map(b => `<tr><th scope="row">${boardOf(b).name.replace(/^The /, '')}</th>
+    ${devices.map(i => `<td>${mark(bestMark(book, b, i))}</td>`).join('')}
     <td>${mark(bestMark(book, b))}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><th scope="row">Best</th>${INSTRUMENT_IDS.map(i => `<td>${mark(bestMark(book, undefined, i))}</td>`).join('')}<td>${mark(bestMark(book))}</td></tr></tfoot>
+    <tfoot><tr><th scope="row">Best</th>${devices.map(i => `<td>${mark(bestMark(book, undefined, i))}</td>`).join('')}<td>${mark(bestMark(book))}</td></tr></tfoot>
     </table><p>✦ Ordinary victory &nbsp; · &nbsp; — No victory yet</p>`;
 }
 
@@ -71,7 +76,7 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
     <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
     <div class="degree-rows">${rows}</div>
-    ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(book)}</section>`;
+    ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(display)}</section>`;
   function page(marks: boolean) {
     dialog.querySelector<HTMLElement>('[data-rules]')!.hidden = marks;
     dialog.querySelector<HTMLElement>('[data-marks]')!.hidden = !marks;

@@ -86,6 +86,7 @@ import type {
   RelicGain,
   RelicId,
   ServiceId,
+  Pool,
   Rng,
   RoundMemory,
   Shop,
@@ -108,6 +109,8 @@ export interface RunOptions {
   keepsakes?: boolean;
   /** Omens and Afflictions. On unless a fixture or the debug panel turns them off. */
   challenges?: boolean;
+  /** Deal only from these wares. Everything when left out. */
+  pool?: Pool;
 }
 
 export function createRun(seed: number, options: RunOptions = {}): GameState {
@@ -130,6 +133,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     extraRelics: 0,
   };
   const state: GameState = {
+    ...(options.pool ? { pool: options.pool } : {}),
     degree,
     seed: normalized,
     rng: opened.rng,
@@ -186,7 +190,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     affinity: emptyAffinity(),
   };
   if (options.keepsakes === false) return beginRound(state);
-  const startingRelic = drawKeepsake(normalized);
+  const startingRelic = drawKeepsake(normalized, options.pool);
   const granted = grantRelic({ ...state, startingRelic }, startingRelic);
   // Put the stone transformed by the relic into the first hand. Keep the bag's RNG stream intact.
   const reserved = granted.bag.filter((stone, i) =>
@@ -220,11 +224,12 @@ export const KEEPSAKES: readonly RelicId[] = [
   'the-inverted-world', 'the-great-transmutation', 'the-pelican',
 ];
 
-export function drawKeepsake(seed: number): RelicId {
+export function drawKeepsake(seed: number, open?: Pool): RelicId {
   const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
   const rarity = roll.value < 65 ? 'uncommon' : roll.value < 95 ? 'rare' : 'legendary';
   const quiet = BALANCE.quietKeepsakes ?? [];
-  const pool = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id));
+  const pool = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id)
+    && (!open || open.relics.includes(id)));
   return pool[nextInt(roll.rng, pool.length).value];
 }
 

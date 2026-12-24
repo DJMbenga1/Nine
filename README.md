@@ -75,6 +75,8 @@ In **Actions → Ninefold desktop builds**, choose a successful run and download
 
 Browser saves stay in the browser. Both desktop editions share local files under `%APPDATA%\Ninefold\saves` on Windows or `~/Library/Application Support/Ninefold/saves` on Mac. Each write replaces a file after the new contents are flushed. The default desktop Attempt and Shopkeeper record keep stable slots across balance changes. Experimental presets retain separate slots. There is no automatic browser import or sync between machines.
 
+Desktop builds start with part of the collection and open the rest as you play. The web version is complete. Add `?ladder` to its address to try the locked game. See [the unlock ladder](docs/unlocks.md).
+
 For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After a web build, run `npm --prefix desktop start -- --ninefold-smoke` for the startup check. Before distributing a build, also test prelude playback, music, fullscreen, a Workshop save and a complete quit and relaunch on each target.
 
 ## Copies in the Workshop

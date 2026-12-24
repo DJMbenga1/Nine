@@ -1,32 +1,19 @@
-import { storage } from './storage';
 import { BOARD_IDS } from './game/boards';
 import { INSTRUMENT_IDS } from './game/instruments';
 import { validDegree } from './game/degrees';
+import { loadProfile, saveProfile, type Marks } from './profile';
 import type { BoardId, InstrumentId } from './game/types';
 
-export type Marks = Partial<Record<`${BoardId}/${InstrumentId}`, number>>;
 export interface DegreeBook {
   unlocked: number;
   marks: Marks;
 }
 
-const key = 'ninefold-degrees-v1';
-
 export function loadDegrees(keptNinth: boolean): DegreeBook {
   // The old Séance room proves a win, but does not say which pair earned it.
-  const book: DegreeBook = { unlocked: keptNinth ? 1 : 0, marks: {} };
-  try {
-    const saved = JSON.parse(storage().getItem(key) ?? '{}');
-    for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
-      const pair = `${board}/${device}` as const;
-      const best = saved?.[pair];
-      if (validDegree(best)) {
-        book.marks[pair] = best;
-        book.unlocked = Math.max(book.unlocked, Math.min(9, best + 1));
-      }
-    }
-  } catch { /* A session can still progress without storage. */ }
-  return book;
+  const { marks } = loadProfile();
+  const best = Math.max(keptNinth ? 0 : -1, ...Object.values(marks));
+  return { unlocked: Math.min(9, best + 1), marks };
 }
 
 export function keepNinth(book: DegreeBook, board: BoardId, device: InstrumentId, degree: number): boolean {
@@ -39,18 +26,12 @@ export function keepNinth(book: DegreeBook, board: BoardId, device: InstrumentId
 }
 
 export function saveDegrees(book: DegreeBook): boolean {
-  // Preserve better marks from other tabs.
+  if (!saveProfile({ marks: book.marks })) return false;
+  // Take up better marks from other tabs.
   const saved = loadDegrees(false);
-  for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
-    const pair = `${board}/${device}` as const;
-    const best = saved.marks[pair];
-    if (best != null) book.marks[pair] = Math.max(best, book.marks[pair] ?? 0);
-  }
+  book.marks = saved.marks;
   book.unlocked = Math.max(book.unlocked, saved.unlocked);
-  try {
-    storage().setItem(key, JSON.stringify(book.marks));
-    return true;
-  } catch { return false; }
+  return true;
 }
 
 export function bestMark(book: DegreeBook, board?: BoardId, device?: InstrumentId): number {

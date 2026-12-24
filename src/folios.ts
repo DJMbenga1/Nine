@@ -40,6 +40,8 @@ import {
   relicPrice,
 } from './game/defs';
 import * as lore from './lore';
+import { hintFor } from './unlockView';
+import type { Opened, Rung } from './game/unlocks';
 import { TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
@@ -53,6 +55,8 @@ export interface Entry {
   note?: string;
   margin?: string;
   secret?: boolean;
+  /** How to open a locked entry. */
+  hint?: string;
   mark?: string;
 }
 export interface Chapter {
@@ -80,16 +84,23 @@ const schools: Record<string, string> = {
 const emblems = ['emblem-philosophy', 'emblem-alchemy', 'emblem-spirit'] as const;
 
 // Build the index once per visit. Only ink the plates on the two visible leaves.
-export function catalog(met: readonly string[]): Record<string, Chapter> {
+export function catalog(met: readonly string[], open?: Opened): Record<string, Chapter> {
   const known = new Set(met);
+  /** A locked entry keeps its picture, to print in silhouette, and gives up its name for a hint. */
+  function lock(is: boolean | undefined, entry: Entry, find: (rung: Rung) => boolean | undefined): Entry[] {
+    if (is !== false) return [entry];
+    const hint = hintFor(find);
+    return hint ? [{ name: '', rule: '', secret: true, hint, group: entry.group, art: entry.art }] : [];
+  }
+  const opens = (a: Entry, b: Entry) => Number(!!a.secret) - Number(!!b.secret);
   return {
     relics: {
       name: 'Relics',
       tiers,
       entries: RELIC_IDS.filter(availableRelic)
-        .map((id) => {
+        .flatMap((id) => {
           const d = RELIC_DEFS[id];
-          return {
+          return lock(open?.pool.relics.includes(id), {
             name: d.fullName ?? d.name,
             rule: d.effect,
             group: d.rarity,
@@ -104,9 +115,9 @@ export function catalog(met: readonly string[]): Record<string, Chapter> {
               : id === 'shopkeepers-ledger'
                 ? 'relics'
                 : undefined,
-          };
+          }, (rung) => rung.drawers?.some((drawer) => drawer.relics.includes(id)));
         })
-        .sort(order),
+        .sort((a, b) => opens(a, b) || order(a, b)),
     },
     stones: {
       name: 'Stones',
@@ -129,25 +140,25 @@ export function catalog(met: readonly string[]): Record<string, Chapter> {
     },
     inscriptions: {
       name: 'Inscriptions',
-      entries: SPECIAL_TYPES.map((type, i) => ({
+      entries: SPECIAL_TYPES.flatMap((type, i) => lock(open?.pool.inscriptions.includes(type), {
         name: STONE_DEFS[type].name,
         rule: STONE_DEFS[type].ability,
         note: lore.INSCRIPTION_FLAVOR[type],
         price: inscriptionPrice(type),
         mark: stacking() && !repeatCut(type) ? 'Once per stone' : '',
         art: () => stoneSvg({ id: `folio-i-${type}`, color: colors[i % 3], type }),
-      })).sort(order),
+      }, (rung) => rung.inscriptions?.includes(type))).sort((a, b) => opens(a, b) || order(a, b)),
     },
     engravings: {
       name: 'Engravings',
-      entries: ENGRAVING_IDS.map((id, i) => ({
+      entries: ENGRAVING_IDS.flatMap((id, i) => lock(open?.pool.engravings.includes(id), {
         ...ENGRAVING_DEFS[id],
         rule: ENGRAVING_DEFS[id].effect,
         note: lore.ENGRAVING_FLAVOR[id],
         art: () => engravingMark(id),
         mark: stacking() && !repeatMark(id) ? 'Once per point' : '',
         margin: i === 0 ? 'engravings' : undefined,
-      })).sort(order),
+      }, (rung) => rung.engravings?.includes(id))).sort((a, b) => opens(a, b) || order(a, b)),
     },
     services: {
       name: 'Services',
@@ -170,26 +181,26 @@ export function catalog(met: readonly string[]): Record<string, Chapter> {
     },
     boards: {
       name: 'Boards',
-      entries: BOARD_IDS.map((id) => {
+      entries: BOARD_IDS.flatMap((id) => {
         const d = boardOf(id);
-        return {
+        return lock(open?.boards.includes(id), {
           name: d.name,
           rule: d.blurb,
           note: lore.BOARD_FLAVOR[id],
           art: () => miniFace(d, 4),
           margin: d.name.includes('Ascetic') ? 'boards' : undefined,
-        };
+        }, (rung) => rung.board === id);
       }),
     },
     devices: {
       name: 'Devices',
-      entries: INSTRUMENT_IDS.map((id, i) => ({
+      entries: INSTRUMENT_IDS.flatMap((id, i) => lock(open?.devices.includes(id), {
         name: INSTRUMENT_DEFS[id].name,
         rule: INSTRUMENT_DEFS[id].ability,
         note: lore.INSTRUMENT_FLAVOR[id],
         margin: INSTRUMENT_DEFS[id].name.includes('Balance') ? 'devices' : undefined,
         art: () => (ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)),
-      })),
+      }, (rung) => rung.device === id)),
     },
     formations: {
       name: 'Formations',

@@ -4,6 +4,7 @@ import { printerEye } from './art/binding';
 import { CODEX_MARGINS } from './lore';
 import type { Rarity } from './game/types';
 import { catalog, index, type Entry } from './folios';
+import type { Opened } from './game/unlocks';
 import './reader.css';
 
 const rose = '#8e2c22';
@@ -50,8 +51,8 @@ const intro = (id: string) =>
       ? '<button data-act="mastery">Degrees &amp; mastery</button>'
       : '';
 
-export function openCodex(host: HTMLElement, met: readonly string[], sound: () => void) {
-  const book = catalog(met);
+export function openCodex(host: HTMLElement, met: readonly string[], sound: () => void, open?: Opened) {
+  const book = catalog(met, open);
   const all = Object.entries(book).flatMap(([key, b]) => b.entries.filter((e) => !e.secret).map((e) => ({ key, e })));
   let key = 'relics',
     selected: Entry | undefined,
@@ -163,7 +164,9 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
       ${entries
         .map((e, i) =>
           e.secret
-            ? `<div class="f-unmet" aria-label="Unmet Omen">${atlas(e)}</div>`
+            ? e.hint
+              ? `<div class="f-unmet f-sealed" role="img" aria-label="Locked. ${e.hint}.">${atlas(e)}<span>${e.hint}</span></div>`
+              : `<div class="f-unmet" aria-label="Unmet Omen">${atlas(e)}</div>`
             : `<button data-item="${i}" aria-pressed="${selected === e}">${e.art ? atlas(e) : ''}<span>${e.name}</span></button>`
         )
         .join('')}</div>`;

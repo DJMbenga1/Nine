@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
 import { grantRelic, restartRound } from '../../src/game/game';
+import { STARTING_POOL } from '../../src/game/unlocks';
 import { OMEN_POOLS } from '../../src/game/omens';
 import type { BoardId, InstrumentId, Rarity, RelicId } from '../../src/game/types';
 import {
@@ -45,6 +46,8 @@ interface Task {
   instrument: InstrumentId;
   policy: Policy;
   balance: BalanceConfig;
+  /** Deal from the starting hundred relics, seven inscriptions and seven engravings. */
+  starting?: boolean;
   /** A relic trial: the relic granted before Measure I, or 'none'. */
   relic?: string;
 }
@@ -81,7 +84,7 @@ export const CHALLENGE_ARMS: Record<number, { arm: string; force: MeasureForce }
 
 function work(task: Task): Result {
   useBalance(task.balance);
-  const options = { board: task.board, instrument: task.instrument };
+  const options = { board: task.board, instrument: task.instrument, ...(task.starting ? { pool: STARTING_POOL } : {}) };
   if (task.kind === 'ceiling') return { id: task.id, kind: 'ceiling', record: runCeiling(task.seed, options, task.policy) };
   if (task.kind === 'relic') {
     const relic = task.relic ?? 'none';
@@ -109,6 +112,7 @@ interface Options {
   /** The practitioner of a relic or challenge trial. */
   trial: string;
   relics: string[];
+  pool: 'full' | 'starting';
   /** Every board with every instrument, for each seed. */
   grid: boolean;
   /** Also print the Workshop's appraisals and each challenge met in the Attempts. */
@@ -165,6 +169,7 @@ const HELP = `Ninefold balance lab
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments
                        (36 seeds of all five take about five minutes on four cores)
   --first-seed <n>     first seed (default 1)
+  --pool <name>        full (default), or starting: only what a new player on the ladder is dealt
   --boards <list>      default all six; e.g. classic
   --instruments <list> default all six
   --workers <n>        threads (default: every core)
@@ -181,6 +186,7 @@ function parse(argv: string[]): Options {
     ceilings: ['hoarder'],
     trial: 'newcomer',
     relics: [...RELIC_IDS],
+    pool: 'full',
     grid: false,
     detail: false,
     seeds: 36,
@@ -208,7 +214,11 @@ function parse(argv: string[]): Options {
     else if (flag === '--ceilings') options.ceilings = value().split(',');
     else if (flag === '--trial') options.trial = value();
     else if (flag === '--relics') options.relics = value().split(',');
-    else if (flag === '--grid') options.grid = true;
+    else if (flag === '--pool') {
+      const pool = value();
+      if (pool !== 'full' && pool !== 'starting') throw new Error(`Unknown pool ${pool}`);
+      options.pool = pool;
+    } else if (flag === '--grid') options.grid = true;
     else if (flag === '--detail') options.detail = true;
     else if (flag === '--seeds') options.seeds = Number(value());
     else if (flag === '--first-seed') options.firstSeed = Number(value());
@@ -895,6 +905,7 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
       for (const name of options.policies) for (const slot of slots) tasks.push({ id: tasks.length, kind: 'attempt', ...slot, policy: POLICIES[name], balance });
     }
   }
+  if (options.pool === 'starting') for (const task of tasks) task.starting = true;
   // Slowest first, so the threads finish together.
   const cost = (task: Task) => (task.policy.shop === 'outlook' ? 3 : 0) + (task.policy.play === 'beam' ? 1 : 0) + (task.kind === 'ceiling' ? 1 : 0) + (task.kind === 'skill' ? 4 : 0);
   const queue = [...tasks].sort((a, b) => cost(b) - cost(a));

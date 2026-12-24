@@ -1,0 +1,155 @@
+/**
+ * One file for everything a player keeps between Attempts: the deeds that open the ladder
+ * (src/game/unlocks.ts), the Degree marks and the Workshop's rooms.
+ *
+ * Progress only ever grows, so two copies are always merged by keeping the better of each. That covers
+ * a second tab, a synced save and the two files this one replaces, which are still read but no longer
+ * written.
+ */
+import { storage } from './storage';
+import { BOARD_IDS } from './game/boards';
+import { INSTRUMENT_IDS } from './game/instruments';
+import { validDegree } from './game/degrees';
+import { DEEDS, type Deed, type Opened, deedsIn, openedBy } from './game/unlocks';
+import type { BoardId, GameState, InstrumentId } from './game/types';
+import type { Book } from './keeperBook';
+
+export type Marks = Partial<Record<`${BoardId}/${InstrumentId}`, number>>;
+
+export interface Profile {
+  deeds: Deed[];
+  /** Deeds whose rewards have not been shown yet. */
+  unseen: Deed[];
+  marks: Marks;
+  rooms: string[];
+}
+
+const VERSION = 1;
+const KEY = 'ninefold-profile';
+const OLD_DEGREES = 'ninefold-degrees-v1';
+const OLD_ROOMS = 'ninefold-workshops';
+
+/** Storage that cannot be read throws. A file that can be read but makes no sense counts as empty. */
+function parsed(key: string): unknown {
+  const raw = storage().getItem(key);
+  try { return JSON.parse(raw ?? 'null'); } catch { return null; }
+}
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+const deedsOf = (value: unknown): Deed[] => DEEDS.filter(id => strings(value).includes(id));
+const union = <T>(a: readonly T[], b: readonly T[]): T[] => [...new Set([...a, ...b])];
+
+function mergeMarks(into: Marks, from: unknown): void {
+  for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
+    const pair = `${board}/${device}` as const;
+    const best = (from as Marks | null)?.[pair];
+    if (validDegree(best)) into[pair] = Math.max(best, into[pair] ?? 0);
+  }
+}
+
+function read(): { profile: Profile; newer: boolean } {
+  const saved = parsed(KEY) as (Partial<Record<keyof Profile, unknown>> & { version?: unknown }) | null;
+  const marks: Marks = {};
+  mergeMarks(marks, saved?.marks);
+  mergeMarks(marks, parsed(OLD_DEGREES));
+  return {
+    newer: typeof saved?.version === 'number' && saved.version > VERSION,
+    profile: {
+      deeds: deedsOf(saved?.deeds),
+      unseen: deedsOf(saved?.unseen),
+      marks,
+      rooms: union(strings(saved?.rooms), strings(parsed(OLD_ROOMS))),
+    },
+  };
+}
+
+export function loadProfile(): Profile {
+  try { return read().profile; } catch { return { deeds: [], unseen: [], marks: {}, rooms: [] }; }
+}
+
+/**
+ * Merge progress into the file. `seen` clears the unlocks already shown. A file from a later version
+ * of the game is left alone, since writing it back would drop what this version does not know.
+ */
+export function saveProfile(add: Partial<Profile>, seen: readonly Deed[] = []): boolean {
+  try {
+    const { profile, newer } = read();
+    if (newer) return false;
+    mergeMarks(profile.marks, add.marks);
+    storage().setItem(KEY, JSON.stringify({
+      version: VERSION,
+      deeds: union(profile.deeds, add.deeds ?? []),
+      unseen: union(profile.unseen, add.unseen ?? []).filter(id => !seen.includes(id)),
+      marks: profile.marks,
+      rooms: union(profile.rooms, add.rooms ?? []),
+    }));
+    return true;
+  } catch { return false; }
+}
+
+/** What the Degree marks prove. A win at a Degree covers the ones below it. */
+function deedsFromMarks(marks: Marks): Deed[] {
+  const won = Object.entries(marks) as [keyof Marks, number][];
+  const best = Math.max(-1, ...won.map(([, degree]) => degree));
+  return [
+    ...(best >= 0 ? ['attempt', 'measure-3', 'measure-6', 'ninth'] as const : []),
+    ...(new Set(won.map(([pair]) => pair.split('/')[1])).size >= 2 ? ['ninth-other' as const] : []),
+    ...([2, 4, 6, 9] as const).filter(degree => best >= degree).map(degree => `degree-${degree}` as const),
+    ...(won.some(([pair]) => pair.startsWith('fractured/')) ? ['hidden' as const] : []),
+  ];
+}
+
+/** Credit for what a player had already done before the ladder existed. */
+export function deedsBefore(profile: Pick<Profile, 'marks' | 'rooms'>, book: Pick<Book, 'wins' | 'losses' | 'marks'>): Deed[] {
+  const has = (room: string) => profile.rooms.includes(room);
+  const reached = Math.max(0, ...book.marks.map(mark => mark.round));
+  const won = book.wins > 0 || has('seance') || has('grimoire');
+  return union<Deed>(deedsFromMarks(profile.marks), [
+    ...(won || book.losses > 0 ? ['attempt' as const] : []),
+    ...(won || has('orrery') || has('automaton') || reached > 3 ? ['measure-3' as const] : []),
+    ...(won || has('automaton') || reached > 6 ? ['measure-6' as const] : []),
+    ...(won ? ['ninth' as const] : []),
+  ]);
+}
+
+/** A player's place on the ladder. It holds for the visit even if storage refuses it. */
+export interface Ladder {
+  /** Off in the complete edition: deeds are still recorded, but nothing is locked. */
+  on: boolean;
+  deeds: Set<Deed>;
+  unseen: Set<Deed>;
+}
+
+/** Steam and desktop builds are on the ladder. The web version is complete, unless asked (`?ladder`). */
+export function ladderOn(search: string): boolean {
+  return (typeof window !== 'undefined' && !!window.ninefoldStorage) || new URLSearchParams(search).has('ladder');
+}
+
+export function loadLadder(on: boolean, book: Book): Ladder {
+  const profile = loadProfile();
+  const deeds = union(profile.deeds, deedsBefore(profile, book));
+  if (deeds.length > profile.deeds.length) saveProfile({ deeds });
+  return { on, deeds: new Set(deeds), unseen: new Set(on ? profile.unseen : []) };
+}
+
+/** Record what the Attempt has just done. Returns true if any of it is new. */
+export function noteDeeds(ladder: Ladder, game: GameState, marks: Marks): boolean {
+  const fresh = union(deedsIn(game), deedsFromMarks(marks)).filter(id => !ladder.deeds.has(id));
+  if (!fresh.length) return false;
+  for (const id of fresh) {
+    ladder.deeds.add(id);
+    if (ladder.on) ladder.unseen.add(id);
+  }
+  saveProfile({ deeds: fresh, unseen: ladder.on ? fresh : [] });
+  return true;
+}
+
+export function markSeen(ladder: Ladder, deed: Deed): void {
+  if (ladder.unseen.delete(deed)) saveProfile({}, [deed]);
+}
+
+/** What is open, or undefined when everything is. */
+export function opened(ladder: Ladder): Opened | undefined {
+  return ladder.on ? openedBy(ladder.deeds) : undefined;
+}

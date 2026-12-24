@@ -1036,7 +1036,16 @@ export interface NatureGift {
   count: number;
 }
 
+/** The wares an Attempt can be dealt (src/game/unlocks.ts). */
+export interface Pool {
+  relics: readonly RelicId[];
+  inscriptions: readonly StoneType[];
+  engravings: readonly EngravingId[];
+}
+
 export interface GameState {
+  /** What was open when the Attempt began. Absent when everything is. */
+  pool?: Pool;
   ledger?: LedgerEntry[];
   lesson?: { gift?: RelicId };
   degree?: number;
