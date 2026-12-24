@@ -15,7 +15,7 @@ import { achieved, tallyOf, type FeatKind } from './feats';
 import type { BoardId, EngravingId, GameState, InstrumentId, Pool, RelicId, StoneType } from './types';
 
 export const DEEDS = [
-  'measure-6', 'ninth', 'devices-2', 'devices-3', 'degree-2', 'degree-3', 'degree-5', 'degree-7', 'degree-8', 'degree-9', 'boards-5',
+  'measure-6', 'ninth', 'devices-2', 'devices-3', 'degree-2', 'degree-3', 'degree-5', 'degree-7', 'degree-8', 'degree-9', 'black-sun',
 ] as const;
 export type Deed = typeof DEEDS[number];
 
@@ -71,7 +71,7 @@ export const LADDER: readonly Rung[] = [
   { deed: 'degree-7', words: 'winning at Degree VII', board: 'ascetic' },
   { deed: 'degree-8', words: 'winning at Degree VIII', device: 'reckoner' },
   { deed: 'degree-9', words: 'winning at Degree IX', painted: true },
-  { deed: 'boards-5', words: 'winning on five boards', board: 'fractured', unlisted: true },
+  { deed: 'black-sun', words: 'letting the ninth fire go out', board: 'fractured', unlisted: true },
 ];
 
 type WareKind = keyof Pool;
@@ -116,7 +116,7 @@ const FEATS: Partial<Record<FeatKind, readonly (readonly [number, RelicId | `ins
   cuts: [[4, 'communion'], [6, 'the-collectors-eye'], [7, 'inscriptions:lapis'], [8, 'accord'],
     [10, 'the-copper-crucible'], [12, 'inscriptions:chalcedony'], [15, 'multiplication']],
   stack: [[3, 'inscriptions:opal'], [4, 'the-illuminated-page'], [5, 'inscriptions:emerald'],
-    [6, 'shopkeepers-ledger'], [7, 'inscriptions:unstable']],
+    [7, 'inscriptions:unstable']],
   marks: [[1, 'the-ashen-coin'], [2, 'the-wandering-sigil'], [3, 'the-self-cutting-burin'], [4, 'architect'],
     [6, 'master-engraver']],
   stones: [[15, 'common-man'], [17, 'the-undertow'], [19, 'undertome'], [22, 'second-creation']],
@@ -139,6 +139,7 @@ const FEATS: Partial<Record<FeatKind, readonly (readonly [number, RelicId | `ins
   'own-eternal': [[2, 'the-last-word']],
   'own-geode': [[1, 'the-assayers-hammer']],
   'own-chimera': [[1, 'the-bestiary']],
+  name: [[1, 'shopkeepers-ledger']],
   degree: [[1, 'survivor'], [2, 'the-sacrificial-altar'], [3, 'colorblind'], [4, 'unwound-watch'],
     [5, 'the-phoenix'], [6, 'the-chromatic-funeral'], [7, 'the-unclosed-door'], [8, 'the-inverted-world']],
 };
@@ -193,10 +194,12 @@ export function openedBy(deeds: ReadonlySet<Deed>, found: ReadonlySet<string> = 
 }
 
 /** The deeds an Attempt has done as it stands, apart from those the Degree marks prove. */
-export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless'>): Deed[] {
+export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'board'>): Deed[] {
   const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
   const won = game.phase === 'victory' || game.endless;
-  return [...(kept >= 6 ? ['measure-6' as const] : []), ...(won ? ['ninth' as const] : [])];
+  // The ninth night: lost with nine stones standing.
+  const dark = game.phase === 'defeat' && game.round === 9 && !game.endless && game.board.filter(stone => stone && !stone.spectral).length === 9;
+  return [...(kept >= 6 ? ['measure-6' as const] : []), ...(won ? ['ninth' as const] : []), ...(dark ? ['black-sun' as const] : [])];
 }
 
 export const inPool = (state: Pick<GameState, 'pool'>, kind: keyof Pool, id: string): boolean =>

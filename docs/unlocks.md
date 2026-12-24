@@ -18,11 +18,11 @@ The game never says how to open anything. A locked piece is a silhouette marked 
 | Win at Degree VII | The Ascetic |
 | Win at Degree VIII | The Reckoner |
 | Win at Degree IX | The painted edition |
-| Win on five boards | The Fractured, which is not listed until it is open |
+| A secret ([secrets](secrets.md)) | The Fractured, which is not listed until it is open |
 
 ## Relics, inscriptions and engravings
 
-Each of the other 162 wares waits on a feat of its own: so many Bridges, so many points in one action, so many inscriptions cut, a win at some Degree. They are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
+Each of the other 162 wares waits on a feat of its own: so many Bridges, so many points in one action, so many inscriptions cut, a win at some Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
 
 The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they read are in `src/game/feats.ts`. A new relic needs a feat there, or a player on the ladder can never be offered it. A test fails until it has one.
 

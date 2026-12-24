@@ -24,9 +24,11 @@ export interface Profile {
   unseen: (Deed | FindKey)[];
   marks: Marks;
   rooms: string[];
+  /** What has been found of the smaller secrets (src/secrets.ts). */
+  secrets?: string[];
 }
 
-const VERSION = 2;
+const VERSION = 3;
 const KEY = 'ninefold-profile';
 // Marks are kept for every pairing, the hidden ones included.
 const BOARDS = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];
@@ -67,6 +69,7 @@ function read(): { profile: Profile; newer: boolean } {
       unseen: [...deedsOf(saved?.unseen), ...findsOf(saved?.unseen)],
       marks,
       rooms: union(strings(saved?.rooms), strings(parsed(OLD_ROOMS))),
+      ...(strings(saved?.secrets).length ? { secrets: strings(saved?.secrets) } : {}),
     },
   };
 }
@@ -91,6 +94,7 @@ export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKe
       unseen: union(profile.unseen, add.unseen ?? []).filter(id => !seen.includes(id)),
       marks: profile.marks,
       rooms: union(profile.rooms, add.rooms ?? []),
+      ...(profile.secrets || add.secrets ? { secrets: union(profile.secrets ?? [], add.secrets ?? []) } : {}),
     }));
     return true;
   } catch { return false; }
@@ -100,13 +104,11 @@ export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKe
 function deedsFromMarks(marks: Marks): Deed[] {
   const won = Object.entries(marks) as [keyof Marks, number][];
   const best = Math.max(-1, ...won.map(([, degree]) => degree));
-  const boards = new Set(won.map(([pair]) => pair.split('/')[0])).size;
   const devices = new Set(won.map(([pair]) => pair.split('/')[1])).size;
   return [
     ...(best >= 0 ? ['measure-6', 'ninth'] as const : []),
     ...([2, 3] as const).filter(n => devices >= n).map(n => `devices-${n}` as const),
     ...([2, 3, 5, 7, 8, 9] as const).filter(degree => best >= degree).map(degree => `degree-${degree}` as const),
-    ...(boards >= 5 ? ['boards-5' as const] : []),
   ];
 }
 
@@ -138,7 +140,7 @@ export function loadLadder(on: boolean, book: Pick<Book, 'wins' | 'losses' | 'ma
   const profile = loadProfile();
   const deeds = union(profile.deeds, deedsBefore(profile, book));
   // Attempts from before there was anything to find are credited with a full share each, the easiest first.
-  const finds = profile.finds ?? FINDS.slice(0, FINDS_PER_ATTEMPT * (book.wins + book.losses)).map(find => find.key);
+  const finds = profile.finds ?? FINDS.filter(find => find.feat !== 'name').slice(0, FINDS_PER_ATTEMPT * (book.wins + book.losses)).map(find => find.key);
   if (deeds.length > profile.deeds.length || !profile.finds) saveProfile({ deeds, finds });
   return { on, deeds: new Set(deeds), finds: new Set(finds), unseen: new Set(on ? profile.unseen : []) };
 }
@@ -162,6 +164,14 @@ export function noteFinds(ladder: Ladder, game: GameState, already = 0): number 
   if (ladder.on) for (const id of fresh) ladder.unseen.add(id);
   saveProfile({ finds: fresh, unseen: ladder.on ? fresh : [] });
   return fresh.length;
+}
+
+/** Open one ware for a secret found outside an Attempt. */
+export function giveFind(ladder: Ladder, id: FindKey): void {
+  if (ladder.finds.has(id)) return;
+  ladder.finds.add(id);
+  if (ladder.on) ladder.unseen.add(id);
+  saveProfile({ finds: [id], unseen: ladder.on ? [id] : [] });
 }
 
 export function markSeen(ladder: Ladder, id: Deed | FindKey): void {

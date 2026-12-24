@@ -67,6 +67,8 @@ import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type Tur
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
+import { nineLamp } from './art/secretArt';
+import { showLeaves } from './secretView';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -312,6 +314,8 @@ export interface Model {
   shop: Shop | null;
   /** Reservation, if he offers it in this Attempt. */
   reservation?: Reservation;
+  /** The best Degree kept: the flames of the lamp on his counter. */
+  fires?: number;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
@@ -892,6 +896,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'settings') hooks.settings();
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
+    else if (act === 'ending-9' || act === 'ending-18') showLeaves([act]);
     else if (act === 'bell-tag') showTag(hooks.toy);
     else if (act === 'bell-figure') showFigure(hooks.toy);
     else if (act === 'downstairs') hooks.downstairs();
@@ -7424,6 +7429,7 @@ function tillMarkup(model: Model): string {
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}
         ${leaveMarkup(model)}

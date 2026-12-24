@@ -126,7 +126,7 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
       <div class="f-crest">${crest}</div>
       <div class="f-large">${e.art ? atlas(e) : twig}</div>
       <h3>${e.name}</h3>${line ? `<small>${line}</small>` : ''}
-      <p>${e.rule}</p>${e.act ? `<button data-act="${e.act.act}">${e.act.words}</button>` : ''}${e.note ? `<blockquote>${e.note}</blockquote>` : ''}
+      <p>${e.rule}</p>${e.act ? `<button data-act="${e.act.act}">${e.act.words}</button>` : ''}${e.note ? `<blockquote>${words(e.note)}</blockquote>` : ''}
       ${margin(e)}${key === 'formations' ? '' : intro(key)}
     </div>`;
   }
