@@ -99,7 +99,7 @@
       letter-spacing: .08em;
       padding-bottom: .24em;
     }
-    :root.edition-engraved .victory-crest {
+    :root.edition-engraved .victory-title .victory-crest {
       position: absolute;
       width: 77%;
       max-width: calc(104 * var(--pu));
