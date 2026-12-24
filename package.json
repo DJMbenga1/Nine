@@ -12,7 +12,8 @@
     "solve": "node scripts/balance/solver/run.mjs",
     "specialists": "node scripts/balance/solver/compare.mjs",
     "desktop": "npm run build && npm --prefix desktop start",
-    "desktop:build": "npm run build && node desktop/package.mjs"
+    "desktop:build": "npm run build && node desktop/package.mjs",
+    "steam:icons": "node scripts/steam/icons.cjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

@@ -16,6 +16,7 @@ import { OMEN_DEFS, OMEN_IDS, omenRule } from './omens';
 import { OMEN_POOLS } from './game/omens';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { BOARD_IDS, boardOf } from './game/board';
+import { foundBoards } from './found';
 import { INSTRUMENT_IDS, INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_IDS, INTRINSIC_DEFS, SHOP_RARITY_WEIGHTS } from './game/intrinsic';
 import {
@@ -226,15 +227,16 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     },
     boards: {
       name: 'Boards',
-      entries: BOARD_IDS.flatMap((id) => {
+      entries: [...BOARD_IDS, ...foundBoards()].flatMap((id) => {
         const d = boardOf(id);
         if (open && !open.boards.includes(id) && LADDER.some((rung) => rung.board === id && rung.unlisted)) return [];
-        return lock(open?.boards.includes(id), {
+        return lock(id === 'firmament' || open?.boards.includes(id), {
           name: d.name,
           rule: d.blurb,
           note: lore.BOARD_FLAVOR[id],
           art: () => miniFace(d, 4),
           margin: d.name.includes('Ascetic') ? 'boards' : undefined,
+          act: id === 'firmament' ? { act: 'sky-chart', words: 'The star chart' } : undefined,
         });
       }),
     },
@@ -245,6 +247,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         rule: INSTRUMENT_DEFS[id].ability,
         note: lore.INSTRUMENT_FLAVOR[id],
         margin: INSTRUMENT_DEFS[id].name.includes('Balance') ? 'devices' : undefined,
+        act: id === 'astrolabe' ? { act: 'sky-astrolabe', words: 'Look at the outermost ring' } : undefined,
         art: () => (ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)),
       })), {
         name: 'The Bell by the Board',
