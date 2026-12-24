@@ -1,0 +1,366 @@
+/* The spoils of a completed Attempt. */
+.screen.finale {
+  --sun-gold: var(--brass);
+  --sun-ink: var(--lacquer);
+  --sun-red: var(--oxblood);
+  --sun-leaf: var(--bone);
+  padding: clamp(18px, 4vh, 48px) 20px;
+  text-align: center;
+}
+.finale > section { width: min(100%, 1120px); min-width: 0; }
+.finale h1 {
+  margin: .32em 0 .16em;
+  color: var(--gilt);
+  font: normal clamp(32px, min(6vw, 7vh), 66px)/1.05 var(--display);
+  outline: none;
+}
+.finale blockquote {
+  max-width: 39em;
+  margin: 0 auto clamp(16px, 3vh, 32px);
+  font: italic clamp(19px, 2.7vh, 26px)/1.3 var(--flavor);
+}
+.finale .key { min-width: min(100%, 230px); }
+.review-ninth {
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  white-space: nowrap;
+}
+.review-ninth:hover { color: var(--oxblood); }
+.finale-rewards .victory-crest { width: clamp(120px, 19vh, 210px); }
+.finale-rewards .room-note { font-size: 18px; margin: .5em auto; }
+.finale-prizes {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.4vw, 20px);
+  margin: clamp(16px, 3vh, 32px) auto;
+  list-style: none;
+  padding: 0;
+}
+.finale-prizes li {
+  flex: 1 1 21%;
+  max-width: 300px;
+  padding: clamp(10px, 2.1vh, 20px) 12px;
+  color: var(--lacquer);
+  background: var(--bone) var(--tex-bone);
+  border: 4px double var(--umber);
+  box-shadow: 4px 5px var(--shade);
+}
+.finale-prizes li:only-child { max-width: 400px; }
+.prize-home {
+  width: min(100%, clamp(78px, 14vh, 136px));
+  aspect-ratio: 1;
+  margin: auto;
+}
+.prize-home > svg, .prize-medal { display: block; width: 100%; height: 100%; overflow: visible; }
+.finale-prizes p {
+  margin: 12px 0 6px;
+  font: 16px/1.12 var(--label);
+  letter-spacing: .045em;
+  color: var(--oxblood);
+}
+.finale-prizes h2 { font: 600 28px/1.05 var(--ornate); margin: 0 0 8px; }
+.finale-prizes span { display: block; font: 18px/1.15 var(--text); }
+.finale-rewards blockquote { font-size: clamp(18px, 2.5vh, 23px); max-width: 33em; }
+@supports (--engraved: 1) {
+  .edition-engraved .finale { --sun-gold: var(--pigment-gold); --sun-leaf: var(--leaf); }
+  .edition-engraved .finale-prizes li {
+    background: var(--leaf) var(--eg-paper);
+    border-color: var(--print);
+    box-shadow: 3px 4px var(--plate-edge);
+  }
+  .edition-engraved .finale-prizes p { color: var(--rubric); }
+}
+/* Wide spreads of five or six slips go in two rows. Narrow screens stack them. */
+.finale-prizes:has(> :nth-child(5)) li { flex-basis: 30%; max-width: 355px; }
+@media (max-width: 940px) {
+  .finale-prizes li, .finale-prizes:has(> :nth-child(5)) li { flex-basis: 42%; }
+}
+@media (max-width: 680px), (max-height: 850px) {
+  .finale-prizes:has(> :nth-child(5)) li {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-content: center;
+    column-gap: 8px;
+    text-align: left;
+  }
+  .finale-prizes:has(> :nth-child(5)) .prize-home { grid-row: span 3; }
+  .finale-prizes:has(> :nth-child(5)) p { margin-top: 0; font-size: 14px; }
+  .finale-prizes:has(> :nth-child(5)) h2 { font-size: 24px; }
+  .finale-prizes:has(> :nth-child(5)) span { font-size: 16px; }
+}
+@media (max-width: 680px) {
+  .finale-prizes li, .finale-prizes:has(> :nth-child(5)) li {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-content: center;
+    flex-basis: 100%;
+    max-width: 400px;
+    text-align: left;
+    padding: 10px;
+    column-gap: 10px;
+  }
+  .finale-prizes .prize-home { grid-row: span 3; max-width: 78px; }
+  .finale-prizes p { margin: 0 0 3px; font-size: 14px; }
+  .finale-prizes h2 { font-size: 23px; margin: 0 0 3px; }
+  .finale-prizes span { font-size: 16px; }
+}
+/* Keep the film's night sky and brass in both editions. The press leaves this block in colour. */
+@supports (--engraved: 1) {
+  .cutscene {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #030509;
+  }
+  .film-frame { position: relative; width: min(100%, 177.7778vh); width: min(100%, 177.7778dvh); aspect-ratio: 16 / 9; }
+  .film-frame video, .film-mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .film-mark { font-family: var(--display); pointer-events: none; }
+  .film-name { font-family: var(--text); font-style: italic; }
+  .film-sigil { --plate-ink: #ffdfa0; --plate-red: #f6853e; }
+  .film-skip {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right));
+    padding: 9px 22px;
+    min-height: 44px;
+    background: #0c0909c9;
+    color: #f1d6a1;
+    font: 18px var(--display);
+    border: 1px solid #ad884f;
+  }
+  .film-skip:hover { background: #302116; color: #fff2cd; }
+  @media (max-height: 460px) { .film-skip { padding-inline: 12px; } }
+  @media (orientation: portrait) {
+    /* Keep the torch at the left edge in Lights Out. The victory camera pans with the Keeper. */
+    .film-frame { width: 130vw; translate: var(--pan, 11.5%) 0; }
+    .film-frame:has(.film-mark) { width: 150vw; }
+  }
+}
+
+/* The night side of the wheel. Its seals land in the row, then on the paper underneath. */
+@supports (--engraved: 1) {
+  body:has(.prize-stage) { overflow: hidden; }
+  .edition-engraved body:has(.prize-stage)::before { display: none; }
+  .awaiting-prizes { visibility: hidden; }
+  .prize-stage {
+    --ink-night: #120f11;
+    --rim: #b68648;
+    --light: #efc372;
+    --medal: min(25.55dvh, 36vw);
+    --slot: min(10.7dvh, 88px, calc(62vw / var(--count)));
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow: hidden;
+    text-align: center;
+    color: var(--light);
+    background: #08070a;
+  }
+  .prize-night {
+    position: absolute;
+    inset: 0;
+    background: var(--ink-night);
+    animation: prize-in .42s ease-out;
+  }
+  .prize-night::before {
+    content: "";
+    position: absolute;
+    inset: min(2vh, 3vw);
+    border: 1px solid #87613c;
+    outline: 1px solid #6a492c;
+    outline-offset: -6px;
+  }
+  .prize-sky { position: absolute; width: 100%; height: 100%; inset: 0; }
+  .prize-night i {
+    position: absolute;
+    inset: min(2vh, 3vw) auto auto min(2vh, 3vw);
+    height: clamp(32px, 5.7vw, 76px);
+    aspect-ratio: 1;
+    border: 1px solid var(--rim);
+    background: var(--ink-night);
+    border-bottom-right-radius: 100%;
+    box-shadow: inset 0 0 0 5px var(--ink-night), inset 0 0 0 6px #87613c;
+  }
+  .prize-night i::after {
+    content: '✦';
+    position: absolute;
+    left: 28%; top: 28%;
+    transform: translate(-50%, -50%);
+    font: normal clamp(13px, 1.6vw, 21px)/1 serif;
+  }
+  .prize-night i:nth-of-type(even) { left: auto; right: min(2vh, 3vw); scale: -1 1; }
+  .prize-night i:nth-of-type(n+3) { top: auto; bottom: min(2vh, 3vw); rotate: 180deg; }
+  .prize-night i:nth-of-type(3) { scale: -1 1; }
+  .prize-night i:nth-of-type(4) { scale: 1 1; }
+  .prize-night h1, .prize-caption p {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75em;
+    margin: 0;
+    font: clamp(21px, 4.73dvh, 48px)/1 var(--display);
+    letter-spacing: .06em;
+  }
+  .prize-night h1 { top: 7.6%; translate: 0 -50%; }
+  .prize-night h1::before, .prize-night h1::after, .prize-caption p::before, .prize-caption p::after {
+    content: '';
+    width: min(10vw, 4em);
+    height: .52em;
+    background: var(--light);
+    clip-path: polygon(0 50%, 89% 46%, 94% 0, 100% 50%, 94% 100%, 89% 54%);
+  }
+  .prize-night h1::after, .prize-caption p::after { scale: -1 1; }
+  .prize-centre, .prize-row, .prize-caption {
+    position: absolute;
+    left: 50%;
+    translate: -50% -50%;
+  }
+  .prize-centre { width: var(--medal); aspect-ratio: 1; top: 31.67%; }
+  .prize-wheel, .prize-pin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .prize-wheel { opacity: 0; transition: opacity 210ms; }
+  .showing .prize-wheel { opacity: 1; transition-duration: 110ms; }
+  .prize-corona { display: none; }
+  .grand .prize-corona { display: block; }
+  .prize-wheel > g, .prize-die { transform-origin: center; }
+  .showing .prize-rays, .showing .prize-corona, .prize-pin .prize-medal {
+    animation: prize-open 460ms cubic-bezier(.2,.76,.24,1.14) both;
+  }
+  .turn-crank .prize-pin .prize-die { animation: prize-crank .87s ease-out; }
+  .showing .prize-corona { animation-duration: 760ms; }
+  .showing .prize-rim { animation: prize-turn 480ms cubic-bezier(.17,.78,.27,1) both, prize-drift 90s linear 480ms infinite; }
+  .prize-spark { opacity: 0; }
+  .showing .prize-spark { animation: prize-twinkle 1.05s ease-in-out; }
+  .prize-caption {
+    width: min(94%, 52em);
+    font: clamp(18px, 3.47dvh, 32px)/1.14 var(--text);
+    color: #eeddbb;
+    text-wrap: balance;
+    top: 54.3%;
+    translate: -50% 0;
+    opacity: 0;
+    transition: opacity 130ms;
+  }
+  .showing .prize-caption { opacity: 1; }
+  .prize-caption p { font-size: .88em; color: var(--light); letter-spacing: .1em; }
+  .prize-caption p::before, .prize-caption p::after { width: min(10vw, 2.7em); }
+  .prize-caption h2 {
+    margin: .14em 0 .2em;
+    font: 600 min(2.28em, 8.5vw)/1.04 var(--ornate);
+    color: #fff0ca;
+  }
+  .showing .prize-caption > * { animation: prize-type 300ms ease-out both; }
+  .showing .prize-caption h2 { animation-delay: 55ms; }
+  .showing .prize-caption span { display: block; animation-delay: 120ms; }
+  .prize-row {
+    top: 84.6%;
+    display: flex;
+    align-items: center;
+    gap: calc(.405 * var(--slot));
+    isolation: isolate;
+  }
+  .prize-row::before {
+    content: "";
+    position: absolute;
+    inset: 50% max(-.88 * var(--slot), -5vw) auto;
+    height: 1px;
+    background: var(--rim);
+    z-index: -1;
+  }
+  .prize-slot {
+    position: relative;
+    flex: none;
+    width: var(--slot);
+    aspect-ratio: 1;
+    background: #1e1615;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px #916741, inset 0 0 0 4px var(--ink-night), inset 0 0 0 5px #714a2e;
+  }
+  .prize-slot::before, .prize-slot::after {
+    position: absolute;
+    width: var(--slot);
+    line-height: var(--slot);
+    top: 0; left: 0;
+  }
+  .prize-slot::before {
+    content: '✦';
+    font-size: calc(.3 * var(--slot));
+    color: var(--rim);
+  }
+  .prize-slot::after {
+    content: '◆';
+    font-size: calc(.14 * var(--slot));
+    translate: 70% 0;
+  }
+  .prize-row::after {
+    content: '◆';
+    position: absolute;
+    right: calc(100% + .2 * var(--slot));
+    translate: 50% 0;
+    font-size: calc(.14 * var(--slot));
+  }
+  .prize-slot.receiving { box-shadow: inset 0 0 0 2px #ffdc8b, inset 0 0 0 4px var(--ink-night), inset 0 0 0 5px #714a2e; }
+  .prize-slot.filled::before { content: ''; border-radius: 50%; aspect-ratio: 1; animation: prize-land .44s ease-out; }
+  .prize-slot .prize-medal { position: relative; z-index: 1; }
+  .prize-skip {
+    position: absolute;
+    bottom: max(9.5dvh, 36px);
+    right: 5%;
+    border: 1px solid var(--rim);
+    padding: .32em 1.2em;
+    min-height: 44px;
+    color: var(--light);
+    background: var(--ink-night);
+    font: clamp(17px, 2.92dvh, 25px)/1.15 var(--display);
+    letter-spacing: .03em;
+  }
+  .prize-skip:hover, .prize-skip:focus-visible { color: #fff0ca; border-color: #fff0ca; }
+  .prize-stage.collecting { background: transparent; }
+  .collecting .prize-night, .collecting .prize-skip { opacity: 0; transition: opacity .64s ease-in-out; }
+  .collecting .prize-slot { background: none; box-shadow: none; }
+  .collecting .prize-row::before, .collecting .prize-row::after,
+  .collecting .prize-slot::before, .collecting .prize-slot::after { display: none; }
+
+  @media (max-aspect-ratio: 3/2), (max-width: 920px) {
+    .prize-row { top: 80%; }
+    .prize-skip { bottom: max(4dvh, env(safe-area-inset-bottom)); right: 50%; translate: 50% 0; }
+    .prize-stage { --slot: min(9.2dvh, 84px, calc(60vw / var(--count)), 19vw); }
+    .prize-caption { top: 53%; font-size: clamp(17px, min(3.3dvh, 3.9vw), 26px); }
+  }
+  @media (max-aspect-ratio: 3/4) {
+    .prize-centre { top: 30%; }
+    .prize-caption { top: 48%; width: 90%; }
+    .prize-caption h2 { font-size: 1.87em; margin: .3em 0 .45em; }
+    .prize-caption p { letter-spacing: .045em; }
+    .prize-night h1 { font-size: 6.7vw; }
+    .prize-sky { opacity: .6; }
+    .prize-row { top: 78%; }
+  }
+  @media (max-height: 560px) {
+    .prize-centre { top: 30%; }
+    .prize-caption { top: 52%; width: 94%; font-size: clamp(14px, 3.45dvh, 18px); }
+    .prize-caption h2 { font-size: 1.72em; }
+    .prize-night h1 { font-size: 19px; }
+    .prize-row { top: 85%; }
+    .prize-skip { bottom: 7%; right: 6%; translate: none; font-size: 16px; padding-inline: .8em; }
+  }
+  @keyframes prize-in { from { opacity: 0; } }
+  @keyframes prize-open { from { transform: scale(.1); opacity: 0; } }
+  @keyframes prize-crank { from { transform: rotate(-50deg); } }
+  @keyframes prize-turn { from { transform: scale(.2) rotate(-30deg); } }
+  @keyframes prize-drift { to { transform: rotate(360deg); } }
+  @keyframes prize-twinkle { 0%, 100% { opacity: 0; transform: scale(.2); } 44% { opacity: 1; transform: scale(1.2); } }
+  @keyframes prize-type { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes prize-land {
+    from { transform: scale(1); box-shadow: 0 0 0 2px #ffdc8b; }
+    to { transform: scale(1.5); box-shadow: 0 0 0 1px transparent; }
+  }
+}

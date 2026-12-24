@@ -150,7 +150,9 @@ import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
-import { loadDegrees, keepNinth, saveDegrees } from './degrees';
+import './finale.css';
+import { finaleFor, type Finale } from './finale';
+import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
@@ -284,10 +286,10 @@ interface Session {
   /** Debug: the last schedule simulation. */
   simulated: string;
   /**
-   * The record of the Measure just kept, over its board: folded to a slip or open, whether it was brought
-   * back from the Workshop, and whether its onward button is still waiting for the opening press to pass.
+   * The record of the Measure just kept, over its board. A review from the Workshop or closing
+   * record has no opening delay and takes the practitioner back to the same page.
    */
-  record: { folded: boolean; from: 'table' | 'workshop'; waiting: boolean } | null;
+  record: { folded: boolean; review: boolean; waiting: boolean } | null;
   /** His line for coming back up from the record, said once the Workshop is in view again. */
   backLine: string | null;
   /** What the board waits for after a relic key was pressed: a stone to take back, a lead, a mark to lift. */
@@ -380,7 +382,7 @@ const session: Session = {
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
 let selectedDegree = degreeBook.unlocked;
-let recordedNinth = false;
+let finale: Finale | undefined;
 let newDegree: number | undefined;
 let unsavedDegree = false;
 const askedRoom = askedTheme(location.search);
@@ -433,6 +435,12 @@ const controls = tableControls(app, () => {
 });
 const view = createView(app, {
   newRun,
+  advanceFinale,
+  prizeCue(cue, index, degree) {
+    if (cue === 'open') sound.prize(index, degree);
+    else if (cue === 'land') sound.lower();
+    else sound.page();
+  },
   continueAttempt() {
     const saved = loadAttempt();
     if (!saved) return toStudy();
@@ -1222,11 +1230,11 @@ const view = createView(app, {
   record(step) {
     const game = session.game;
     if (step === 'open') {
-      // From the Workshop: down to the table again, where the Measure's record lies over its board.
-      // The same test the record uses to show itself, or it could be opened with nothing shown and bar the way out.
-      if (!game || game.phase !== 'shop' || game.lastMeasure?.round !== game.round || game.lastMeasure.endless !== game.endless) return;
+      // From the Workshop or the closing record, back to the board as it stood.
+      if (!canReviewBoard(game)) return;
       if (session.record || session.leaving || session.restocking || session.picking || session.animating) return;
-      session.record = { folded: false, from: 'workshop', waiting: false };
+      session.screen = 'play';
+      session.record = { folded: false, review: true, waiting: false };
       closeSheets();
       sound.page();
       paint();
@@ -1240,17 +1248,18 @@ const view = createView(app, {
       paint();
       return;
     }
-    // On: up to the Workshop, back up to it, or after the Ninth to the closing record.
+    // On to the Workshop, or back to the closing record after reviewing the Ninth.
     if (record.waiting) return;
     session.record = null;
     closeSheets();
     if (game?.phase === 'victory') {
       session.screen = 'victory';
+      sound.page();
       paint();
       window.scrollTo(0, 0);
       return;
     }
-    if (record.from === 'workshop') session.backLine = voice.line('back');
+    if (record.review) session.backLine = voice.line('back');
     paint();
   },
   debugChallenge(command) {
@@ -1260,6 +1269,11 @@ const view = createView(app, {
 
 /** A key pressed this soon after the record appears (a Space still held from hurrying, say) does not go on from it. */
 const RECORD_GRACE_MS = 450;
+
+function canReviewBoard(game: GameState | null): boolean {
+  if (!game || (game.phase !== 'shop' && session.screen !== 'victory')) return false;
+  return game.lastMeasure?.round === game.round && game.lastMeasure.endless === game.endless;
+}
 
 /** The record of the Measure just kept, if the table is holding on it. */
 function recordShowing(): MeasureRecord | null {
@@ -1271,10 +1285,11 @@ function recordShowing(): MeasureRecord | null {
 }
 
 /** Lay the record of the Measure just kept over its board. */
-function openRecord(from: 'table' | 'workshop') {
+function openRecord() {
   const game = session.game;
-  if (!game || (game.phase !== 'shop' && game.phase !== 'victory') || game.lastMeasure?.round !== game.round) return;
-  const record = session.record = { folded: false, from, waiting: true };
+  // The Ninth goes straight to the Shopkeeper. Its board can be studied from the closing record.
+  if (game?.phase !== 'shop' || game.lastMeasure?.round !== game.round) return;
+  const record = session.record = { folded: false, review: false, waiting: true };
   later(() => {
     if (session.record !== record) return;
     session.record.waiting = false;
@@ -1283,7 +1298,7 @@ function openRecord(from: 'table' | 'workshop') {
   sound.page();
   // The purse lines are counted in one after another (the record's own stagger); the coins follow them.
   const kept = game.lastMeasure;
-  if (from === 'table' && kept && !motionStill()) {
+  if (!motionStill()) {
     const lines = 1 + (kept.spare > 0 ? 1 : 0) + (kept.omenMoney > 0 ? 1 : 0);
     later(() => { if (session.record && !session.record.folded) sound.coins(Math.min(6, lines + 1)); }, 520);
   }
@@ -1332,6 +1347,13 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Escape' && event.repeat) { event.preventDefault(); return; }
+  if ((session.screen === 'cutscene' || session.screen === 'rewards')
+    && ['Escape', 'Enter', ' '].includes(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey
+    && (event.key === 'Escape' || !(event.target as HTMLElement)?.closest('button'))) {
+    event.preventDefault();
+    advanceFinale();
+    return;
+  }
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
   if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
     session.screen = 'title';
@@ -1449,7 +1471,8 @@ function later(task: () => void, ms: number) {
 }
 
 function endAttempt() {
-  recordedNinth = recordedEnding = false;
+  finale = undefined;
+  recordedEnding = false;
   newDegree = undefined;
   unsavedDegree = false;
   attempt++;
@@ -1678,25 +1701,50 @@ function geometry(): BoardGeometry {
   return playGeometry(session.snap?.turns ? { ...session.game, turns: session.snap.turns } : session.game);
 }
 
-/** Keep any room the Attempt has just earned. */
+/** Save progress as it happens. Capture the rewards once, before the victory screens redraw. */
 function noteEarned(game: GameState) {
   if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
     closeBook(keeperBook, game);
     bookSaved = saveBook(keeperBook);
   }
-  if (game.phase === 'victory' && !recordedNinth) {
-    recordedNinth = true;
+  const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
+  if (fresh.length) {
+    for (const id of fresh) earnedRooms.add(id);
+    saveEarned(earnedRooms);
+    freshRoom = fresh[fresh.length - 1];
+    (playlog.newRooms ??= []).push(...fresh);
+  }
+  if (game.phase === 'victory' && !finale) {
+    const previous = bestMark(degreeBook, game.boardId, game.instrumentId);
     if (keepNinth(degreeBook, game.boardId, game.instrumentId, game.degree ?? 0)) {
       newDegree = selectedDegree = degreeBook.unlocked;
     }
+    const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
+    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree);
+    freshRoom = null;
   }
-  const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
-  if (!fresh.length) return;
-  for (const id of fresh) earnedRooms.add(id);
-  saveEarned(earnedRooms);
-  freshRoom = fresh[fresh.length - 1];
+}
+
+function closingScreen(game: GameState | null): 'play' | 'cutscene' {
+  return game?.phase === 'victory' || game?.phase === 'defeat' ? 'cutscene' : 'play';
+}
+
+function advanceFinale() {
+  if (session.screen === 'cutscene' && session.game?.phase === 'defeat') {
+    session.screen = 'defeat';
+  } else if (session.screen === 'cutscene' && session.game?.phase === 'victory' && finale) {
+    session.screen = 'rewards';
+    sound.cloth();
+    if (motionStill()) sound.reveal('legendary', 0);
+  } else if (session.screen === 'rewards') {
+    if (view.revealAll()) return;
+    session.screen = 'victory';
+    sound.page();
+  } else return;
+  paint();
+  window.scrollTo(0, 0);
 }
 
 function resetAfterRites() {
@@ -1712,11 +1760,9 @@ function adopt(next: GameState, showRecord = false) {
   if (replayed) resetAfterRites();
   const was = session.screen;
   session.game = next;
-  if (showRecord) openRecord('table');
+  if (showRecord) openRecord();
   session.bagOpen = false;
-  if (next.phase === 'victory') session.screen = recordShowing() ? 'play' : 'victory';
-  else if (next.phase === 'defeat') session.screen = 'defeat';
-  else session.screen = 'play';
+  session.screen = closingScreen(next);
   if (!session.animating) {
     counterStop();
     session.shownScore = next.scoreExact || String(next.score);
@@ -2054,11 +2100,9 @@ function settleAction(result: ActionResult, before?: number) {
     }, glow);
   }
   // A kept Measure: its record lies over the board it was kept on, before the way up to the Workshop.
-  if (result.outcome === 'win') openRecord('table');
+  if (result.outcome === 'win') openRecord();
   const was = session.screen;
-  if (session.game?.phase === 'victory' && !session.record) session.screen = 'victory';
-  else if (session.game?.phase === 'defeat') session.screen = 'defeat';
-  else session.screen = 'play';
+  session.screen = closingScreen(session.game);
   if (session.screen !== 'play') session.menu = null;
   // Last Rites begins the Measure again from the start: like any fresh Measure, its count starts from
   // the new score, and it has no last action and no crescendo yet.
@@ -3420,8 +3464,8 @@ function paint() {
 /**
  * The music follows the practitioner: the study's piece in the study and its pages, the table's at the table
  * (under an Omen, its darker twin), the Shopkeeper's once the Workshop is in view (not while the record of the
- * Measure just kept still lies over the table), the lament on a lost Attempt. A won Attempt and the prelude have
- * none. The table's drums follow how tense the Measure is.
+ * Measure just kept still lies over the table) and over the rewards, the lament on the loss record.
+ * The films supply their own audio. The closing victory record is silent. The drums follow how tense the Measure is.
  */
 function followMusic() {
   music.scene(musicScene());
@@ -3456,6 +3500,8 @@ function musicScene(): MusicScene | null {
     case 'codex':
     case 'settings':
       return 'study';
+    case 'rewards':
+      return 'workshop';
     case 'defeat':
       return 'defeat';
     case 'play':
@@ -3648,7 +3694,8 @@ function present(): Model {
   const strain = strainOf(game, session.strainOverride);
   return {
     screen: session.screen,
-    parting: game && (phase === 'defeat' || phase === 'victory') ? parting(keeperBook, game) : undefined,
+    finale,
+    parting: game && phase === 'defeat' ? parting(keeperBook, game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
       lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree,
@@ -3790,11 +3837,11 @@ function present(): Model {
       measure: kept,
       folded: session.record.folded,
       waiting: session.record.waiting,
-      onward: game?.phase === 'victory' ? 'victory' : session.record.from === 'workshop' ? 'return' : 'workshop',
+      onward: game?.phase === 'victory' ? 'victory' : session.record.review ? 'return' : 'workshop',
       purse: game?.money ?? 0,
       attemptBest: !!game && attemptBest(kept, game),
     } : null,
-    recordable: game?.phase === 'shop' && !kept && game.lastMeasure?.round === game.round && game.lastMeasure.endless === game.endless,
+    recordable: !kept && canReviewBoard(game),
     challengeDump: challengeDump(game),
     metOmens: session.screen === 'codex' ? [...metOmens()] : [],
     tray: playingNow && !kept ? relicTray(game, session.relicMode, session.selectedHand) : null,

@@ -9,6 +9,7 @@ import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
 import { roman } from './art/notebook';
+import type { WorkshopTheme } from './themes';
 import type { BoardId, GameState, InstrumentId, OmenId, Phase, RelicId } from './game/types';
 
 export interface PlaylogMeasure {
@@ -31,6 +32,7 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  newRooms?: WorkshopTheme[];
   lesson?: boolean;
   remarkedPairs?: string[];
   greatAction?: { round: number; total: string };
