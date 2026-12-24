@@ -3,6 +3,8 @@ import { CANDLE_AT, SHELF_BASE, SKY, STUDY_STONES, boardPoint, meteor, standingM
 import { CLASSIC } from './game/board';
 import type { Color } from './game/types';
 import { studyBells } from './art/bellwork';
+import { quillDrop } from './art/copywork';
+import { HAND, copyFinds, dipQuill } from './copyists';
 import { studyHands } from './bellView';
 import { NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
@@ -372,13 +374,24 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   };
   svg.addEventListener('animationend', (event) => (event.target as Element).classList?.remove('ringing'));
 
+  /* ── the quill ── */
+  const dip = () => {
+    const ink = dipQuill();
+    if (!ink) return;
+    const drop = svg.querySelector('.quill-drop');
+    if (drop) drop.outerHTML = quillDrop(ink, false);
+    refreshHands();
+    tell(ink === 'all' ? 'Black ink. Every hand in the Codex can be read.'
+      : `${ink === 'a' ? 'Brown' : ink === 'b' ? 'Red' : 'Blue'} ink, with a small ${HAND[ink].mark} drawn on the blotter. In the Codex, the other hands have faded.`);
+  };
+
   /* ── the same things, by keyboard ── */
   const refreshHands = () => {
     const hands = screen.querySelector<HTMLElement>('.study-hands');
     if (!hands) return;
     const focused = document.activeElement;
     const inside = hands.contains(focused);
-    const key = inside ? ['data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move'].find((name) => focused!.hasAttribute(name)) : undefined;
+    const key = inside ? ['data-hand-quill', 'data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move'].find((name) => focused!.hasAttribute(name)) : undefined;
     const value = key && focused!.getAttribute(key);
     hands.outerHTML = studyHands(studyLayout());
     if (key) screen.querySelector<HTMLElement>(value ? `.study-hands [${key}="${value}"]` : `.study-hands [${key}]`)?.focus({ preventScroll: true });
@@ -387,7 +400,10 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   screen.querySelector('.study-hands')?.parentElement?.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('.study-hands button');
     if (!button) return;
-    if (button.dataset.handBell) ring(Number(button.dataset.handBell) as Bell['weight']);
+    if (button.dataset.handQuill !== undefined) {
+      play('paper');
+      dip();
+    } else if (button.dataset.handBell) ring(Number(button.dataset.handBell) as Bell['weight']);
     else if (button.dataset.handMove !== undefined) {
       const from = Number(screen.querySelector<HTMLSelectElement>('[data-hand-from]')?.value);
       const to = Number(screen.querySelector<HTMLSelectElement>('[data-hand-to]')?.value);
@@ -433,7 +449,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       case 'skull': answer(toy, 'chatter'); break;
       case 'purse': answer(toy, 'clink'); break;
       case 'bird': answer(toy, 'chime', '.songbird', ['none', 'rotate(-16deg)', 'rotate(12deg)', 'none']); break;
-      case 'quill': answer(toy, 'paper', '.plume', ['none', 'rotate(-9deg)', 'rotate(5deg)', 'rotate(-3deg)', 'none']); break;
+      case 'quill': dip(); answer(toy, 'paper', '.plume', ['none', 'rotate(-9deg)', 'rotate(5deg)', 'rotate(-3deg)', 'none']); break;
       case 'coins': answer(toy, 'clink', '.top-coin', ['none', 'translateY(-14px) scaleY(-1)', 'translateY(-9px) scaleY(1)', 'translateX(8px)']); break;
       case 'compass': answer(toy, 'tick', '.needle', ['none', 'rotate(570deg)', 'rotate(540deg)']); break;
       case 'moth': answer(toy, 'rustle', '.wings', ['none', 'translate(9px,-14px) rotate(25deg)', 'translate(-6px,-19px) rotate(-22deg)', 'translate(-8px,-9px)']); break;

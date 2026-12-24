@@ -7,6 +7,7 @@ import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGre
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
+import { noteAction } from './bestActions';
 import './compact.css';
 import './stone-ui.css';
 import { bargainReady } from './game/game';
@@ -1930,6 +1931,7 @@ async function playAction(result: ActionResult) {
       marked = inscribe(keeperBook, result.state, session.reckoning);
       if (marked) bookSaved = saveBook(keeperBook);
     }
+    if (!result.state.lesson && !session.debug) noteAction(session.reckoning, result.state.boardId);
     if (score.exact === result.state.highestExact && score.exact !== '0' && score.exact !== session.bestReckoning?.total) {
       session.bestReckoning = session.reckoning;
     }

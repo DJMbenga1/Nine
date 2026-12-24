@@ -9,6 +9,8 @@ import { RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, STONE_DEFS } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import type { StudyStone } from './art/study';
 import { RACKS_SHOWN, STONES_SHOWN, lostThings, type LostThings } from './lostThings';
+import { coverArt } from './art/copywork';
+import { HAND, copyFinds } from './copyists';
 import './bell.css';
 
 /**
@@ -18,7 +20,7 @@ import './bell.css';
 
 type Play = (kind: StudyToy, step?: number) => void;
 
-function open(className: string, title: string, body: string, wire?: (dialog: HTMLDialogElement) => void): HTMLDialogElement {
+export function openPage(className: string, title: string, body: string, wire?: (dialog: HTMLDialogElement) => void): HTMLDialogElement {
   const dialog = document.createElement('dialog');
   dialog.className = `bell-page ${className}`;
   dialog.setAttribute('aria-labelledby', 'bell-page-title');
@@ -37,7 +39,7 @@ function open(className: string, title: string, body: string, wire?: (dialog: HT
 
 export function showTag(play: Play): void {
   const free = bellFinds().open;
-  open('bell-tag-page', 'The bell by the board', `<p>${free ? 'The string is gone. The tag is still here.' : 'The clapper is bound with string. A tag hangs from the end of it.'}</p>
+  openPage('bell-tag-page', 'The bell by the board', `<p>${free ? 'The string is gone. The tag is still here.' : 'The clapper is bound with string. A tag hangs from the end of it.'}</p>
     <div class="bell-tag-face">${tagFront()}</div>
     <p class="bell-keys"><button type="button" data-turn>Turn the tag over</button></p>`, (dialog) => {
     let back = false;
@@ -53,7 +55,7 @@ export function showTag(play: Play): void {
 
 export function showFigure(play: Play): void {
   play('creak');
-  open('bell-figure-page', 'Behind the panel', `<p>The panel is a small door. It will not open any farther. A board is inlaid on the inside of it.</p>
+  openPage('bell-figure-page', 'Behind the panel', `<p>The panel is a small door. It will not open any farther. A board is inlaid on the inside of it.</p>
     <div class="bell-figure-face">${figureArt()}</div>`);
 }
 
@@ -63,6 +65,13 @@ const RINGS = ['outer', 'middle', 'inner'];
 const COMPASS = ['northwest', 'north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west'];
 export const pointWords = (i: number) => `${RINGS[Math.floor(i / 8)]} square, ${COMPASS[i % 8]}`;
 
+/** The quill, once it has taken a copyist's ink. */
+function quillKey(): string {
+  const { matched, dipped, ink } = copyFinds();
+  if (!matched) return '';
+  return `<button type="button" data-hand-quill>${dipped ? `Touch the quill, ${ink === 'all' ? 'black' : HAND[ink].ink}` : 'Touch the dripping quill'}</button>`;
+}
+
 /** Out of sight until the keyboard reaches it: the bells, the stones on the old board, and the low door. */
 export function studyHands(stones: readonly StudyStone[]): string {
   const { rung, open: opened } = bellFinds();
@@ -70,6 +79,7 @@ export function studyHands(stones: readonly StudyStone[]): string {
   return `<div class="study-hands" role="group" aria-label="Things in the study">
     <span>Bells</span>${BELLS.map((bell) => `<button type="button" data-hand-bell="${bell.weight}">Ring the ${bell.name} bell, ${bell.numeral}</button>`).join('')}
     <span class="hands-note">One hook is empty.</span>
+    ${quillKey()}
     <label>Stone <select data-hand-from>${stones.map(([i, color]) => `<option value="${i}">${color}, ${pointWords(i)}</option>`).join('')}</select></label>
     <label>Move to <select data-hand-to>${CLASSIC.points.map((_, i) => (on.has(i) ? '' : `<option value="${i}">${pointWords(i)}</option>`)).join('')}</select></label>
     <button type="button" data-hand-move>Move the stone</button>
@@ -151,7 +161,7 @@ export function cabinetPages(lost: LostThings): { id: string; name: string; body
 export function showCabinet(play: Play): void {
   const pages = cabinetPages(lostThings());
   play('drawer');
-  open('lost-page', 'The Cabinet of Lost Things', `<nav aria-label="Drawers">${pages.map((page) => `<button type="button" data-drawer="${page.id}">${page.name}</button>`).join('')}</nav><div class="lost-drawer" tabindex="0" role="region" aria-live="polite"></div>`, (dialog) => {
+  openPage('lost-page', 'The Cabinet of Lost Things', `<nav aria-label="Drawers">${pages.map((page) => `<button type="button" data-drawer="${page.id}">${page.name}</button>`).join('')}</nav><div class="lost-drawer" tabindex="0" role="region" aria-live="polite"></div>`, (dialog) => {
     const drawer = dialog.querySelector<HTMLElement>('.lost-drawer')!;
     const pull = (id: string) => {
       const page = pages.find((entry) => entry.id === id)!;
@@ -187,6 +197,7 @@ export function pieces(): Piece[] {
     { id: 'tag', name: 'the bell’s tag', front: tagFront, back: () => tagBack(PEAL) },
     { id: 'figure', name: 'a rubbing of the panel', front: figureArt, back: () => blankBack('the rubbing') },
     { id: 'tenth', name: 'a drawing of a tenth board', front: () => readyCodexArt('slip-tenth-board'), back: () => blankBack('the drawing') },
+    ...(copyFinds().bound ? [{ id: 'copyists', name: 'the three hands, bound', front: () => coverArt('The Three Copyists'), back: () => blankBack('the book') }] : []),
   ];
 }
 
@@ -200,7 +211,7 @@ export function showExamination(play: Play): void {
   found.forEach((piece, i) => {
     if (!lies.has(piece.id)) lies.set(piece.id, { x: 4 + i * 30, y: 10 + (i % 2) * 26 + (window.innerWidth < 600 ? i * 14 : 0), turn: 0, flipped: false, top: i });
   });
-  open('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
+  openPage('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
     <div class="exam-cloth">${found.map((piece) => `<button type="button" class="exam-piece" data-piece="${piece.id}"></button>`).join('')}</div>
     <div class="bell-keys" role="group" aria-label="The chosen paper"><button type="button" data-do="turn">Turn</button><button type="button" data-do="flip">Turn over</button><button type="button" data-do="lamp" aria-pressed="false">Light from below</button></div>`, (dialog) => {
     const cloth = dialog.querySelector<HTMLElement>('.exam-cloth')!;
