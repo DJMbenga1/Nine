@@ -40,11 +40,13 @@ jobs:
           - runner: windows-latest
             platform: win32
             arch: x64
-          # Packaged on Intel: GitHub often has no Apple Silicon machine free, and a job that never
-          # gets one fails the run. desktop-arm64-check.yml launches this build when one is.
+          # A backup, packaged on Intel and never launched. The official Apple Silicon build is made by
+          # desktop-apple-silicon.yml once these pass. GitHub often has no Apple Silicon machine free,
+          # and a job here that never got one would fail the run.
           - runner: macos-15-intel
             platform: darwin
             arch: arm64
+            suffix: -backup-not-launched
           - runner: macos-15-intel
             platform: darwin
             arch: x64
@@ -77,12 +79,12 @@ jobs:
             "$app/Contents/MacOS/Ninefold" --ninefold-smoke
           else
             lipo "$app/Contents/MacOS/Ninefold" -verify_arch arm64
-            echo 'The macOS arm64 build was packaged but **not launched here**. See **Launch check, Apple Silicon** for its result.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The official Apple Silicon build follows in the workflow **Ninefold for Apple Silicon**. The arm64 file here is a backup that has **not been launched**.' >> "$GITHUB_STEP_SUMMARY"
           fi
           ditto -c -k --keepParent "$app" Ninefold-macOS-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}
+          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}${{ matrix.suffix }}
           path: Ninefold-*.zip
           compression-level: 0
           if-no-files-found: error
