@@ -27,6 +27,7 @@ export const plain = (words: string) => words.replace(/[&<>"']/g, (c) => `&#${c.
 const struck = (words: string) => words.replace(/~~([^~]+)~~/g, '<s>$1</s>');
 const cap = (words: string) => words[0].toUpperCase() + words.slice(1);
 const number = (points: bigint) => points.toLocaleString('en-US');
+export { number as plainNumber };
 const spoken = (hand: Author, words: string) => `<p class="copy-said copy-${hand}">${handMark(hand, HAND[hand].name)} <span>${struck(words)}</span></p>`;
 
 /** A point in words, on any board. */
@@ -46,8 +47,8 @@ export function stoneWords(stone: Stone): string {
 const worth = (stone: Stone) => (stone.baseValue !== undefined && stone.baseValue !== 10 ? `<i class="paper-worth">${stone.baseValue}</i>` : '');
 
 /** The board as a paper one, with a key at every point. */
-export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [] }: { keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[] } = {}): string {
-  const board = boardOf(boardId);
+export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns }: { keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[]; turns?: readonly number[] } = {}): string {
+  const board = boardOf(boardId, turns);
   const shine = lit.length ? board.mills.filter((mill) => mill.every((point) => lit.includes(point)))
     .map((mill) => `<path class="paper-lit" d="M${board.points[mill[0]].x} ${board.points[mill[0]].y}L${board.points[mill[2]].x} ${board.points[mill[2]].y}"/>`).join('') : '';
   const spots = board.points.map((point, i) => {

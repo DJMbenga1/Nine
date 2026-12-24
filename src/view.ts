@@ -65,11 +65,14 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
-import { cabinetIds, foundBoards, isLocked } from './found';
+import { cabinetIds, foundBoards, foundDevices, isLocked } from './found';
 import { allLit, skyFinds } from './constellation';
 import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
+import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, showMeasures, type MemoMark } from './automatonView';
+import { portraitState } from './automaton';
+import { STROKE_NUMERALS } from './art/headwork';
 import { discMark, starMark } from './art/skywork';
-import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
+import { RING_NAMES, inkMarkup, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
@@ -246,6 +249,8 @@ export interface Model {
   turning: TurnPreview | null;
   /** The Scribe's ink still to be drawn this Measure. */
   ink: (InkMark & { in: number })[];
+  /** The Automaton's strip, as much of it as is unanswered. */
+  memo: MemoMark[];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
@@ -922,6 +927,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'sky-astrolabe') showAstrolabe(hooks.toy);
     else if (act === 'sky-chart') showChart(hooks.toy);
     else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
+    else if (act === 'automaton') showAutomaton(hooks.toy, { blackKey: model.relics.includes('the-black-key'), workshop: model.phase === 'shop' });
+    else if (act === 'measures') showMeasures(hooks.toy);
     else if (act === 'other-counter') {
       hooks.toy('creak');
       askAboutChair(screen);
@@ -3389,10 +3396,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateInk(next: Model) {
     const host = root.querySelector<HTMLElement>('#ink');
     if (!host) return;
-    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join();
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join();
     if (key === inkKey) return;
     inkKey = key;
-    host.innerHTML = inkMarkup(next.ink, geometry.points);
+    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS);
   }
 
   let inversionKey = '';
@@ -5122,7 +5129,7 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
-  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('');
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('');
   const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
@@ -5412,7 +5419,7 @@ function withQuill(scene: string): string {
 function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
-  return `<div class="screen study">
+  return `<div class="screen study" data-portrait="${portraitState()}">
     <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor())))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
@@ -5429,7 +5436,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${studyHands(studyLayout())}
     ${quillButton()}
     ${skyButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : skyNews()}</p>
+    ${portraitButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5655,7 +5663,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
-  const instruments = (open?.devices ?? INSTRUMENT_IDS).map((id, i) => codexEntry(
+  const instruments = [...open?.devices ?? INSTRUMENT_IDS, ...foundDevices()].map((id, i) => codexEntry(
     ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
@@ -7995,7 +8003,8 @@ function serviceTransfer(model: Model, stone: Stone): string {
 /** The Workshop's relic choices: which mill The Living Board keeps, and The Wandering Sigil's move. */
 function denRelicsMarkup(model: Model): string {
   const tray = model.denTray;
-  if (!tray) return '';
+  const head = model.instrumentId === 'automaton' ? automatonDen() : '';
+  if (!tray) return head && `<div class="den-relics">${head}</div>`;
   const key = (relic: RelicId, arg: string, label: string, on = false) =>
     `<button type="button" class="key tray-key${on ? ' on' : ''}" data-act="relic" data-relic="${relic}" data-arg="${arg}" aria-pressed="${on}"><span>${label}</span></button>`;
   const living = tray.living.length
@@ -8033,7 +8042,7 @@ function denRelicsMarkup(model: Model): string {
         <div class="sigil-map board-${geometry.id}">${miniFace(geometry, 4)}${dots}</div>
         <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
   }
-  return `<div class="den-relics">${living}${strip}${sigilPart}</div>`;
+  return `<div class="den-relics">${living}${strip}${sigilPart}${head}</div>`;
 }
 
 /** One relic key in the tray beneath the board. */

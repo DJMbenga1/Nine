@@ -1,3 +1,4 @@
+import { portraitExtras } from './portrait';
 import { secrets } from '../secrets';
 import { figurePicture } from './secretArt';
 import type { Color } from '../game/types';
@@ -353,7 +354,7 @@ function silhouette(r: Rand): string {
   ), cx, cy + 1, 0.92);
   const cord = `M${cx} 36L${n2(cx - 11)} ${n2(cy - 26)}M${cx} 36L${n2(cx + 11)} ${n2(cy - 26)}`;
   const frame = `${curve([...outer, outer[0]])}Z${curve([...inner, inner[0]])}Z`;
-  return `<g class="silhouette">
+  return `<g class="silhouette" data-toy="portrait">
     ${lines(cord, 0.7, INK.vellum, ' opacity="0.5"')}
     ${printed(`${curve([...outer, outer[0]])}Z`, pt(cx, cy), 6, 0.45)}
     <path d="${curve([...inner, inner[0]])}Z" fill="${INK.vellum}"/>
@@ -361,7 +362,7 @@ function silhouette(r: Rand): string {
     <path d="${frame}" fill="${INK.brass}" fill-rule="evenodd" stroke="${K}" stroke-width="1.1"/>
     ${lines(shadeIn(outer, -60, 1.8, r, (x, y) => (x - cx) * 0.6 + (y - cy) > 4), 0.45, K, ' opacity="0.7"')}
     ${lines(curve(circlePts(cx, cy, 1, 200, 260, 6).map((p) => pt(cx + (p.x - cx) * 20, cy + (p.y - cy) * 26))), 0.8, INK.gilt, ' opacity="0.5"')}
-    <circle cx="${cx}" cy="35" r="1.8" fill="${K}"/></g>`;
+    <circle cx="${cx}" cy="35" r="1.8" fill="${K}"/>${portraitExtras([[cx + 5, cy - 3]], 1.5, { x: cx, y: cy + 33, s: 1.2 })}</g>`;
 }
 
 /** A page torn out of a book and pinned up crooked by one corner: notes on a moth, with a drawing of it. */

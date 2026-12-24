@@ -1,7 +1,7 @@
 import { degreePlate, degreeWard } from './art/degreePlates';
 import { roman } from './art/notebook';
 import { bestMark, type DegreeBook } from './degrees';
-import { foundBoards } from './found';
+import { foundBoards, foundDevices } from './found';
 import { BOARD_IDS, boardOf } from './game/boards';
 import { DEGREES, sealSize } from './game/degrees';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
@@ -50,7 +50,7 @@ export function sealLabel(round: number, level: number, lines: number) {
 
 function table({ book, open }: DegreeDisplay) {
   const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()];
-  const devices = open?.devices ?? INSTRUMENT_IDS;
+  const devices = [...open?.devices ?? INSTRUMENT_IDS, ...foundDevices()];
   const headers = devices.map(i => `<th scope="col"><span>${INSTRUMENT_DEFS[i].name.replace(/^The /, '')}</span></th>`).join('');
   return `<table class="degree-table"><caption>Highest Degree kept</caption>
     <thead><tr><th scope="col">Board</th>${headers}<th scope="col">Best</th></tr></thead>
