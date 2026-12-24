@@ -52,6 +52,12 @@ describe('achievements', () => {
     expect(achieve).toHaveBeenLastCalledWith(['DEGREE_III']);
   });
 
+  it('each have an earned and a locked icon', () => {
+    // @ts-expect-error As above, this is Vite's own.
+    const icons = Object.keys(import.meta.glob('../desktop/steam/achievements/*.jpg')).map((path) => path.replace(/^.*\/|\.jpg$/g, ''));
+    expect(icons.sort()).toEqual(all.flatMap(({ id }) => [id, `${id}_locked`]).sort());
+  });
+
   it('have ids Steam accepts, and are all in the list to enter there', () => {
     expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
     for (const { id, name, words, ...rest } of all) {

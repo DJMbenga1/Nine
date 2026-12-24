@@ -65,7 +65,10 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
-import { cabinetIds, isLocked } from './found';
+import { cabinetIds, foundBoards, isLocked } from './found';
+import { allLit, skyFinds } from './constellation';
+import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
+import { discMark, starMark } from './art/skywork';
 import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
@@ -915,6 +918,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'copy-bound') showBinding(hooks.toy);
     else if (act === 'disputes') showDisputes(hooks.toy);
     else if (act === 'best-actions') showBest(hooks.toy);
+    else if (act === 'sky') showSky(hooks.toy);
+    else if (act === 'sky-astrolabe') showAstrolabe(hooks.toy);
+    else if (act === 'sky-chart') showChart(hooks.toy);
+    else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
     else if (act === 'other-counter') {
       hooks.toy('creak');
       askAboutChair(screen);
@@ -5385,7 +5392,7 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
   </button>`;
 }
 
-/** The ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
+/** The stars in the window and the ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
 function withQuill(scene: string): string {
   const { matched, dipped, ink } = copyFinds();
   // The study's own svg ends where its nesting does: the painted room lays its lights in another after it.
@@ -5395,7 +5402,7 @@ function withQuill(scene: string): string {
     depth += tag === '</svg>' ? -1 : 1;
     if (!depth) { end = index; break; }
   }
-  return end < 0 ? scene : scene.slice(0, end) + quillDrop(ink, matched && !dipped) + scene.slice(end);
+  return end < 0 ? scene : scene.slice(0, end) + windowSky() + quillDrop(ink, matched && !dipped) + scene.slice(end);
 }
 
 /**
@@ -5406,7 +5413,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
   return `<div class="screen study">
-    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, studyBells(studyDoor())))}</div>
+    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor())))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -5421,7 +5428,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     </div>
     ${studyHands(studyLayout())}
     ${quillButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : ''}</p>
+    ${skyButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : skyNews()}</p>
   </div>`;
 }
 
@@ -5643,7 +5651,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
   const relics = RELIC_IDS.filter((id) => availableRelic(id) && listed('relics', id)).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
-  const boards = (open?.boards ?? BOARD_IDS).map((id) => {
+  const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
@@ -6020,6 +6028,9 @@ function cabinetMarkup(model: Model): string {
       <b>${boardOf(id).name}</b>${model.degrees ? badge(bestMark(model.degrees.book, id)) : ''}
     </button>`;
   }).join('');
+  // All nine stars lit, there is something behind the six boards.
+  const disc = allLit() && !boards.includes('firmament');
+  const back = disc ? `<button type="button" class="slot plate-slot disc-slot" data-act="sky-disc" style="--i:${boards.length}"><span class="slot-art">${discMark()}</span><b>A brass disc</b></button>` : '';
   const tools = devices.map((id, i) => {
     if (isLocked(model.open?.devices, id)) return lockedSlot({ device: id }, i);
     const chosen = id === model.choice.instrument;
@@ -6037,7 +6048,7 @@ function cabinetMarkup(model: Model): string {
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
-        <div class="slots plates${boards.length > 6 ? ' more' : ''}">${plates}</div>
+        <div class="slots plates${boards.length > 6 || disc ? ' more' : ''}">${plates}${back}</div>
         <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false, model.open)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
@@ -6878,7 +6889,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const now = standingOf(model, id);
   const dichroscope = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model);
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
-    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
+    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}${skyFinds().stars.includes(id) ? starMark(id) : ''}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}

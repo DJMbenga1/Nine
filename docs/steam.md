@@ -44,7 +44,7 @@ Make the first the root path for all systems, and give macOS a root override to 
 
 ## Achievements
 
-Enter these in Steamworks with the same API names. The names cannot change once the game is out. Each also needs a pair of icons, which are not made yet.
+Enter these in Steamworks with the same API names. The names cannot change once the game is out. Each has a pair of icons in `desktop/steam/achievements`: `<API name>.jpg` for *Achieved* and `<API name>_locked.jpg` for *Unachieved*. The hidden ones are locked behind a plain ???. They are drawn from the game's own art by `npm run steam:icons`, which needs Playwright.
 
 | API name | Name | Description | Hidden |
 |---|---|---|---|
@@ -69,6 +69,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `FOURTH_BELL` | Below Stairs | Answer the fourth bell. | Yes |
 | `THREE_COPYISTS` | A Fourth Hand | Bind the three copyists’ pages. | Yes |
 | `DISPUTES` | Everybody Was Right | Settle every dispute in the book. | Yes |
+| `MISSING_CONSTELLATION` | The Side Nearest You | Find the seventh board. | Yes |
 
 ## Still to check with a real app id
 
