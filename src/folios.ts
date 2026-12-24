@@ -12,7 +12,7 @@ import { ENGRAVED } from './edition';
 import { egDevice } from './art/engraved/devices';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { kindIcon } from './omenview';
-import { OMEN_DEFS, omenRule } from './omens';
+import { OMEN_DEFS, OMEN_IDS, omenRule } from './omens';
 import { OMEN_POOLS } from './game/omens';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { BOARD_IDS, boardOf } from './game/board';
@@ -46,6 +46,9 @@ import { TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
 import { bellFinds } from './fourthBell';
+import { darkPage, figurePicture, nineLamp, unsignedPage } from './art/secretArt';
+import { endingsFor, omensOvercome, secrets } from './secrets';
+import { loadProfile } from './profile';
 
 export interface Entry {
   name: string;
@@ -72,7 +75,7 @@ export const index = [
   ['The Table', 'practice', 'formations', 'boards', 'devices', 'terms'],
   ['The Workshop', 'relics', 'stones', 'inscriptions', 'engravings', 'services'],
   ['The Measure', 'omens', 'afflictions', 'seals', 'auspices'],
-  ['Manuscripts', 'opening', 'lineage', 'traditions'],
+  ['Manuscripts', 'opening', 'lineage', 'traditions', 'leaves'],
 ];
 const colors = ['red', 'blue', 'green'] as const;
 const tiers = SHOP_RARITY_WEIGHTS.map((w) => w.rarity);
@@ -85,6 +88,48 @@ const schools: Record<string, string> = {
   'The Theosophical Society': 'theosophists',
 };
 const emblems = ['emblem-philosophy', 'emblem-alchemy', 'emblem-spirit'] as const;
+
+/** The leaves tucked in at the back: each is a clue until it is answered. */
+function looseLeaves(): Entry[] {
+  const { marks, deeds } = loadProfile();
+  const best = Math.max(0, ...Object.values(marks));
+  const dark = deeds.includes('black-sun');
+  const drawn = secrets().has('figure');
+  const signed = secrets().has('signed');
+  const done = omensOvercome();
+  const ending = endingsFor(best, true).at(-1);
+  return [
+    {
+      name: 'The lamp on the counter',
+      art: () => nineLamp(best),
+      rule: best >= 18 ? 'Nine wicks, all lit, and somebody has sat up with every one.'
+        : best >= 9 ? `Nine wicks, all lit. ${best > 9 ? `${best - 9} of them ${best === 10 ? 'has' : 'have'} been tended through the night.` : 'They will want tending.'}`
+        : `Nine wicks. ${best ? `${best} ${best === 1 ? 'is' : 'are'} lit, one for each Degree you have kept.` : 'None is lit.'} He says it does not like to be moved.`,
+      ...(ending ? { act: { act: ending, words: 'Sit up with him again' } } : {}),
+    },
+    {
+      name: 'The dark page',
+      art: () => darkPage(dark),
+      rule: dark ? 'The ink has cracked down the middle. There was a board under it all along, with pieces gone.'
+        : 'Somebody has inked this page out, edge to edge. Nine small fires were drawn on it first. Tilt it and they still show.',
+      note: dark ? '~~Nobody won.~~ The Fractured was what they had left.' : '“When the ninth fire went out there were nine stones on the board. Nobody had won.”',
+    },
+    {
+      name: 'The empty figure',
+      art: () => `<svg data-engraved="true" viewBox="-34 -42 68 84" aria-hidden="true">${figurePicture(drawn)}</svg>`,
+      rule: drawn ? 'It has been filled in. The sitter seems pleased with the hat.'
+        : 'A frame, ruled and numbered, with nothing in it. The caption is finished: “Three bare stones on three bare points. Drawn from life, somewhere Beyond the Ninth.”',
+      note: drawn ? 'There is one like it on the wall of the study.' : 'He will not sit for it with anything cut into him, or into the floor.',
+    },
+    {
+      name: 'The unsigned page',
+      art: () => unsignedPage(done, OMEN_IDS.length, signed),
+      rule: signed ? 'One line for every Omen, and a name at the foot. It is yours.'
+        : `A line for every Omen, each written by whoever overcame it. ${done} of ${OMEN_IDS.length} are in your hand. There is room at the foot for a name.`,
+      note: signed ? 'The ninth page of the locked drawer is loose.' : 'I should like to know who finishes this.',
+    },
+  ];
+}
 
 // Build the index once per visit. Only ink the plates on the two visible leaves.
 export function catalog(met: readonly string[], open?: Opened): Record<string, Chapter> {
@@ -214,7 +259,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         name: FORMATION_DEFS[id].name,
         rule: FORMATION_DEFS[id].requirement,
         art: () => formationSketch(id, i),
-        margin: i === 2 ? 'formations-breakthrough' : undefined,
+        margin: id === 'bridge' ? 'formations-breakthrough' : undefined,
       })),
     },
     omens: {
@@ -314,6 +359,11 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         art: plate('head-lineage'),
         margin: schools[s.name] ? 'lineage-' + schools[s.name] : undefined,
       })),
+    },
+    leaves: {
+      name: 'Loose leaves',
+      style: 'reading',
+      entries: looseLeaves(),
     },
     traditions: {
       name: 'Traditions',

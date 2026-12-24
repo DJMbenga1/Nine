@@ -1,3 +1,5 @@
+import { secrets } from '../secrets';
+import { figurePicture } from './secretArt';
 import type { Color } from '../game/types';
 import { blob, circlePts, curve, dots, fill, inEllipse, inPoly, lines, n2, noise2, poly, pt, rowsBetween, smooth, solid, toneRows } from './ink';
 import { INK, STONE_INK } from './palette';
@@ -292,6 +294,7 @@ function calendar(r: Rand): string {
  * color while the rest of the wall went brown with smoke, so its moths are still plain to see.
  */
 function missingPicture(r: Rand, moth: string): string {
+  if (secrets().has('figure')) return `<g transform="translate(1106 272) rotate(-1.6)">${lines('M-18 -36L0 -46L18 -36', 0.8, INK.vellum)}${figurePicture(true)}</g>`;
   const c = pt(1106, 278);
   const rect = turn(P(c.x - 29, c.y - 37, c.x + 29, c.y - 37, c.x + 29, c.y + 37, c.x - 29, c.y + 37), c.x, c.y, -1.6);
   const d = roughPoly(rect, r, 0.5);

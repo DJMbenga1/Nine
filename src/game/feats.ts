@@ -9,7 +9,7 @@ import { INTRINSIC_DEFS, intrinsicOf } from './intrinsic';
 import type { FormationId, GameState, IntrinsicId } from './types';
 
 export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
-  | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree'
+  | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree' | 'name'
   | `own-${Exclude<IntrinsicId, 'stone'>}`;
 
 export type Tally = Partial<Record<FeatKind, number>>;
@@ -61,6 +61,8 @@ const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
   base: n => `a stone of base value ${n}`,
   omens: n => n === 1 ? 'overcoming an Omen' : `overcoming ${n} Omens`,
   mastery: n => `reaching mastery ${roman(n)}`,
+  // Never in the tally: he has to be told it (src/secrets.ts).
+  name: () => 'giving him back his name',
   degree: n => `winning at Degree ${roman(n)}`,
 };
 

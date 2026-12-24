@@ -7,6 +7,7 @@ import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGre
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
+import { noteAction } from './bestActions';
 import './compact.css';
 import './stone-ui.css';
 import { bargainReady } from './game/game';
@@ -155,11 +156,14 @@ import { canStartEngraving, inventoryReport, type InventoryReport } from './game
 import './degree.css';
 import './unlock.css';
 import './finale.css';
-import { ladderOn, loadLadder, markSeen, noteDeeds, noteFinds, opened } from './profile';
+import { ladderOn, loadLadder, markSeen, giveFind, noteDeeds, noteFinds, opened } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets } from './secrets';
+import { showLeaves, type LeafId } from './secretView';
+import { deedsIn } from './game/unlocks';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
 
@@ -508,7 +512,7 @@ const view = createView(app, {
       // The same seed only deals the same wares from the same pool.
       startRun(lesson ? firstLesson() : undefined, { pool: game.pool });
       window.scrollTo(0, 0);
-    } } : undefined);
+    } } : undefined, () => giveFind(ladder, 'relics:shopkeepers-ledger'));
   },
   counsel() {
     const game = session.game;
@@ -1753,6 +1757,8 @@ function noteEarned(game: GameState) {
     freshRoom = fresh[fresh.length - 1];
     (playlog.newRooms ??= []).push(...fresh);
   }
+  if (noteOmens(game)) pendingLeaves.push(freshLeaf = 'signed');
+  if (!ladder.deeds.has('black-sun') && deedsIn(game).includes('black-sun')) pendingLeaves.push('black-sun');
   // An Attempt has one share of finds, whether it ends at the Ninth, short of it or Beyond.
   const finds = noteFinds(ladder, game, playlog.finds);
   if (finds) playlog.finds = (playlog.finds ?? 0) + finds;
@@ -1763,6 +1769,7 @@ function noteEarned(game: GameState) {
     }
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
+    pendingLeaves.push(...endingsFor(game.degree ?? 0));
     noteDeeds(ladder, game, degreeBook.marks);
     finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
     freshRoom = null;
@@ -1782,6 +1789,14 @@ function showRewards() {
   if (motionStill()) sound.reveal('legendary', 0);
 }
 
+/** Something is found during an Attempt: he mentions it at the next visit, and the leaf turns up at its end. */
+const pendingLeaves: LeafId[] = [];
+let freshLeaf: 'figure' | 'signed' | null = null;
+const LEAF_LINES = {
+  figure: 'Somebody finally sat for that picture. I’ve sent it round to your study. Mind the wet paint.',
+  signed: 'That’s all of them. Every Omen there is. I believe there’s a page wants your name on it.',
+};
+
 function advanceFinale() {
   const phase = session.game?.phase;
   if (session.screen === 'cutscene' && phase === 'defeat') {
@@ -1800,6 +1815,7 @@ function advanceFinale() {
   } else return;
   paint();
   window.scrollTo(0, 0);
+  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...new Set(pendingLeaves.splice(0))]);
 }
 
 function resetAfterRites() {
@@ -1916,6 +1932,7 @@ async function playAction(result: ActionResult) {
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
     ? prior.scoreExact || String(prior.score)
     : session.shownScore;
+  if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) pendingLeaves.push(freshLeaf = 'figure');
   if (!result.replayed && score && recordsReckoning(result, beats)) {
     session.reckoning = {
       beats,
@@ -1933,6 +1950,7 @@ async function playAction(result: ActionResult) {
       marked = inscribe(keeperBook, result.state, session.reckoning);
       if (marked) bookSaved = saveBook(keeperBook);
     }
+    if (!result.state.lesson && !session.debug) noteAction(session.reckoning, result.state.boardId);
     if (score.exact === result.state.highestExact && score.exact !== '0' && score.exact !== session.bestReckoning?.total) {
       session.bestReckoning = session.reckoning;
     }
@@ -3702,14 +3720,23 @@ function arrive(game: GameState): string {
     if (line) bookSaved = saveBook(keeperBook);
     return line;
   };
+  // Once an Attempt he takes you for somebody else.
+  const misname = () => {
+    const slip = game.round >= 2 && !game.lesson && !playlog.misnamed ? nextSlip() : undefined;
+    if (!slip) return null;
+    playlog.misnamed = true;
+    noteSecrets(`name:${slip.id}`);
+    return slip.line;
+  };
   session.greeting = remembered ?? (game.lesson && game.round === 1 ? 'Browse as you please. I have a gift for you before you go.'
     : game.lesson && game.round === 3 ? 'That ends our lesson. Six Measures remain. Surprise me.'
-    : personal() ?? (freshRoom ? THEME_INFO[freshRoom].line : strange() ?? voice.line(arrivalOccasion(visit))));
+    : personal() ?? (freshRoom ? THEME_INFO[freshRoom].line : freshLeaf ? LEAF_LINES[freshLeaf] : misname() ?? strange() ?? voice.line(arrivalOccasion(visit))));
   if (!remembered) {
     playlog.keeperLine = { round: game.round, text: session.greeting };
     checkpoint = null;
   }
   freshRoom = null;
+  freshLeaf = null;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
   for (const stone of allStones(game)) {
@@ -3881,6 +3908,7 @@ function present(): Model {
     canEndRound: !!game && game.phase === 'playing' && holdsMeasure(game) && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
     reservation: game?.reservation,
+    fires: Math.max(0, bestMark(degreeBook)),
     picking: session.picking,
     restocking: session.restocking,
     leaving: session.leaving,

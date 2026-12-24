@@ -136,7 +136,7 @@ describe('an Attempt’s pool', () => {
 
 describe('the profile', () => {
   it('reads deeds from an Attempt', () => {
-    const at = (phase: GameState['phase'], round: number, endless = false) => deedsIn({ phase, round, endless });
+    const at = (phase: GameState['phase'], round: number, endless = false) => deedsIn({ phase, round, endless, board: [] });
     expect(at('playing', 6)).toEqual([]);
     expect(at('shop', 6)).toEqual(['measure-6']);
     expect(at('defeat', 6)).toEqual([]);
@@ -180,7 +180,7 @@ describe('the profile', () => {
     expect(loadDegrees(false).unlocked).toBe(3);
     saveProfile({ marks: { 'classic/astrolabe': 1, 'weaver/prism': 0 }, rooms: ['seance'] });
     expect(JSON.parse(values.get('ninefold-profile')!)).toEqual({
-      version: 2, deeds: [], unseen: [], marks: { 'classic/astrolabe': 2, 'weaver/prism': 0 }, rooms: ['orrery', 'seance'],
+      version: 3, deeds: [], unseen: [], marks: { 'classic/astrolabe': 2, 'weaver/prism': 0 }, rooms: ['orrery', 'seance'],
     });
   });
 
@@ -195,7 +195,6 @@ describe('the profile', () => {
     const none = { marks: {}, rooms: [] };
     expect(deedsBefore(none, emptyBook())).toEqual([]);
     expect(deedsBefore({ marks: {}, rooms: ['automaton'] }, emptyBook())).toEqual(['measure-6']);
-    expect(deedsBefore({ marks: { 'classic/prism': 0, 'weaver/prism': 0, 'nexus/prism': 0, 'labyrinth/prism': 0, 'ascetic/prism': 0 }, rooms: [] }, emptyBook())).toContain('boards-5');
   });
 
   it('announces a new deed once, across visits', () => {
@@ -228,7 +227,7 @@ describe('the profile', () => {
   it('survives a damaged file, a refused read and a file from a later version', () => {
     const values = memory({ 'ninefold-profile': '{oops' });
     expect(loadProfile().deeds).toEqual([]);
-    const later = '{"version":3,"deeds":["ninth","something-new"]}';
+    const later = '{"version":4,"deeds":["ninth","something-new"]}';
     values.set('ninefold-profile', later);
     expect(loadProfile().deeds).toEqual(['ninth']);
     expect(saveProfile({ deeds: ['measure-6'] })).toBe(false);

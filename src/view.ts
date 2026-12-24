@@ -50,7 +50,10 @@ import { egBeyondPlate, egLeaveLeaf, egOpeningPlate, egPauseLeaf } from './art/e
 import type { StudyToy } from './audio';
 import { studyDoor, studyLayout, studyLit, wireStudy } from './study-toys';
 import { studyBells } from './art/bellwork';
-import { studyHands, askAboutChair, downstairsMarkup, showCabinet, showExamination, showFigure, showTag, wireDownstairs } from './bellView';
+import { quillDrop } from './art/copywork';
+import { copyFinds } from './copyists';
+import { showBest, showBinding, showDisputes, showHand, showLaying } from './copyistView';
+import { studyHands, quillButton, askAboutChair, downstairsMarkup, showCabinet, showExamination, showFigure, showTag, wireDownstairs } from './bellView';
 import { NINTH_STEP, bellFinds } from './fourthBell';
 import { wireLab, wireOddities } from './lab-toys';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
@@ -67,6 +70,8 @@ import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type Tur
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
+import { nineLamp } from './art/secretArt';
+import { showLeaves } from './secretView';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -312,6 +317,8 @@ export interface Model {
   shop: Shop | null;
   /** Reservation, if he offers it in this Attempt. */
   reservation?: Reservation;
+  /** The best Degree kept: the flames of the lamp on his counter. */
+  fires?: number;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
@@ -892,11 +899,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'settings') hooks.settings();
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
+    else if (act === 'ending-9' || act === 'ending-18') showLeaves([act]);
     else if (act === 'bell-tag') showTag(hooks.toy);
     else if (act === 'bell-figure') showFigure(hooks.toy);
     else if (act === 'downstairs') hooks.downstairs();
     else if (act === 'lost-things') showCabinet(hooks.toy);
     else if (act === 'examination') showExamination(hooks.toy);
+    else if (act === 'copy-hand') {
+      const { ink } = copyFinds();
+      if (ink !== 'all') showHand(hooks.toy, ink);
+    } else if (act === 'copy-lay') showLaying(hooks.toy);
+    else if (act === 'copy-bound') showBinding(hooks.toy);
+    else if (act === 'disputes') showDisputes(hooks.toy);
+    else if (act === 'best-actions') showBest(hooks.toy);
     else if (act === 'other-counter') {
       hooks.toy('creak');
       askAboutChair(screen);
@@ -5364,6 +5379,19 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
   </button>`;
 }
 
+/** The ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
+function withQuill(scene: string): string {
+  const { matched, dipped, ink } = copyFinds();
+  // The study's own svg ends where its nesting does: the painted room lays its lights in another after it.
+  let depth = 0;
+  let end = -1;
+  for (const { 0: tag, index } of scene.matchAll(/<svg\b|<\/svg>/g)) {
+    depth += tag === '</svg>' ? -1 : 1;
+    if (!depth) { end = index; break; }
+  }
+  return end < 0 ? scene : scene.slice(0, end) + quillDrop(ink, matched && !dipped) + scene.slice(end);
+}
+
 /**
  * The title: a lacquer plaque hung on two chains on the study's wall, stepped at its crown like the
  * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the plates below it.
@@ -5372,7 +5400,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
   return `<div class="screen study">
-    <div class="study-stage">${studyScene(instrument, 7, studyLayout(), canContinue, studyBells(studyDoor()))}</div>
+    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, studyBells(studyDoor())))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -5386,7 +5414,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
     ${studyHands(studyLayout())}
-    <p class="study-news" role="status"></p>
+    ${quillButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : ''}</p>
   </div>`;
 }
 
@@ -7424,6 +7453,7 @@ function tillMarkup(model: Model): string {
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}
         ${leaveMarkup(model)}

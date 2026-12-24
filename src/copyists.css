@@ -1,0 +1,141 @@
+/* The Three Copyists (copyistView.ts): the hands' pages, the paper table, the bound book and its problems. */
+:root { --copy-a: #6d4a22; --copy-b: #96281d; --copy-c: #24508a; --copy-own: #17120d; }
+@supports (--engraved: 1) {
+  :root.edition-engraved :is(.copy-a, .f-tick.f-a, .f-info .f-mark.f-a, .f-info aside.f-a, .f-info aside .f-a, .f-copyists .f-a) { color: #6d4a22; }
+  :root.edition-engraved :is(.copy-b, .f-tick.f-b, .f-info .f-mark.f-b, .f-info aside.f-b, .f-info aside .f-b, .f-copyists .f-b) { color: #96281d; }
+  :root.edition-engraved :is(.copy-c, .f-tick.f-c, .f-info .f-mark.f-c, .f-info aside.f-c, .f-info aside .f-c, .f-copyists .f-c) { color: #24508a; }
+}
+.copy-a { color: var(--copy-a); }
+.copy-b { color: var(--copy-b); }
+.copy-c { color: var(--copy-c); }
+.copy-own { color: var(--copy-own); }
+.hand-mark { width: 1em; height: 1em; vertical-align: -.12em; }
+
+/* ── in the study ── */
+.study-scene .quill-drop[data-toy] { cursor: pointer; }
+.quill-drop.dripping .ink-bead { animation: ink-drip 2.4s ease-in infinite; }
+@keyframes ink-drip { 0%, 45% { transform: none; opacity: 1; } 80% { transform: translateY(16px); opacity: 1; } 81%, 100% { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quill-drop .ink-bead { animation: none; } }
+:root[data-motion="still"] .quill-drop .ink-bead { animation: none; }
+
+.quill-key { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .quill-key {
+    display: block; position: fixed; z-index: 5; right: 12px; bottom: 12px; min-height: 44px; padding: 0 .9em; cursor: pointer;
+    font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
+  }
+  .quill-key ~ .study-news { bottom: 66px; }
+}
+
+/* ── in the Codex ── */
+.f-specimens button > .f-tick { position: absolute; top: .1em; right: .3em; z-index: 1; font-size: .82em; line-height: 1; }
+.f-tick.f-a, .f-info .f-mark.f-a, .f-copyists .f-a { color: var(--copy-a); }
+.f-tick.f-b, .f-info .f-mark.f-b, .f-copyists .f-b { color: var(--copy-b); }
+.f-tick.f-c, .f-info .f-mark.f-c, .f-copyists .f-c { color: var(--copy-c); }
+.f-info .f-mark { min-width: 44px; min-height: 36px; font-size: 1.25em; text-decoration: none; }
+.f-info .f-marked { font-style: italic; font-size: 1em; margin: 0; }
+.f-info .f-marked:empty { display: none; }
+.f-info .f-own, .f-copyists .f-own { color: var(--copy-own); }
+.f-write { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.2em; width: 88%; }
+.f-write textarea { width: 100%; box-sizing: border-box; font: 1.2em/1.1 var(--hand); color: var(--copy-own); background: transparent; border: 1px solid; padding: .3em; resize: none; }
+.f-copyists { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1em 1.3em; flex: none; text-align: center; }
+.f-copyists p, .f-copyists aside { flex: 1 0 100%; margin: 0; }
+.f-copyists .f-own { font: 1.2em/1.05 var(--hand); transform: rotate(-1deg); }
+.f-leaf .f-copyists button { min-height: 2em; color: var(--f-rubric); text-decoration: underline; text-underline-offset: .2em; }
+
+/* ── the pages ── */
+.copy-page { width: min(760px, 96vw); }
+.copy-page h3 { margin: 0; font: 400 1.25em/1.2 'IM Fell English', serif; color: inherit; letter-spacing: 0; text-transform: none; }
+.copy-said { font: italic 400 1.12em/1.3 'IM Fell English', serif; margin: .35em 0 !important; }
+.copy-pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.copy-pages li { border: 1px solid var(--bell-ink); padding: 8px; text-align: center; }
+.copy-pages b { font-weight: 400; font-style: italic; }
+.copy-sheet { display: block; width: 100%; height: auto; }
+.copy-table { width: min(900px, 96vw); }
+.copy-laying { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.copy-stack { border: 1px solid var(--bell-ink); }
+.copy-turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.copy-turn button { min-width: 44px; font-size: 1.2em; line-height: 1; }
+.copy-found { min-height: 8.6em; }
+.copy-tally { display: flex; justify-content: space-between; }
+.copy-tally span { opacity: .45; }
+.copy-tally .laid { opacity: 1; text-decoration: underline; text-underline-offset: .25em; }
+.copy-tick { width: 1.7em; height: .95em; }
+.copy-under form, .copy-names form { display: grid; gap: 8px; justify-items: start; }
+.bell-page input, .bell-page textarea { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: .45em .6em; width: 100%; box-sizing: border-box; border-radius: 0; }
+.copy-bound { width: min(560px, 94vw); }
+.copy-cover { width: min(260px, 70%); margin: 12px auto; }
+.copy-keeper { font: italic 400 1.08em/1.3 'IM Fell English', serif; }
+.copy-names { list-style: none; padding: 0; margin: .6em 0; display: grid; gap: 6px; }
+.copy-signed { font-size: 1.4em; word-spacing: .6em; }
+.bell-page .dispute-index p button { margin-left: .8em; }
+.copy-blank { display: inline-block; width: 12em; border-bottom: 1px solid; }
+
+/* ── the paper table ── */
+.paper-page { width: min(980px, 97vw); }
+.paper-table { display: grid; grid-template-columns: min(52dvh, 54%) minmax(0, 1fr); gap: 20px; align-items: start; }
+.paper-board { position: relative; aspect-ratio: 1; border: 1px solid var(--bell-ink); }
+.paper-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.paper-lit { fill: none; stroke: #c99a3c; stroke-width: 3.4; stroke-linecap: round; }
+.bell-page .paper-point { position: absolute; width: 11.5%; aspect-ratio: 1; translate: -50% -50%; padding: 0; min-height: 0; border: 0; border-radius: 50%; background: none; }
+.paper-point svg { display: block; width: 100%; height: 100%; }
+.paper-point.ghost svg { opacity: .5; }
+.bell-page .paper-point.open::after { content: ''; position: absolute; inset: 24%; border: 2px dashed var(--bell-mark); border-radius: 50%; }
+.bell-page .paper-point.open:hover::after { background: var(--bell-mark); }
+.bell-page button.paper-point[aria-pressed="true"], .bell-page .paper-hand button[aria-pressed="true"] { background: none; outline: 3px solid var(--bell-mark); outline-offset: 1px; }
+.bell-page button.paper-point:hover, .bell-page .paper-hand button:hover { background: none; }
+/* A stone's base value, where it is not the usual 10. */
+.paper-worth { position: absolute; right: -14%; bottom: -10%; min-width: 1.5em; padding: 0 .2em; font: 400 13px/1.35 'EB Garamond', Georgia, serif; text-align: center; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
+.paper-hand button { position: relative; }
+.paper-hand { display: flex; flex-wrap: wrap; gap: 10px; min-height: 62px; align-items: center; }
+.bell-page .paper-hand button { width: 60px; height: 60px; padding: 4px; }
+.paper-hand svg { display: block; width: 100%; height: 100%; }
+.paper-news { min-height: 4.1em; }
+.paper-keys { justify-content: flex-start; align-items: center; }
+.bell-page button:disabled { opacity: .4; cursor: default; }
+.paper-rules { margin: 14px 0 0; border-top: 1px solid; padding-top: 8px; font-size: .92em; line-height: 1.25; }
+.paper-rules dt { font-style: italic; }
+.paper-rules dd { margin: 0 0 .5em; }
+
+/* ── The Book of Disputes ── */
+.dispute-index { display: grid; gap: 4px; margin: 12px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--bell-ink); }
+.dispute-index > div { display: flex; align-items: center; gap: 5px; }
+.dispute-author { flex: 0 0 8em; font-style: italic; }
+.bell-page .dispute-index button { min-width: 44px; min-height: 34px; padding: .1em .4em; }
+.dispute-index .settled::after { content: ' ✓'; }
+.bell-page .dispute-index button[aria-current="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
+.dispute-index p { margin: 4px 0 0; }
+.dispute-ask { font-size: 1.12em; }
+.dispute .paper-table { margin-top: 10px; grid-template-columns: min(42dvh, 54%) minmax(0, 1fr); }
+.dispute h3, .dispute-ask { display: inline; margin-right: .6em !important; }
+.dispute-answer { margin-top: 12px; }
+.dispute-answer summary { cursor: pointer; }
+
+/* ── the best actions ── */
+.best-list { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bell-page .best-list button { width: 100%; height: 100%; text-align: left; }
+.best-list b { display: block; font-size: 1.15em; font-weight: 400; overflow-wrap: anywhere; }
+.best-list span { font-size: .88em; }
+.best-points { font-size: 1.5em; }
+.best-sheet ul { margin: .4em 0; padding-left: 1.1em; max-height: 13em; overflow: auto; }
+.best-sheet [role="status"] { min-height: 11em; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .copy-laying, .paper-table { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .copy-stack { width: min(100%, 44dvh); margin: auto; box-sizing: border-box; }
+  .paper-board { width: min(100%, 52dvh); margin: auto; box-sizing: border-box; }
+  .copy-pages { gap: 6px; }
+  .copy-pages li { padding: 3px; }
+  .dispute-author { display: none; }
+  .bell-page .dispute-index button { flex: 1; min-width: 0; padding: 0; }
+  .dispute-index .settled::after { content: none; }
+  .bell-page .dispute-index .settled { border-bottom-width: 5px; }
+  .dispute .paper-table { grid-template-columns: minmax(0, 1fr); }
+  .best-list { grid-template-columns: 1fr 1fr; }
+  .paper-news { min-height: 5.3em; margin: .3em 0; }
+}
+
+@supports (--engraved: 1) {
+  :root.edition-engraved .paper-lit { stroke: #c99a3c; }
+  :root.edition-engraved .bell-page :is(button.paper-point, .paper-hand button):is(:hover, [aria-pressed="true"]) { background: none; color: inherit; }
+}
