@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createStore } = require('./store.cjs');
@@ -33,6 +33,120 @@ test('only game pages may navigate and assets cannot escape dist', () => {
     'ninefold://game/..%2Fmain.cjs', 'ninefold://game/C%3A%5Csecret']) {
     assert.equal(assetPath('dist', url), null);
   }
+});
+
+const { createUpdates, digest, validManifest, SHELL } = require('./update.cjs');
+
+/** An app that shipped with version 1, and a site that can publish others. */
+function setup(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'ninefold-update-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = path.join(dir, 'dist');
+  const version = (built, files, shell = SHELL) => ({
+    files, manifest: { shell, built, files: Object.fromEntries(Object.entries(files).map(([name, text]) => [name, digest(text)])) },
+  });
+  const first = version(1, { 'index.html': 'one', 'music/study.mp3': 'song' });
+  mkdirSync(path.join(root, 'music'), { recursive: true });
+  for (const [name, text] of Object.entries(first.files)) writeFileSync(path.join(root, name), text);
+  writeFileSync(path.join(root, 'update.json'), JSON.stringify(first.manifest));
+  const site = { live: first, asked: [] };
+  const fetch = async url => {
+    const name = new URL(url).pathname.slice(1);
+    site.asked.push(name);
+    const body = name === 'update.json' ? JSON.stringify(site.live.manifest) : site.live.files[name];
+    return new Response(body ?? null, { status: body === undefined ? 404 : 200 });
+  };
+  const directory = path.join(dir, 'updates');
+  return { site, version, directory,
+    launch: () => createUpdates({ root, directory, fetch, site: 'https://test/' }),
+    steam: () => createUpdates({ root, directory, fetch, site: 'https://test/', enabled: false }) };
+}
+const text = (updates, name) => readFileSync(updates.file(name), 'utf8');
+
+test('an update fetches only what changed and opens on the next launch', async t => {
+  const { site, version, launch } = setup(t);
+  const app = launch();
+  assert.equal(app.choose(), null);
+  assert.equal(await app.check(), 'current');
+  site.live = version(2, { 'index.html': 'two', 'assets/new.js': 'code', 'music/study.mp3': 'song' });
+  site.asked = [];
+  assert.equal(await app.check(), 'ready');
+  assert.deepEqual(site.asked, ['update.json', 'index.html', 'assets/new.js']);
+  assert.equal(text(app, 'index.html'), 'one');
+  const next = launch();
+  assert.equal(next.choose().built, 2);
+  next.confirm();
+  assert.equal(text(next, 'index.html'), 'two');
+  assert.equal(text(next, 'assets/new.js'), 'code');
+  assert.match(next.file('assets/new.js'), /\.js$/);
+  assert.equal(text(next, 'music/study.mp3'), 'song');
+  assert.equal(next.file('gone.js'), null);
+  // An older publication never replaces a newer one.
+  site.live = version(1, { 'index.html': 'one' });
+  assert.equal(await next.check(), 'current');
+});
+
+test('a mismatched, missing or damaged file is never opened', async t => {
+  const { site, version, directory, launch } = setup(t);
+  site.live = version(2, { 'index.html': 'two' });
+  site.live.files['index.html'] = 'not what the list says';
+  await assert.rejects(launch().check(), /does not match/);
+  assert.equal(launch().choose(), null);
+  delete site.live.files['index.html'];
+  await assert.rejects(launch().check(), /404/);
+  site.live.files['index.html'] = 'two';
+  assert.equal(await launch().check(), 'ready');
+  const [file] = readdirSync(path.join(directory, 'files'));
+  writeFileSync(path.join(directory, 'files', file), 'damaged');
+  const app = launch();
+  assert.equal(app.choose(), null);
+  assert.equal(text(app, 'index.html'), 'one');
+  // The next check repairs it.
+  assert.equal(await app.check(), 'ready');
+  assert.equal(launch().choose().built, 2);
+});
+
+test('an update that does not start is dropped until a newer one', async t => {
+  const { site, version, launch } = setup(t);
+  site.live = version(2, { 'index.html': 'broken' });
+  await launch().check();
+  const app = launch();
+  assert.equal(app.choose().built, 2);
+  app.reject();
+  assert.equal(text(app, 'index.html'), 'one');
+  assert.equal(await app.check(), 'current');
+  assert.equal(launch().choose(), null);
+  site.live = version(3, { 'index.html': 'mended' });
+  assert.equal(await app.check(), 'ready');
+  // Two launches that never finish, as when the whole app dies, count as a failure too.
+  assert.equal(launch().choose().built, 3);
+  assert.equal(launch().choose().built, 3);
+  assert.equal(launch().choose(), null);
+});
+
+test('Steam keeps its own copy up to date', async t => {
+  const { site, version, launch, steam } = setup(t);
+  site.live = version(2, { 'index.html': 'two' });
+  // Fetched by a copy from elsewhere, which shares this folder.
+  assert.equal(await launch().check(), 'ready');
+  site.asked = [];
+  const app = steam();
+  assert.equal(app.choose(), null);
+  assert.equal(await app.check(), 'current');
+  assert.equal(text(app, 'index.html'), 'one');
+  assert.deepEqual(site.asked, []);
+});
+
+test('a game that needs a newer app, or an unsafe list, is refused', async t => {
+  const { site, version, launch } = setup(t);
+  site.live = version(2, { 'index.html': 'two' }, SHELL + 1);
+  assert.equal(await launch().check(), 'app');
+  assert.equal(launch().choose(), null);
+  for (const name of ['../main.cjs', 'a/../../b', 'C:\\x', '/etc/x', '.hidden']) {
+    assert.ok(!validManifest(version(2, { 'index.html': 'x', [name]: 'y' }).manifest), name);
+  }
+  site.live = version(2, { 'index.html': 'two', '../main.cjs': 'bad' });
+  await assert.rejects(launch().check(), /Unreadable/);
 });
 
 test('Steam is optional, and is told each achievement once', () => {
