@@ -40,8 +40,8 @@ import {
   relicPrice,
 } from './game/defs';
 import * as lore from './lore';
-import { hintFor } from './unlockView';
-import type { Opened, Rung } from './game/unlocks';
+import { UNKNOWN } from './unlockView';
+import { LADDER, type Opened } from './game/unlocks';
 import { TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
@@ -55,8 +55,8 @@ export interface Entry {
   note?: string;
   margin?: string;
   secret?: boolean;
-  /** How to open a locked entry. */
-  hint?: string;
+  /** Not yet unlocked. */
+  locked?: boolean;
   mark?: string;
 }
 export interface Chapter {
@@ -86,12 +86,9 @@ const emblems = ['emblem-philosophy', 'emblem-alchemy', 'emblem-spirit'] as cons
 // Build the index once per visit. Only ink the plates on the two visible leaves.
 export function catalog(met: readonly string[], open?: Opened): Record<string, Chapter> {
   const known = new Set(met);
-  /** A locked entry keeps its picture, to print in silhouette, and gives up its name for a hint. */
-  function lock(is: boolean | undefined, entry: Entry, find: (rung: Rung) => boolean | undefined): Entry[] {
-    if (is !== false) return [entry];
-    const hint = hintFor(find);
-    return hint ? [{ name: '', rule: '', secret: true, hint, group: entry.group, art: entry.art }] : [];
-  }
+  /** A locked entry keeps its picture, to print in silhouette, and gives up its name. */
+  const lock = (is: boolean | undefined, entry: Entry): Entry[] =>
+    is === false ? [{ name: UNKNOWN, rule: '', secret: true, locked: true, group: entry.group, art: entry.art }] : [entry];
   const opens = (a: Entry, b: Entry) => Number(!!a.secret) - Number(!!b.secret);
   return {
     relics: {
@@ -115,7 +112,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
               : id === 'shopkeepers-ledger'
                 ? 'relics'
                 : undefined,
-          }, (rung) => rung.drawers?.some((drawer) => drawer.relics.includes(id)));
+          });
         })
         .sort((a, b) => opens(a, b) || order(a, b)),
     },
@@ -147,7 +144,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         price: inscriptionPrice(type),
         mark: stacking() && !repeatCut(type) ? 'Once per stone' : '',
         art: () => stoneSvg({ id: `folio-i-${type}`, color: colors[i % 3], type }),
-      }, (rung) => rung.inscriptions?.includes(type))).sort((a, b) => opens(a, b) || order(a, b)),
+      })).sort((a, b) => opens(a, b) || order(a, b)),
     },
     engravings: {
       name: 'Engravings',
@@ -158,7 +155,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         art: () => engravingMark(id),
         mark: stacking() && !repeatMark(id) ? 'Once per point' : '',
         margin: i === 0 ? 'engravings' : undefined,
-      }, (rung) => rung.engravings?.includes(id))).sort((a, b) => opens(a, b) || order(a, b)),
+      })).sort((a, b) => opens(a, b) || order(a, b)),
     },
     services: {
       name: 'Services',
@@ -183,13 +180,14 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
       name: 'Boards',
       entries: BOARD_IDS.flatMap((id) => {
         const d = boardOf(id);
+        if (open && !open.boards.includes(id) && LADDER.some((rung) => rung.board === id && rung.unlisted)) return [];
         return lock(open?.boards.includes(id), {
           name: d.name,
           rule: d.blurb,
           note: lore.BOARD_FLAVOR[id],
           art: () => miniFace(d, 4),
           margin: d.name.includes('Ascetic') ? 'boards' : undefined,
-        }, (rung) => rung.board === id);
+        });
       }),
     },
     devices: {
@@ -200,7 +198,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         note: lore.INSTRUMENT_FLAVOR[id],
         margin: INSTRUMENT_DEFS[id].name.includes('Balance') ? 'devices' : undefined,
         art: () => (ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)),
-      }, (rung) => rung.device === id)),
+      })),
     },
     formations: {
       name: 'Formations',

@@ -75,7 +75,7 @@ In **Actions → Ninefold desktop builds**, choose a successful run and download
 
 Browser saves stay in the browser. Both desktop editions share local files under `%APPDATA%\Ninefold\saves` on Windows or `~/Library/Application Support/Ninefold/saves` on Mac. Each write replaces a file after the new contents are flushed. The default desktop Attempt and Shopkeeper record keep stable slots across balance changes. Experimental presets retain separate slots. There is no automatic browser import or sync between machines.
 
-Desktop builds start with part of the collection and open the rest as you play. The web version is complete. Add `?ladder` to its address to try the locked game. See [the unlock ladder](docs/unlocks.md).
+Desktop builds start with part of the collection and open the rest as you play. Anything still locked shows only as **???**. The web version is complete. Add `?ladder` to its address to try the locked game. See [the unlock ladder](docs/unlocks.md).
 
 For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After a web build, run `npm --prefix desktop start -- --ninefold-smoke` for the startup check. Before distributing a build, also test prelude playback, music, fullscreen, a Workshop save and a complete quit and relaunch on each target.
 
@@ -242,7 +242,7 @@ Later Workshops carry more rare and legendary items. From Measure I to IX, rare 
 
 Complete all nine Measures to win. You can then conclude the Attempt or continue Beyond the Ninth. Each subsequent target increases by 50%, rounded to the nearest point. If you miss the target, the Attempt Over screen shows your score, the shortfall and whether you ran out of actions or had no legal moves.
 
-## The nine Degrees
+## The eighteen Degrees
 
 Win an Ordinary Attempt to unlock Degree I. Each victory at your highest unlocked Degree opens the next for every board and device. You can change pairs between wins or revisit any unlocked Degree during preparation. Keeping the Ninth is enough, even if you continue Beyond.
 
@@ -261,6 +261,15 @@ Each Degree keeps the rules above it.
 | VII | Spare actions earn at most $2 per Measure. |
 | VIII | Begin Measure VII with one fewer action. |
 | IX | The Third Seal doubles the opening target of Measure IX. Break it with five distinct lines. |
+| X | The Workshop never sets out a second relic. Omen rewards stand apart. |
+| XI | Relics cost $1 more. |
+| XII | Begin Measure VIII with one fewer action. |
+| XIII | Each Measure before the Ninth carries the Afflictions of the one after it. |
+| XIV | Overcoming an Omen pays $2 less. |
+| XV | Each Seal takes one more distinct line to break. |
+| XVI | Begin without a starting relic. |
+| XVII | Targets from Measure IV to IX rise by 10%. |
+| XVIII | Two Omens fall on Measure IX. |
 
 Each distinct line scored in a sealed Measure removes an equal share of the extra target. A Double can remove two shares. Repeating a line removes none. You win as soon as your score meets the current target, even with the Seal intact. The Hollow follows the same rule.
 

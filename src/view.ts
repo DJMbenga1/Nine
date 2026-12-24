@@ -63,7 +63,7 @@ import { cabinetIds, isLocked } from './found';
 import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
-import { lockedSlot } from './unlockView';
+import { UNKNOWN, lockedSlot } from './unlockView';
 import type { Opened } from './game/unlocks';
 import type { InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -80,7 +80,7 @@ import { egDevice } from './art/engraved/devices';
 import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plates/workshop';
 import { badge, degreeKey, degreeName, sealLabel, showDegrees, type DegreeDisplay } from './degreeView';
 import { bestMark } from './degrees';
-import { openingTarget, sealSize } from './game/degrees';
+import { LAST_DEGREE, openingTarget, sealSize } from './game/degrees';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -4298,7 +4298,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         introStamp = key;
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
-        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, sealSize(live.round, next.degrees?.level)) : '';
+        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, next.degrees?.level) : '';
         if (show && ENGRAVED) fitOmenPage(intro);
         if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
       }
@@ -5668,7 +5668,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
-      <h4 class="codex-sub">The nine Degrees</h4>
+      <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Keep the Ninth to open Degree I. A victory on your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
       <h4 class="codex-sub">Devices</h4>
@@ -5785,7 +5785,7 @@ function workshopSetting(model: Model): string {
     const on = model.workshop === id;
     return earned
       ? `<button type="button" class="room-choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="set-workshop" data-workshop="${id}"><b>${info.name}</b><span>${info.place}</span></button>`
-      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" disabled><b>${info.name}</b><span>${info.earn}</span></button>`;
+      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" aria-label="Locked room" disabled><b>${UNKNOWN}</b></button>`;
   }).join('');
   return `<div class="setting workshop-setting">
       <span class="setting-label" id="workshop-label">Workshop</span>
@@ -6211,7 +6211,7 @@ function endMarkup(model: Model): string {
     <div class="cert-border">
       <header class="cert-head">
         ${corners}
-        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === 9 ? ' · All nine kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
+        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === LAST_DEGREE ? ' · All eighteen kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
         <p class="cert-line">${model.parting ?? lines.join(' ')}
@@ -7061,7 +7061,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       held: copies(model.relics, item.id),
       rule: relicRule(item.id, model, !item.sold),
-      price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
+      price: relicPrice(item.id, model.degrees?.level), sold: item.sold, why: short(relicPrice(item.id, model.degrees?.level)), verb: 'Buy', placard: 'hangs on your rack',
     };
   }
   if (kind === 'engraving') {
@@ -7528,12 +7528,12 @@ function naturePrompt(nature: NatureGift['nature'], count: number): string {
   return `Choose ${amount} to become ${result}`;
 }
 
-export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible'>): string {
+export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible' | 'degrees'>): string {
   const pick = model.picking;
   if (pick?.kind !== 'nature') return '';
   const relic = RELIC_DEFS[pick.relic];
   const nature = INTRINSIC_DEFS[pick.nature];
-  const price = pick.purchase ? ` · $${relicPrice(pick.relic)}` : '';
+  const price = pick.purchase ? ` · $${relicPrice(pick.relic, model.degrees?.level)}` : '';
   const cards = model.eligible.map(stone => {
     const chosen = pick.selected.includes(stone.id);
     const result = chosen ? { ...stone, intrinsic: pick.nature, rarity: nature.rarity } : stone;

@@ -1,14 +1,15 @@
 import type { Prize } from '../finale';
-import type { InstrumentId } from '../game/types';
+import type { EngravingId, InstrumentId, RelicId, StoneType } from '../game/types';
 import { degreePlate } from './degreePlates';
 import { boardOf } from '../game/board';
-import type { Rung } from '../game/unlocks';
+import type { Find, Rung } from '../game/unlocks';
 import { egDevice } from './engraved/devices';
 import { radiance } from './engraved/radiance';
 import { boardPlate } from './face';
 import { n2 } from './ink';
 import { rand } from './rough';
-import { relicMedallion } from './sigils';
+import { engravingMark, relicMedallion } from './sigils';
+import { stoneSvg } from './stones';
 
 // All the dies share the same pin at (0, 0), from the centre of the dial to the closing leaf.
 const black = '#211813', dark = '#5c341e', brass = '#c9933e', gold = '#f8d378', white = '#fff5d9';
@@ -73,12 +74,16 @@ const letter = g('rotate(-9)', path('M-54 -33H54V34H-54Z', white, black, 2.4) + 
 const inset = (x: number, y: number, w: number, h: number, art: string) =>
   `<svg x="${x}" y="${y}" width="${w}" height="${h}">${art}</svg>`;
 
-/** A board, a device, or the device standing in front of its board. */
 function openedDie({ board, device }: Rung) {
-  if (board && device) return inset(-49, -58, 82, 82, boardPlate(boardOf(board))) + inset(-22, 4, 76, 56, egDevice(device, 'prize-device'));
   if (board) return inset(-48, -48, 96, 96, boardPlate(boardOf(board)));
   if (device) return inset(-60, -44, 120, 88, egDevice(device, 'prize-device'));
   return inset(-56, -56, 112, 112, relicMedallion('painter'));
+}
+
+function foundDie({ kind, id }: Find) {
+  if (kind === 'relics') return inset(-56, -56, 112, 112, relicMedallion(id as RelicId));
+  if (kind === 'engravings') return inset(-46, -46, 92, 92, engravingMark(id as EngravingId));
+  return inset(-46, -46, 92, 92, stoneSvg({ id: `prize-${id}`, color: 'red', type: id as StoneType }));
 }
 
 function die(prize: Prize, device: InstrumentId) {
@@ -89,6 +94,7 @@ function die(prize: Prize, device: InstrumentId) {
       if (prize.room === 'seance') return planchette;
       return letter;
     case 'opened': return openedDie(prize.rung);
+    case 'found': return foundDie(prize.find);
     case 'page': return letter;
     case 'degree':
       return `<svg x="-68" y="-68" width="136" height="136">${degreePlate(prize.level)}</svg>`;

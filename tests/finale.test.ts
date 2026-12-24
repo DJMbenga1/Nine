@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rewardsMarkup } from '../src/finaleView';
 import { finaleFor, ladderFinale, prizeInterval } from '../src/finale';
 import { leaves } from '../src/keeperBook';
-import { DEEDS } from '../src/game/unlocks';
+import { DEEDS, FINDS } from '../src/game/unlocks';
 
 const game = { boardId: 'classic', instrumentId: 'astrolabe', degree: 0 } as const;
 
@@ -44,24 +44,26 @@ describe('after the Ninth', () => {
   });
 
   it('gives each deed on the ladder a medal, before the page and the Degree', () => {
-    const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6']);
-    expect(win.prizes.map(p => p.kind)).toEqual(['room', 'opened', 'opened', 'page', 'mastery', 'degree']);
-    expect(win.prizes[1]).toMatchObject({ label: 'Device unlocked', title: 'The Balance', detail: 'The Crossroads, Palimpsest' });
-    expect(win.prizes[2].title).toBe('The Nexus and The Automaton');
+    const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6', 'relics:the-pontifex']);
+    expect(win.prizes.map(p => p.kind)).toEqual(['room', 'found', 'opened', 'opened', 'page', 'mastery', 'degree']);
+    expect(win.prizes[1]).toMatchObject({ label: 'Relic unlocked', title: 'The Pontifex', detail: 'For scoring a Bridge' });
+    expect(win.prizes[2]).toMatchObject({ label: 'Device unlocked', title: 'The Carillon', detail: 'For keeping Measure VI' });
+    expect(win.prizes[3].title).toBe('The Weaver');
   });
 
   it('shows what a loss opened, without the victory crest', () => {
     expect(ladderFinale([])).toBeUndefined();
-    const loss = ladderFinale(['measure-3', 'attempt'])!;
-    expect(loss.prizes.map(p => p.title)).toEqual(['The Carillon', 'The Weaver']);
+    const loss = ladderFinale(['measure-6', 'engravings:echo'])!;
+    expect(loss.prizes.map(p => p.title)).toEqual(['The Echo', 'The Carillon']);
     expect(rewardsMarkup(loss, game.instrumentId, '')).not.toContain('victory-crest');
     expect(rewardsMarkup(finaleFor(game, 1, [], false), game.instrumentId, '')).toContain('victory-crest');
   });
 
-  it('has words and art for every rung', () => {
-    const { prizes } = ladderFinale(DEEDS)!;
-    expect(prizes).toHaveLength(DEEDS.length);
+  it('has words and art for every rung and every find', () => {
+    const { prizes } = ladderFinale([...DEEDS, ...FINDS.map(find => find.key)])!;
+    expect(prizes).toHaveLength(DEEDS.length + FINDS.length);
     for (const prize of prizes) expect(prize.title && prize.detail).toBeTruthy();
+    expect(prizes.map(p => p.detail).join()).not.toMatch(/undefined|NaN/);
     expect(rewardsMarkup({ prizes }, game.instrumentId, '')).not.toContain('undefined');
   });
 });

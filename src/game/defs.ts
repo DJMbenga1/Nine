@@ -434,8 +434,8 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
 
 /** What this relic costs in the Workshop under the balance in play. */
-export function relicPrice(id: RelicId): number {
-  return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
+export function relicPrice(id: RelicId, degree = 0): number {
+  return BALANCE.relicPrices[RELIC_DEFS[id].rarity] + Number(degree >= 11);
 }
 
 /** Ordinary and bonus offers use the Measure just completed. Endless keeps the ninth weights. */

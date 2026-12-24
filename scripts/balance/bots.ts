@@ -719,11 +719,11 @@ export function purchases(state: GameState, preferred?: OrdinaryColor, spread = 
 
   shop.relics.forEach((offer, index) => {
     if (offer.sold || !canOwn(state.relics, offer.id)) return;
-    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index) });
+    out.push({ label: `relic ${offer.id}`, kind: 'relic', id: offer.id, price: relicPrice(offer.id, state.degree), buy: (s) => buyRelic(s, index) });
   });
   shop.bonus?.forEach((offer, index) => {
     if (offer.sold || !canOwn(state.relics, offer.id)) return;
-    out.push({ label: `relic ${offer.id} (Omen)`, kind: 'relic', id: offer.id, price: relicPrice(offer.id), buy: (s) => buyRelic(s, index, true) });
+    out.push({ label: `relic ${offer.id} (Omen)`, kind: 'relic', id: offer.id, price: relicPrice(offer.id, state.degree), buy: (s) => buyRelic(s, index, true) });
   });
   shop.stones.forEach((offer, index) => {
     if (offer.sold) return;

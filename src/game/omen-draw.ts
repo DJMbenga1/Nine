@@ -94,7 +94,9 @@ export function lockOmen(state: GameState, round: number): GameState {
   // Single-achievement counters can matter greatly, but need evidence of that achievement.
   const weight = (id: OmenId) => (id === 'unison' || id === 'broken-circle' ? 0.25 : 1) + strength * fit(id);
   const rng = streamOf(seed, STREAM.schedule, round);
-  const pairs = challenge.combinedFrom != null && round > 9 && round >= challenge.combinedFrom
+  const paired = round === 9 ? (state.degree ?? 0) >= 18
+    : challenge.combinedFrom != null && round > 9 && round >= challenge.combinedFrom;
+  const pairs = paired
     ? COMBINED_OMENS.filter((pair) => pair.every(eligible))
     : [];
   const omens = pairs.length
@@ -109,5 +111,5 @@ export function lockOmen(state: GameState, round: number): GameState {
   const schedule = [...challenge.schedule];
   schedule[slot] = omens[0];
   const pale = omens[0] === 'pale-stone' ? drawPaleNature(state, round) ?? challenge.pale : challenge.pale;
-  return { ...state, challenge: { ...challenge, schedule, pale } };
+  return { ...state, challenge: { ...challenge, schedule, pale, ...(omens[1] ? { second: omens[1] } : {}) } };
 }

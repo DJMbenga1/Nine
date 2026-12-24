@@ -152,7 +152,7 @@ import { canStartEngraving, inventoryReport, type InventoryReport } from './game
 import './degree.css';
 import './unlock.css';
 import './finale.css';
-import { ladderOn, loadLadder, markSeen, noteDeeds, opened } from './profile';
+import { ladderOn, loadLadder, markSeen, noteDeeds, noteFinds, opened } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
@@ -1725,6 +1725,9 @@ function noteEarned(game: GameState) {
     freshRoom = fresh[fresh.length - 1];
     (playlog.newRooms ??= []).push(...fresh);
   }
+  // An Attempt has one share of finds, whether it ends at the Ninth, short of it or Beyond.
+  const finds = noteFinds(ladder, game, playlog.finds);
+  if (finds) playlog.finds = (playlog.finds ?? 0) + finds;
   if (game.phase === 'victory' && !finale) {
     const previous = bestMark(degreeBook, game.boardId, game.instrumentId);
     if (keepNinth(degreeBook, game.boardId, game.instrumentId, game.degree ?? 0)) {
