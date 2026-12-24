@@ -84,7 +84,7 @@ describe('engraved score in the margin', () => {
     expect(beats.filter(b => b.kind === 'formation')).toMatchObject([{ id: 'perfect-ring', points: 1000n }]);
   });
 
-  it('keeps direct mastery visible when Reflection claims one arm of a Double Mill', () => {
+  it('shows only Reflection when it is completed with a second line', () => {
     const { game } = double();
     game.relics = [];
     game.board.fill(null);
@@ -93,15 +93,14 @@ describe('engraved score in the margin', () => {
     game.scoredLines = [2];
     const played = placeStone(game, 0, 0);
     const lines = reckon(played).filter(b => b.kind === 'mill');
-    expect(lines.map(line => line.formation)).toEqual(['reflection', 'double']);
-    expect(lines[0].bonusIndex).toBeUndefined();
-    expect(lines[1].flats[lines[1].bonusIndex!]).toMatchObject({ label: 'Double Mill', amount: 55 });
+    expect(lines.map(line => line.formation)).toEqual(['reflection', 'reflection']);
+    for (const line of lines) expect(line).toMatchObject({ name: 'Stone Score', bonus: 0, mastery: null });
     expect(reckon(played).filter(b => b.kind === 'formation')).toMatchObject([{ id: 'reflection', points: 300n }]);
     const preview = previewLines(lines, played.score!.exact,
-      ['Double Mill · Mastery I +55 a line', 'Reflection · Mastery I +300'], false, 'Point I');
-    expect(preview).toContain('Double Mill · Mastery I');
-    expect(preview).toContain('Reflection · Mastery I');
-    expect(preview.match(/\+55/g)).toHaveLength(1);
+      ['Reflection · Mastery I +300'], false, 'Point I');
+    expect(preview).toContain('<header>Reflection</header>');
+    expect(preview).not.toContain('Double Mill');
+    expect(preview.match(/\+300/g)).toHaveLength(1);
   });
 
   it('compares matching sources in one row and keeps both line totals', () => {

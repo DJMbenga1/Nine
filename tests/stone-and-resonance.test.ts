@@ -219,15 +219,16 @@ describe('resonance playback on mixed formations', () => {
     s.board.fill(null);
     for (const pos of [1, 2, 4, 5, 6, 7, 9, 17]) s.board[pos] = stone({ id: 'p' + pos });
     s.board[1]!.baseValue = 85;
-    s.board[7]!.baseValue = 20;
+    // Each closing line outweighs the other at the mill it touches.
+    s.board[7]!.baseValue = 200;
     standing(s);
     s.scoredLines = [0, ...s.completedMills];
     const result = placeStone(s, 0, 0);
-    expect(result.score?.mills.map(m => m.formation)).toEqual(['reflection', 'double']);
+    expect(result.score?.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     const beats = reckon(result);
     const pulses = beats.filter(b => b.kind === 'resonance');
     expect(pulses.map(b => [b.sourceId, b.relics])).toEqual([
-      [3, ['chromatic-bridge', 'harmonic-crown', 'the-long-road']],
+      [3, ['chromatic-bridge', 'the-long-road']],
       [0, ['chromatic-bridge', 'ouroboric-echo', 'the-long-road']],
     ]);
     expect(beats.filter(b => b.kind === 'mill').flatMap(b => b.relics)).toEqual([]);

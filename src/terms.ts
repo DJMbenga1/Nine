@@ -144,9 +144,9 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Formations',
     terms: [
-      { term: 'Formation', means: 'The pattern completed by a mill. Each distinct stone in the pattern scores once before repeats. Each closing line earns one formation.' },
+      { term: 'Formation', means: 'The pattern completed by a mill. Each distinct stone in the pattern scores once before repeats. Each action scores one formation, the highest it completes.' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
-      { term: 'Practice', means: 'Progress toward mastery. Each direct formation earns one practice per action. Spectrum, Reflection and Perfect Ring earn one per award.' },
+      { term: 'Practice', means: 'Progress toward mastery. The formation an action scores earns one.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
     ],
   },
