@@ -40,11 +40,11 @@ function writeJson(file, value) {
 }
 
 /** `root` is the web build inside the app. `directory` is where updates are kept. */
-function createUpdates({ root, directory, fetch, site = SITE }) {
+function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) {
   const files = path.join(directory, 'files');
   const readyFile = path.join(directory, 'ready.json');
   const stateFile = path.join(directory, 'state.json');
-  const read = readJson(path.join(root, MANIFEST));
+  const read = enabled ? readJson(path.join(root, MANIFEST)) : null;
   const shipped = validManifest(read) ? read : null;
   let active = null;
   let checking = null;

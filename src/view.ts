@@ -72,6 +72,8 @@ import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
 import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
+import { showCredits } from './creditsView';
+import { desktop } from './desktop';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -459,6 +461,7 @@ export interface Hooks {
   closeReckoning(): void;
   openCase(): void;
   closeCase(): void;
+  setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -1004,6 +1007,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'endless') hooks.endless();
     else if (act === 'reveal-all') revealAll?.();
     else if (act === 'advance-finale') hooks.advanceFinale();
+    else if (act === 'credits') void showCredits();
+    else if (act === 'set-fullscreen') hooks.setFullscreen(!desktop()?.isFullscreen());
+    else if (act === 'quit-game') desktop()?.quit();
     else if (act === 'beyond') hooks.beyond();
     else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
@@ -3678,11 +3684,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     const slots = Math.min(9, next.hand.length);
-    const pick = slots ? '<span><kbd>' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
-    const shortcuts = (stone ? '<span class="point-key"><kbd>Enter</kbd> Confirm</span>' : pick)
-      + '<span class="inspect-key"><kbd>I</kbd> Inspect</span>'
-      + (canDiscard ? '<span><kbd>D</kbd> Discard</span>' : '')
-      + '<span><kbd>Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
+    const pick = slots ? '<span><kbd data-pad="A">' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
+    const shortcuts = (stone ? '<span class="point-key"><kbd data-pad="A">Enter</kbd> Confirm</span>' : pick)
+      + '<span class="inspect-key"><kbd data-pad="Y">I</kbd> Inspect</span>'
+      + (canDiscard ? '<span><kbd data-pad="X">D</kbd> Discard</span>' : '')
+      + '<span><kbd data-pad="B">Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
     const html = '<div><b>' + name + '</b><i>' + detail + '</i></div><div>' + shortcuts + '</div>';
     if (foot.innerHTML !== html) foot.innerHTML = html;
   }
@@ -5754,6 +5760,12 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
 }
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
+/** Desktop only: the browser has a key of its own for it. */
+function fullscreenKey(): string {
+  const shell = desktop();
+  return shell ? keyButton('set-fullscreen', `Full screen: ${shell.isFullscreen() ? 'on' : 'off'}`) : '';
+}
+
 function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied)}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
@@ -5762,6 +5774,7 @@ function settingsMarkup(model: Model): string {
     ${settingsControls(model)}
     ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
+    <div class="menu left extras">${keyButton('credits', 'Credits')}${fullscreenKey()}${desktop() ? keyButton('quit-game', 'Quit') : ''}</div>
   </section></div>`;
 }
 
@@ -5790,7 +5803,7 @@ export function pauseMarkup(model: Model): string {
   </section>`;
   if (model.menu === 'settings') {
     return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${settingsControls(model)}
-    <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
+    <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {
     return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
@@ -7371,8 +7384,8 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
         ${reserve}
         ${after}
         ${facts.sold || (ENGRAVED && facts.why) ? '' : ENGRAVED
-          ? '<p class="detail-quick">Double-click or press <kbd>B</kbd> to buy</p>'
-          : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
+          ? '<p class="detail-quick">Double-click or press <kbd data-pad="X">B</kbd> to buy</p>'
+          : '<p class="detail-quick">Shift-click a ware, or press <kbd data-pad="X">B</kbd>, to buy it at once</p>'}
       </div>
     </section>`;
 }

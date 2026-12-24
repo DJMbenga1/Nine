@@ -5,6 +5,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createStore } = require('./store.cjs');
 const { gamePage, assetPath } = require('./assets.cjs');
+const { connect } = require('./steam.cjs');
 
 test('saves survive restart, interrupted replacement and intentional deletion', t => {
   const dir = mkdtempSync(path.join(tmpdir(), 'ninefold-store-'));
@@ -56,7 +57,9 @@ function setup(t) {
     return new Response(body ?? null, { status: body === undefined ? 404 : 200 });
   };
   const directory = path.join(dir, 'updates');
-  return { site, version, directory, launch: () => createUpdates({ root, directory, fetch, site: 'https://test/' }) };
+  return { site, version, directory,
+    launch: () => createUpdates({ root, directory, fetch, site: 'https://test/' }),
+    steam: () => createUpdates({ root, directory, fetch, site: 'https://test/', enabled: false }) };
 }
 const text = (updates, name) => readFileSync(updates.file(name), 'utf8');
 
@@ -121,6 +124,19 @@ test('an update that does not start is dropped until a newer one', async t => {
   assert.equal(launch().choose(), null);
 });
 
+test('Steam keeps its own copy up to date', async t => {
+  const { site, version, launch, steam } = setup(t);
+  site.live = version(2, { 'index.html': 'two' });
+  // Fetched by a copy from elsewhere, which shares this folder.
+  assert.equal(await launch().check(), 'ready');
+  site.asked = [];
+  const app = steam();
+  assert.equal(app.choose(), null);
+  assert.equal(await app.check(), 'current');
+  assert.equal(text(app, 'index.html'), 'one');
+  assert.deepEqual(site.asked, []);
+});
+
 test('a game that needs a newer app, or an unsafe list, is refused', async t => {
   const { site, version, launch } = setup(t);
   site.live = version(2, { 'index.html': 'two' }, SHELL + 1);
@@ -131,4 +147,31 @@ test('a game that needs a newer app, or an unsafe list, is refused', async t => 
   }
   site.live = version(2, { 'index.html': 'two', '../main.cjs': 'bad' });
   await assert.rejects(launch().check(), /Unreadable/);
+});
+
+test('Steam is optional, and is told each achievement once', () => {
+  const quiet = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(connect(undefined, () => assert.fail('No app id, so nothing to load')), null);
+    assert.equal(connect(480, () => ({ init() { throw Error('Steam is closed'); } })), null);
+    const calls = [];
+    const steam = connect(480, () => ({ init: () => ({
+      utils: { isSteamRunningOnSteamDeck: () => true },
+      achievement: { isActivated: id => id === 'HELD', activate: id => { calls.push(id); return id !== 'OFFLINE'; } },
+    }) }));
+    assert.equal(steam.onDeck, true);
+    for (let i = 0; i < 2; i++) steam.achieve(['NEW', 'HELD', 'OFFLINE', '../x', 7]);
+    steam.achieve('NEW');
+    assert.deepEqual(calls, ['NEW', 'OFFLINE', 'OFFLINE']);
+  } finally { console.warn = quiet; }
+});
+
+test('uploads go to a private branch only', async () => {
+  const { appBuild } = await import('./steam-build.mjs');
+  const script = appBuild({ STEAM_APP_ID: '1000', STEAM_DEPOT_MAC: '1009', STEAM_DESCRIPTION: 'v1 "x"' }, '/in', '/out');
+  for (const part of ['"AppID" "1000"', '"1001"', '"1009"', '"SetLive" "playtest"', '"Desc" "v1  x "']) assert.ok(script.includes(part), part);
+  for (const env of [{}, { STEAM_APP_ID: 'x' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'default' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'a" "b' }]) {
+    assert.throws(() => appBuild(env, '/in', '/out'));
+  }
 });
