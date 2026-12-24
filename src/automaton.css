@@ -1,0 +1,56 @@
+/* The Sleeping Automaton (automatonView.ts): the portrait, the head face to face, and its strip on the board. */
+.portrait-eyes, .portrait-key { display: none; pointer-events: none; }
+.study[data-portrait~="awake"] .portrait-eyes, .study[data-portrait~="asleep"] .portrait-eyes, .study[data-portrait~="key"] .portrait-key { display: block; }
+.study[data-portrait~="asleep"] .open-eyes, .study[data-portrait~="awake"] .shut-eyes { display: none; }
+.study-scene .silhouette[data-toy] { cursor: pointer; }
+.study[data-portrait~="key"] .portrait-key { animation: key-sway 3.2s ease-in-out infinite; }
+@keyframes key-sway { 50% { translate: 0 3px; } }
+
+.head-page { width: min(860px, 96vw); }
+.head-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 26px; align-items: start; }
+.head-art { display: block; width: 100%; max-height: 62dvh; }
+.head-side > svg { display: block; width: min(100%, 34dvh, 280px); margin: 10px auto; }
+.head-side > .slip-art { width: min(100%, 340px); }
+.head-key svg { display: block; width: min(100%, 240px); margin: 12px auto; }
+.head-said { margin-top: 0; }
+.head-aside { font: italic 400 1.05em/1.3 'IM Fell English', serif; }
+.head-marks { list-style: none; margin: 10px 0; padding: 0; border-bottom: 1px solid; }
+.head-marks li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; padding: 4px 0; border-top: 1px solid; }
+.head-marks b { font-weight: 400; }
+
+.head-eyes.looking .head-pupil { animation: head-look 6s ease-in-out infinite; }
+@keyframes head-look {
+  0%, 6%, 94%, 100% { transform: none; }
+  12%, 30% { transform: var(--g0); }
+  38%, 58% { transform: var(--g1); }
+  66%, 86% { transform: var(--g2); }
+}
+.gaze-ring { animation: gaze-ring 6s linear infinite; opacity: .28; }
+.gaze-ring.g0 { animation-delay: 0s; }
+.gaze-ring.g1 { animation-name: gaze-ring-1; }
+.gaze-ring.g2 { animation-name: gaze-ring-2; }
+@keyframes gaze-ring { 0%, 9%, 34%, 100% { opacity: .28; } 12%, 30% { opacity: 1; } }
+@keyframes gaze-ring-1 { 0%, 34%, 62%, 100% { opacity: .28; } 38%, 58% { opacity: 1; } }
+@keyframes gaze-ring-2 { 0%, 62%, 90%, 100% { opacity: .28; } 66%, 86% { opacity: 1; } }
+
+/* The strip's marks on the board: the Scribe's rings, squared off, with a numeral for which action. */
+.memo-mark::after { border-radius: 18%; }
+.memo-mark.past { opacity: .5; }
+.memo-mark.ticked::after { display: none; }
+.memo-mark.ticked b { right: -46%; bottom: -34%; }
+.den-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; }
+.den-head .tray-row { grid-area: 1 / 2 / span 2; }
+.den-head .den-relic-rule { margin-bottom: 0; }
+.best-page [data-keep] { margin-top: 10px; }
+
+@media (max-width: 620px) {
+  .head-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .head-art { max-height: 27dvh; }
+  .head-side > svg { width: min(74%, 30dvh); }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .quill-key.portrait-button { right: auto; left: 12px; bottom: 66px; }
+  .portrait-button ~ .study-news { bottom: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .head-pupil, .gaze-ring, .portrait-key { animation: none !important; opacity: 1; } }
+:root[data-motion="still"] :is(.head-pupil, .gaze-ring, .portrait-key) { animation: none !important; opacity: 1; }

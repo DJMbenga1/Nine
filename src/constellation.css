@@ -1,0 +1,38 @@
+/* The Missing Constellation (constellationView.ts): the stars in the window, the chart and the disc. */
+.sky-ring { transform-origin: 0 0; transition: transform 620ms cubic-bezier(.3, 0, .2, 1); }
+.sky-window .sky-star { animation: sky-star 5s ease-in-out infinite; }
+.sky-window .sky-star:nth-child(2n) { animation-delay: -2s; }
+@keyframes sky-star { 50% { opacity: .72; } }
+.study-scene .to-south .needle { transform: rotate(180deg); }
+.piece-written { display: grid; place-items: center; padding: 8%; }
+.piece-written p { margin: 0; font: 1.35em/1.15 var(--hand); text-align: center; }
+.sky-page { width: min(620px, 96vw); }
+.sky-face { position: relative; width: min(400px, 78vw, 52dvh); margin: 14px auto 4px; }
+.sky-plate { display: block; width: 100%; height: auto; }
+.sky-compass { position: absolute; right: -8%; bottom: -2%; width: 22%; height: auto; }
+.sky-said { min-height: 2.8em; text-align: center; }
+.sky-aside { font: italic 400 1.05em/1.3 'IM Fell English', serif; text-align: center; }
+.sky-page [data-stone] { display: inline-flex; align-items: center; gap: .5em; min-height: 46px; }
+.sky-page [data-stone] svg { width: 1.7em; height: 1.7em; }
+.sky-page button:disabled { opacity: .5; cursor: default; }
+.sky-list { margin: 14px 0; }
+.sky-list > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; border-top: 1px solid; padding: 6px 0; }
+.sky-list dt { font-style: italic; }
+.sky-list dd { margin: 0; }
+.sky-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sky-list b, .sky-list i { display: block; font-weight: 400; }
+.sky-list i { font-size: .86em; }
+.sky-laid { transform-origin: 0 0; }
+.sky-face.sliding .sky-plate { animation: sky-slide 1.5s ease-in-out .3s both; }
+@keyframes sky-slide { to { transform: translateX(-34%); opacity: .35; } }
+.sketch-box:has(.star-mark) { position: relative; }
+.sketch-box .star-mark { position: absolute; right: -8px; bottom: 0; width: 18px; height: 18px; }
+@media (max-width: 560px) {
+  .sky-list > div { grid-template-columns: 1fr; gap: 2px; }
+  .sketch-box .star-mark { width: 15px; height: 15px; right: -3px; }
+}
+.disc-slot .sky-disc-mark { display: block; width: 100%; height: 100%; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) { .quill-key.sky-key { right: auto; left: 12px; } .sky-key ~ .study-news { bottom: 66px; } }
+@media (prefers-reduced-motion: reduce) { .sky-ring { transition: none; } .sky-window .sky-star, .sky-face.sliding .sky-plate { animation: none; } }
+:root[data-motion="still"] .sky-ring { transition: none; }
+:root[data-motion="still"] :is(.sky-window .sky-star, .sky-face.sliding .sky-plate) { animation: none; }

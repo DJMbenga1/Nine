@@ -1,3 +1,4 @@
+import { tellMystery } from './achievements';
 import { MILLS } from './game/board';
 import { DISPUTES, type Author, type Dispute } from './game/disputeList';
 import { playOut, setOut, type Play, type Setting, type Step } from './game/disputes';
@@ -253,6 +254,7 @@ export function writeLine(words: string): void {
 }
 export function bindPages(name: string): void {
   if (copyFinds().line) keep({ bound: true, name: text(name, LIMITS.name), ink: 'all' });
+  tellMystery('THREE_COPYISTS', copyFinds().bound);
 }
 export function writeNote(at: string, words: string): void {
   if (!copyFinds().line) return;
@@ -263,6 +265,7 @@ export function writeNote(at: string, words: string): void {
 export function settleDispute(dispute: Dispute, plays: readonly Play[]): boolean {
   if (!copyFinds().bound || !settles(dispute, plays)) return false;
   keep({ disputes: { ...copyFinds().disputes, [dispute.id]: plays.map((play) => ({ ...play })) } });
+  tellMystery('DISPUTES', allSettled());
   return true;
 }
 export const allSettled = () => DISPUTES.every((dispute) => copyFinds().disputes[dispute.id]);

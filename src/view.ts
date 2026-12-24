@@ -65,13 +65,21 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
-import { cabinetIds, isLocked } from './found';
-import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
+import { cabinetIds, foundBoards, foundDevices, isLocked } from './found';
+import { allLit, skyFinds } from './constellation';
+import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
+import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, showMeasures, type MemoMark } from './automatonView';
+import { portraitState } from './automaton';
+import { STROKE_NUMERALS } from './art/headwork';
+import { discMark, starMark } from './art/skywork';
+import { RING_NAMES, inkMarkup, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
 import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
+import { showCredits } from './creditsView';
+import { desktop } from './desktop';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -241,6 +249,8 @@ export interface Model {
   turning: TurnPreview | null;
   /** The Scribe's ink still to be drawn this Measure. */
   ink: (InkMark & { in: number })[];
+  /** The Automaton's strip, as much of it as is unanswered. */
+  memo: MemoMark[];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
@@ -459,6 +469,7 @@ export interface Hooks {
   closeReckoning(): void;
   openCase(): void;
   closeCase(): void;
+  setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -912,6 +923,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'copy-bound') showBinding(hooks.toy);
     else if (act === 'disputes') showDisputes(hooks.toy);
     else if (act === 'best-actions') showBest(hooks.toy);
+    else if (act === 'sky') showSky(hooks.toy);
+    else if (act === 'sky-astrolabe') showAstrolabe(hooks.toy);
+    else if (act === 'sky-chart') showChart(hooks.toy);
+    else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
+    else if (act === 'automaton') showAutomaton(hooks.toy, { blackKey: model.relics.includes('the-black-key'), workshop: model.phase === 'shop' });
+    else if (act === 'measures') showMeasures(hooks.toy);
     else if (act === 'other-counter') {
       hooks.toy('creak');
       askAboutChair(screen);
@@ -1004,6 +1021,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'endless') hooks.endless();
     else if (act === 'reveal-all') revealAll?.();
     else if (act === 'advance-finale') hooks.advanceFinale();
+    else if (act === 'credits') void showCredits();
+    else if (act === 'set-fullscreen') hooks.setFullscreen(!desktop()?.isFullscreen());
+    else if (act === 'quit-game') desktop()?.quit();
     else if (act === 'beyond') hooks.beyond();
     else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
@@ -3376,10 +3396,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateInk(next: Model) {
     const host = root.querySelector<HTMLElement>('#ink');
     if (!host) return;
-    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join();
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join();
     if (key === inkKey) return;
     inkKey = key;
-    host.innerHTML = inkMarkup(next.ink, geometry.points);
+    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS);
   }
 
   let inversionKey = '';
@@ -3678,11 +3698,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     const slots = Math.min(9, next.hand.length);
-    const pick = slots ? '<span><kbd>' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
-    const shortcuts = (stone ? '<span class="point-key"><kbd>Enter</kbd> Confirm</span>' : pick)
-      + '<span class="inspect-key"><kbd>I</kbd> Inspect</span>'
-      + (canDiscard ? '<span><kbd>D</kbd> Discard</span>' : '')
-      + '<span><kbd>Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
+    const pick = slots ? '<span><kbd data-pad="A">' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
+    const shortcuts = (stone ? '<span class="point-key"><kbd data-pad="A">Enter</kbd> Confirm</span>' : pick)
+      + '<span class="inspect-key"><kbd data-pad="Y">I</kbd> Inspect</span>'
+      + (canDiscard ? '<span><kbd data-pad="X">D</kbd> Discard</span>' : '')
+      + '<span><kbd data-pad="B">Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
     const html = '<div><b>' + name + '</b><i>' + detail + '</i></div><div>' + shortcuts + '</div>';
     if (foot.innerHTML !== html) foot.innerHTML = html;
   }
@@ -5109,7 +5129,7 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
-  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('');
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('');
   const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
@@ -5379,7 +5399,7 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
   </button>`;
 }
 
-/** The ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
+/** The stars in the window and the ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
 function withQuill(scene: string): string {
   const { matched, dipped, ink } = copyFinds();
   // The study's own svg ends where its nesting does: the painted room lays its lights in another after it.
@@ -5389,7 +5409,7 @@ function withQuill(scene: string): string {
     depth += tag === '</svg>' ? -1 : 1;
     if (!depth) { end = index; break; }
   }
-  return end < 0 ? scene : scene.slice(0, end) + quillDrop(ink, matched && !dipped) + scene.slice(end);
+  return end < 0 ? scene : scene.slice(0, end) + windowSky() + quillDrop(ink, matched && !dipped) + scene.slice(end);
 }
 
 /**
@@ -5399,8 +5419,8 @@ function withQuill(scene: string): string {
 function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
-  return `<div class="screen study">
-    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, studyBells(studyDoor())))}</div>
+  return `<div class="screen study" data-portrait="${portraitState()}">
+    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor())))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -5415,7 +5435,9 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     </div>
     ${studyHands(studyLayout())}
     ${quillButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : ''}</p>
+    ${skyButton()}
+    ${portraitButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5637,11 +5659,11 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
   const relics = RELIC_IDS.filter((id) => availableRelic(id) && listed('relics', id)).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
-  const boards = (open?.boards ?? BOARD_IDS).map((id) => {
+  const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
-  const instruments = (open?.devices ?? INSTRUMENT_IDS).map((id, i) => codexEntry(
+  const instruments = [...open?.devices ?? INSTRUMENT_IDS, ...foundDevices()].map((id, i) => codexEntry(
     ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
@@ -5736,17 +5758,17 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
-      <p>Each formation starts at mastery I. Each direct formation earns one practice per action. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
-      <p>Each scoring line earns one formation. A new Perfect Ring takes priority, then Reflection, then Spectrum. The award pays once for the whole pattern. The closing line includes the stones from the whole pattern and sends resonance using the winning formation’s mastery. The award itself stays out of the pulse.</p>
+      <p>Each formation starts at mastery I. A formation earns one practice each time it scores. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
+      <p>Each action scores one formation, the highest it completes. A new Perfect Ring comes first, then Spectrum, then Reflection. The award pays once for the whole pattern. Any other line you close still scores its stones and sends resonance, but adds no formation bonus or practice. Every closing line uses the winning formation’s mastery for resonance. The award itself stays out of the pulse. Some relics make exceptions.</p>
       <p>Count each stone once. A Simple Mill, Restoration or Exchange scores its three stones. A Linked Mill includes the first touching mill in board order, for five stones. A Double Mill normally scores five, Reflection six, Bridge seven, Perfect Ring eight and Spectrum up to nine. Empty seats add no stones.</p>
       <p>Close a ring with an Eternal anywhere on it and the other seven stones each score again once. Gold on an older side pays $1 each time it scores. Crown, Moonstone and Eclipse need a newly formed line through them. Resonance alone gives no extra stone scores.</p>
       ${noted('formations-breakthrough', `
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
-      <p>For the remaining lines, check Double Mill, Restoration, Exchange, Bridge, Linked Mill and Simple Mill in that order. If you close two lines together and either is new this Measure, each line without a board award earns Double Mill. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
+      <p>Without one of those three, check Double Mill, Restoration, Exchange, Bridge, Linked Mill and Simple Mill in that order. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>To make an Exchange, slide a stone out of a standing mill to complete a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
       <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
-      <p>Perfect Ring scores once per ring per Measure. Closing a ring takes priority over Reflection on that ring. Each board formation earns one practice every time it scores, even when you complete several together.</p>
+      <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -5754,6 +5776,12 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
 }
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
+/** Desktop only: the browser has a key of its own for it. */
+function fullscreenKey(): string {
+  const shell = desktop();
+  return shell ? keyButton('set-fullscreen', `Full screen: ${shell.isFullscreen() ? 'on' : 'off'}`) : '';
+}
+
 function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied)}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
@@ -5762,6 +5790,7 @@ function settingsMarkup(model: Model): string {
     ${settingsControls(model)}
     ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
+    <div class="menu left extras">${keyButton('credits', 'Credits')}${fullscreenKey()}${desktop() ? keyButton('quit-game', 'Quit') : ''}</div>
   </section></div>`;
 }
 
@@ -5790,7 +5819,7 @@ export function pauseMarkup(model: Model): string {
   </section>`;
   if (model.menu === 'settings') {
     return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${settingsControls(model)}
-    <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
+    <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {
     return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
@@ -6007,6 +6036,9 @@ function cabinetMarkup(model: Model): string {
       <b>${boardOf(id).name}</b>${model.degrees ? badge(bestMark(model.degrees.book, id)) : ''}
     </button>`;
   }).join('');
+  // All nine stars lit, there is something behind the six boards.
+  const disc = allLit() && !boards.includes('firmament');
+  const back = disc ? `<button type="button" class="slot plate-slot disc-slot" data-act="sky-disc" style="--i:${boards.length}"><span class="slot-art">${discMark()}</span><b>A brass disc</b></button>` : '';
   const tools = devices.map((id, i) => {
     if (isLocked(model.open?.devices, id)) return lockedSlot({ device: id }, i);
     const chosen = id === model.choice.instrument;
@@ -6024,7 +6056,7 @@ function cabinetMarkup(model: Model): string {
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
-        <div class="slots plates${boards.length > 6 ? ' more' : ''}">${plates}</div>
+        <div class="slots plates${boards.length > 6 || disc ? ' more' : ''}">${plates}${back}</div>
         <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false, model.open)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
@@ -6865,7 +6897,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const now = standingOf(model, id);
   const dichroscope = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model);
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
-    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
+    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}${skyFinds().stars.includes(id) ? starMark(id) : ''}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
@@ -7371,8 +7403,8 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
         ${reserve}
         ${after}
         ${facts.sold || (ENGRAVED && facts.why) ? '' : ENGRAVED
-          ? '<p class="detail-quick">Double-click or press <kbd>B</kbd> to buy</p>'
-          : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
+          ? '<p class="detail-quick">Double-click or press <kbd data-pad="X">B</kbd> to buy</p>'
+          : '<p class="detail-quick">Shift-click a ware, or press <kbd data-pad="X">B</kbd>, to buy it at once</p>'}
       </div>
     </section>`;
 }
@@ -7971,7 +8003,8 @@ function serviceTransfer(model: Model, stone: Stone): string {
 /** The Workshop's relic choices: which mill The Living Board keeps, and The Wandering Sigil's move. */
 function denRelicsMarkup(model: Model): string {
   const tray = model.denTray;
-  if (!tray) return '';
+  const head = model.instrumentId === 'automaton' ? automatonDen() : '';
+  if (!tray) return head && `<div class="den-relics">${head}</div>`;
   const key = (relic: RelicId, arg: string, label: string, on = false) =>
     `<button type="button" class="key tray-key${on ? ' on' : ''}" data-act="relic" data-relic="${relic}" data-arg="${arg}" aria-pressed="${on}"><span>${label}</span></button>`;
   const living = tray.living.length
@@ -8009,7 +8042,7 @@ function denRelicsMarkup(model: Model): string {
         <div class="sigil-map board-${geometry.id}">${miniFace(geometry, 4)}${dots}</div>
         <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
   }
-  return `<div class="den-relics">${living}${strip}${sigilPart}</div>`;
+  return `<div class="den-relics">${living}${strip}${sigilPart}${head}</div>`;
 }
 
 /** One relic key in the tray beneath the board. */

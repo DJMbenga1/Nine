@@ -361,9 +361,9 @@ export type RelicId =
 export type MillColor = OrdinaryColor | 'trinity';
 
 /**
- * The nine formations. Six are standard: one of them names each scoring line (Double Mill,
- * Restoration, Exchange, Bridge, Linked Mill, Simple Mill, in that priority). Three are board
- * achievements, awarded beside them: Spectrum, Reflection and Perfect Ring.
+ * The nine formations. An action scores one. Three are board achievements and come first: Perfect
+ * Ring, Spectrum, Reflection, in that priority. Without one, the action's lines take the first of six
+ * standard formations: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill.
  */
 export type FormationId =
   | 'simple'
@@ -1354,7 +1354,7 @@ export interface MillBreakdown {
   exact?: string;
   /** Whether this line scored earlier this Measure, regardless of its current formation. */
   reformed: boolean;
-  /** A board formation takes priority over a direct formation. Its bonus and practice live on the award. */
+  /** A board formation names every line its action closed. Its bonus and practice live on the award. */
   formation: FormationId;
   /**
    * The line's shape, whatever its formation: it shares a stone with a mill that stood before the

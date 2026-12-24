@@ -1,5 +1,5 @@
-import { BOARD_IDS } from './game/boards';
-import { INSTRUMENT_IDS } from './game/instruments';
+import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
+import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import { LAST_DEGREE, validDegree } from './game/degrees';
 import { loadProfile, saveProfile, type Marks } from './profile';
 import type { BoardId, InstrumentId } from './game/types';
@@ -36,7 +36,7 @@ export function saveDegrees(book: DegreeBook): boolean {
 
 export function bestMark(book: DegreeBook, board?: BoardId, device?: InstrumentId): number {
   let best = -1;
-  for (const b of board ? [board] : BOARD_IDS) for (const i of device ? [device] : INSTRUMENT_IDS) {
+  for (const b of board ? [board] : [...BOARD_IDS, ...HIDDEN_BOARD_IDS]) for (const i of device ? [device] : [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS]) {
     best = Math.max(best, book.marks[`${b}/${i}`] ?? -1);
   }
   return best;

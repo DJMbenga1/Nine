@@ -1,5 +1,6 @@
 import { storage } from './storage';
 import { ENGRAVED } from './edition';
+import { switches } from './desktop';
 
 /**
  * The table's look. The new look is the default: the case in walnut with lacquer only as trim, the
@@ -11,7 +12,7 @@ function chosen(): boolean {
   if (typeof location === 'undefined') return true;
   // The engraved edition is drawn over the new look only.
   if (ENGRAVED) return true;
-  const asked = new URLSearchParams(location.search).get('look');
+  const asked = new URLSearchParams(switches()).get('look');
   try {
     if (asked === 'old') storage().setItem('ninefold-look', 'old');
     else if (asked === 'new') storage().removeItem('ninefold-look');

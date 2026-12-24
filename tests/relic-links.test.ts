@@ -19,11 +19,14 @@ function table(relic: RelicId, red: number[], blue: number[] = [], hand: Color =
 const inspect = (game: GameState) => inspectionLinks(game, playGeometry(game), standingLineColors(game));
 
 describe('situational relics at the table', () => {
-  it('forecasts Twin Crown only on the Double Mill arm beside Reflection', () => {
+  it('forecasts Twin Crown on a Double Mill, and not on two lines that score a Reflection', () => {
     const game = table('twin-crown', [1, 2, 4, 5, 6, 7]);
     const preview = previewPlace(game, 0, 0)!;
-    expect(preview.mills.map(m => m.formation)).toEqual(['reflection', 'double']);
-    expect(relicForecast(preview, game)).toContain('Twin Crown ×4 on 1 Double Mill line');
+    expect(preview.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
+    expect(relicForecast(preview, game).join()).not.toContain('Twin Crown');
+    game.reflectionAwarded = true;
+    expect(relicForecast(previewPlace(game, 0, 0)!, game).join()).toContain('Twin Crown ×4');
+    game.reflectionAwarded = false;
     expect(placeStone(game, 0, 0).score).toEqual(preview);
   });
 

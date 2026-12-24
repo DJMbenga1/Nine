@@ -11,6 +11,9 @@ import type { StudyStone } from './art/study';
 import { RACKS_SHOWN, STONES_SHOWN, lostThings, type LostThings } from './lostThings';
 import { coverArt } from './art/copywork';
 import { HAND, copyFinds } from './copyists';
+import { chartArt } from './art/skywork';
+import { skyFinds } from './constellation';
+import { automatonFinds } from './automaton';
 import './bell.css';
 
 /**
@@ -86,6 +89,8 @@ export function studyHands(stones: readonly StudyStone[]): string {
     <span>Bells</span>${BELLS.map((bell) => `<button type="button" data-hand-bell="${bell.weight}">Ring the ${bell.name} bell, ${bell.numeral}</button>`).join('')}
     <span class="hands-note">One hook is empty.</span>
     ${quillKey()}
+    ${skyFinds().stars.length ? '<button type="button" data-act="sky">Look out of the window</button>' : ''}
+    ${automatonFinds().looks ? '<button type="button" data-hand-portrait>Touch the portrait</button>' : ''}
     <label>Stone <select data-hand-from>${stones.map(([i, color]) => `<option value="${i}">${color}, ${pointWords(i)}</option>`).join('')}</select></label>
     <label>Move to <select data-hand-to>${CLASSIC.points.map((_, i) => (on.has(i) ? '' : `<option value="${i}">${pointWords(i)}</option>`)).join('')}</select></label>
     <button type="button" data-hand-move>Move the stone</button>
@@ -197,6 +202,8 @@ interface Piece {
 
 const blankBack = (label: string) => `<div class="piece-blank" role="img" aria-label="The back of ${label}. It is blank."></div>`;
 
+const chartBack = '<div class="piece-blank piece-written"><p>Three to a side. We never filled the fourth. We thought somebody might come.</p></div>';
+
 /** What has been found. Later mysteries add their own pieces here. */
 export function pieces(): Piece[] {
   return [
@@ -204,6 +211,7 @@ export function pieces(): Piece[] {
     { id: 'figure', name: 'a rubbing of the panel', front: figureArt, back: () => blankBack('the rubbing') },
     { id: 'tenth', name: 'a drawing of a tenth board', front: () => readyCodexArt('slip-tenth-board'), back: () => blankBack('the drawing') },
     ...(copyFinds().bound ? [{ id: 'copyists', name: 'the three hands, bound', front: () => coverArt('The Three Copyists'), back: () => blankBack('the book') }] : []),
+    ...(skyFinds().charted ? [{ id: 'chart', name: 'the star chart', front: () => chartArt(), back: () => chartBack }] : []),
   ];
 }
 
@@ -219,6 +227,7 @@ export function showExamination(play: Play): void {
   });
   openPage('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
     <div class="exam-cloth">${found.map((piece) => `<button type="button" class="exam-piece" data-piece="${piece.id}"></button>`).join('')}</div>
+    ${automatonFinds().opened ? '<p class="bell-keys"><button type="button" data-act="measures">Measures on paper</button></p>' : ''}
     <div class="bell-keys" role="group" aria-label="The chosen paper"><button type="button" data-do="turn">Turn</button><button type="button" data-do="flip">Turn over</button><button type="button" data-do="lamp" aria-pressed="false">Light from below</button></div>`, (dialog) => {
     const cloth = dialog.querySelector<HTMLElement>('.exam-cloth')!;
     let chosen = found[0].id;
@@ -282,7 +291,7 @@ export function showExamination(play: Play): void {
       shift(lie, lie.x + step[0], lie.y + step[1]);
       draw(chosen);
     });
-    dialog.querySelector('.bell-keys')!.addEventListener('click', (event) => {
+    dialog.querySelector('.bell-keys[role=group]')!.addEventListener('click', (event) => {
       const key = (event.target as Element).closest<HTMLElement>('[data-do]');
       if (key?.dataset.do === 'lamp') key.setAttribute('aria-pressed', String(cloth.classList.toggle('lit')));
       else act(key?.dataset.do);

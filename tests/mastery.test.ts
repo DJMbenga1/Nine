@@ -217,10 +217,10 @@ describe('completions', () => {
     expect(scored.mills.map((mill) => mill.total)).toEqual([85, 75]);
   });
 
-  it('gives two Perfect Rings closed at once two practice', () => {
+  it('scores one of two Perfect Rings closed at once, for one practice', () => {
     const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
-    expect(scored.achievements.filter((award) => award.id === 'perfect-ring')).toHaveLength(2);
-    expect(completionsOf(scored).find((entry) => entry.id === 'perfect-ring')?.count).toBe(2);
+    expect(scored.achievements.filter((award) => award.id === 'perfect-ring')).toHaveLength(1);
+    expect(completionsOf(scored)).toEqual([{ id: 'perfect-ring', count: 1 }]);
   });
 
   it('earns nothing for resonance, which completes no line', () => {
@@ -303,11 +303,11 @@ describe('practice', () => {
   });
 
   it('carries practice past a threshold toward the next level', () => {
-    // Perfect Ring needs one: two rings at once at 0/1 go up two levels.
-    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
-    const gain = practiceFrom(blank(), scored).find((entry) => entry.id === 'perfect-ring')!;
-    expect(gain).toEqual({ id: 'perfect-ring', earned: 2, practice: 0, need: 1, from: 1, to: 3 });
-    // Two Spectrum awards at 1/2 advance one level and leave one practice.
+    const scored = scoreOf(FIXTURES['perfect-ring'].layout, FIXTURES['perfect-ring'].patch);
+    // Perfect Ring needs one: two extra practice from The First Figure make three levels.
+    expect(practiceFrom(blank(), { ...scored, firstFigure: { id: 'perfect-ring', extra: 2 } }))
+      .toEqual([{ id: 'perfect-ring', earned: 3, practice: 0, need: 1, from: 1, to: 4 }]);
+    // Two practice at 1/2 advance one level and leave one.
     const state = withProgress(blank(), (p) => { p.practice.spectrum = 1; });
     const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 375 }, { id: 'spectrum' as const, points: 375 }], mills: [] };
     expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 2, from: 1, to: 2 }]);

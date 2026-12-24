@@ -75,6 +75,15 @@ export function turnPreviewMarkup(turn: TurnPreview): string {
   return `<svg viewBox="0 0 100 100">${arrows}</svg>${stones}`;
 }
 
+/** The Automaton's strip: a color wanted at a point, and which action it is wanted with. */
+export function memoMarkup(marks: readonly (InkMark & { index: number; in: number | null; ticked?: boolean })[], points: readonly { x: number; y: number }[], numerals: readonly string[]): string {
+  return marks.map(({ pos, color, index, in: left, ticked }) => {
+    if (ticked) return `<i class="ink-mark memo-mark ticked" data-pos="${pos}" style="left:${points[pos].x}%;top:${points[pos].y}%"><b>✓</b></i>`;
+    const stone: Stone = { id: `memo-${pos}`, type: 'ordinary', color, baseValue: 10 };
+    return `<i class="ink-mark memo-mark${left === 1 ? ' due' : left === null ? ' past' : ''}" data-pos="${pos}" style="left:${points[pos].x}%;top:${points[pos].y}%">${stoneSvg(stone)}<b>${numerals[index]}</b></i>`;
+  }).join('');
+}
+
 /** The Scribe's ink still to come: a pale stone at its point, with the number of placements and slides until it is drawn. */
 export function inkMarkup(marks: readonly (InkMark & { in: number })[], points: readonly { x: number; y: number }[]): string {
   return marks.map(({ pos, color, in: left }) => {

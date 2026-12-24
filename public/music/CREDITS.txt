@@ -24,3 +24,6 @@ https://opengameart.org/content/100-cc0-sfx
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Effects were trimmed, filtered, layered and level matched for the game.
+
+The recorded pieces were played with FluidSynth and the FluidR3 GM
+SoundFont by Frank Wen (MIT License).

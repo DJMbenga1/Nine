@@ -63,26 +63,19 @@ describe('a level a relic grants moves the practice line on with it (K104)', () 
     expect(practiceToward(beat, beat.practice[0])).toBe(3);
   });
 
-  it('counts a formation the Threefold Pact raised toward the level after its new one', () => {
+  it('keeps Spectrum’s practice apart from the levels the Threefold Pact grants', () => {
     const state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 19, 20], 'green') }, ['green'], {
       relics: ['threefold-pact'], reflectionAwarded: true,
     });
-    // Spectrum claims one side. The other still scores Double Mill, the lowest Pact choice.
-    state.mastery = { ...state.mastery, simple: 2 };
+    // Spectrum names both lines, and the Pact raises the direct formations beneath it.
     const result = placeStone(state, 0, 18);
-    expect(result.score?.mills.map(m => m.formation)).toEqual(['spectrum', 'double']);
-    expect(reckon(result).filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Stone Score', 'Double Mill']);
+    expect(result.score?.mills.map(m => m.formation)).toEqual(['spectrum', 'spectrum']);
+    expect(reckon(result).filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Stone Score', 'Stone Score']);
     const beat = masteryOf(reckon(result));
-    // The line the action made earned practice without a level of its own; the Pact raised it after.
-    const quiet = beat.practice.filter((gain) => gain.to === gain.from && beat.granted.some((grant) => grant.id === gain.id));
-    expect(quiet.length).toBeGreaterThan(0);
-    for (const gain of quiet) {
-      expect(practiceToward(beat, gain)).toBe(result.state.mastery[gain.id] + 1);
-      expect(practiceToward(beat, gain)).toBe(gain.to + 2);
-    }
-    // Practice nothing granted still counts toward the level after its own.
-    const spectrum = beat.practice.find((gain) => gain.id === 'spectrum');
-    if (spectrum && spectrum.to === spectrum.from) expect(practiceToward(beat, spectrum)).toBe(spectrum.to + 1);
+    // Only Spectrum was practised. The Pact's levels belong to formations the action did not score.
+    expect(beat.practice).toEqual([{ id: 'spectrum', earned: 1, practice: 1, need: 2, from: 1, to: 1 }]);
+    expect(beat.granted.map(grant => grant.id).sort()).toEqual(['double', 'linked', 'restoration', 'simple']);
+    expect(practiceToward(beat, beat.practice[0])).toBe(2);
   });
 
   it('leaves a formation nothing granted counting toward the level after its own', () => {
