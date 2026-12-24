@@ -17,24 +17,27 @@ for (const option of [
   'verify',
   'trace',
   'specialist',
+  'degree',
+  'climb',
 ])
   options[option] = { type: 'string' };
 const { values: args } = parseArgs({ options });
 if (args.help) {
   console.log(`npm run solve -- [--start 1] [--count 1] [--stride 1] [--budget 256]
-                 [--board labyrinth --device reckoner] [--specialist general] [--out routes.json.gz] [--trace 1]
+                 [--board labyrinth --device reckoner] [--specialist general] [--degree 0] [--climb 10] [--out routes.json.gz] [--trace 1]
 npm run solve -- --verify routes.json.gz [--trace 1]
 
-Ordinary difficulty, current default rules. Omit both setup flags for free preparation.
+Current default rules, on Ordinary unless --degree names one of I to XVIII (1 to 18). Omit both setup flags for free preparation.
 Use --specialist to ban Double Mills and choose general, restoration, linked, exchange,
 reflection, bridge, spectrum, small, relics, monochrome or fallback. Without this option the original solver applies.
+Use --climb (Labyrinth and Reckoner unless set) to search the hardest Degrees one Measure at a time, that many times over.
 Budget counts candidate routes per seed. A search miss is unresolved. Board points and
 hand slots in a trace start at 1. Seed arithmetic wraps at 2^32. Use an odd stride.
 An output ending in .gz is compressed. Other paths get plain JSON.`);
   process.exit(0);
 }
 
-const { solve, replay, replayMiss, describeStep, roles } = (await import('./engine.mjs')).engine;
+const { solve, fixed, climbs, replay, replayMiss, describeStep, roles } = (await import('./engine.mjs')).engine;
 function integer(arg, fallback, min = 1, max = 0xffffffff) {
   const value = arg == null ? fallback : Number(arg);
   assert(Number.isSafeInteger(value) && value >= min && value <= max && arg !== '', 'Invalid integer ' + arg);
@@ -66,11 +69,14 @@ if (args.verify) {
     count: integer(args.count, 1),
     budget: integer(args.budget, 256),
     specialist: args.specialist,
+    degree: integer(args.degree, 0, 0, 18) || undefined,
     setup: args.board == null ? null : { board: args.board, instrument: args.device },
+    climb: args.climb == null ? undefined : integer(args.climb, 0, 1, 100),
     results: [],
   };
 }
 assert.equal(file.version, 1);
+assert(!(file.climb && file.specialist), 'Use --climb without --specialist');
 if (file.specialist !== undefined) {
   assert(roles.includes(file.specialist), 'Select one of ' + roles.join(', '));
   console.log('Specialist ' + file.specialist + ' · Double Mills banned');
@@ -84,12 +90,18 @@ const wins = [];
 let traced = false;
 for (let i = 0; i < file.count; i++) {
   const seed = (file.start + Math.imul(i, file.stride)) >>> 0;
-  if (!args.verify) file.results.push(solve(seed, file.budget, file.setup, file.specialist));
+  if (!args.verify)
+    file.results.push(
+      file.climb
+        ? climbs(seed, { ...(file.setup ?? fixed), degree: file.degree }, file.climb)
+        : solve(seed, file.budget, file.setup, file.specialist, false, file.degree),
+    );
   const row = file.results[i];
   assert.equal(row.seed, seed);
-  assert(row.attempts > 0 && row.attempts <= file.budget);
+  assert(row.attempts > 0 && (file.climb || row.attempts <= file.budget));
   if (row.status === 'win') {
     assert.equal(row.route.seed, seed);
+    assert.equal(row.route.degree ?? 0, file.degree ?? 0);
     if (file.setup) {
       assert.equal(row.route.board, file.setup.board);
       assert.equal(row.route.instrument, file.setup.instrument);
@@ -105,7 +117,7 @@ for (let i = 0; i < file.count; i++) {
     wins.push(row);
   } else {
     assert.equal(row.status, 'unresolved');
-    assert.equal(row.attempts, file.budget);
+    if (!file.climb) assert.equal(row.attempts, file.budget);
     if ((args.verify || trace === seed) && row.nearMiss) {
       assert.equal(row.nearMiss.seed, seed);
       if (file.setup) {
@@ -138,6 +150,6 @@ if (wins.length) {
       ' · maximum ' +
       attempts.at(-1),
   );
-  console.log('Targets ' + wins[0].report.targets.join(' / '));
+  console.log((file.degree ? 'Ordinary targets ' : 'Targets ') + wins[0].report.targets.join(' / '));
 }
 if (trace != null && !traced) throw new Error('No winning route in this sample for seed ' + trace);

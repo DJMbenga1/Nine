@@ -2,7 +2,7 @@ import { degreePlate, degreeWard } from './art/degreePlates';
 import { roman } from './art/notebook';
 import { bestMark, type DegreeBook } from './degrees';
 import { BOARD_IDS, boardOf } from './game/boards';
-import { DEGREES, sealSize } from './game/degrees';
+import { DEGREES, sealSize, targetRise } from './game/degrees';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
 import type { Opened } from './game/unlocks';
 
@@ -60,6 +60,15 @@ function table({ book, open }: DegreeDisplay) {
     </table><p>✦ Ordinary victory &nbsp; · &nbsp; — No victory yet</p>`;
 }
 
+/** What the chosen Degree adds to the targets, in one line. */
+export function riseNote(level: number): string {
+  if (!level) return '';
+  const early = targetRise(2, level);
+  const late = targetRise(4, level);
+  const amount = early === late ? `${early}% in Measures II to IX` : `${early}% in Measures II and III, and ${late}% in IV to IX`;
+  return `<p><i>Targets at ${degreeName(level)}.</i> Raised by ${amount}. Measure I never changes.${level < 16 ? ' The rise grows by 1% every third Degree.' : ''}</p>`;
+}
+
 export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void, records = false) {
   const { level, book } = display;
   const dialog = document.createElement('dialog');
@@ -77,6 +86,7 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
   dialog.innerHTML = `<header>${sun(level)}<h2>The eighteen Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
     <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
+    ${riseNote(level)}
     <div class="degree-rows">${rows}</div>
     ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(display)}</section>`;
   function page(marks: boolean) {

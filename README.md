@@ -252,7 +252,7 @@ Each Degree keeps the rules above it.
 
 | Degree | Added challenge |
 | --- | --- |
-| I | Start with $1 less. |
+| I | Start with $1 less. Targets from Measure II to IX rise by 5%. |
 | II | The chance of three kinds of Affliction rises to 35% in Measure IV and 50% in V. |
 | III | The First Seal doubles the opening target of Measure III. Break it with three distinct lines. |
 | IV | Paid restocks cost $1 more. |
@@ -268,8 +268,10 @@ Each Degree keeps the rules above it.
 | XIV | Overcoming an Omen pays $2 less. |
 | XV | Each Seal takes one more distinct line to break. |
 | XVI | Begin without a starting relic. |
-| XVII | Targets from Measure IV to IX rise by 10%. |
+| XVII | Targets from Measure IV to IX rise by a further 10%. |
 | XVIII | Two Omens fall on Measure IX. |
+
+The rise in targets grows with the Degrees. Measures II to IX ask 5% more at I to III, 6% at IV to VI, 7% at VII to IX, 8% at X to XII, 9% at XIII to XV and 10% from XVI. The Steeper Stair adds its 10% on top, so XVIII asks 20% more from Measure IV on and the Ninth stands at 15,000 once its Seal is broken. Measure I stays at 125, because nothing can be bought before it. Measures Beyond the Ninth are unchanged. [How the rise was checked](docs/degree-targets.md).
 
 Each distinct line scored in a sealed Measure removes an equal share of the extra target. A Double can remove two shares. Repeating a line removes none. You win as soon as your score meets the current target, even with the Seal intact. The Hollow follows the same rule.
 
