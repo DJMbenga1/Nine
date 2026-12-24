@@ -110,6 +110,8 @@
       grid-template-rows: repeat(2, 1fr);
       gap: calc(2.6 * var(--pu));
     }
+    :root.edition-engraved .cabinet .slots.more { grid-template-columns: repeat(4, 1fr); background: var(--mark); }
+    :root.edition-engraved .cabinet .slots.more .slot b { font-size: calc(4.7 * var(--pu)); letter-spacing: 0; }
     :root.edition-engraved .cabinet .slot {
       position: relative;
       display: grid;

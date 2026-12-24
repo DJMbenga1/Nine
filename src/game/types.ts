@@ -5,9 +5,9 @@ export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crow
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
-export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
+export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured' | 'firmament';
 
-export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner';
+export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner' | 'scribe';
 
 /** Round counters and the Reckoner's permanent score. Wild ids are temporary and never copied onto a stone. */
 export interface InstrumentState {
@@ -18,6 +18,24 @@ export interface InstrumentState {
   knowledge: number;
   roundKnowledge: number;
   known: FormationId[];
+  /** The Scribe: the placements redrawn this Measure, in order. */
+  ink?: InkMark[];
+  /** The Scribe: every placement made this Measure, as it is written down. */
+  written?: InkMark[];
+  /** The Scribe: placements and slides taken this Measure. Ink answers some of them. */
+  strokes?: number;
+}
+
+/** One placement on The Scribe's strip. */
+export interface InkMark {
+  pos: number;
+  color: Color;
+}
+
+/** The strip a finished Measure left, and the placements circled on it, in the order they will be redrawn. */
+export interface ScribeStrip {
+  marks: InkMark[];
+  chosen: number[];
 }
 
 export interface InstrumentPulse {
@@ -819,6 +837,8 @@ export interface Stone {
    * never stored on the board; the scorer and the table read it from the stone it reflects.
    */
   reflection?: boolean;
+  /** Drawn by The Scribe for one action. Scored as a reflection is, and never stored on the board. */
+  ink?: boolean;
   ghostActions?: number;
   id: string;
   color: Color;
@@ -1173,6 +1193,12 @@ export interface GameState {
   lineColors?: OrdinaryColor[][];
   /** The Living Board's choice, made when a Measure is kept and read when the next begins. */
   living?: LivingBoard | null;
+  /** How far each ring of The Firmament has turned clockwise this Measure, in eighths. */
+  turns?: readonly number[];
+  /** The ring a wild stone will turn on The Firmament. Unset, it turns the ring it is set on. */
+  turnRing?: number;
+  /** The Scribe's last strip, circled in the Workshop and redrawn in the next Measure. */
+  strip?: ScribeStrip;
 }
 
 /**
@@ -1183,6 +1209,8 @@ export interface MeasureRecord {
   round: number;
   endless: boolean;
   board: (Stone | null)[];
+  /** How The Firmament's rings stood. */
+  turns?: readonly number[];
   hand: Stone[];
   /** The Measure's score and target, exact. */
   score: string;
@@ -1481,11 +1509,22 @@ export interface Snapshot {
   score: number;
   actions: number;
   money: number;
+  /** How The Firmament's rings stand. */
+  turns?: readonly number[];
+}
+
+export interface RingTurn {
+  ring: number;
+  direction: 1 | -1;
 }
 
 export interface Motion {
   /** The Compass paid for this placement. */
   compass?: boolean;
+  /** The ring of The Firmament this placement turned, and which way. */
+  turned?: RingTurn;
+  /** The ink stone The Scribe drew for this action. */
+  ink?: InkMark;
   /** A nonadjacent move to an empty point with The Winged Sandals. */
   flying?: boolean;
   inscription?: 'chalcedony';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUMENT_IDS } from '../src/game/instruments';
+import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from '../src/game/instruments';
 import { PRINT } from '../src/art/engraved/kit';
 import { egDevice } from '../src/art/engraved/devices';
 import { deviceArt, hasDevice } from '../src/art/devices';
@@ -14,6 +14,7 @@ const MOVING: Record<string, string[]> = {
   automaton: ['gear heart', 'wind-key'],
   prism: ['ray r1', 'ray r2', 'ray r3'],
   reckoner: ['bead'],
+  scribe: ['quill'],
 };
 
 describe('hand-colored devices in the Engraved edition', () => {
@@ -25,8 +26,9 @@ describe('hand-colored devices in the Engraved edition', () => {
       automaton: ['wood', 'brass'],
       prism: ['glass', 'red', 'green', 'blue'],
       reckoner: ['wood', 'brass'],
+      scribe: ['wood', 'brass', 'red', 'blue', 'green'],
     };
-    for (const id of INSTRUMENT_IDS) {
+    for (const id of [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS]) {
       const svg = egDevice(id);
       expect(svg).toContain('data-engraved');
       expect(svg).not.toMatch(/NaN|undefined|Infinity|§/);

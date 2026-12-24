@@ -761,6 +761,8 @@ export interface Sounds {
   short(): void;
   /** A board laid on the table at the preparation, each with its own weight. */
   board(index: number): void;
+  /** A ring of The Firmament turning one step: 0 the outer, heaviest and lowest, to 2 the inner. */
+  ring(index: number): void;
   /** A device set down at the preparation: its case on the table, the catch, and one note from inside. */
   device(index: number): void;
   /** One action left in the Measure: the last peg, and two low notes settling home. Heard once, never an alarm. */
@@ -1616,6 +1618,14 @@ export function createSounds(muted: () => boolean): Sounds {
         noise(ctx, 0, 0.03, 0.035, 'bandpass', 900 * vary(0.04), 650, 2);
         tine(ctx, pitch(4, -1), 0.1, { gain: 0.028, decay: 0.9 });
         tine(ctx, pitch(0, -1), 0.36, { gain: 0.032, decay: 1.7, sag: -6 });
+      });
+    },
+    ring(index) {
+      play(ctx => {
+        // Brass teeth going by under the rim, then the ring dropping into its rest.
+        for (let i = 0; i < 5; i++) strike(ctx, 'slate', .03 + i * .075, vary(.05), .03 + i * .004);
+        foley(ctx, 'latch', .41, .085, .78 + index * .13);
+        tine(ctx, midi([50, 57, 62][index] ?? 57), .43, { instrument: 'piano', gain: .038, decay: 1.7 });
       });
     },
     device(index) {

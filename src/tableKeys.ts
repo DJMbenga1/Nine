@@ -130,7 +130,7 @@ export function tableControls(root: HTMLElement, cancel: () => void, preview: (p
         if (active && model.selectedPos != null) toBoard();
       } else toHand();
     } else if (onBoard) {
-      const next = directionalIndex(boardOf(model.boardId).points, point, input);
+      const next = directionalIndex(boardOf(model.boardId, model.turns).points, point, input);
       if (next != null) focus(at(next));
       else if (input === 'down') toHand();
     } else if (inHand) {

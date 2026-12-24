@@ -13,6 +13,7 @@ import { eligibleRelic, inventoryReport, openInventory } from '../src/game/works
 import { DEEDS, LADDER, STARTING_POOL, deedsIn, openedBy, type Deed } from '../src/game/unlocks';
 import { deedsBefore, loadLadder, loadProfile, markSeen, noteDeeds, opened, saveProfile } from '../src/profile';
 import { loadDegrees } from '../src/degrees';
+import { isLocked } from '../src/found';
 import type { GameState } from '../src/game/types';
 
 const everything = openedBy(new Set(DEEDS));
@@ -222,5 +223,15 @@ describe('the Codex on the ladder', () => {
       }
     }
     expect(book.boards.entries).toHaveLength(5);
+  });
+});
+
+describe('the hidden pair beside the ladder', () => {
+  it('keeps its marks, and is never drawn as locked', () => {
+    memory({ 'ninefold-degrees-v1': JSON.stringify({ 'firmament/scribe': 2 }) });
+    expect(loadProfile().marks['firmament/scribe']).toBe(2);
+    expect(isLocked(['classic'], 'firmament')).toBe(false);
+    expect(isLocked(['classic'], 'nexus')).toBe(true);
+    expect(isLocked(undefined, 'nexus')).toBe(false);
   });
 });

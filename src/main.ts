@@ -26,6 +26,7 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
+import { cabinetIds, isLocked } from './found';
 import { ENGRAVED } from './edition';
 import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
@@ -36,9 +37,9 @@ import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudi
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
-import { BOARD_IDS, boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
+import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
 import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, isDirectFormation, targetForRound, useBalance } from './game/defs';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, emptyInstrument, inkAhead } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { actionFormationName, EQUILIBRIUM_FACTOR } from './game/scoring';
 import {
@@ -55,6 +56,10 @@ import {
   chooseNature,
   natureTargets,
   pendingNature,
+  activeInstrument,
+  boardNow,
+  chooseRing,
+  circlePlacement,
   closedNow,
   continueEndless,
   createRun,
@@ -221,6 +226,8 @@ interface Session {
   lit: number[];
   shake: boolean;
   snap: ActionResult['snapshot'] | null;
+  /** How The Firmament's rings stood before the stone just set, until its ring turns. */
+  turnHold: readonly number[] | null;
   investmentMoney?: number;
   quip: string | null;
   /** A color rule's refusal, shown beside the point a stone was offered to. */
@@ -333,6 +340,7 @@ const session: Session = {
   lit: [],
   shake: false,
   snap: null,
+  turnHold: null,
   quip: null,
   entryNote: null,
   strainOverride: readStrain(),
@@ -471,14 +479,14 @@ const view = createView(app, {
     paint();
   },
   chooseBoard(id) {
-    if (opened(ladder)?.boards.includes(id) === false) return;
-    if (session.choice.board !== id) sound.board(BOARD_IDS.indexOf(id));
+    if (isLocked(opened(ladder)?.boards, id)) return;
+    if (session.choice.board !== id) sound.board(cabinetIds().boards.indexOf(id));
     session.choice = { ...session.choice, board: id };
     paint();
   },
   chooseInstrument(id) {
-    if (opened(ladder)?.devices.includes(id) === false) return;
-    if (session.choice.instrument !== id) sound.device(INSTRUMENT_IDS.indexOf(id));
+    if (isLocked(opened(ladder)?.devices, id)) return;
+    if (session.choice.instrument !== id) sound.device(cabinetIds().devices.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
   },
@@ -750,6 +758,20 @@ const view = createView(app, {
   relic(relic, arg) {
     const game = session.game;
     if (!game || session.animating) return;
+    if (relic === 'scribe') {
+      const next = circlePlacement(game, Number(arg));
+      if (next === game || next.strip!.chosen.length === game.strip!.chosen.length) return;
+      sound.page();
+      adopt(next);
+      return;
+    }
+    if (relic === 'ring') {
+      if (!playing()) return;
+      session.game = chooseRing(game, arg === 'own' ? null : Number(arg));
+      sound.flick();
+      paint();
+      return;
+    }
     if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
@@ -1483,6 +1505,7 @@ function endAttempt() {
   paceLevel = 2;
   music.duck(1);
   session.investmentMoney = undefined;
+  session.turnHold = null;
   session.snap = session.freshMark = session.reckoning = session.owedPluck = null;
   session.bestReckoning = session.bestBeforeMeasure = null;
   session.actionCount = session.purchases = 0;
@@ -1683,7 +1706,9 @@ function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool
 
 /** The board's lines as this Measure reads them: The Crooked Rule's included while it answers. */
 function geometry(): BoardGeometry {
-  return session.game ? playGeometry(session.game) : boardOf(session.choice.board);
+  if (!session.game) return boardOf(session.choice.board);
+  // A kept Measure sets The Firmament's rings back to rest, while its last action still plays on the board as it was.
+  return playGeometry(session.snap?.turns ? { ...session.game, turns: session.snap.turns } : session.game);
 }
 
 /** Save progress as it happens. Capture the rewards once, before the victory screens redraw. */
@@ -1823,6 +1848,7 @@ async function playAction(result: ActionResult) {
   session.sheetOpen = false;
   session.caseOpen = false;
   session.snap = result.snapshot;
+  session.turnHold = result.motion.turned ? prior?.turns ?? null : null;
   session.bagOpen = false;
   session.ledgerOpen = false;
   session.pop = result.motion.kind === 'place' ? result.motion.stoneId : null;
@@ -1901,6 +1927,15 @@ async function playAction(result: ActionResult) {
     paint();
     if (session.flight) await sleep(session.flight.ms);
     else await hold(slides(kind) ? 170 : 140);
+  }
+
+  if (session.turnHold) {
+    // The stone has landed: its ring turns, and only then does anything score.
+    session.turnHold = null;
+    session.pop = null;
+    sound.ring(result.motion.turned!.ring);
+    paint();
+    await hold(480);
   }
 
   if (step.event === 'hold') {
@@ -2326,7 +2361,8 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
   const stone = allStones(result.state).find((entry) => entry.id === motion.stoneId)
     ?? (motion.to != null ? result.state.board[motion.to] : null);
   const nature = stone ? intrinsicOf(stone) : undefined;
-  const point = motion.to == null ? undefined : boardOf(result.state.boardId).points[motion.to];
+  const board = boardOf(result.state.boardId, result.snapshot?.turns);
+  const point = motion.to == null ? undefined : board.points[motion.to];
   const feel: Feel = {
     pan: point ? (point.x - 50) / 100 : 0, ring: point?.ring,
     nature,
@@ -2334,7 +2370,6 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
     engraved: motion.to != null && (result.state.engravings?.[motion.to]?.length ?? 0) > 0,
   };
   if ((motion.kind === 'move' || motion.kind === 'pull') && motion.from != null && motion.to != null) {
-    const board = boardOf(result.state.boardId);
     const near = board.neighbors[motion.from]?.includes(motion.to);
     if (!near) {
       const a = board.points[motion.from];
@@ -2354,7 +2389,7 @@ function feelOf(prior: GameState | null, result: ActionResult): Feel {
  * and usable. Read from the board as it stands with the rules' own color test; it decides nothing.
  */
 function formingLines(game: GameState, pos: number): number[] {
-  const board = boardOf(game.boardId);
+  const board = boardNow(game);
   const closed = closedNow(game);
   const wilds = temporaryWilds(game);
   const out: number[] = [];
@@ -3741,6 +3776,10 @@ function present(): Model {
       ? game.wormholes?.filter(([a, b]) => wormholeOf(game, a) === b) ?? []
       : game?.wormholes ?? [],
     reflections: game && !kept ? reflectionsOn(game, board) : [],
+    turns: session.turnHold ?? session.snap?.turns ?? kept?.turns ?? game?.turns,
+    turnHeld: !!session.turnHold,
+    turning: preview.turning,
+    ink: game?.phase === 'playing' && !kept && activeInstrument(game) === 'scribe' ? inkAhead(game.instrument) : [],
     tithes: game?.tithes,
     compassStone: game?.phase === 'playing' ? game.memory.compassStone : undefined,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,
@@ -4268,6 +4307,7 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const empty = {
     mills: [] as Model['preview'], forecast: null as Model['forecast'], ghost: null as Model['ghost'], waking: [] as number[],
     echo: [] as Model['echo'], foretold: [] as RelicId[], links: [] as RelicLink[],
+    turning: null as Model['turning'],
   };
   if (!game || !playingNow || session.hover == null || !legal.includes(session.hover)) return empty;
   const mode = session.relicMode;
@@ -4314,6 +4354,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
     }
   }
   return {
+    turning: played?.motion?.turned && played.snapshot?.turns
+      ? { ...played.motion.turned, turns: played.snapshot.turns, board: played.snapshot.board } : null,
     links: score ? awardLinks(score, playGeometry(game)) : [],
     mills: lines.map((mill) => ({ id: mill.millId, color: mill.color })),
     forecast: score && forecastStep && (score.points > 0 || score.mills.length > 0 || score.suppressed.length > 0) ? forecastOf(score, game, session.hover, forecastStep, played) : null,

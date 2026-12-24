@@ -156,6 +156,7 @@ const CLOSED: Record<InstrumentId, string> = {
   balance: 'The Balance is inactive this Measure: color sets give no bonus and equal counts do not double mills.',
   automaton: 'The Automaton is inactive this Measure, for better and for worse: it takes no actions at the start and gives none back.',
   prism: 'The Prism is inactive this Measure: no stone in your hand turns wild.',
+  scribe: 'The Scribe is inactive this Measure: it draws no ink and writes nothing down. The strip already in it is kept.',
   reckoner: 'The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.',
 };
 

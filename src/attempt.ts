@@ -1,6 +1,6 @@
 import { balanceSlot, storage } from './storage';
 import { validDegree } from './game/degrees';
-import { BOARD_IDS, boardOf } from './game/board';
+import { boardOf, isBoardAvailable } from './game/board';
 import { isOrdinaryColor } from './game/color';
 import { INTRINSIC_IDS } from './game/intrinsic';
 import { OMEN_IDS } from './game/omens';
@@ -8,9 +8,9 @@ import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
   ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, SAVED_STONE_TYPES,
 } from './game/defs';
-import { INSTRUMENT_IDS } from './game/instruments';
+import { isInstrumentAvailable } from './game/instruments';
 import { relicNatureGift } from './game/relics';
-import type { FormationId, FormationProgress, GameState, IntrinsicId, Pool, RelicId, Shop, Stone } from './game/types';
+import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, Pool, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -155,6 +155,21 @@ function validNatureGift(game: GameState, relic: RelicId, nature: IntrinsicId, c
   return !!gift && gift.nature === nature && gift.count === count;
 }
 
+function validRings({ boardId, turns, turnRing }: GameState): boolean {
+  if (boardId !== 'firmament') return turns === undefined;
+  return Array.isArray(turns) && turns.length === 3 && turns.every(turn => Number.isInteger(turn) && turn >= 0 && turn < 8)
+    && (turnRing === undefined || [0, 1, 2].includes(turnRing));
+}
+
+function validScribe({ board, instrument, strip }: GameState): boolean {
+  const marks = (list: InkMark[] | undefined) => list === undefined || (Array.isArray(list) && list.every(mark =>
+    Number.isInteger(mark?.pos) && mark.pos >= 0 && mark.pos < board.length && (isOrdinaryColor(mark.color) || mark.color === 'prismatic')));
+  return marks(instrument.ink) && marks(instrument.written)
+    && (instrument.strokes === undefined || Number.isInteger(instrument.strokes))
+    && (strip === undefined || (Array.isArray(strip.marks) && marks(strip.marks) && Array.isArray(strip.chosen)
+      && strip.chosen.length <= 3 && strip.chosen.every(i => !!strip.marks[i])));
+}
+
 export function loadAttempt(): Attempt | null {
   try {
     const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
@@ -165,7 +180,8 @@ export function loadAttempt(): Attempt | null {
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
-    if (!resumable(game) || !BOARD_IDS.includes(game.boardId) || !INSTRUMENT_IDS.includes(game.instrumentId)
+    if (!resumable(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
+      || !validRings(game) || !validScribe(game)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)
       || typeof saved.chainHeld !== 'boolean' || !Array.isArray(game.challenge.schedule)

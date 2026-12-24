@@ -7,8 +7,8 @@
  * written.
  */
 import { storage } from './storage';
-import { BOARD_IDS } from './game/boards';
-import { INSTRUMENT_IDS } from './game/instruments';
+import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
+import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import { validDegree } from './game/degrees';
 import { DEEDS, type Deed, type Opened, deedsIn, openedBy } from './game/unlocks';
 import type { BoardId, GameState, InstrumentId } from './game/types';
@@ -26,6 +26,9 @@ export interface Profile {
 
 const VERSION = 1;
 const KEY = 'ninefold-profile';
+// Marks are kept for every pairing, the hidden ones included.
+const BOARDS = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];
+const DEVICES = [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS];
 const OLD_DEGREES = 'ninefold-degrees-v1';
 const OLD_ROOMS = 'ninefold-workshops';
 
@@ -41,7 +44,7 @@ const deedsOf = (value: unknown): Deed[] => DEEDS.filter(id => strings(value).in
 const union = <T>(a: readonly T[], b: readonly T[]): T[] => [...new Set([...a, ...b])];
 
 function mergeMarks(into: Marks, from: unknown): void {
-  for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
+  for (const board of BOARDS) for (const device of DEVICES) {
     const pair = `${board}/${device}` as const;
     const best = (from as Marks | null)?.[pair];
     if (validDegree(best)) into[pair] = Math.max(best, into[pair] ?? 0);
