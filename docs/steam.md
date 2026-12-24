@@ -43,7 +43,7 @@ Make the first the root path for all systems, and give macOS a root override to 
 
 ## Achievements
 
-Enter these in Steamworks with the same API names. The names cannot change once the game is out. Each also needs a pair of icons, which are not made yet.
+Enter these in Steamworks with the same API names. The names cannot change once the game is out. Each has a pair of icons in `desktop/steam/achievements`: `<API name>.jpg` for *Achieved* and `<API name>_locked.jpg` for *Unachieved*. The hidden ones are locked behind a plain ???. They are drawn from the game's own art by `npm run steam:icons`, which needs Playwright.
 
 | API name | Name | Description | Hidden |
 |---|---|---|---|
