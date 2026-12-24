@@ -517,6 +517,15 @@
       width: calc(80 * var(--pu));
       height: calc(16 * var(--pu));
     }
+    /* Credits, and on the desktop full screen and Quit, to the left of the pointing hand. */
+    :root.edition-engraved .page.single.settings > .menu.extras {
+      left: calc(172 * var(--pu));
+      width: calc(162 * var(--pu));
+      justify-content: flex-end;
+      gap: calc(5 * var(--pu));
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings > .menu.extras { left: calc(236 * var(--pu)); width: calc(92 * var(--pu)); }
+    :root.edition-engraved .page.single.settings > .menu.extras .key { flex: 0 1 auto; width: auto; }
     :root.edition-engraved .page.single.settings > .menu .key {
       position: relative;
       flex: 1 1 auto;

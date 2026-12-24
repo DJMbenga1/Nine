@@ -6,6 +6,7 @@
  * a second tab, a synced save and the two files this one replaces, which are still read but no longer
  * written.
  */
+import { earnedIds, tellSteam } from './achievements';
 import { storage } from './storage';
 import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
 import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
@@ -87,15 +88,16 @@ export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKe
     const { profile, newer } = read();
     if (newer) return false;
     mergeMarks(profile.marks, add.marks);
-    storage().setItem(KEY, JSON.stringify({
-      version: VERSION,
+    const next = {
       deeds: union(profile.deeds, add.deeds ?? []),
       ...(profile.finds || add.finds ? { finds: union(profile.finds ?? [], add.finds ?? []) } : {}),
       unseen: union(profile.unseen, add.unseen ?? []).filter(id => !seen.includes(id)),
       marks: profile.marks,
       rooms: union(profile.rooms, add.rooms ?? []),
       ...(profile.secrets || add.secrets ? { secrets: union(profile.secrets ?? [], add.secrets ?? []) } : {}),
-    }));
+    };
+    storage().setItem(KEY, JSON.stringify({ version: VERSION, ...next }));
+    tellSteam(earnedIds(next));
     return true;
   } catch { return false; }
 }

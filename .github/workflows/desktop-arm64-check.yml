@@ -20,12 +20,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Ninefold-macOS-arm64
+          name: Ninefold-macOS-universal
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
       - name: Launch and verify game and saves
         run: |
-          ditto -x -k Ninefold-macOS-arm64.zip .
+          ditto -x -k Ninefold-macOS-universal.zip .
           codesign --verify --deep --strict Ninefold.app
           Ninefold.app/Contents/MacOS/Ninefold --ninefold-smoke
-          echo 'The macOS arm64 build launched and passed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The Mac build launched on Apple Silicon and passed.' >> "$GITHUB_STEP_SUMMARY"

@@ -1,3 +1,4 @@
+import { FOURTH_BELL, tellSteam } from './achievements';
 import type { Color } from './game/types';
 import { storage } from './storage';
 
@@ -98,6 +99,7 @@ export function tryDoor(stones: Iterable<readonly [number, Color]>): boolean {
   const { rung, open } = bellFinds();
   if (!rung || open || !doorSet(stones)) return false;
   keep({ open: true });
+  tellSteam([FOURTH_BELL.id]);
   return true;
 }
 

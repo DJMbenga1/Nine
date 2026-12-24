@@ -1,0 +1,93 @@
+# Puts a tested desktop build on a private Steam branch. Run by hand only. docs/steam.md has the setup.
+name: Upload to Steam
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Private Steam branch (never the public one)
+        default: playtest
+        required: true
+      run_id:
+        description: A Ninefold desktop builds run on main (empty for the latest that passed)
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency: steam
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the setup
+        env:
+          STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+          STEAM_BUILDER: ${{ secrets.STEAM_BUILDER }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          for name in STEAM_APP_ID STEAM_BUILDER STEAM_CONFIG_VDF; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set. See docs/steam.md"; exit 1; }
+          done
+      - name: Find the build
+        id: build
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions"
+          id="$RUN_ID"
+          [ -n "$id" ] || id=$(gh api "$runs/workflows/desktop.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          case "$id" in ''|*[!0-9]*) echo '::error::No passing build found'; exit 1;; esac
+          gh api "$runs/runs/$id" --jq 'select(.head_branch == "main" and .event != "pull_request" and .conclusion == "success" and .path == ".github/workflows/desktop.yml") | .head_sha' > sha
+          [ -s sha ] || { echo '::error::That run is not a passing desktop build of main'; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "sha=$(cut -c1-7 sha)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Ninefold-*
+          merge-multiple: true
+          path: zips
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Lay out the depots
+        run: |
+          mkdir -p content/mac
+          unzip -q zips/Ninefold-Windows-x64.zip -d content
+          mv content/Ninefold-win32-x64 content/windows
+          unzip -q zips/Ninefold-macOS-universal.zip -d content/mac
+          test -f content/windows/Ninefold.exe
+          test -d content/mac/Ninefold.app/Contents/_CodeSignature
+          # A notarized app carries its ticket.
+          test -f content/mac/Ninefold.app/Contents/CodeResources || { echo '::error::The Mac build is not notarized, so Steam will not take it. See docs/steam.md'; exit 1; }
+      - name: Write the build script
+        env:
+          STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+          STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          STEAM_DEPOT_MAC: ${{ vars.STEAM_DEPOT_MAC }}
+          STEAM_BRANCH: ${{ inputs.branch }}
+          STEAM_DESCRIPTION: main ${{ steps.build.outputs.sha }}
+        run: node desktop/steam-build.mjs content steam-output
+      - name: Upload
+        env:
+          STEAM_BUILDER: ${{ secrets.STEAM_BUILDER }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -q && sudo apt-get install -qy lib32gcc-s1
+          mkdir -p "$HOME/steamcmd" "$HOME/Steam/config"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar xz -C "$HOME/steamcmd"
+          printf %s "$STEAM_CONFIG_VDF" | base64 --decode > "$HOME/Steam/config/config.vdf"
+          "$HOME/steamcmd/steamcmd.sh" +login "$STEAM_BUILDER" +run_app_build "$PWD/steam-output/app_build.vdf" +quit
+      - name: Forget the login
+        if: always()
+        run: rm -rf "$HOME/Steam/config"
