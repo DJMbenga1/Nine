@@ -55,7 +55,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, studyPrice, visitOf, wareTags } from './workshop';
+import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -86,6 +86,7 @@ import type {
   PracticeGain,
   RelicGain,
   RelicId,
+  ReservedWare,
   RingTurn,
   ScribeStrip,
   ServiceId,
@@ -93,6 +94,9 @@ import type {
   Rng,
   RoundMemory,
   Shop,
+  ShopRelicOffer,
+  ShopStockOffer,
+  ShopWareKind,
   Snapshot,
   Stone,
   StonePart,
@@ -112,6 +116,8 @@ export interface RunOptions {
   keepsakes?: boolean;
   /** Omens and Afflictions. On unless a fixture or the debug panel turns them off. */
   challenges?: boolean;
+  /** The Shopkeeper offers Reservation in this Attempt. */
+  reservation?: boolean;
   /** Deal only from these wares. Everything when left out. */
   pool?: Pool;
 }
@@ -138,6 +144,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   const state: GameState = {
     ...(options.pool ? { pool: options.pool } : {}),
     degree,
+    ...(options.reservation ? { reservation: { used: false } } : {}),
     seed: normalized,
     rng: opened.rng,
     round: 1,
@@ -1672,7 +1679,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, 'bad-shop');
   const offer = state.shop.mastery[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
-  if (offer.sold || visitOf(state.shop).studied || state.shop.mastery.some((entry) => entry.sold)) return fail(state, 'sold');
+  if (offer.sold || visitOf(state.shop).studied || state.shop.mastery.some((entry) => entry.sold && !entry.reserved)) return fail(state, 'sold');
   const kind = offer.type ?? 'study';
   const price = studyPrice(state, offer);
   // A breakthrough is offered only when it can be bought; this guards a state built by hand.
@@ -1693,6 +1700,35 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
   };
   const learned = kind === 'breakthrough' ? breakThrough(bought, offer.id) : study(bought, offer.id, STUDY_LEVELS[kind]);
   return { ok: true, state: learned };
+}
+
+/** Whether Reservation can be used on a ware as things stand. The cull is on the counter every visit. */
+export function canReserve(state: Pick<GameState, 'phase' | 'shop' | 'reservation'>, kind: ShopWareKind | 'bonus', offer: number): boolean {
+  if (state.phase !== 'shop' || !state.shop || !state.reservation || state.reservation.used) return false;
+  const item = kind === 'bonus' ? state.shop.bonus?.[offer] : wareAt(state.shop, kind, offer)?.offer;
+  return !!item && !item.sold && !(kind === 'service' && (item as { id: ServiceId }).id === 'cull');
+}
+
+/**
+ * Reservation: set one unsold ware apart, once an Attempt. It leaves this stand and waits in the next
+ * Workshop beside the ordinary four, at the price it had.
+ */
+export function reserveWare(state: GameState, kind: ShopWareKind | 'bonus', offer: number): ActionResult {
+  if (!canReserve(state, kind, offer)) return fail(state, 'bad-shop');
+  const shop = cloneShop(state.shop as Shop);
+  const item = kind === 'bonus' ? (shop.bonus as ShopRelicOffer[])[offer] : wareAt(shop, kind, offer)!.offer;
+  const held: ReservedWare = kind === 'bonus' ? { kind: 'relic', offer: { id: (item as ShopRelicOffer).id, sold: false } } : { kind, offer: { ...item } };
+  // The stand names its stones by bay, so a stone set apart takes a name of its own.
+  if (kind === 'stock') held.offer = { ...(item as ShopStockOffer), stone: { ...(item as ShopStockOffer).stone, id: 'offer-reserved' } };
+  const mark = <T extends { sold: boolean }>(list: T[]) => { list[offer] = { ...list[offer], sold: true, reserved: true }; };
+  if (kind === 'bonus') mark(shop.bonus!);
+  else if (kind === 'stock') mark(shop.stock);
+  else if (kind === 'relic') mark(shop.relics);
+  else if (kind === 'stone') mark(shop.stones);
+  else if (kind === 'service') mark(shop.services);
+  else if (kind === 'engraving') mark(shop.engravings);
+  else mark(shop.mastery);
+  return { ok: true, state: { ...state, shop, reservation: { used: true, held } } };
 }
 
 /**
@@ -4261,7 +4297,10 @@ function openShop(state: GameState): GameState {
   state = { ...state, challenge: prepareWorkshopOmens(state) };
   const rolled = openInventory(state);
   const challenge = { ...state.challenge, upcoming: challengeFor(state, state.round + 1) };
-  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge };
+  const held = state.reservation?.held;
+  // A relic found elsewhere in the meantime cannot be sold, so its reservation is given back.
+  const reservation = held && { used: stillSells(state, held) };
+  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge, ...(reservation ? { reservation } : {}) };
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {
@@ -4637,6 +4676,7 @@ function cloneShop(shop: Shop): Shop {
     services: shop.services.map((offer) => ({ ...offer })),
     ...(shop.bays ? { bays: shop.bays.map((bay) => ({ ...bay })) } : {}),
     ...(shop.bonus ? { bonus: shop.bonus.map((offer) => ({ ...offer })) } : {}),
+    ...(shop.laid ? { laid: { ...shop.laid } } : {}),
     ...(shop.visit ? { visit: { ...shop.visit, served: [...shop.visit.served] } } : {}),
   };
 }

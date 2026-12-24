@@ -4,7 +4,7 @@ Planned backward from the final puzzle, so that every step uses something the pl
 This is a design document and it gives everything away.
 
 **Built now:** The Firmament and The Scribe, playable but hidden. Add `?found` to the address and both
-appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+appear in the cabinet. The Fourth Bell is built and open to everyone. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
 ## Rules that do not bend
@@ -59,19 +59,26 @@ all six and the ninth page of the Shopkeeper's drawer.
 
 ## I. The Fourth Bell
 
-**Already in the game:** the muffled bell with a paper tag at the end of the Codex; the Carillon.
+**Built.** Play it from the study: no address flag is needed.
 
-**Fix.** The painted Carillon has three bells, but the engraved one already has four. The engraved drawing has to
-lose one and keep its empty hook, or half the players will never see that a bell is missing.
+**Where it starts:** the bell by the board, its clapper bound with string and a paper tag on the end. It hangs
+on the closing record of a lost Attempt and, so that nobody has to lose to see it, in the Codex under Devices.
+The Carillon has three bells and a bare second hook in both editions (the engraved one used to have four).
+The study's own three bells hang on the wall panel behind the desk, on the same uneven spacing.
 
 | Step | What the player sees | What they do | What tells them it worked |
 |---|---|---|---|
-| 1 | The Carillon has a fourth hook. The bell in the Codex is wrapped | Notice they are the same size | The tag on the bell can be turned over: three marks, long, short, long |
-| 2 | The three bells have the same marks on their rims | Ring that pattern in the study | A fourth note answers from under the floor, and a floorboard lifts slightly |
-| 3 | The board has a square cut in it, with one notch | Turn the rug's square to match | The stair opens |
+| 1 | A paper tag on the bound bell | Turn the tag over | Five bells in a row, by size and number: XII, VI, VIII, VI, XII, then an empty hook and a question mark |
+| 2 | Three bells in the study, marked XII, VIII and VI, with a bare hook between the first two | Ring the row on the tag | A fourth, lower note answers from under the floor, and the panel below the bells comes ajar |
+| 3 | A board inlaid inside the panel: three red circles down one side, three blue squares down the other | Set the study's own red and blue stones the same way | The low door opens on a stair |
+
+A wrong ring costs nothing: only the last five count. Stones already lying in the figure when the bell answers
+are accepted. The bells' weights are 12, 9, 8 and 6, the old Pythagorean set, so the missing one is IX.
+Everything can be done from a bar of keys that appears when the study is reached by keyboard.
 
 **Leads to:** the examination table, and the sound used in step 5 of the final puzzle.
-**Changes:** the Downstairs Workshop stays open. The Codex bell is unwrapped.
+**Changes:** the Downstairs Workshop stays open. The string is gone from the Codex bell. The Shopkeeper offers Reservation. The cabinet, the table and the other
+counter are below, with the bell marked IX. The chair at the other counter is a little farther out each visit.
 
 ## II. The Three Copyists
 
@@ -213,10 +220,10 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 |---|---|---|---|
 | 1 | The Firmament | The Missing Constellation | **Built, hidden** |
 | 2 | The Scribe | The Sleeping Automaton | **Built, hidden** |
-| 3 | The Downstairs Workshop | The Fourth Bell | Planned |
-| 4 | Reservation | The Fourth Bell | Planned |
-| 5 | The Cabinet of Lost Things | The Fourth Bell | Planned |
-| 6 | The Examination Table | The Fourth Bell | Planned |
+| 3 | The Downstairs Workshop | The Fourth Bell | **Built** |
+| 4 | Reservation | The Fourth Bell | **Built** |
+| 5 | The Cabinet of Lost Things | The Fourth Bell | **Built** |
+| 6 | The Examination Table | The Fourth Bell | **Built** |
 | 7 | The Book of Disputes | The Three Copyists | Planned |
 | 8 | The Fourth Handwriting | The Three Copyists | Planned |
 | 9 | Correspondence | The Other Practitioner | Planned |

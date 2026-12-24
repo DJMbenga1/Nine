@@ -3,6 +3,7 @@ import { validDegree } from './game/degrees';
 import { boardOf, isBoardAvailable } from './game/board';
 import { isOrdinaryColor } from './game/color';
 import { INTRINSIC_IDS } from './game/intrinsic';
+import { wareAt } from './game/workshop';
 import { OMEN_IDS } from './game/omens';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
@@ -106,6 +107,20 @@ function validStone(stone: Stone): boolean {
     && (!stone.borrowed || (Number.isInteger(stone.borrowed.base) && validStone(stone.borrowed.original)));
 }
 
+function validReservation({ reservation, phase, shop }: GameState): boolean {
+  if (reservation === undefined) return true;
+  if (typeof reservation?.used !== 'boolean') return false;
+  if (phase === 'shop' && shop?.laid && !wareAt(shop, shop.laid.kind, shop.laid.offer)) return false;
+  const held = reservation.held;
+  if (!held) return true;
+  // The same checks as a ware on the stand: a shop holding nothing else.
+  const lists: Shop = { stock: [], relics: [], stones: [], services: [], engravings: [], mastery: [] };
+  const list = { stock: lists.stock, relic: lists.relics, stone: lists.stones, service: lists.services, engraving: lists.engravings, mastery: lists.mastery }[held.kind] as unknown[] | undefined;
+  if (!list || !held.offer) return false;
+  list.push(held.offer);
+  return validShop(lists);
+}
+
 function validShop(shop: Shop | null): boolean {
   if (!shop) return false;
   const wares = { stock: shop.stock, stone: shop.stones, relic: shop.relics, service: shop.services,
@@ -182,7 +197,7 @@ export function loadAttempt(): Attempt | null {
     const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
     if (!resumable(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
-      || !validRings(game) || !validScribe(game)
+      || !validRings(game) || !validScribe(game) || !validReservation(game)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)
       || typeof saved.chainHeld !== 'boolean' || !Array.isArray(game.challenge.schedule)

@@ -214,7 +214,8 @@ describe('the profile', () => {
 describe('the Codex on the ladder', () => {
   const book = catalog([], openedBy(new Set()));
   it('shows locked pieces as hints, with nothing that is not to be listed', () => {
-    const named = (key: string) => book[key].entries.filter(entry => !entry.secret).length;
+    // The bell by the board is listed with the devices, but it is not one and is never locked.
+    const named = (key: string) => book[key].entries.filter(entry => !entry.secret && !entry.act).length;
     expect([named('relics'), named('inscriptions'), named('engravings'), named('boards'), named('devices')]).toEqual([100, 7, 7, 1, 1]);
     for (const key of ['relics', 'inscriptions', 'engravings', 'boards', 'devices']) {
       for (const entry of book[key].entries.filter(e => e.secret)) {

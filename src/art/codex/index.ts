@@ -15,7 +15,7 @@ import { art as emblemSpirit } from './emblem-spirit';
 import { art as slipMill } from './slip-mill';
 import { art as slipTenthBoard } from './slip-tenth-board';
 import { art as slipThreeViews } from './slip-three-views';
-import { art as closingBell } from './closing-bell';
+import { art as closingBell, free as closingBellFree } from './closing-bell';
 import { art as closingCandle } from './closing-candle';
 import { art as closingFires } from './closing-fires';
 import { art as closingLamp } from './closing-lamp';
@@ -41,6 +41,7 @@ export const CODEX_ART = {
   'slip-three-views': slipThreeViews,
   /** The record of an Attempt that fell quiet: the bell tied up, the candle out. */
   'closing-bell': closingBell,
+  'closing-bell-free': closingBellFree,
   'closing-candle': closingCandle,
   /** The record of an Attempt that completed the Ninth: nine fires lit, and the lamp up the stair. */
   'closing-fires': closingFires,

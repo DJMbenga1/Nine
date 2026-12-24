@@ -143,7 +143,7 @@ export function studyWindow(r: Rand) {
 
 /* ───────────── the plate ───────────── */
 
-export function egStudyScene(stones: Iterable<readonly [number, Color]>, canContinue = false): string {
+export function egStudyScene(stones: Iterable<readonly [number, Color]>, canContinue = false, bells = ''): string {
   const r = rand(hash('pw-study'));
   const B = { x: 14, y: 17, w: 452, h: 262 };
   const BR = B.x + B.w;
@@ -205,7 +205,10 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   buf += solid(pen([pt(B.x - 1, DADO), pt(BR + 1, DADO)], 2.2, { profile: EVEN, straight: true, r }), PRINT);
   buf += lines(`M${B.x} ${DADO + 3}H${BR}`, 0.45, PRINT);
   buf += cuts.panelling();
-  toy('data-act="settings" class="study-key"', cuts.houseKey());
+  // The key hangs in the far panel: the bells have the middle one, which a phone's window shows whole.
+  toy('data-act="settings" class="study-key"', `<g transform="translate(-180 0)">${cuts.houseKey()}</g>`);
+  flush();
+  out += bells;
 
   // ── The window: an arch onto the town at night, the moon up. A press sends a star past it.
   const { win, front } = studyWindow(r);

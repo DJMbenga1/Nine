@@ -34,6 +34,7 @@ import type {
   IntrinsicId,
   Rarity,
   RelicId,
+  ReservedWare,
   Rng,
   ServiceId,
   Shop,
@@ -301,6 +302,29 @@ export function wareId(shop: Shop, kind: ShopWareKind, offer: number): string | 
   return shop.mastery[offer]?.id ?? null;
 }
 
+/** The ware at a place in the shop, with a copy of its offer. */
+export function wareAt(shop: Shop, kind: ShopWareKind, offer: number): ReservedWare | null {
+  const lists = { stock: shop.stock, relic: shop.relics, stone: shop.stones, service: shop.services, engraving: shop.engravings, mastery: shop.mastery };
+  const item = lists[kind][offer];
+  return item ? { kind, offer: { ...item } } : null;
+}
+
+function offerId({ offer }: ReservedWare): string {
+  return 'stone' in offer ? offer.stone.id : 'type' in offer && !('id' in offer) ? offer.type : (offer as { id: string }).id;
+}
+
+/** Put a reserved ware in its own list, past the stand's, and note where it is. */
+function layOut(shop: Shop, { kind, offer }: ReservedWare): Shop {
+  const lists = { stock: 'stock', relic: 'relics', stone: 'stones', service: 'services', engraving: 'engravings', mastery: 'mastery' } as const;
+  const list = lists[kind];
+  return { ...shop, [list]: [...shop[list], offer], laid: { kind, offer: shop[list].length } };
+}
+
+/** Whether a reserved ware could still be sold: everything but a relic that is owned by now. */
+export function stillSells(state: GameState, { kind, offer }: ReservedWare): boolean {
+  return kind !== 'relic' || canOwn(state.relics, (offer as ShopRelicOffer).id);
+}
+
 /**
  * A shop's bays. A shop made before the case had bays lays its wares out in the old order, so an
  * older state still opens.
@@ -357,6 +381,12 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
   const bonusIds = bonus.map((offer) => offer.id);
   let cursor = rng;
 
+  // A ware set apart, for this visit or the next, never stands on the stand a second time.
+  const apart = previous?.laid ? wareAt(previous, previous.laid.kind, previous.laid.offer) : null;
+  for (const ware of [apart, state.reservation?.held]) {
+    if (ware) taken.add(`${ware.kind}:${offerId(ware)}`);
+  }
+
   for (const [index, bay] of WORKSHOP_CONFIG.bays.entries()) {
     const usable = bay.kinds.filter((entry) => pool(state, entry.kind, visit, taken, bonusIds).length > 0);
     let kind: ShopWareKind;
@@ -385,7 +415,8 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     else offer = lists.mastery.push({ id: drawn.id as FormationId, sold: false, type: drawn.study ?? 'study' }) - 1;
     bays.push({ kind, offer, how: 'ordinary', ...(standIn ? { standIn: true } : {}) });
   }
-  return { rng: cursor, shop: { ...lists, bays, bonus, visit } };
+  const shop: Shop = { ...lists, bays, bonus, visit };
+  return { rng: cursor, shop: apart ? layOut(shop, apart) : shop };
 }
 
 /**
@@ -414,6 +445,8 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
  */
 export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
   const rolled = rollBays(state, state.rng, null);
+  const held = state.reservation?.held;
+  if (held && stillSells(state, held)) rolled.shop = layOut(rolled.shop, held);
   // Keep the scripted blue refill for the Mason’s lesson independent of catalogue size.
   if (state.lesson?.gift === 'master-mason' && state.round === 2 && eligibleRelic(state, 'the-blue-hour') &&
       !rolled.shop.relics.some(offer => offer.id === 'the-blue-hour')) {

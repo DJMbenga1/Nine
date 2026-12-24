@@ -2,6 +2,9 @@ import type { StudyToy } from './audio';
 import { CANDLE_AT, SHELF_BASE, SKY, STUDY_STONES, boardPoint, meteor, standingMills, studyMills, studyStone, type StudyStone } from './art/study';
 import { CLASSIC } from './game/board';
 import type { Color } from './game/types';
+import { studyBells } from './art/bellwork';
+import { studyHands } from './bellView';
+import { NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
 
 /**
@@ -14,7 +17,10 @@ import { motionStill } from './settings';
  * works the armillary on the shelf above, and the leaning one can be stood up. The hourglass turns
  * over, the armillary spins, the jar of stones rattles.
  *
- * All of it is decoration: nothing here touches a run, and none of it waits on anything. What the
+ * Three bells hang on the panel behind the desk, and a fourth hook is bare: that is the start of The
+ * Fourth Bell (fourthBell.ts), and what it opens is the one thing here kept after the game is closed.
+ *
+ * All the rest is decoration: nothing here touches a run, and none of it waits on anything. What the
  * hand changes is kept while the game is open, so the room is as it was left after a visit to the
  * Codex. Reduced motion keeps every answer and its sound, held rather than moved.
  */
@@ -41,6 +47,12 @@ export function studyLayout(): StudyStone[] {
 /** Whether NINEFOLD was left lit. */
 export function studyLit(): boolean {
   return kept.lit;
+}
+
+/** The low door under the bells, as it stands. */
+export function studyDoor(): 'shut' | 'ajar' | 'open' {
+  const { rung, open } = bellFinds();
+  return open ? 'open' : rung ? 'ajar' : 'shut';
 }
 
 /** Back to the room as it is first found (for tests). */
@@ -219,6 +231,8 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       play('set');
       if (mills) mills.innerHTML = studyMills(standingMills(kept.stones), fresh);
       if (fresh.length) later(() => play('mill'), 60);
+      later(openStair, still() ? 0 : 420);
+      refreshHands();
     };
     if (still() || rx * rx + ry * ry < 4) {
       land();
@@ -312,6 +326,79 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   svg.addEventListener('pointerup', letGo);
   svg.addEventListener('pointercancel', letGo);
 
+  /* ── the bells ── */
+  const news = screen.querySelector<HTMLElement>('.study-news');
+  let newsTimer = 0;
+  const tell = (words: string) => {
+    if (!news) return;
+    news.textContent = words;
+    window.clearTimeout(newsTimer);
+    newsTimer = later(() => { news.textContent = ''; }, 6500);
+  };
+  const redrawDoor = () => {
+    const old = svg.querySelector('.study-bells');
+    if (old) old.outerHTML = studyBells(studyDoor());
+    refreshHands();
+  };
+  const swing = (weight?: number) => {
+    for (const part of svg.querySelectorAll<SVGGElement>(`.study-bell${weight ? `[data-weight="${weight}"]` : ''} .swing`)) {
+      part.classList.remove('ringing');
+      void part.getBoundingClientRect();
+      part.classList.add('ringing');
+    }
+  };
+  const openStair = () => {
+    if (!tryDoor(kept.stones)) return;
+    play('stair');
+    redrawDoor();
+    tell('The low door behind the desk swings open. There is a stair.');
+  };
+  const ring = (weight: Bell['weight']) => {
+    const bell = BELLS.find((entry) => entry.weight === weight);
+    if (!bell) return;
+    const first = !bellFinds().rung;
+    play('bell', bell.step);
+    swing(weight);
+    if (!ringBell(weight)) return;
+    // The fourth bell answers, an octave down and through a floor.
+    later(() => {
+      play('below', NINTH_STEP - 12);
+      swing();
+      if (!first) return;
+      redrawDoor();
+      tell('A fourth bell answers from under the floor. The panel below the bells has come ajar.');
+      later(openStair, 1200);
+    }, 900);
+  };
+  svg.addEventListener('animationend', (event) => (event.target as Element).classList?.remove('ringing'));
+
+  /* ── the same things, by keyboard ── */
+  const refreshHands = () => {
+    const hands = screen.querySelector<HTMLElement>('.study-hands');
+    if (!hands) return;
+    const focused = document.activeElement;
+    const inside = hands.contains(focused);
+    const key = inside ? ['data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move'].find((name) => focused!.hasAttribute(name)) : undefined;
+    const value = key && focused!.getAttribute(key);
+    hands.outerHTML = studyHands(studyLayout());
+    if (key) screen.querySelector<HTMLElement>(value ? `.study-hands [${key}="${value}"]` : `.study-hands [${key}]`)?.focus({ preventScroll: true });
+  };
+  // The bar's own page, not the screen: the screen outlives each drawing of the study.
+  screen.querySelector('.study-hands')?.parentElement?.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('.study-hands button');
+    if (!button) return;
+    if (button.dataset.handBell) ring(Number(button.dataset.handBell) as Bell['weight']);
+    else if (button.dataset.handMove !== undefined) {
+      const from = Number(screen.querySelector<HTMLSelectElement>('[data-hand-from]')?.value);
+      const to = Number(screen.querySelector<HTMLSelectElement>('[data-hand-to]')?.value);
+      const el = svg.querySelector<SVGGElement>(`.study-stone[data-at="${from}"]`);
+      const color = kept.stones.get(from);
+      if (!el || !color || !Number.isInteger(to)) return;
+      if (held) setBack(held.el);
+      moveTo(el, from, to, color, 0, 0);
+    }
+  });
+
   // The engraved curios have a second impression, held until the next press.
   // Animate the moving part inside the cut so the click target stays put.
   const answer = (toy: SVGGElement, sound: StudyToy, part?: string, turns?: string[]) => {
@@ -332,6 +419,8 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   svg.addEventListener('click', (event) => {
     const toy = (event.target as Element).closest<SVGGElement>('[data-toy]');
     switch (toy?.dataset.toy) {
+      case 'bell': ring(Number(toy.dataset.weight) as Bell['weight']); break;
+      case 'hook': play('clink'); break;
       case 'window': fallingStar(); break;
       case 'candle': breathe(toStage(event).x); break;
       case 'book': pullBook(toy); break;

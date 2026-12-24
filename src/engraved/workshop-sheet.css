@@ -786,6 +786,22 @@
     :root.edition-engraved .den[data-theme="lab"] .detail-quick kbd { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
     :root.edition-engraved .den[data-theme="lab"] .ware-detail.empty .detail-after { position: absolute; left: calc(7.2 * var(--pu)); top: calc(26 * var(--pu)); width: auto; font: italic 400 calc(7 * var(--pu)) / 0 var(--f-fell); }
 
+    /* Reservation takes the place of the hint about the buying key. */
+    :root.edition-engraved .den[data-theme="lab"] .detail-buy:has(.ware-reserve) .detail-after { top: calc(24.6 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .detail-buy:has(.ware-reserve) .detail-quick { display: none; }
+    :root.edition-engraved .den[data-theme="lab"] .ware-reserve {
+      position: absolute;
+      left: calc(195.2 * var(--pu));
+      top: calc(37.4 * var(--pu));
+      width: calc(70 * var(--pu));
+      height: calc(11.4 * var(--pu));
+      min-height: 0;
+      padding: 0;
+      border: calc(0.4 * var(--pu)) solid var(--print);
+      font: 400 calc(5.8 * var(--pu)) / 1 var(--f-gar);
+      color: var(--print);
+    }
+
     /* Compare a study and its cost without scrolling past the last line. */
     :root.edition-engraved .den[data-theme="lab"] .detail-rule .study-card {
       grid-template-columns: auto 1fr;
