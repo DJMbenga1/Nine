@@ -497,6 +497,7 @@ describe('the rendered strings are kept within bounds (K157)', () => {
     play(() => sound.cross('overwhelming'));
     play(() => sound.breakthrough(3));
     play(() => sound.reveal('legendary', 2));
+    play(() => sound.prize(5, true));
     for (const kind of ['exchange', 'bridge', 'reflection'] as const) play(() => sound.figure(kind));
     // Far more strings were heard than are kept.
     expect(ctx.rendered).toBeGreaterThan(200);
@@ -649,6 +650,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       clack: [2],
       stoneNote: ['prismatic', 4, 75, false],
       reveal: ['rare', 2],
+      prize: [5, true],
       cloth: [true],
       engrave: [],
       buy: [],

@@ -1,3 +1,6 @@
+import type { Finale } from './finale';
+import { cutsceneMarkup, playCutscene } from './cutscene';
+import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
 import { relicNatureGift } from './game/relics';
 import { contributions, oddities } from './keeperBook';
 import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
@@ -163,9 +166,10 @@ export interface RunStats {
 
 export interface Model {
   parting?: string;
+  finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
-  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
+  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   quickStart: boolean;
@@ -330,7 +334,7 @@ export interface Model {
   challenge: ChallengeModel;
   /** The record of the Measure just kept, laid over its board while the table holds on it; null otherwise. */
   record: RecordModel | null;
-  /** In the Workshop: the Measure just kept has a record that can be looked at again. */
+  /** In the Workshop or on the closing record, the last board can be revisited. */
   recordable: boolean;
   /** The debug panel's account of the challenge state. Empty unless debugging. */
   challengeDump: string;
@@ -472,6 +476,8 @@ export interface Hooks {
   idle(): void;
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
+  advanceFinale(): void;
+  prizeCue: PrizeCue;
   /** One of the small things of the study behind the main menu, or of the laboratory behind the Shopkeeper, pressed: its sound (`step` counts the sign's letters). */
   toy(kind: StudyToy, step?: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
@@ -545,6 +551,7 @@ export interface Tally {
 }
 
 export interface View {
+  revealAll(): boolean;
   ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
   millSeal(beat: MillBeat | FormationBeat, level: Level, motion: number, index?: number, count?: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
@@ -705,6 +712,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   tip.tabIndex = -1;
   debug.innerHTML = debugMarkup();
 
+  let revealAll: (() => boolean) | undefined;
+  let stopFilm: (() => void) | undefined;
   let mounted: Model['screen'] | null = null;
   let mountKey = '';
   /** The board and instrument the cabinet shows as chosen. */
@@ -936,6 +945,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
     else if (act === 'endless') hooks.endless();
+    else if (act === 'reveal-all') revealAll?.();
+    else if (act === 'advance-finale') hooks.advanceFinale();
     else if (act === 'beyond') hooks.beyond();
     else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
@@ -1467,6 +1478,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       : next.screen === 'play' ? next.boardId
       : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
+      revealAll?.();
+      revealAll = undefined;
+      stopFilm?.();
+      stopFilm = undefined;
       if (mounted === 'play') {
         ambience(false);
         window.clearTimeout(speechTimer);
@@ -1542,6 +1557,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         else screen.innerHTML = codexMarkup(next.metOmens);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
+      else if (next.screen === 'cutscene') {
+        const won = next.phase === 'victory';
+        screen.innerHTML = cutsceneMarkup(won, next.degrees?.level ?? 0);
+        stopFilm = playCutscene(screen, won, next.settings.effects, next.muted, hooks.advanceFinale);
+      }
+      else if (next.screen === 'rewards') {
+        const onward = keyButton('advance-finale', 'To the closing record', 'gilt');
+        screen.innerHTML = rewardsMarkup(next.finale!, next.instrumentId, onward);
+        revealAll = playRewards(screen, next.finale!, hooks.prizeCue);
+      }
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
@@ -4620,6 +4645,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
+    revealAll: () => revealAll?.() ?? false,
     ledgerPage(entries, first, brisk) {
       const layer = root.querySelector('.face .floats');
       return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
@@ -6059,7 +6085,8 @@ function endMarkup(model: Model): string {
         <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === 9 ? ' · All nine kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
-        <p class="cert-line">${model.parting ?? lines.join(' ')}</p>
+        <p class="cert-line">${model.parting ?? lines.join(' ')}
+          ${stats.victory && model.recordable ? '<button type="button" class="review-ninth" data-act="record-open">Study the final board</button>' : ''}</p>
       </header>
       ${recordMarkup(model, stats)}
       <div class="menu record-keys">
@@ -6421,7 +6448,7 @@ const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: '
 export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pick<DegreeDisplay, 'level' | 'lines'>): string {
   const kept = record.measure;
   const n = roman(kept.round);
-  const onward = record.onward === 'victory' ? 'To the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
+  const onward = record.onward === 'victory' ? 'Back to the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
   const onwardKey = keyButton('record-onward', onward, 'gilt kept-onward');
   if (record.folded) {
     return `<div class="kept-slip">

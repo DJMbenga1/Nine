@@ -737,6 +737,8 @@ export interface Sounds {
   stoneNote(color: Color, step: number, x: number, quiet: boolean): void;
   /** One stone tumbling out of the bag onto the cloth. Rarer stones ring a little, never a fanfare. */
   reveal(rarity: 'common' | 'uncommon' | 'rare' | 'legendary', step: number): void;
+  /** A rising glass note for each newly earned medal. */
+  prize(index: number, degree: boolean): void;
   /** The bag's cloth: the cord loosened, or the stones poured back in. */
   cloth(closing?: boolean): void;
   /** A burin biting into a point of the board. */
@@ -1504,6 +1506,28 @@ export function createSounds(muted: () => boolean): Sounds {
         if (rarity === 'uncommon') tine(ctx, pitch(4 + (step % 3), -1), 0.01, { gain: 0.018, decay: 0.6 });
         else if (rarity === 'rare') tine(ctx, pitch(7 + (step % 3), -1), 0.01, { gain: 0.024, decay: 0.9 });
         else if (rarity === 'legendary') pluckString(ctx, midi(50), 0.02, { gain: 0.16, bright: 0.35, t60: 2.2 });
+      });
+    },
+    prize(index, degree) {
+      play(ctx => {
+        // Each note starts with its own reveal. Skipping cannot queue the rest of the scale.
+        const key = degree ? 74 : [62, 66, 69, 71, 73, 74][index] ?? 74;
+        const bell = (note: number, delay: number, volume: number) => {
+          const hz = midi(note);
+          harmonic(ctx, hz, delay, .14 * volume, 2.5, 'item');
+          harmonic(ctx, hz * .5, delay + .01, .095 * volume, 1.9, 'item');
+          harmonic(ctx, hz * 2.007, delay, .054 * volume, 1.4, 'item');
+          harmonic(ctx, hz * 3.008, delay, .019 * volume, .96, 'item');
+        };
+        noise(ctx, 0, .27, .04, 'bandpass', 680, 2580, .67);
+        strike(ctx, 'felt', .04, .9, .15);
+        bell(key, .09, 1);
+        bell(key + 12, .26, .22);
+        if (degree) {
+          bell(78, .21, .56);
+          bell(81, .36, .48);
+          bell(86, .5, .28);
+        }
       });
     },
     cloth(closing = false) {
