@@ -6138,3 +6138,63 @@ button.investment-stone:disabled { opacity: .55; }
   font-weight: 700;
 }
 :root .face .forecast.relic-forecast .fc-head { font-style: italic; }
+
+/*
+ * The Firmament: three rings of enamel that turn under four fixed lines (ringview.ts moves them, and
+ * carries everything standing on them round).
+ */
+.ring-turn { transform-origin: 50px 50px; transform-box: view-box; }
+.ring-band { fill: var(--lapis); opacity: .17; }
+.ring-turn[data-ring="1"] .ring-band { opacity: .27; }
+.ring-rim { fill: none; stroke: var(--lacquer); stroke-width: .34; }
+.ring-teeth { fill: none; stroke: var(--lacquer); stroke-width: .24; opacity: .75; }
+.ring-stars { fill: var(--gilt); stroke: var(--lacquer); stroke-width: .12; }
+.ring-join { fill: none; stroke: var(--lacquer); stroke-width: .14; stroke-dasharray: .5 .5; opacity: .7; }
+:is(.board-plate, .sigil-map) :is(.ring-stars, .ring-join, .ring-teeth) { display: none; }
+.board-plate .ring-rim { stroke-width: .8; }
+/* Before the stone is set: arrows along the ring it turns, and the ring's stones, small, where they would rest. */
+.turn-ghosts { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.turn-ghosts[hidden] { display: none; }
+.turn-ghosts svg:not(.stone-art) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.turn-ghosts svg > path { fill: var(--gilt); stroke: var(--lacquer); stroke-width: .3; stroke-linejoin: round; }
+.turn-ghosts i {
+  position: absolute; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; outline: 1.5px dashed var(--bone); outline-offset: 1px; box-shadow: 0 0 0 1px var(--lacquer);
+}
+.turn-ghosts .stone-shadow { display: none; }
+/* The Scribe's ink: a pale stone where it will be drawn, and how many placements or slides away it is. */
+.ink { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ink-mark { position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%); font-style: normal; }
+.ink-mark .stone-art { opacity: .3; }
+.ink-mark.due .stone-art { opacity: .58; }
+.ink-mark .stone-shadow { display: none; }
+.ink-mark::after { content: ""; position: absolute; inset: -4%; border-radius: 50%; border: 1.5px dashed var(--lacquer); }
+.ink-mark.due::after { border-style: solid; }
+.ink-mark b {
+  position: absolute; right: -16%; bottom: -16%; min-width: 1.35em; padding: 0 2px; border-radius: 1em;
+  background: var(--bone); color: var(--lacquer); border: 1px solid var(--lacquer);
+  font: 700 13px/1.25 var(--figure); text-align: center;
+}
+.face.board-labyrinth .ink-mark { width: 6.4%; }
+.den-strip { flex-basis: 100%; }
+.strip-row { display: flex; gap: 14px; align-items: flex-start; }
+.strip-row .sigil-map { flex: none; width: 118px; margin: 0; }
+.strip-point {
+  position: absolute; z-index: 1; width: 19px; height: 19px; transform: translate(-50%, -50%); border-radius: 50%;
+  display: grid; place-items: center; background: #3b2a1d; color: #f3e8cc; border: 1px solid #17120d;
+  font: 700 12px/1 var(--figure); font-style: normal;
+}
+.strip-point.red { background: #8e2c22; }
+.strip-point.blue { background: #24466f; }
+.strip-point.green { background: #2f6b57; }
+.slots.more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slots.more .slot-art { width: calc(var(--art) * .78); height: calc(var(--art) * .78); }
+@media (max-width: 659px) {
+  .slots.more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slots.more .slot-art { width: var(--art); height: var(--art); }
+}
+.hush-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.instrument-art .quill { animation: none; }
+.fitting-mount.awake .instrument-art .quill { animation: quill-write 520ms ease-in-out; }
+@keyframes quill-write { 25% { transform: rotate(-7deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .fitting-mount.awake .instrument-art .quill { animation: none; } }

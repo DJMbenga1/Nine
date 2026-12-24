@@ -112,14 +112,19 @@ export function markedTargets(measure: MeasureChallenge | null, board: readonly 
 export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeometry, board: readonly (Stone | null)[]): string {
   if (!measure || measure.kind === 'clear' && !measure.vanished.length) return '';
   const parts: string[] = [];
+  // On a ring of The Firmament the groove is an arc: move both ends out so the mark falls on it.
+  const ends = (a: number, b: number) => {
+    const pair = [geometry.points[a], geometry.points[b]];
+    if (geometry.id !== 'firmament' || pair[0]?.ring !== pair[1]?.ring) return pair;
+    const out = 1 / Math.cos(Math.PI / 8);
+    return pair.map(({ x, y }) => ({ x: 50 + (x - 50) * out, y: 50 + (y - 50) * out }));
+  };
   measure.severed.forEach(([a, b]) => {
-    const pa = geometry.points[a];
-    const pb = geometry.points[b];
+    const [pa, pb] = ends(a, b);
     if (pa && pb) parts.push(severanceMark(pa.x, pa.y, pb.x, pb.y, a * 97 + b));
   });
   (measure.discord ?? []).forEach(([a, b]) => {
-    const pa = geometry.points[a];
-    const pb = geometry.points[b];
+    const [pa, pb] = ends(a, b);
     if (pa && pb) parts.push(discordMark(pa.x, pa.y, pb.x, pb.y, a * 97 + b));
   });
   const phase = measure.unstable.length ? instability(measure) : null;

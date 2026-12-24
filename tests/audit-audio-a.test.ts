@@ -660,6 +660,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       refuse: [],
       short: [],
       board: [2],
+      ring: [1],
       device: [3],
       lastAction: [],
       restock: [],

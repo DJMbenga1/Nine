@@ -209,7 +209,25 @@ function reckoner(k: Kit): string {
     ${rows}`;
 }
 
-const DRAW: Record<InstrumentId, (k: Kit) => string> = { astrolabe, carillon, balance, automaton, prism, reckoner };
+function scribe(k: Kit): string {
+  const well = (x: number, ink: string) => k.part(`M${x - 6} 9H${x + 6}L${x + 7} 18Q${x} 27 ${x - 7} 18Z`, ink)
+    + k.part(`M${x - 5} 5H${x + 5}V9H${x - 5}Z`, gold);
+  return `
+    ${k.part('M20 38H80L90 84H10Z', INK.umber)}
+    ${k.part('M6 84H94V93H6Z', INK.umber)}
+    ${k.part('M32 34H68L73 88H27Z', INK.bone)}
+    ${k.line(38, 46, 60, 46)}${k.line(48, 56, 64, 56)}${k.line(36, 68, 54, 68)}${k.line(52, 78, 66, 78)}
+    ${jewel(40, 56, 4, INK.oxblood)}${jewel(60, 67, 4, INK.lapis)}${jewel(42, 78, 4, INK.verdigris)}
+    ${k.part('M22 27H78V37H22Z', gold)}
+    ${well(34, INK.oxblood)}${well(50, INK.lapis)}${well(66, INK.verdigris)}
+    <g class="quill" style="transform-origin:82px 46px">
+      ${k.part('M52 72L62 56Q70 38 92 25Q90 42 80 50Q74 56 65 59Z', INK.bone)}
+      ${k.line(53, 71, 86, 31)}
+      ${jewel(82, 46, 4, gold)}
+    </g>`;
+}
+
+const DRAW: Record<InstrumentId, (k: Kit) => string> = { astrolabe, carillon, balance, automaton, prism, reckoner, scribe };
 
 export function instrumentArt(id: InstrumentId, seed = 0, className = 'instrument-art'): string {
   if (LOOK_NEW && hasDevice(id)) return deviceArt(id, className);

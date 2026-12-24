@@ -56,9 +56,11 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
+import { cabinetIds } from './found';
+import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
-import type { LedgerEntry, NatureGift } from './game/types';
+import type { InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
 import { radiance, victoryCrest } from './art/engraved/radiance';
@@ -100,7 +102,7 @@ import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/sett
 import type { RelicLink } from './reliclinks';
 import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
+import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
@@ -216,6 +218,13 @@ export interface Model {
   /** The Wormholes cut so far, each the two points it joins. */
   wormholes: [number, number][];
   aqueducts?: [number, number][];
+  /** The Firmament: how its rings stand, in eighths. While `turnHeld`, a stone has landed and its ring has yet to turn. */
+  turns?: readonly number[];
+  turnHeld?: boolean;
+  /** What the placement under the pointer would do to the rings. */
+  turning: TurnPreview | null;
+  /** The Scribe's ink still to be drawn this Measure. */
+  ink: (InkMark & { in: number })[];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
@@ -712,6 +721,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let model: Model | null = null;
   let geometry: BoardGeometry = boardOf('classic');
   let millEls: SVGGElement[] = [];
+  let ringAngles = [0, 0, 0];
+  let turnKey = '';
+  let turnGhostKey = '';
+  let inkKey = '';
   let millClass: string[] = [];
   let strainLevel = '';
   let revealKey = '';
@@ -1529,6 +1542,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       millClass = [];
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
+      ringAngles = [0, 0, 0];
+      turnKey = '0,0,0';
+      turnGhostKey = inkKey = '';
       if (next.screen === 'title') {
         screen.innerHTML = titleMarkup(next.choice.instrument, next.canContinue);
         wireTitle(screen);
@@ -1713,6 +1729,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updatePlay(next: Model) {
+    const turned = moveRings(next);
     const score = root.querySelector('#score') as HTMLElement;
     const liveScore = liveFigure(next);
     const targetExact = next.targetExact || String(next.target);
@@ -1765,8 +1782,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateSeats(next);
     updateMarks(next);
     updateAuspices(next);
+    updateInk(next);
     updatePieces(next);
     updateGhost(next);
+    updateTurning(next);
+    turned?.();
     const frame = root.querySelector('.frame') as HTMLElement;
     frame.classList.toggle('shake', next.shake);
     const banner = root.querySelector('.banner') as HTMLElement;
@@ -2636,7 +2656,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       surface.canvas.width = size;
       surface.canvas.height = size;
     }
-    const [a, , c] = mill.map((id) => geometry.points[id]);
+    const [a, middle, c] = mill.map((id) => geometry.points[id]);
+    // An arc of The Firmament's rings: the string lies along it.
+    const arc = geometry.id === 'firmament' && a.ring === c.ring
+      ? { radius: Math.hypot(middle.x - 50, middle.y - 50), from: Math.atan2(a.y - 50, a.x - 50) } : undefined;
     const dx = c.x - a.x;
     const dy = c.y - a.y;
     const length = Math.hypot(dx, dy) || 1;
@@ -2648,6 +2671,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (chain >= 8) modes.push([3, 0.3, 2.1]);
     strings.push({
       a,
+      arc,
       dx,
       dy,
       nx: -dy / length,
@@ -2697,22 +2721,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const side = s < 0.5 ? 1 : -1;
         let offset = 0;
         for (let m = 0; m < weights.length; m++) offset += weights[m] * SINES[m][i];
-        const bx = w.a.x + w.dx * s;
-        const by = w.a.y + w.dy * s;
+        const { x: bx, y: by, nx, ny } = stringAt(w, s);
         const o = side * offset;
         const reach = SINES[0][i] * envelope;
         if (i) {
-          wire.lineTo(bx + w.nx * o, by + w.ny * o);
-          ghost.lineTo(bx + w.nx * reach, by + w.ny * reach);
+          wire.lineTo(bx + nx * o, by + ny * o);
+          ghost.lineTo(bx + nx * reach, by + ny * reach);
         } else {
-          wire.moveTo(bx + w.nx * o, by + w.ny * o);
-          ghost.moveTo(bx + w.nx * reach, by + w.ny * reach);
+          wire.moveTo(bx + nx * o, by + ny * o);
+          ghost.moveTo(bx + nx * reach, by + ny * reach);
         }
       }
       for (let i = steps; i >= 0; i--) {
         const s = i / steps;
         const reach = SINES[0][i] * envelope;
-        ghost.lineTo(w.a.x + w.dx * s - w.nx * reach, w.a.y + w.dy * s - w.ny * reach);
+        const { x, y, nx, ny } = stringAt(w, s);
+        ghost.lineTo(x - nx * reach, y - ny * reach);
       }
       ghost.closePath();
       const fade = Math.min(1, 3.2 * (1 - elapsed / w.life));
@@ -2724,8 +2748,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const start = Math.max(0, u * 1.35 - .35);
         const end = Math.min(1, u * 1.35);
         ctx.beginPath();
-        ctx.moveTo(w.a.x + w.dx * start, w.a.y + w.dy * start);
-        ctx.lineTo(w.a.x + w.dx * end, w.a.y + w.dy * end);
+        const pieces = w.arc ? 12 : 1;
+        for (let i = 0; i <= pieces; i++) {
+          const { x, y } = stringAt(w, start + (end - start) * i / pieces);
+          if (i) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        }
         ctx.strokeStyle = '#e8a03d';
         ctx.globalAlpha = .48;
         ctx.lineWidth = 2.6;
@@ -3222,6 +3250,64 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (linkHost) inspectLinks(linkHost);
   }
 
+  /**
+   * The Firmament's rings stand as `next` has them: everything placed by point is moved to where its socket
+   * now is. Returns the motion to play once the rest of the table has been drawn there, if any ring turned.
+   */
+  function moveRings(next: Model): (() => void) | null {
+    const key = next.turns?.join() ?? '0,0,0';
+    if (next.boardId !== 'firmament' || key === turnKey) return null;
+    const from = turnKey.split(',').map(Number);
+    turnKey = key;
+    geometry = boardOf(next.boardId, next.turns);
+    root.querySelectorAll<HTMLElement>('.face :is(.seat, .piece)').forEach((node) => {
+      const point = geometry.points[Number(node.dataset.pos)];
+      node.style.left = `${point.x}%`;
+      node.style.top = `${point.y}%`;
+    });
+    root.querySelectorAll<SVGSVGElement>('.face .point-cue').forEach((cue, pos) => {
+      cue.style.left = `${geometry.points[pos].x}%`;
+      cue.style.top = `${geometry.points[pos].y}%`;
+    });
+    const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.face :is(.seat, .piece)');
+    const cursor = root.querySelector<HTMLElement>('.point-cursor');
+    if (focused && cursor) {
+      cursor.style.left = focused.style.left;
+      cursor.style.top = focused.style.top;
+    }
+    // Whatever else is drawn by point is drawn again.
+    markKey = auspiceKey = layerStamp = relicLinesKey = reflectionKey = inkKey = '-';
+    const note = root.querySelector('#turn-note');
+    const ring = next.turns!.findIndex((turn, i) => turn !== from[i]);
+    if (note && next.animating && ring >= 0) note.textContent = turnLine({ ring, direction: RING_DIRECTION[ring] }, true);
+    const face = root.querySelector<HTMLElement>('.face');
+    return face && (() => turnRings(face, ringAngles, from, next.turns!, prefersStill() || !next.animating));
+  }
+
+  /** Before a placement on The Firmament: which ring it would turn, and where that ring's stones would rest. */
+  function updateTurning(next: Model) {
+    const host = root.querySelector<HTMLElement>('#turn-ghosts');
+    if (!host) return;
+    const turn = next.animating ? null : next.turning;
+    const key = turn ? `${turn.turns}:${turn.board.map((stone) => stone?.id ?? '')}` : '';
+    if (key === turnGhostKey) return;
+    turnGhostKey = key;
+    setHidden(host, !turn);
+    host.innerHTML = turn ? turnPreviewMarkup(turn) : '';
+    const note = root.querySelector('#turn-note');
+    if (note && turn) note.textContent = turnLine(turn);
+  }
+
+  /** The Scribe's ink still to come, pale on its points. */
+  function updateInk(next: Model) {
+    const host = root.querySelector<HTMLElement>('#ink');
+    if (!host) return;
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join();
+    if (key === inkKey) return;
+    inkKey = key;
+    host.innerHTML = inkMarkup(next.ink, geometry.points);
+  }
+
   let inversionKey = '';
   /** The Smaragdine Tablet's preview: each stone shown faintly where it would stand, and the points it may not. */
   function updateInversion(next: Model) {
@@ -3351,7 +3437,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
+        node.setAttribute('aria-label', `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -4141,7 +4227,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const layer = root.querySelector('#challenge-layer') as SVGSVGElement | null;
     if (layer) {
       const key = layerKey(live, next.board);
-      if (key !== layerStamp) {
+      // A groove between rings is renamed as the ring turns: it is drawn again once it has.
+      if (key !== layerStamp && !(next.turnHeld && layerStamp)) {
         layerStamp = key;
         layer.innerHTML = boardLayer(live, geometry, next.board);
       }
@@ -4944,6 +5031,8 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('');
+  const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
   const quiet = engravingNote(measure);
@@ -4952,7 +5041,7 @@ export function positionTip(model: Model, pos: number): string {
   const markBlock = marks.length
     ? `<p class="meta">Cut into this point</p>${[...new Set(marks)].map((id) => `<p><b>${stackName(ENGRAVING_DEFS[id].name, copies(marks, id))}.</b> ${markRule(id, copies(marks, id))}${id === 'chromatic-seal' ? contrast : ''}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
     : '';
-  const geometry = boardOf(model.boardId);
+  const geometry = boardOf(model.boardId, model.turns);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
@@ -4977,7 +5066,7 @@ export function positionTip(model: Model, pos: number): string {
     related.push(`The Aqueduct · Point ${roman((pos === a ? b : a) + 1)}${blocked ? ' · inactive' : ''}`);
   }
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
-  return `${head}${target}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
+  return `${head}${target}${ring}${due}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
@@ -5019,6 +5108,11 @@ export function instrumentStatus(model: Model, compact = false): string {
   if (model.instrumentId === 'automaton') {
     const left = 3 - state.placements;
     return left === 1 ? 'one placement to an action' : `${left} placements to an action`;
+  }
+  if (model.instrumentId === 'scribe') {
+    const next = model.ink[0];
+    if (!next) return compact ? 'Writing' : 'writing down your placements';
+    return `${next.in === 1 ? 'Next action' : `In ${next.in} actions`} · ${colorName(next.color)} ink`;
   }
   if (model.instrumentId === 'prism') {
     const rules = suppressionFor(model.challenge?.measure);
@@ -5666,6 +5760,7 @@ function tableLeaf(): string {
 }
 
 function playMarkup(model: Model): string {
+  // Drawn at rest: `moveRings` carries The Firmament's sockets to where they stand.
   const geometry = boardOf(model.boardId);
   const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
   const cues = geometry.points.map(point => `<svg class="point-cue" data-cue="" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" viewBox="0 0 20 20">
@@ -5731,8 +5826,11 @@ function playMarkup(model: Model): string {
               <div class="auspices" id="auspices"></div>
               <svg class="relic-lines" id="relic-lines" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="reflections" id="reflections" aria-hidden="true"></div>
+              <div class="ink" id="ink" aria-hidden="true"></div>
               <div class="pieces"></div>
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
+              <div class="turn-ghosts" id="turn-ghosts" aria-hidden="true" hidden></div>
+              ${model.boardId === 'firmament' ? '<p class="hush-text" id="turn-note" role="status"></p>' : ''}
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
               ${ENGRAVED ? '<div class="score-pins" aria-hidden="true"></div>' : ''}
               <div class="preview-stone" hidden></div>
@@ -5783,28 +5881,30 @@ function playMarkup(model: Model): string {
  * nothing below it moves; only the one shown is read aloud.
  */
 function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean): string {
-  const ids: readonly string[] = kind === 'board' ? BOARD_IDS : INSTRUMENT_IDS;
+  const { boards, devices } = cabinetIds();
+  const ids: readonly string[] = kind === 'board' ? boards : devices;
   return ids.map((id) => {
     const active = id === shown;
     const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
     const board = kind === 'board' ? boardOf(id as BoardId) : null;
     const body = board
-      ? `${board.points.length} points · ${board.mills.length} lines${id === 'ascetic' || id === 'fractured' ? ' · ' + board.blurb : ''}`
+      ? `${board.points.length} points · ${board.mills.length} lines${id === 'ascetic' || id === 'fractured' || id === 'firmament' ? ' · ' + board.blurb : ''}`
       : INSTRUMENT_DEFS[id as InstrumentId].ability;
     return `<p class="drawer-note${active && previewing ? ' looking' : ''}" aria-hidden="${!active}"><b>${name}</b> ${body}</p>`;
   }).join('');
 }
 
-/** Before a run: two drawers, six board plates and six devices, each in its own felt slot. */
+/** Before a run: two drawers, the board plates and the devices, each in its own felt slot. */
 function cabinetMarkup(model: Model): string {
-  const plates = BOARD_IDS.map((id, i) => {
+  const { boards, devices } = cabinetIds();
+  const plates = boards.map((id, i) => {
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
       <b>${boardOf(id).name}</b>${model.degrees ? badge(bestMark(model.degrees.book, id)) : ''}
     </button>`;
   }).join('');
-  const tools = INSTRUMENT_IDS.map((id, i) => {
+  const tools = devices.map((id, i) => {
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
@@ -5820,11 +5920,11 @@ function cabinetMarkup(model: Model): string {
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
-        <div class="slots plates">${plates}</div>
+        <div class="slots plates${boards.length > 6 ? ' more' : ''}">${plates}</div>
         <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
-        <div class="slots tools">${tools}</div>
+        <div class="slots tools${devices.length > 6 ? ' more' : ''}">${tools}</div>
         <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false)}</div>
       </div>
     </div>
@@ -5959,6 +6059,17 @@ interface Wire {
   modes: [number, number, number][];
   start: number;
   sympathetic: boolean;
+  /** Set for an arc of a ring: a quarter of the circle, clockwise from its first point. */
+  arc?: { radius: number; from: number };
+}
+
+/** A place along a string, from its first pin to its last, and the way it is plucked there. */
+function stringAt(w: Wire, s: number): { x: number; y: number; nx: number; ny: number } {
+  if (!w.arc) return { x: w.a.x + w.dx * s, y: w.a.y + w.dy * s, nx: w.nx, ny: w.ny };
+  const angle = w.arc.from + s * Math.PI / 2;
+  const nx = Math.cos(angle);
+  const ny = Math.sin(angle);
+  return { x: 50 + nx * w.arc.radius, y: 50 + ny * w.arc.radius, nx, ny };
 }
 
 /** Points along a string. Fewer than before: the eye reads 28 segments as a curve at this size. */
@@ -6122,6 +6233,7 @@ function stoneName(stone: Stone | null | undefined): string {
   if (!stone) return 'a stone';
   // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
   if (stone.chalk) return 'the wild Chalk stone';
+  if (stone.ink) return `the ${colorName(stone.color)} ink stone`;
   if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
@@ -7730,6 +7842,15 @@ function denRelicsMarkup(model: Model): string {
     ? `<section class="den-relic"><h3>${RELIC_DEFS['the-living-board'].name}</h3><p class="den-relic-rule">The chosen mill's stones begin the next Measure on their points.</p>
         <div class="tray-row">${tray.living.map((entry) => key('the-living-board', entry.arg, entry.label, entry.on)).join('')}</div></section>`
     : '';
+  let strip = '';
+  if (tray.strip.length) {
+    const geometry = boardOf(model.boardId);
+    const at = tray.strip.filter((mark) => mark.order != null)
+      .map(({ pos, color, order }) => `<i class="strip-point ${color}" style="left:${geometry.points[pos].x}%;top:${geometry.points[pos].y}%">${order}</i>`).join('');
+    strip = `<section class="den-relic den-strip"><h3>${INSTRUMENT_DEFS.scribe.name}</h3><p class="den-relic-rule">Circle up to three placements from the last Measure. They return as ink with your second, fourth and sixth placement or slide.</p>
+        <div class="strip-row"><div class="sigil-map board-${geometry.id}" aria-hidden="true">${miniFace(geometry, 4)}${at}</div>
+        <div class="tray-row">${tray.strip.map(({ label, arg, order }) => `<button type="button" class="key tray-key${order ? ' on' : ''}" data-act="relic" data-relic="scribe" data-arg="${arg}" aria-pressed="${!!order}"><span>${order ? `<b>${order}</b> · ` : ''}${label}</span></button>`).join('')}</div></div></section>`;
+  }
   const sigil = tray.sigil;
   let sigilPart = '';
   if (sigil && !sigil.open) {
@@ -7752,7 +7873,7 @@ function denRelicsMarkup(model: Model): string {
         <div class="sigil-map board-${geometry.id}">${miniFace(geometry, 4)}${dots}</div>
         <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
   }
-  return `<div class="den-relics">${living}${sigilPart}</div>`;
+  return `<div class="den-relics">${living}${strip}${sigilPart}</div>`;
 }
 
 /** One relic key in the tray beneath the board. */

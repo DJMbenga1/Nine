@@ -1,6 +1,6 @@
 import { storage } from './storage';
-import { BOARD_IDS } from './game/boards';
-import { INSTRUMENT_IDS } from './game/instruments';
+import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
+import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import { validDegree } from './game/degrees';
 import type { BoardId, InstrumentId } from './game/types';
 
@@ -11,13 +11,16 @@ export interface DegreeBook {
 }
 
 const key = 'ninefold-degrees-v1';
+// The book keeps every pairing. The page of Degrees lists only the ones that are not hidden.
+const BOARDS = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];
+const DEVICES = [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS];
 
 export function loadDegrees(keptNinth: boolean): DegreeBook {
   // The old Séance room proves a win, but does not say which pair earned it.
   const book: DegreeBook = { unlocked: keptNinth ? 1 : 0, marks: {} };
   try {
     const saved = JSON.parse(storage().getItem(key) ?? '{}');
-    for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
+    for (const board of BOARDS) for (const device of DEVICES) {
       const pair = `${board}/${device}` as const;
       const best = saved?.[pair];
       if (validDegree(best)) {
@@ -41,7 +44,7 @@ export function keepNinth(book: DegreeBook, board: BoardId, device: InstrumentId
 export function saveDegrees(book: DegreeBook): boolean {
   // Preserve better marks from other tabs.
   const saved = loadDegrees(false);
-  for (const board of BOARD_IDS) for (const device of INSTRUMENT_IDS) {
+  for (const board of BOARDS) for (const device of DEVICES) {
     const pair = `${board}/${device}` as const;
     const best = saved.marks[pair];
     if (best != null) book.marks[pair] = Math.max(best, book.marks[pair] ?? 0);
