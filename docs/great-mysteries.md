@@ -1,0 +1,274 @@
+# The Great Mysteries: clue plan
+
+Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
+This is a design document and it gives everything away.
+
+**Built now:** The Firmament and The Scribe, playable but hidden. Add `?found` to the address and both
+appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+Door and the rest) already exist as ordinary relics; nothing locks them yet.
+
+## Rules that do not bend
+
+1. There are nine formations. No secret adds a tenth. "Constellation" is dropped.
+2. Only The Unclosed Door makes use of leftover actions. No other device, board or puzzle does.
+3. Nobody waits. No clue depends on the clock, the date or the number of days played.
+4. Nothing can be missed for good. A clue once seen is kept and can be looked at again.
+5. No clue depends on luck. If a step needs an Omen, a relic or a color, the player can call for it.
+6. Everything needed is in the game.
+7. Every sound clue can be seen, every color clue has a shape, and everything touched can be reached by keyboard.
+8. Every discovery changes something permanently.
+
+## The final puzzle, and what it needs
+
+The First Lesson teaches one thing: three blue stones make a mill, sliding the middle one inward breaks it,
+and sliding it back scores a Restoration. The last puzzle is that lesson again, with one move left for
+someone else.
+
+1. Downstairs, the tablet with the tenth square is laid on the examination table.
+2. The star chart is laid under it. South on the chart is the empty side of the table.
+3. The Scribe is filled with ash ink. Its strip holds three circled placements: the three blue stones of
+   The First Lesson. Turning the handle draws them. In ash, they do not fade.
+4. The mill stands and scores nothing. Every stone on the table so far was drawn by the Scribe. The player
+   has not yet moved.
+5. The player slides the middle stone inward. The fourth bell rings.
+6. Sliding it back resets the page. The answer is to stop there and push the page across the table.
+7. The view turns. Someone on the far side slides the stone back. RESTORATION, with the sound from the first
+   day. The Shopkeeper: "There. That was my first lesson, too."
+
+| The player must already know | Learned in | Shown again in |
+|---|---|---|
+| Where the table is, and what the fourth bell sounds like | The Fourth Bell | Every trip downstairs |
+| That one picture can have two histories, so a move left undone means something | The Three Copyists | The Book of Disputes |
+| Which way the chart faces, and that south is the empty side | The Missing Constellation | The Firmament's plate |
+| That circled placements come back | The Sleeping Automaton | Every Measure with the Scribe |
+| How to leave a move for someone, and push the page over | The Other Practitioner | Every letter |
+| That ash shows what was drawn there before | The Tenth Ink | Ash sight |
+
+Step 6 is the only new idea, and the letters have asked for it twice by then. Nothing is lost by getting it
+wrong. After three resets, the blue pencil margin at the front of the Codex glows: "Try moving the middle
+stone back." It is true, and it does not say who should move it.
+
+## Order
+
+The Fourth Bell, The Three Copyists and The Missing Constellation can be started first and in any order.
+The Sleeping Automaton needs the examination table. The Other Practitioner needs the table and the copyists'
+handwriting. The Tenth Ink needs the table and an Attempt continued Beyond the Ninth. The Last School needs
+all six and the ninth page of the Shopkeeper's drawer.
+
+---
+
+## I. The Fourth Bell
+
+**Already in the game:** the muffled bell with a paper tag at the end of the Codex; the Carillon.
+
+**Fix.** The painted Carillon has three bells, but the engraved one already has four. The engraved drawing has to
+lose one and keep its empty hook, or half the players will never see that a bell is missing.
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | The Carillon has a fourth hook. The bell in the Codex is wrapped | Notice they are the same size | The tag on the bell can be turned over: three marks, long, short, long |
+| 2 | The three bells have the same marks on their rims | Ring that pattern in the study | A fourth note answers from under the floor, and a floorboard lifts slightly |
+| 3 | The board has a square cut in it, with one notch | Turn the rug's square to match | The stair opens |
+
+**Leads to:** the examination table, and the sound used in step 5 of the final puzzle.
+**Changes:** the Downstairs Workshop stays open. The Codex bell is unwrapped.
+
+## II. The Three Copyists
+
+**Already in the game:** three hands in the Codex margins (brown, red and blue pencil), and the exchange
+"Prop. III is wrong." "It is right. You drew it wrong."
+
+**Fix.** Proposition III is already drawn, as a Bridge. The quarrel about an Exchange and a Restoration has
+to be a new one. Call it Prop. VI, on a loose slip like the tenth board, so the drawn page stays as it is.
+
+**Fix.** The quarrel only works if the outer mill was formed during that Measure. Checked in the engine:
+
+| How it starts | Slide in | Slide back | Slide in again |
+|---|---|---|---|
+| The outer mill was formed this Measure | Exchange | Restoration | Restoration |
+| The stones were simply set out | Simple Mill | Exchange | Restoration |
+
+So the paper board must have the player *place* the third outer stone. The slip says so: "Begin with two."
+The second row is worth using too. It is the answer to a later proposition, "Same stones, same moves,
+different words." `tests/two-histories.test.ts` keeps both rows true.
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | Squares, circles and arrows in the margins, nine of each | Match a mark on one page to the same mark on another | The quill in the study drips brown |
+| 2 | Touching the quill leaves only one hand visible. Each hand is also named, and has its own mark | Read each hand alone | Each becomes a numbered list |
+| 3 | Brown says where the stones stand, red what they are, blue what happened just before | Lay the three pages together | The whole position appears on a paper board |
+| 4 | Prop. VI: "An Exchange." "A Restoration." | Play it in, back and in again | Both notes are ticked, in both colors |
+| 5 | A blank line under the quarrel | Write with the quill | The same black note is found on the first page of the Codex, already old |
+
+**Leads to:** the idea that a position has a history. **Changes:** The Book of Disputes, the fourth
+handwriting and a replay of the player's best actions.
+
+## III. The Missing Constellation
+
+**Already in the game:** the Astrolabe's "nine unfamiliar stars"; the compass, armillary and window in the
+study; the Formation Ledger.
+
+**Fix.** The old solution made a square of nine with Exchange in the center. It pointed at a board that no
+longer exists. The answer now has to be The Firmament: three rings that turn, crossed by four fixed lines.
+
+The nine stars are the nine formations, three to a ring, in the order of the Ledger:
+
+| Ring | West line | North line | East line | South line |
+|---|---|---|---|---|
+| Outer | Simple Mill | Linked Mill | Restoration | empty |
+| Middle | Double Mill | Exchange | Bridge | empty |
+| Inner | Spectrum | Reflection | Perfect Ring | empty |
+
+Nine stars fill three lines. The fourth is empty. That line is the missing constellation, and it is missing
+because it is where the other person sits.
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | The first time a formation scores, a star lights in the study window and on the Astrolabe | Work out which star is which. The Ledger shows each star once lit | The compass stays pointing south |
+| 2 | With all nine lit, the window shows three faint circles, out of line | Touch a red, blue or green stone in the study: one circle turns, always the same one, always the same way | An arrow on each circle, in its stone's shape and color |
+| 3 | Three circles, four fixed lines, a compass pointing south | Turn them until nine stars fill three lines and the south is empty | Each line rings as it fills. The empty one gives a low note |
+| 4 | The back of the Orrery's largest disc has the same three circles | Lay the chart on it | The panel behind the six boards slides open |
+
+The compass is what makes the answer unique. Without it, four turns of the whole sky would work. Step 2 also
+teaches the board's one rule before the player owns it.
+
+**Leads to:** the chart, and south as the empty side. **Changes:** The Firmament and the Celestial Study.
+
+## IV. The Sleeping Automaton
+
+**Already in the game:** the keyhole and quill in the Automaton's art; "No key for it has ever been found";
+the Shopkeeper's missing hour and "a small brass key with a seven on it".
+
+**Fix.** The old clue was to repeat three colors backward. The Scribe no longer works that way, so the puzzle
+would have taught the wrong thing. The clue now teaches the Scribe's real rule.
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | After each Measure with the Automaton, its eyes rest in turn on three points where stones were placed | Notice they are always placements, never slides | In the study, touching the portrait closes its eyes |
+| 2 | With the portrait asleep, the Automaton writes on a paper strip: a small board, three circled points, and II, IV, VI | Next Measure, set those colors on those points with the second, fourth and sixth placement or slide | Each match gets a tick |
+| 3 | A slip falls from its mouth: a sleeping man, a keyhole, the mark of Dormancy | Use The Black Key on the small Dormancy mark under the plinth | "Would you like me to read it back?" |
+| 4 | It reads back three placements, on the study board. A brass key with a seven is under the portrait | Fit it to the plinth | The head opens. The Scribe was inside |
+
+A wild stone matches any color. An unmatched strip stays until it is done, in any later Measure. The Black Key
+can always be asked for in the Workshop once step 3 is reached, so nobody waits for it to be offered.
+
+**Leads to:** circled placements coming back. **Changes:** The Scribe, and Measure Replays. The Shopkeeper
+has his hour back and stops asking.
+
+## V. The Other Practitioner
+
+**Already in the game:** "We saw your light from here"; the saucers of water that show other counters; the
+blue pencil hand; the last page of the drawer, "From the other side, someone draws a door."
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | A small white stroke beside some Afflictions, one groove further on each Measure | Turn the closing record over | The same strokes, upside down, make a second game |
+| 2 | An envelope: "One mill apiece, if you please." | Complete the plainer red line and leave the shared corner free | Next visit: "Thank you." in blue pencil |
+| 3 | "Leave me a Restoration." | Break a mill, stop, and send the page | The reply shows the stone put back |
+| 4 | "Leave me the middle one. I am fond of it." | The same, on another board, with a tempting mill to make instead | A drawing of the table from the far side, with the player in it |
+
+Steps 3 and 4 are the final puzzle in small, given at least two letters apart, on boards other than the
+Classic. Replies come the next time the player goes downstairs, never after a real delay.
+
+The writer is one of the nine who kept a lamp. The Shopkeeper was the youngest. There were eight more.
+
+**Leads to:** leaving a move, and sending it. **Changes:** the second chair and Correspondence.
+
+## VI. The Tenth Ink
+
+**Already in the game:** ash as the tenth ink, seen only Beyond the Ninth; the moth; the still in the
+laboratory; the plates of The Black Sun, The Unwritten and The Great Forgetting; the slip with the tenth
+board, "tried it. it does not ring."
+
+| Step | What the player sees | What they do | What tells them it worked |
+|---|---|---|---|
+| 1 | After going Beyond the Ninth, the moth settles on blank paper, always in the same places | Open the Codex there by the ash candle | A faint drawing |
+| 2 | Three Omen plates downstairs, once each has been met, or asked for | Turn The Black Sun until its light falls on The Great Forgetting's shelves | The Unwritten's blank plate shows the study, with nine things different |
+| 3 | Nine differences | Put the real study right, one at a time | Each stays drawn in. The ninth is a small empty bottle |
+| 4 | An empty bottle, the still, the saucers, the mechanical bird | Ash, water and a feather | "Oh dear. I had rather hoped they'd run out of that." |
+
+**Fix.** The third secret Omen was called The Empty Library. The Hollow already silences relics, and The Great
+Forgetting's plate is already an empty library. It is now **The Borrowed Shelf**: every relic is out on loan,
+with a slip in its place. The first time each formation scores in the Measure, one relic of the player's
+choosing is returned. The Hollow takes relics away for the Measure. This one is about the order they come
+back in. Its plate shows a full shelf of paper slips and one relic.
+
+**Leads to:** ash ink for the Scribe, and ash that does not fade. **Changes:** ash sight and three secret
+Final Omens, which come only when invited.
+
+## VII. The Last School
+
+With all six found and the ninth page of the drawer read, the tablet with the tenth square can be lifted
+out. In ash it shows a door, with a bell for a handle, and four lines round it with stars on three. On its
+back are three blue stones. That is the whole instruction for the final puzzle above.
+
+The room behind it has nine desks. Eight have a cold lamp. The ninth has the Shopkeeper's lamp's outline in
+the dust. **The Nine Fires** lights them, one Measure each, and so finishes the story the drawer began.
+
+---
+
+## New unlockables: 25
+
+| | Unlockable | Found in | State |
+|---|---|---|---|
+| 1 | The Firmament | The Missing Constellation | **Built, hidden** |
+| 2 | The Scribe | The Sleeping Automaton | **Built, hidden** |
+| 3 | The Downstairs Workshop | The Fourth Bell | Planned |
+| 4 | Reservation | The Fourth Bell | Planned |
+| 5 | The Cabinet of Lost Things | The Fourth Bell | Planned |
+| 6 | The Examination Table | The Fourth Bell | Planned |
+| 7 | The Book of Disputes | The Three Copyists | Planned |
+| 8 | The Fourth Handwriting | The Three Copyists | Planned |
+| 9 | Correspondence | The Other Practitioner | Planned |
+| 10 | The Geometer | Correspondence | Planned |
+| 11 | The Alchemist | Correspondence | Planned |
+| 12 | The Blue Pencil | Correspondence | Planned |
+| 13 | The Shopkeeper, as a partner | Correspondence, very late | Planned |
+| 14 | Ash Sight | The Tenth Ink | Planned |
+| 15 | The Afterimage | The Tenth Ink | Planned |
+| 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | Planned |
+| 17 | The Unfinished Figure | The Tenth Ink | Planned |
+| 18 | Measure Replays | The Sleeping Automaton | Planned |
+| 19 | The Last School | The final puzzle | Planned |
+| 20 | The Composition Table | The Last School | Planned |
+| 21 | The Archive | The Last School | Planned |
+| 22 | The Nine Fires | The Last School | Planned |
+| 23 | The Celestial Study | The Missing Constellation | Planned |
+| 24 | The Morning Study | The Nine Fires | Planned |
+| 25 | The Last School Ending | The final puzzle | Planned |
+
+## The two that are built
+
+**The Firmament.** 24 points on three rings, 16 lines. Placing a red stone turns the outer ring one step
+clockwise, blue the middle ring counterclockwise, green the inner ring clockwise. A wild stone turns the ring
+the player chooses. Stones, engravings and marked points ride with their ring. Four lines are fixed to the
+table. Mills score after the ring settles. Slides turn nothing. The rings return to rest each Measure.
+
+**The Scribe.** After each Measure the player circles up to three of its placements. In the next Measure they
+return as ink stones with the second, fourth and sixth placement or slide, score with that action, and fade.
+The first three are circled if the player does not choose. Measure I has a strip already written. Discards do
+not count. Nothing is spent and unused actions do nothing.
+
+### How they play
+
+980 simulated Attempts for each of two bots, over every pairing of seven boards and seven devices. The
+figure is Measures completed per Attempt. The board rows leave out The Scribe, and the device rows leave out
+The Firmament. Allow about 0.17 either way.
+
+| | Six existing, lowest to highest | New |
+|---|---|---|
+| Boards, cautious bot | 2.06 to 2.38 | Firmament 2.18 |
+| Boards, newcomer bot | 2.90 to 3.98 | Firmament 3.07 |
+| Devices, cautious bot | 1.95 to 2.57 | Scribe 1.95 |
+| Devices, newcomer bot | 2.71 to 3.83 | Scribe 2.80 |
+
+Both sit inside the existing range. The Scribe is at the low end, but the bots never choose what to circle.
+A person who does should get more from it. That has not been tested with people.
+
+## Suggested build order
+
+1. The First Lesson's record and the tablet, so the last puzzle has its first clue in place.
+2. The Fourth Bell and the examination table, since four of the others end there.
+3. The Missing Constellation and The Sleeping Automaton, whose rewards are already built.
+4. The Three Copyists, then The Other Practitioner, which depends on it.
+5. The Tenth Ink, then The Last School.

@@ -1,4 +1,4 @@
-import { areAdjacent, boardOf, canHostEngraving, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
+import { RING_DIRECTION, areAdjacent, boardOf, canHostEngraving, carryGrooves, turnedRings, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
@@ -48,7 +48,7 @@ import {
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
 import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
-import { emptyInstrument, formationsScored, roundInstrument } from './instruments';
+import { INK_STROKES, emptyInstrument, formationsScored, inkDue, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
@@ -66,6 +66,7 @@ import type {
   DiscardOutcome,
   DiscardRecord,
   GameState,
+  InkMark,
   InversionPreview,
   KeyTarget,
   LivingBoard,
@@ -85,6 +86,8 @@ import type {
   PracticeGain,
   RelicGain,
   RelicId,
+  RingTurn,
+  ScribeStrip,
   ServiceId,
   Rng,
   RoundMemory,
@@ -268,9 +271,101 @@ function scoringRelics(state: GameState): RelicId[] {
   );
 }
 
+/** The board as it now stands: The Firmament's rings may have turned. */
+export function boardNow(state: Pick<GameState, 'boardId' | 'turns'>): BoardGeometry {
+  return boardOf(state.boardId, state.turns);
+}
+
+const RING_OF: Record<OrdinaryColor, number> = { red: 0, blue: 1, green: 2 };
+
+/**
+ * The ring of The Firmament a stone turns when it is placed: red the outer, blue the middle, green the
+ * inner. A wild stone turns the ring chosen for it, or the ring it is set on. Null on any other board.
+ */
+export function ringTurned(state: GameState, stone: Stone, pos: number): number | null {
+  if (state.boardId !== 'firmament' || stone.chalk) return null;
+  const arrived = arrival(state, stone, pos);
+  const wild = arrived.color === 'prismatic' || isWildStone(arrived, false, false, !suppressionOfState(state).inscriptions)
+    || temporaryWilds(state).includes(stone.id);
+  return wild ? state.turnRing ?? Math.floor(pos / 8) : RING_OF[arrived.color as OrdinaryColor];
+}
+
+/** Choose the ring wild stones turn, or null for the ring each is set on. Costs nothing. */
+export function chooseRing(state: GameState, ring: number | null): GameState {
+  if (state.boardId !== 'firmament' || (ring != null && ![0, 1, 2].includes(ring))) return state;
+  return { ...state, turnRing: ring ?? undefined };
+}
+
+/** The table once a stone set at `pos` has turned its ring. Everything is read here: mills score after the rings settle. */
+export function turnedFor(state: GameState, stone: Stone, pos: number): GameState {
+  const ring = ringTurned(state, stone, pos);
+  if (ring == null) return state;
+  const before = state.turns ?? [0, 0, 0];
+  const turns = turnedRings(before, ring);
+  const measure = measureOf(state);
+  const carry = (edges: [number, number][] | undefined) => carryGrooves(edges ?? [], before, turns);
+  return {
+    ...state,
+    turns,
+    ...(measure ? { challenge: { ...state.challenge, measure: { ...measure, severed: carry(measure.severed), discord: carry(measure.discord) } } } : {}),
+  };
+}
+
+/** How the rings differ between two states of one Measure. */
+function turnBetween(before: GameState, after: GameState): RingTurn | undefined {
+  const was = before.turns ?? [0, 0, 0];
+  const ring = (after.turns ?? was).findIndex((turn, i) => turn !== was[i]);
+  return ring < 0 ? undefined : { ring, direction: RING_DIRECTION[ring] };
+}
+
+/* ───────────── The Scribe ───────────── */
+
+/** Salt for the strip that waits in a new Scribe: the seed alone decides it. */
+const SCRIBE_STREAM = 0x5c21be;
+
+/** The strip already in the Scribe when an Attempt begins: one placement of each color, by an earlier hand. */
+function firstStrip(state: GameState): InkMark[] {
+  const points = shuffle(streamOf(state.seed, SCRIBE_STREAM), state.board.map((_, pos) => pos));
+  const colors = shuffle(points.rng, COLORS);
+  return colors.items.map((color, i) => ({ pos: points.items[i], color }));
+}
+
+function circled(state: GameState): InkMark[] {
+  return state.strip ? state.strip.chosen.map((i) => state.strip!.marks[i]) : firstStrip(state);
+}
+
+/** Circle a placement on the strip, or rub the circle out. At most three, redrawn in the order they were circled. */
+export function circlePlacement(state: GameState, index: number): GameState {
+  const strip = state.strip;
+  if (state.phase !== 'shop' || !strip?.marks[index]) return state;
+  const chosen = strip.chosen.includes(index) ? strip.chosen.filter((i) => i !== index)
+    : strip.chosen.length < INK_STROKES.length ? [...strip.chosen, index] : strip.chosen;
+  return { ...state, strip: { ...strip, chosen } };
+}
+
+/** The ink stone the Scribe draws with this action, if its point is free once the action is taken. */
+function inkOn(state: GameState, board: readonly (Stone | null)[]): { pos: number; stone: Stone } | null {
+  const mark = activeInstrument(state) === 'scribe' ? inkDue(state.instrument) : null;
+  if (!mark || board[mark.pos] || closedPoints(measureOf(state), board).has(mark.pos)) return null;
+  const stone: Stone = {
+    id: `ink-${mark.pos}`, type: 'ordinary', color: mark.color, baseValue: BASE_VALUE,
+    spectral: true, reflection: true, ink: true,
+  };
+  return entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
+}
+
+/** An action as the scorer reads it, with the Scribe's ink on the board. Only the Measure's own actions are answered. */
+function inked(state: GameState, query: ScoreQuery): ScoreQuery {
+  const drawn = inkOn(state, query.board);
+  if (!drawn) return query;
+  const board = query.board.slice();
+  board[drawn.pos] = drawn.stone;
+  return { ...query, board };
+}
+
 /** The board's lines as this Measure reads them: The Crooked Rule adds its own while it answers. */
 export function playGeometry(state: GameState): BoardGeometry {
-  return scoringGeometry({ geometry: boardOf(state.boardId), relics: activeRelics(state) });
+  return scoringGeometry({ geometry: boardNow(state), relics: activeRelics(state) });
 }
 
 // Keep passive effects (such as seeing the top of the bag) when the active use is spent.
@@ -528,7 +623,7 @@ function interestOn(state: GameState, earned: number): GameState {
 }
 
 function opposite(state: GameState, from: number, to: number): boolean {
-  const points = boardOf(state.boardId).points;
+  const points = boardNow(state).points;
   const a = points[from], b = points[to];
   return a.ring >= 0 && a.ring === b.ring && Math.abs(a.slot - b.slot) === 4;
 }
@@ -541,12 +636,12 @@ function canFly(state: GameState): boolean {
 
 /** Flight takes precedence over other ways of reaching the same distant point. */
 function isFlight(state: GameState, from: number, to: number): boolean {
-  return !state.board[to] && canFly(state) && !areAdjacent(from, to, boardOf(state.boardId));
+  return !state.board[to] && canFly(state) && !areAdjacent(from, to, boardNow(state));
 }
 
 // An Emerald connects its open neighbors through its occupied point.
 function pivots(state: GameState, from: number): number[] {
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const measure = measureOf(state);
   const targets = new Set<number>();
   for (const via of geometry.neighbors[from]) {
@@ -562,9 +657,9 @@ function pivots(state: GameState, from: number): number[] {
 }
 
 function passage(state: GameState, from: number, to: number): RelicId | null {
-  if (state.board[to] || hub(state, from, to) || areAdjacent(from, to, boardOf(state.boardId)) || wormholeOf(state, from) === to || pivots(state, from).includes(to)) return null;
+  if (state.board[to] || hub(state, from, to) || areAdjacent(from, to, boardNow(state)) || wormholeOf(state, from) === to || pivots(state, from).includes(to)) return null;
   const relics = activeRelics(state);
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   if (relics.includes('secret-passage') && opposite(state, from, to)) return 'secret-passage';
   if (relics.includes('springboard') && geometry.millsAt[from].some(id => {
     const [a, middle, b] = geometry.mills[id];
@@ -699,6 +794,8 @@ export type ForecastStep =
  * older ghosts have faded, as `commit` leaves it. Read only, and nothing is drawn.
  */
 export function previewVanishing(state: GameState, step: ForecastStep, score: ActionScore): number {
+  if (step.kind === 'place' && state.hand[step.hand]) state = turnedFor(state, state.hand[step.hand], step.to);
+  else if (step.kind === 'exchange' && state.hand[step.hand]) state = turnedFor(state, state.hand[step.hand], step.to);
   const measure = measureOf(state);
   if (!suppressionFor(measure).vanishing || score.mills.length === 0) return 0;
   let board: (Stone | null)[];
@@ -742,7 +839,7 @@ export function moveReach(state: GameState, from: number): number[] {
     return other != null && !closed.has(other) && freeWormhole(state, from, other) ? [other] : [];
   }
   const swaps = state.actions > 0 && (activeNature(state, from, 'trickster') || state.memory.understudies?.includes(stone.id));
-  const near = boardOf(state.boardId).neighbors[from].filter((pos) => (
+  const near = boardNow(state).neighbors[from].filter((pos) => (
     (!state.board[pos] || (swaps && !state.board[pos]?.spectral && !isBound(measure, pos))) &&
     !closed.has(pos) && !isSevered(measure, from, pos)
   ));
@@ -787,12 +884,12 @@ export function canGlide(state: GameState, from: number): boolean {
  */
 export function glides(state: GameState, from: number): number[] {
   if (!canGlide(state, from)) return [];
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const measure = measureOf(state);
   const closed = closedNow(state);
   const reached: number[] = [];
   for (const id of geometry.millsAt[from] ?? []) {
-    const line = [...geometry.mills[id]].sort((a, b) => geometry.points[a].x - geometry.points[b].x || geometry.points[a].y - geometry.points[b].y);
+    const line = geometry.id === 'firmament' ? [...geometry.mills[id]] : [...geometry.mills[id]].sort((a, b) => geometry.points[a].x - geometry.points[b].x || geometry.points[a].y - geometry.points[b].y);
     const at = line.indexOf(from);
     for (const step of [-1, 1]) {
       let previous = from;
@@ -830,8 +927,9 @@ export function previewPlace(state: GameState, handIndex: number, pos: number): 
   const stone = state.hand[handIndex];
   board[pos] = stone;
   const hand = state.hand.filter((_, index) => index !== handIndex);
-  const query = scoreQuery(state, board, 'place', stone.id, hand, pos);
-  return evaluateTransition(compassPlacement(state, handIndex) ? offTheClock(query) : query);
+  const settled = turnedFor(state, stone, pos);
+  const query = scoreQuery(settled, board, 'place', stone.id, hand, pos);
+  return evaluateTransition(compassPlacement(state, handIndex) ? offTheClock(query) : inked(settled, query));
 }
 
 export function previewMove(state: GameState, from: number, to: number): ActionScore | null {
@@ -841,7 +939,7 @@ export function previewMove(state: GameState, from: number, to: number): ActionS
   const board = movedBoard(state, from, to);
   const query = scoreQuery(state, board, 'move', stone.id, state.hand, to, from);
   if (isFlight(state, from, to)) query.flying = true;
-  return evaluateTransition(freeSlide(state, from, to) ? offTheClock(query) : query);
+  return evaluateTransition(freeSlide(state, from, to) ? offTheClock(query) : inked(state, query));
 }
 
 /**
@@ -888,11 +986,14 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
   } else {
     hand.splice(handIndex, 1);
   }
-  const ready = free ? { ...state, memory: { ...state.memory, compassStone: undefined } } : state;
+  const settled = turnedFor(state, stone, pos);
+  const turned = turnBetween(state, settled);
+  const ready = free ? { ...settled, memory: { ...state.memory, compassStone: undefined } } : settled;
   return commit(ready, board, hand, bag, state.discard, unplayed, {
     kind: 'place',
     stoneId: stone.id,
     to: pos,
+    ...(turned ? { turned } : {}),
     ...(free ? { compass: true } : {}),
   }, free ? { cost: 0, free: true } : {});
 }
@@ -913,7 +1014,7 @@ export function moveStone(state: GameState, from: number, to: number): ActionRes
   // A Wormhole takes a stone only to an empty end. A stone on a neighboring end is swapped as any neighbor is.
   const tunnel = wormholeOf(state, from) === to && !state.board[to];
   if (!state.board[to] && !flying && !gliding && !tunnel && !hub(state, from, to)
-      && !areAdjacent(from, to, boardOf(state.boardId)) && !pivots(state, from).includes(to) && !passage(state, from, to)) return fail(state, 'not-adjacent');
+      && !areAdjacent(from, to, boardNow(state)) && !pivots(state, from).includes(to) && !passage(state, from, to)) return fail(state, 'not-adjacent');
   const block = moveBlock(state, from);
   if (block) return fail(state, block);
   if (!gliding && !tunnel && isSevered(measureOf(state), from, to)) return fail(state, 'severed');
@@ -1820,7 +1921,7 @@ interface Layout {
  */
 export function debugLayout(state: GameState, id: FormationId): GameState {
   if (state.phase !== 'playing') return state;
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const layout = layoutFor(id, geometry);
   if (!layout) return state;
   const pool = [...state.board.filter((stone): stone is Stone => stone != null && !stone.spectral), ...state.hand, ...state.bag, ...state.discard];
@@ -2063,7 +2164,7 @@ function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): 
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
   state = disguise(state);
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const everything = allStones(state);
   const living = livingStart(state, everything);
   // The Living Board's stones open the Measure on their points, not in the bag.
@@ -2146,7 +2247,8 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
       ...emptyMemory(geometry), dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
-    instrument: roundInstrument(state.instrument),
+    instrument: { ...roundInstrument(state.instrument), ...(state.instrumentId === 'scribe' ? { ink: circled(state), written: [], strokes: 0 } : {}) },
+    ...(state.boardId === 'firmament' ? { turns: [0, 0, 0], turnRing: undefined } : {}),
     completedMills: [],
     scoredLines: [],
     firstMillScored: false,
@@ -2197,7 +2299,7 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   if (stones.some((stone) => !stone)) return null;
   const present = stones as Stone[];
   const wildColor = openingVeil(state.relics, everything);
-  const board: (Stone | null)[] = emptyBoard(boardOf(state.boardId));
+  const board: (Stone | null)[] = emptyBoard(boardNow(state));
   option.positions.forEach((pos, index) => { board[pos] = present[index]; });
   const closed = closedPoints(prepared, board);
   if (option.positions.some((pos) => closed.has(pos))) return null;
@@ -2591,7 +2693,8 @@ function exchanged(state: GameState, handIndex: number, pos: number): { board: (
 export function previewExchange(state: GameState, handIndex: number, pos: number): ActionScore | null {
   if (!exchangeTargets(state, handIndex).includes(pos)) return null;
   const { board, hand, incoming } = exchanged(state, handIndex, pos);
-  return evaluateTransition(scoreQuery(state, board, 'place', incoming.id, hand, pos));
+  const settled = turnedFor(state, incoming, pos);
+  return evaluateTransition(inked(settled, scoreQuery(settled, board, 'place', incoming.id, hand, pos)));
 }
 
 /**
@@ -2605,9 +2708,9 @@ export function exchangeStone(state: GameState, handIndex: number, pos: number):
   if (!state.hand[handIndex]) return fail(state, 'bad-hand');
   if (!exchangeTargets(state, handIndex).includes(pos)) return fail(state, state.board[pos] ? moveBlock(state, pos) ?? 'blocked' : 'empty-origin');
   const { board, hand, incoming, outgoing } = exchanged(state, handIndex, pos);
-  const used = { ...state, memory: useRelic(state.memory, 'the-lodestone') };
+  const used = { ...turnedFor(state, incoming, pos), memory: useRelic(state.memory, 'the-lodestone') };
   return commit(used, board, hand, state.bag, state.discard, hand, {
-    kind: 'exchange', stoneId: incoming.id, to: pos, partnerId: outgoing.id, partnerFrom: pos,
+    kind: 'exchange', stoneId: incoming.id, to: pos, partnerId: outgoing.id, partnerFrom: pos, turned: turnBetween(state, used),
   });
 }
 
@@ -2621,7 +2724,7 @@ export interface WheelTurn {
 function wheelPosition(state: GameState, turn: WheelTurn) {
   if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'revolving-door')) return null;
   const { ring, direction } = turn;
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   if (!Number.isInteger(ring) || ring < 0 || ring >= geometry.rings.length ||
       (direction !== 1 && direction !== -1)) return null;
   const measure = measureOf(state);
@@ -2651,14 +2754,14 @@ function wheelPosition(state: GameState, turn: WheelTurn) {
 
 export function wheelTurns(state: GameState): WheelTurn[] {
   if (!relicReady(state, 'revolving-door')) return [];
-  return boardOf(state.boardId).rings.flatMap((_, ring) =>
+  return boardNow(state).rings.flatMap((_, ring) =>
     ([1, -1] as const).map(direction => ({ ring, direction })).filter(turn => wheelPosition(state, turn)));
 }
 
 export function previewWheel(state: GameState, turn: WheelTurn) {
   const next = wheelPosition(state, turn);
   if (!next) return null;
-  const query = scoreQuery(state, next.board, 'move', null, state.hand, null);
+  const query = inked(state, scoreQuery(state, next.board, 'move', null, state.hand, null));
   return { board: arrivals(state, next.board).slice(), score: evaluateTransition({ ...query, ...convoyQuery(query, next.convoy) }) };
 }
 
@@ -2685,7 +2788,7 @@ export interface ProcessionStep {
  */
 export function processionSteps(state: GameState): ProcessionStep[] {
   if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'the-procession')) return [];
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const measure = measureOf(state);
   const closed = closedNow(state);
   const steps: ProcessionStep[] = [];
@@ -2710,6 +2813,8 @@ export function processionSteps(state: GameState): ProcessionStep[] {
 
 /** Three points on one straight line, `middle` between the others. */
 function straightRun(geometry: BoardGeometry, a: number, middle: number, b: number): boolean {
+  // On The Firmament an arc of a ring runs as straight as a line does elsewhere.
+  if (geometry.id === 'firmament') return geometry.mills.some((line) => line[1] === middle && line.includes(a) && line.includes(b));
   const p = geometry.points[a], m = geometry.points[middle], q = geometry.points[b];
   const cross = (m.x - p.x) * (q.y - p.y) - (m.y - p.y) * (q.x - p.x);
   if (Math.abs(cross) > 1e-6) return false;
@@ -2750,7 +2855,7 @@ function convoyQuery(query: ScoreQuery, convoy: NonNullable<CommitOptions['convo
 export function previewProcession(state: GameState, step: ProcessionStep): ActionScore | null {
   if (!processionSteps(state).some((entry) => entry.lead === step.lead && entry.follow === step.follow && entry.to === step.to)) return null;
   const board = processionBoard(state, step);
-  const query = scoreQuery(state, board, 'move', (state.board[step.lead] as Stone).id, state.hand, step.to);
+  const query = inked(state, scoreQuery(state, board, 'move', (state.board[step.lead] as Stone).id, state.hand, step.to));
   return evaluateTransition({ ...query, ...convoyQuery(query, convoyOf(state, step)) });
 }
 
@@ -2841,7 +2946,7 @@ export function sacrificeStone(state: GameState, handIndex: number, millId: numb
  * turned stone takes its point.
  */
 export function previewInvert(state: GameState): InversionPreview {
-  const geometry = boardOf(state.boardId);
+  const geometry = boardNow(state);
   const map = inversionOf(geometry);
   const board: (Stone | null)[] = emptyBoard(geometry);
   state.board.forEach((stone, pos) => { if (stone && !stone.spectral) board[map[pos]] = arrival(state, stone, map[pos]); });
@@ -3100,7 +3205,7 @@ function commit(
   // A free step (a Magnetic pull, Reversal or Undertow slide) scores as the move it is, but it is not one of the Measure's
   // actions: no clock turns, no ghost fades, and the relics that answer a step do not hear it.
   const clock = action !== 'event' && !options.free;
-  const query = scoreQuery(
+  const plain = scoreQuery(
     state,
     board,
     action === 'event' ? 'place' : action,
@@ -3109,6 +3214,9 @@ function commit(
     action === 'event' ? null : arrived,
     motion.kind === 'move' || motion.kind === 'pull' ? motion.from ?? null : null,
   );
+  const query = clock ? inked(state, plain) : plain;
+  const ink = query === plain ? null : inkOn(state, plain.board);
+  if (ink) motion = { ...motion, ink: { pos: ink.pos, color: ink.stone.color } };
   const score = evaluateTransition({
     ...(clock ? query : offTheClock(query)),
     action,
@@ -3157,6 +3265,7 @@ function commit(
   let bag = remainingBag;
   const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
+  if (clock && activeInstrument(state) === 'scribe') settled.instrument.strokes = (state.instrument.strokes ?? 0) + 1;
   // A Tide gives its action back once the line through it is complete.
   let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
@@ -3305,6 +3414,7 @@ function commit(
     }
   }
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
+  if (ink) boardBeforeUpgrades[ink.pos] = ink.stone;
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
   if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
@@ -3713,7 +3823,7 @@ function pullSources(state: GameState, to: number, magnetId: string, whirlpool =
   if (state.board[to] || closedNow(state).has(to)) return [];
   const measure = measureOf(state);
   if (suppressionFor(measure).fixed) return [];
-  const candidates = whirlpool ? state.board.map((_, pos) => pos) : boardOf(state.boardId).neighbors[to] ?? [];
+  const candidates = whirlpool ? state.board.map((_, pos) => pos) : boardNow(state).neighbors[to] ?? [];
   return candidates.filter((pos) => {
     const stone = state.board[pos];
     if (!stone || stone.spectral || stone.id === magnetId) return false;
@@ -4027,6 +4137,8 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     affinity: bank(state.affinity),
     lastMeasure: { ...recordMeasure(state, measure, reward, omen), ...(interest ? { interest } : {}), ...(chalice ? { chalice } : {}) },
     living,
+    // Under The Closed Eye nothing was written: the strip already in the Scribe is kept.
+    ...(activeInstrument(state) === 'scribe' ? { strip: newStrip(state) } : {}),
   };
   let banked = bankStones(activeRelics(state).includes('compound-interest')
     ? interestOn(paid, paid.money - state.money) : paid);
@@ -4036,6 +4148,12 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     return { state: { ...banked, phase: 'victory', shop: null }, outcome: 'win' };
   }
   return { state: openShop(banked), outcome: 'win' };
+}
+
+/** The strip as the Measure leaves it, its first placements circled until others are chosen. */
+function newStrip(state: GameState): ScribeStrip {
+  const marks = state.instrument.written ?? [];
+  return { marks, chosen: marks.map((_, i) => i).slice(0, INK_STROKES.length) };
 }
 
 /** The Brimming Cup: $1 for every 25% by which the Measure's score passes its target, up to $4. */
@@ -4054,6 +4172,7 @@ export function overflow(state: GameState): number {
  */
 function livingOptions(state: GameState): GameState['living'] {
   const geometry = playGeometry(state);
+  const withoutTurns = playGeometry({ ...state, turns: undefined });
   // The Workshop names each mill by the color it stands in, which a wild stone of the three need not share.
   const colors = new Map(standingLineColors(state).map((line) => [line.millId, line.color]));
   const options = state.completedMills.flatMap((millId) => {
@@ -4069,7 +4188,9 @@ function livingOptions(state: GameState): GameState['living'] {
     // An empty seat is no stone to keep.
     if (positions.some((pos) => !state.board[pos])) return [];
     const color = colors.get(millId);
-    return [{ millId, positions, stoneIds: stones.map((stone) => (stone as Stone).id), last: state.memory.lastDirect?.[millId] || '0', ...(color ? { color } : {}) }];
+    // The Firmament's rings come back to rest between Measures: a meridian's mill opens where the meridian then lies.
+    const opening = [...withoutTurns.mills[millId]];
+    return [{ millId, positions: opening, stoneIds: stones.map((stone) => (stone as Stone).id), last: state.memory.lastDirect?.[millId] || '0', ...(color ? { color } : {}) }];
   });
   options.sort((a, b) => {
     const diff = toBig(b.last) - toBig(a.last);
@@ -4089,6 +4210,7 @@ function recordMeasure(
     round: state.round,
     endless: state.endless,
     board: [...state.board],
+    ...(state.turns ? { turns: state.turns } : {}),
     hand: [...state.hand],
     score: state.scoreExact || String(state.score),
     target: goalOf(state),
@@ -4115,7 +4237,8 @@ function bankStones(state: GameState): GameState {
     hand: [],
     discard: [],
     ashes: [],
-    board: emptyBoard(boardOf(state.boardId)),
+    board: emptyBoard(boardNow(state)),
+    ...(state.turns ? { turns: [0, 0, 0] } : {}),
     completedMills: [],
   };
 }
@@ -4287,7 +4410,7 @@ function scoreQuery(
     reflectionAwarded: state.reflectionAwarded,
     reflectionPairs: state.reflectionPairs,
     ringsAwarded: state.ringsAwarded,
-    geometry: boardOf(state.boardId),
+    geometry: boardNow(state),
     instrument: {
       id: state.instrumentId,
       discovery: state.instrument.discovery,
@@ -4406,6 +4529,11 @@ function settleInstrument(
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
   if (mode === 'closed') return { rng, instrument, actions, refunded };
+  if (motion.kind === 'place' && motion.to != null && state.instrumentId === 'scribe') {
+    const stone = [...state.hand, ...state.board].find((entry) => entry?.id === motion.stoneId);
+    // A chalk mark is nobody's placement: it is not in the hand, so it is not written down.
+    if (stone) instrument.written = [...(instrument.written ?? []), { pos: motion.to, color: stone.color }];
+  }
   if (motion.kind === 'place' && state.instrumentId === 'automaton') {
     instrument.placements += 1;
     if (instrument.placements >= 3) {
@@ -4471,6 +4599,7 @@ function capture(state: GameState): Snapshot {
     score: state.score,
     actions: state.actions,
     money: state.money,
+    ...(state.turns ? { turns: state.turns } : {}),
   };
 }
 
@@ -4676,6 +4805,7 @@ function instrumentHelped(
   if (id === 'carillon') return score.instrument.bonus > 0;
   if (id === 'balance') return score.mills.some((mill) => mill.flats.some((flat) => flat.label === 'Balance' && flat.amount > 0));
   if (id === 'automaton') return settled.refunded;
+  if (id === 'scribe') return score.mills.some((mill) => mill.parts.some((part) => part.stoneId.startsWith('ink-')));
   if (id === 'prism') return settled.instrument.wilds.some((wild) => !state.instrument.wilds.includes(wild));
   if (id === 'reckoner') return settled.instrument.knowledge > state.instrument.knowledge;
   return false;

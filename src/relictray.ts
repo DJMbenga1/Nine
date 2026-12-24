@@ -35,6 +35,7 @@ import {
   type WheelTurn,
   pullTargets,
   relicReady,
+  ringTurned,
   relicUsesLeft,
   retortTargets,
   suppressionOfState,
@@ -42,9 +43,10 @@ import {
 } from './game/game';
 import { formatPoints } from './game/points';
 import { NAIL_GAIN } from './game/scoring';
-import type { EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
+import type { Color, EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
 import type { RelicMark } from './discardview';
 import { paysPoints } from './reckoning';
+import { RING_NAMES } from './ringview';
 
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
@@ -66,9 +68,10 @@ export type RelicMode =
   | { kind: 'book'; order: number[] };
 
 /**
- * What a key in the tray answers to: a relic, or an inscription whose offer stands, Magnetic's pull.
+ * What a key in the tray answers to: a relic, an inscription whose offer stands, Magnetic's pull, a ring
+ * of The Firmament for a wild stone to turn, or a placement on The Scribe's strip.
  */
-export type TraySource = RelicId | 'magnetic' | 'cut';
+export type TraySource = RelicId | 'magnetic' | 'cut' | 'ring' | 'scribe';
 
 /** One key in the relic tray. */
 export interface TrayKey {
@@ -282,6 +285,15 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const choices: TrayKey[] = [];
   let prompt: string | null = null;
   const name = (id: RelicId) => RELIC_DEFS[id].name.replace(/^The /, '');
+
+  // Only a wild stone has a choice of ring. Each ring always turns its own way.
+  const held = selected == null ? undefined : state.hand[selected];
+  const free = { ...state, turnRing: undefined };
+  if (held && ringTurned(free, held, 0) !== ringTurned(free, held, 8)) {
+    choices.push({ relic: 'ring', arg: 'own', label: 'The ring it is set on', on: state.turnRing == null },
+      ...RING_NAMES.map((ring, i) => ({ relic: 'ring' as const, arg: String(i), label: `The ${ring} ring`, on: state.turnRing === i })));
+    prompt = 'This wild stone can turn any ring. Choose one.';
+  }
 
   const sources = copySources(state);
   const swaps = reversalSteps(state);
@@ -546,6 +558,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
 /** The Workshop's relic keys: The Living Board's choice and The Wandering Sigil's move. */
 export interface DenTray {
   living: { label: string; arg: string; on: boolean }[];
+  /** The Scribe's strip: the last Measure's placements, and which are circled, numbered in the order they return. */
+  strip: { label: string; arg: string; order: number | null; pos: number; color: Color }[];
   /**
    * The Wandering Sigil. Closed, it is one key; open, a small map of the board whose `points` may be
    * pressed (engraved points first, then the unengraved ones the chosen engraving may move to).
@@ -576,6 +590,10 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
     });
     living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });
   }
+  const strip: DenTray['strip'] = state.instrumentId !== 'scribe' ? [] : (state.strip?.marks ?? []).map(({ pos, color }, i) => {
+    const at = state.strip!.chosen.indexOf(i);
+    return { label: `${color === 'prismatic' ? 'Prismatic' : color[0].toUpperCase() + color.slice(1)}, point ${pos + 1}`, arg: String(i), order: at < 0 ? null : at + 1, pos, color };
+  });
   let sigil: DenTray['sigil'] = null;
   if (copies(state.relics, 'the-wandering-sigil') > (state.shop.visit?.sigilUses ?? Number(!!state.shop.visit?.sigil))) {
     const bare = state.engravings.flatMap((list, pos) => (list.length ? [] : [pos]));
@@ -613,6 +631,6 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
       }
     }
   }
-  if (!living.length && !sigil) return null;
-  return { living, sigil };
+  if (!living.length && !sigil && !strip.length) return null;
+  return { living, sigil, strip };
 }

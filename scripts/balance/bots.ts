@@ -11,7 +11,7 @@
  * - restock: when nothing in the case is worth buying, and the fee leaves a little in the purse, the
  *   case is restocked and looked over again, a few times a visit at most.
  */
-import { boardOf, type BoardGeometry } from '../../src/game/board';
+import type { BoardGeometry } from '../../src/game/board';
 import { BALANCE, DISCARD_VALUES, ENGRAVING_DEFS, enhancementsOf, hasEnhancement, repeatMark, pairedEngraving, repeatCut, canOwn, inscriptionPrice, relicPrice, stoneSignature, targetForRound } from '../../src/game/defs';
 import {
   chooseCopy, copySources, reverseStones, reversalSteps, springStone, springTargets, chalcedonyStone, chalcedonyTargets, wormholeSeats,
@@ -57,6 +57,7 @@ import {
   placementTargets,
   previewDiscard,
   previewMove,
+  boardNow,
   previewPlace,
   restockShop,
   servicePrice,
@@ -68,15 +69,8 @@ import type { ActionResult, ActionScore, Auspice, Color, GameState, OrdinaryColo
 
 /* ───────────── reading the board ───────────── */
 
-const geometryCache = new Map<string, BoardGeometry>();
-function geometryOf(state: GameState): BoardGeometry {
-  let geometry = geometryCache.get(state.boardId);
-  if (!geometry) {
-    geometry = boardOf(state.boardId);
-    geometryCache.set(state.boardId, geometry);
-  }
-  return geometry;
-}
+/** The board as it stands: The Firmament's rings turn, and its geometry with them. */
+const geometryOf: (state: GameState) => BoardGeometry = boardNow;
 
 function wild(stone: Stone): boolean {
   return stone.color === 'prismatic' || hasEnhancement(stone, 'prism');
@@ -467,8 +461,8 @@ export function greedyAct(state: GameState, discards = false): ActionResult | nu
       // A discard spends an action to change the hand: worth it when nothing else helps, or a relic pays for it.
       value = discardValue(state, act, here, geometry, discards);
     } else {
-      if (act.kind !== 'place' || state.board.some(stone => stone?.spectral)) {
-        // Swaps, appearances and fading ghosts change more than one point.
+      if (act.kind !== 'place' || state.turns || state.board.some(stone => stone?.spectral)) {
+        // Swaps, appearances, fading ghosts and turning rings change more than one point.
         const read = actValue(state, act, geometry);
         if (!read) continue;
         value = read.value;
@@ -502,7 +496,7 @@ function actValue(state: GameState, act: Act, geometry: BoardGeometry): { value:
   const result = apply(state, act);
   if (!result.ok) return null;
   const score = result.score;
-  const value = (score?.points ?? 0) + sideValue(state, score) + potential(result.state.board, geometry, result.state.auspices)
+  const value = (score?.points ?? 0) + sideValue(state, score) + potential(result.state.board, geometryOf(result.state), result.state.auspices)
     + reformCredit(state, act, result.state, geometry);
   return { value, result };
 }
@@ -535,7 +529,7 @@ export function planAct(state: GameState, breadth = 8): ActionResult | null {
         if (read && read.value > second) second = read.value;
       }
       // The second action's own worth, less the shape the first one already counted.
-      const shape = potential(next.board, geometry, next.auspices);
+      const shape = potential(next.board, geometryOf(next), next.auspices);
       value = (first.result.score?.points ?? 0) + sideValue(state, first.result.score) + Math.max(shape, second * 0.9);
     } else if (next.phase === 'shop' || next.phase === 'victory') {
       value += 1000 + next.actions * 10;
@@ -612,7 +606,7 @@ export function playGreedy(state: GameState, trail?: number[], discards = false)
 }
 
 function keyOf(state: GameState): string {
-  return `${state.board.map((stone) => (stone ? stoneKey(stone) : '.')).join(',')}#${state.hand.map(stoneKey).sort().join(',')}#${state.scoreExact}#${state.actions}`;
+  return `${state.board.map((stone) => (stone ? stoneKey(stone) : '.')).join(',')}#${state.hand.map(stoneKey).sort().join(',')}#${state.scoreExact}#${state.actions}#${state.turns ?? ''}#${state.instrument.strokes ?? ''}`;
 }
 
 const points = (state: GameState) => Number(state.scoreExact || state.score);
@@ -631,7 +625,7 @@ export function playBeam(state: GameState, width: number, trail?: number[]): Gam
   const listening = recorder;
   const done = new Map<GameState, ActionResult>();
   const track = !!trail || !!listening;
-  const value = (node: GameState) => points(node) + node.actions * 4 + node.money * 3 + potential(node.board, geometry, node.auspices) + (credit.get(node) ?? 0);
+  const value = (node: GameState) => points(node) + node.actions * 4 + node.money * 3 + potential(node.board, geometryOf(node), node.auspices) + (credit.get(node) ?? 0);
   let frontier: GameState[] = [useRelics(state)];
   let kept: GameState | null = null;
   let lost: GameState | null = null;

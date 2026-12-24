@@ -182,7 +182,36 @@ const reckoner: Draw = fill => {
   return ground(1, 29) + frame + rows;
 };
 
-const DRAW: Record<InstrumentId, Draw> = { astrolabe, carillon, balance, automaton, prism, reckoner };
+/** A strip of paper over a writing slope, three wells of ink above it, and a pen that nobody holds. */
+const scribe: Draw = fill => {
+  const brass = fill('brass'), wood = fill('wood');
+  const circles = [[12.2, 11.8, 'red'], [17.2, 13.9, 'blue'], [12.8, 16.4, 'green']] as const;
+  const desk = part('M6.2 8.4H23.8L27 18.4H3Z', wood, .45)
+    + cut('M22.3 9L25 17.8M21.4 9L23.8 17.8M20.6 9L22.6 17.8', .16)
+    + part('M1.9 18.4H28.1V20.5H1.9Z', wood)
+    + cut('M2.4 19.1H27.6', .18, MARK);
+  const strip = part('M9.6 7.4H20.4L21.6 18.9Q21.6 20 20.6 20H9.4Q8.4 20 8.4 18.9Z', LEAF, .36)
+    + cut('M10.2 9.6h3.2m.9 0h3.6M14.6 11.8h4.3M10 13.9h4.6M15.6 16.4h3.6M9.8 18.4h2.6m1 0h5', .2, HAND)
+    + circles.map(([x, y, ink]) => disc(x, y, .72, fill(ink), .16) + disc(x, y, 1.32, 'none', .24, HAND)).join('');
+  const roller = part('M7.4 5.9H22.6V8.6H7.4Z', brass)
+    + cut('M8 7.6H22M8 8.05H22', .17)
+    + disc(6.9, 7.25, 1.35, brass) + disc(23.1, 7.25, 1.35, brass)
+    + disc(6.9, 7.25, .42, PRINT, .1) + disc(23.1, 7.25, .42, PRINT, .1);
+  const wells = (['red', 'blue', 'green'] as const).map((ink, i) => {
+    const x = 10.4 + i * 4.6;
+    return part(`M${n2(x - .4)} 4.7H${n2(x + .4)}V6H${n2(x - .4)}Z`, brass, .22)
+      + part(`M${n2(x - .8)} .9H${n2(x + .8)}V1.6Q${n2(x + 1.8)} 2.1 ${n2(x + 1.7)} 3.2Q${n2(x + 1.5)} 4.9 ${n2(x)} 4.9Q${n2(x - 1.5)} 4.9 ${n2(x - 1.7)} 3.2Q${n2(x - 1.8)} 2.1 ${n2(x - .8)} 1.6Z`, fill(ink), .34)
+      + part(`M${n2(x - 1)} .4H${n2(x + 1)}V1.1H${n2(x - 1)}Z`, brass, .24)
+      + cut(`M${n2(x - 1.05)} 2.6Q${n2(x - 1.1)} 3.6 ${n2(x - .5)} 4.1`, .22, LEAF);
+  }).join('');
+  const quill = part('M24.6 10.1L25.4 10.9L19.9 13.4L19.4 12.7Z', brass, .26)
+    + part('M16.4 16.2L19.2 12.4Q21.4 8.3 27.2 4.6Q27.3 7.6 25.4 9.7Q23 12.2 19.8 12.9L16.8 16.4Z', LEAF, .37)
+    + cut('M16.6 16.2Q20.6 10.6 26 6.1M21.6 10.5L24.2 10.2M23.2 8.8L25.8 8.4', .2)
+    + disc(25, 10.4, .95, brass);
+  return ground(2, 28.4) + desk + strip + roller + wells + pivot('quill', 25, 10.4, quill);
+};
+
+const DRAW: Record<InstrumentId, Draw> = { astrolabe, carillon, balance, automaton, prism, reckoner, scribe };
 const drawn = new Map<InstrumentId, string>();
 
 export function egDevice(id: InstrumentId, className = 'instrument-art'): string {

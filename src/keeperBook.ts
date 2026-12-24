@@ -1,6 +1,6 @@
 import { balanceSlot, storage } from './storage';
-import { BOARD_IDS, boardOf } from './game/board';
-import { INSTRUMENT_IDS } from './game/instruments';
+import { boardOf, isBoardAvailable } from './game/board';
+import { isInstrumentAvailable } from './game/instruments';
 import { roman } from './art/notebook';
 import { formatPoints, toBig } from './game/points';
 import { DEFAULT_BALANCE, balanceId } from './game/defs';
@@ -88,7 +88,7 @@ const key = () => 'ninefold-keeper-v1-' + balanceSlot(balanceId, DEFAULT_BALANCE
 export const emptyBook = (): Book => ({ wins: 0, losses: 0, lastLoss: 0, marks: [], encounters: [] });
 
 function validMark(m: Mark): boolean {
-  return !!m && BOARD_IDS.includes(m.board) && INSTRUMENT_IDS.includes(m.device)
+  return !!m && isBoardAvailable(m.board, true) && isInstrumentAvailable(m.device, true)
     && Number.isInteger(m.round) && m.round >= 1 && m.round <= 9 && validDegree(m.degree)
     && typeof m.total === 'string' && typeof m.target === 'string' && Number.isInteger(m.seed) && Number.isInteger(m.action) && toBig(m.total) > 0n && toBig(m.target) > 0n
     && Array.isArray(m.lines) && m.lines.every(line => typeof line === 'string') && Array.isArray(m.relics) && m.relics.every(id => typeof id === 'string');

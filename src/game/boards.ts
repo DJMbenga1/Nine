@@ -35,13 +35,18 @@ export interface BoardGeometry {
    * own straight lines; the rest are crooked, each the two connections meeting at its middle point.
    */
   straight?: number;
+  /** The Firmament only: how far each ring has turned clockwise, in eighths. Ids travel with the ring. */
+  turns?: readonly number[];
 }
 
-export const BOARD_IDS = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'] as const;
+export const BOARD_IDS: readonly BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
 
-/** Every defined board is available. Unlock rules can later return false for some ids. */
-export function isBoardAvailable(id: BoardId): boolean {
-  return (BOARD_IDS as readonly string[]).includes(id);
+/** Boards kept out of the cabinet, the Codex and the record of Degrees until they are found. */
+export const HIDDEN_BOARD_IDS: readonly BoardId[] = ['firmament'];
+
+/** Every ordinary board is available. A hidden one is only when it has been found. */
+export function isBoardAvailable(id: BoardId, found = false): boolean {
+  return BOARD_IDS.includes(id) || (found && HIDDEN_BOARD_IDS.includes(id));
 }
 
 const SIDE = ['north', 'east', 'south', 'west'] as const;
@@ -209,6 +214,90 @@ const fractured = compile({
   rings: classic.rings,
 });
 
+/* ───────────── The Firmament ───────────── */
+
+const FIRMAMENT_RADII = [43, 30, 17] as const;
+
+/** The place on the table a point of The Firmament now stands at: its slot, carried round by its ring. */
+export function placeOf(point: number, turns: readonly number[] = []): number {
+  return (point % 8 + (turns[Math.floor(point / 8)] ?? 0)) % 8;
+}
+
+/** The point of a ring now standing at a place. */
+export function pointAt(ring: number, place: number, turns: readonly number[] = []): number {
+  return ring * 8 + (place - (turns[ring] ?? 0) + 8) % 8;
+}
+
+/** What stood on `point` at rest stands on this point after the rings turn: for marks fixed to the table. */
+function settledAt(point: number, turns: readonly number[]): number {
+  return pointAt(Math.floor(point / 8), point % 8, turns);
+}
+
+const turnedBoards = new Map<string, BoardGeometry>();
+
+/**
+ * The Firmament with its rings turned. A point is a socket in a ring, so its id, its engraving and its
+ * stone go round with it, and so do the four arcs cut into each ring. The four meridians are fixed to
+ * the table: each keeps its id and reads whichever sockets now lie under it.
+ */
+function firmament(turns: readonly number[] = [0, 0, 0]): BoardGeometry {
+  const key = turns.join();
+  const known = turnedBoards.get(key);
+  if (known) return known;
+  const places = [1, 3, 5, 7];
+  const points = FIRMAMENT_RADII.flatMap((radius, ring) => Array.from({ length: 8 }, (_, slot): Point => {
+    const id = ring * 8 + slot;
+    const angle = (placeOf(id, turns) - 3) * Math.PI / 4;
+    return { id, ring, slot, x: 50 + radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
+  }));
+  const board: BoardGeometry = {
+    ...compile({
+      id: 'firmament',
+      name: 'The Firmament',
+      blurb: 'Placing a red stone turns the outer ring, blue the middle, green the inner. Mills score once the ring has settled.',
+      points,
+      connections: [
+        ...[0, 8, 16].flatMap(ringEdges),
+        ...places.flatMap((place) => [0, 1].map((ring) => [pointAt(ring, place, turns), pointAt(ring + 1, place, turns)] as const)),
+      ],
+      severed: [],
+      mills: [
+        ...[0, 8, 16].flatMap(sideMills),
+        ...places.map((place) => [0, 1, 2].map((ring) => pointAt(ring, place, turns)) as [number, number, number]),
+      ],
+      millNames: [
+        ...['Outer', 'Middle', 'Inner'].flatMap((ring) => ['first', 'second', 'third', 'fourth'].map((arc) => `${ring} ring, ${arc} arc`)),
+        'North meridian', 'East meridian', 'South meridian', 'West meridian',
+      ],
+      rings: [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]],
+    }),
+    turns: [...turns],
+  };
+  turnedBoards.set(key, board);
+  return board;
+}
+
+/** Which way each ring turns: the middle one runs against its neighbors. */
+export const RING_DIRECTION = [1, -1, 1] as const;
+
+export function turnedRings(turns: readonly number[] | undefined, ring: number): number[] {
+  const next = [...(turns ?? [0, 0, 0])];
+  next[ring] = (next[ring] + RING_DIRECTION[ring] + 8) % 8;
+  return next;
+}
+
+/**
+ * A groove between two rings is fixed to the table, so an Affliction on it stays while the sockets
+ * pass: the same groove, named by the points now at its ends. One within a ring goes round with it.
+ */
+export function carryGrooves(edges: readonly [number, number][], before: readonly number[], after: readonly number[]): [number, number][] {
+  return edges.map(([a, b]) => {
+    if (Math.floor(a / 8) === Math.floor(b / 8)) return [a, b];
+    const move = (point: number) => pointAt(Math.floor(point / 8), placeOf(point, before), after);
+    return [move(a), move(b)];
+  });
+}
+
 export const BOARDS: Record<BoardId, BoardGeometry> = {
   classic,
   weaver,
@@ -216,10 +305,12 @@ export const BOARDS: Record<BoardId, BoardGeometry> = {
   labyrinth,
   ascetic,
   fractured,
+  firmament: firmament(),
 };
 
-export function boardOf(id: BoardId): BoardGeometry {
-  return BOARDS[id];
+/** A board at rest, or The Firmament as its rings now stand. */
+export function boardOf(id: BoardId, turns?: readonly number[]): BoardGeometry {
+  return id === 'firmament' && turns ? firmament(turns) : BOARDS[id];
 }
 
 /** Movement edges that are not already the stroke of a scoring line. */
@@ -245,6 +336,21 @@ export function withCrooked(base: BoardGeometry): BoardGeometry {
   if (base.straight != null) return base;
   const cached = crookedCache.get(base);
   if (cached) return cached;
+  if (base.turns?.some(Boolean)) {
+    // The same crooked lines as at rest, in the same order, so each keeps its id as the rings turn.
+    const rest = withCrooked(BOARDS[base.id]);
+    const mills = rest.mills.slice(base.mills.length).map((line) => (
+      line.every((point) => Math.floor(point / 8) === Math.floor(line[0] / 8))
+        ? line
+        : line.map((point) => settledAt(point, base.turns!)) as [number, number, number]
+    ));
+    const result: BoardGeometry = {
+      ...compile({ ...base, mills: [...base.mills, ...mills], millNames: rest.millNames }),
+      straight: base.mills.length,
+    };
+    crookedCache.set(base, result);
+    return result;
+  }
   const straight = new Set(base.mills.map(([a, b, c]) => `${Math.min(a, c)}:${b}:${Math.max(a, c)}`));
   const mills: [number, number, number][] = [];
   base.points.forEach((corner) => {

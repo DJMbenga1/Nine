@@ -189,6 +189,7 @@ export const INSTRUMENT_FLAVOR: Record<InstrumentId, string> = {
   balance: 'The followers of Jabir called their alchemy the science of the balance, and weighed the natures of things in it. The pans are never entirely still.',
   automaton: 'Legend gave Roger Bacon a head of brass that could speak, and said it spoke only while he slept. This one counts your placements with great seriousness. No key for it has ever been found.',
   prism: 'Isaac Newton bought a prism at Stourbridge Fair, and wrote more about alchemy than he ever wrote about light. Light passed through this one falls on the board in colors that were not in the light.',
+  scribe: 'It writes down where each stone was set, and in what color. The strip in this one was begun by an earlier hand, and nobody has worked out whose.',
   reckoner: 'The schools say the Magi counted the nights of the rite on it. Its beads have been moved so often that the numerals beneath them are worn smooth.',
 };
 
@@ -198,6 +199,7 @@ export const BOARD_FLAVOR: Record<BoardId, string> = {
   nexus: 'Practitioners have long disagreed about the point at its center, and about what belongs there. The Pythagoreans put a central fire at the middle of the world.',
   labyrinth: 'Drawn by someone who believed there was always another layer beneath the last. Every school has had one such student.',
   ascetic: 'Many practitioners have devoted their entire studies to this modest arrangement. The desert monks would have approved of it.',
+  firmament: 'Three rings cut like the wheels of an old clock of the heavens, with four lines on the table beneath them that never move. Only one account of it is known, and that account says it was already old.',
   fractured: 'It came west in two pieces and was never mended. Some of its owners preferred it that way.',
 };
 
