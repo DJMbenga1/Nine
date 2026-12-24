@@ -66,6 +66,8 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `EMPTY_FIGURE` | Drawn from Life | Find a sitter for the empty figure. | Yes |
 | `UNSIGNED_PAGE` | In Your Own Hand | Sign the unsigned page. | Yes |
 | `FOURTH_BELL` | Below Stairs | Answer the fourth bell. | Yes |
+| `THREE_COPYISTS` | A Fourth Hand | Bind the three copyists’ pages. | Yes |
+| `DISPUTES` | Everybody Was Right | Settle every dispute in the book. | Yes |
 
 ## Still to check with a real app id
 

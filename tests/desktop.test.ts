@@ -1,14 +1,14 @@
 // @ts-expect-error Vite reads the page as text; the game's own types know nothing of it.
 import page from '../docs/steam.md?raw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACHIEVEMENTS, FOURTH_BELL, earnedIds } from '../src/achievements';
+import { ACHIEVEMENTS, MYSTERIES, earnedIds } from '../src/achievements';
 import { isRelease, switches } from '../src/desktop';
 import { cabinetIds } from '../src/found';
 import { FINDS } from '../src/game/unlocks';
 import { heading, repeats } from '../src/pad';
 import { saveProfile } from '../src/profile';
 
-const all = [...ACHIEVEMENTS, FOURTH_BELL];
+const all = [...ACHIEVEMENTS, ...MYSTERIES];
 const shell = (dev: boolean) => {
   const achieve = vi.fn();
   const store = new Map<string, string>();

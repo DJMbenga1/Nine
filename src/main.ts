@@ -164,7 +164,8 @@ import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets } from './secrets';
 import { showLeaves, type LeafId } from './secretView';
 import { deedsIn } from './game/unlocks';
-import { FOURTH_BELL, earnedIds, tellSteam } from './achievements';
+import { allSettled, copyFinds } from './copyists';
+import { earnedIds, tellMystery, tellSteam } from './achievements';
 import { desktop, isRelease, switches } from './desktop';
 import { watchPads } from './pad';
 import './pad.css';
@@ -1640,7 +1641,12 @@ if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill()
 }
 
 // What was won before Steam was there to hear of it.
-if (desktop()) tellSteam([...earnedIds(loadProfile()), ...(bellFinds().open ? [FOURTH_BELL.id] : [])]);
+if (desktop()) {
+  tellSteam(earnedIds(loadProfile()));
+  tellMystery('FOURTH_BELL', bellFinds().open);
+  tellMystery('THREE_COPYISTS', copyFinds().bound);
+  tellMystery('DISPUTES', allSettled());
+}
 watchPads();
 
 // The desktop shell permits autoplay, even on a launch that skips the film.

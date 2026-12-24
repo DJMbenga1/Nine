@@ -45,8 +45,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'UNSIGNED_PAGE', name: 'In Your Own Hand', words: 'Sign the unsigned page.', hidden: true, earned: secret('signed') },
 ];
 
-/** Kept by the bell itself, not by the profile. */
-export const FOURTH_BELL = { id: 'FOURTH_BELL', name: 'Below Stairs', words: 'Answer the fourth bell.', hidden: true } as const;
+/** The Great Mysteries, each kept in a file of its own, not in the profile. */
+export const MYSTERIES = [
+  { id: 'FOURTH_BELL', name: 'Below Stairs', words: 'Answer the fourth bell.', hidden: true },
+  { id: 'THREE_COPYISTS', name: 'A Fourth Hand', words: 'Bind the three copyists’ pages.', hidden: true },
+  { id: 'DISPUTES', name: 'Everybody Was Right', words: 'Settle every dispute in the book.', hidden: true },
+] as const;
+type MysteryId = typeof MYSTERIES[number]['id'];
+export const tellMystery = (id: MysteryId, done = true) => { if (done) tellSteam([id]); };
 
 export const earnedIds = (profile: Profile): string[] => ACHIEVEMENTS.filter(({ earned }) => earned(profile)).map(({ id }) => id);
 

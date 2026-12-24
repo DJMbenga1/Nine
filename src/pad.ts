@@ -10,8 +10,8 @@ import { directionalIndex, type Direction } from './tableKeys';
 
 const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, MENU = 9;
 const ARROWS: Record<Direction, string> = { up: 'ArrowUp', right: 'ArrowRight', down: 'ArrowDown', left: 'ArrowLeft' };
-/** Things with arrow keys of their own (tableKeys.ts and the Workshop's stand). */
-const KEYED = '#hand .card, .face .seat, .face .piece, .ware-pick, .ware-buy, .curate-pick';
+/** Things with arrow keys of their own (tableKeys.ts, the Workshop's stand, the examination table). */
+const KEYED = '#hand .card, .face .seat, .face .piece, .ware-pick, .ware-buy, .curate-pick, .exam-piece';
 const CONTROLS = 'button, a[href], input, select, textarea, summary, [tabindex="0"], [role="button"]';
 
 /** The way the D-pad or left stick is held. The stick must be pushed well over, so it does not drift. */
