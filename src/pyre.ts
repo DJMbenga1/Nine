@@ -1,7 +1,7 @@
 import { stoneSvg } from './art';
 import { engravingMark } from './art/sigils';
 import { stoneTitle } from './game/defs';
-import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
+import { natureName } from './game/intrinsic';
 import { formatPoints } from './game/points';
 import type { ActionResult, GameState } from './game/types';
 
@@ -38,7 +38,7 @@ export function chooseOffering(game: GameState, initial: ActionResult, play: (re
         const slot = game.hand.findIndex(s => s.id === stone.id) + 1;
         const button = document.createElement('button');
         button.type = 'button';
-        button.innerHTML = `${stoneSvg(stone)}<span>Offer ${INTRINSIC_DEFS[intrinsicOf(stone)].name} · ${stone.baseValue} base
+        button.innerHTML = `${stoneSvg(stone)}<span>Offer ${natureName(stone)} · ${stone.baseValue} base
           <small>${slot ? `Hand ${slot}` : 'Returned stone'} · ${stoneTitle(stone)}</small></span><strong>+${points(next)}</strong>`;
         button.onclick = () => {
           current = next;

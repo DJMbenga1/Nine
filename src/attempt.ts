@@ -99,6 +99,7 @@ function validStone(stone: Stone): boolean {
   return !!stone && typeof stone.id === 'string' && Number.isInteger(stone.baseValue)
     && (isOrdinaryColor(stone.color) || stone.color === 'prismatic')
     && (stone.intrinsic === undefined || INTRINSIC_IDS.includes(stone.intrinsic))
+    && (stone.cracks === undefined || Number.isInteger(stone.cracks))
     && SAVED_STONE_TYPES.includes(stone.type)
     && (stone.enhancements === undefined || (Array.isArray(stone.enhancements)
       && stone.enhancements.every(type => SAVED_STONE_TYPES.includes(type))))

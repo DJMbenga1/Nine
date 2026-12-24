@@ -1,5 +1,5 @@
 import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
-import { nextInt, nextRng } from './rng';
+import { nextInt, nextRng, shuffle } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
 
 export interface IntrinsicDef {
@@ -19,6 +19,9 @@ export function moonFactor(charges: number): number {
 
 export const MALACHITE_PRICE = 5;
 export const PEARL_GROWTH = 10;
+
+/** Scoring actions a sealed Geode needs before it opens, and the base value it gains then. */
+export const GEODE = { cracks: 3, growth: 20, hammered: { cracks: 1, growth: 40 } } as const;
 
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
@@ -100,6 +103,18 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     rarity: 'legendary',
     ability: 'When placed or slid to form a mill, Eclipse absorbs its partners in each mill it forms and permanently gains 100% of their combined base value. They leave the board and return to the bag at full value when the Measure ends.',
   },
+  geode: {
+    id: 'geode',
+    name: 'Geode',
+    rarity: 'rare',
+    ability: `Its nature is hidden. After the action in which it scores in a direct mill for the third time, it opens: it permanently gains +${GEODE.growth} base value and becomes another rare or legendary nature.`,
+  },
+  chimera: {
+    id: 'chimera',
+    name: 'Chimera',
+    rarity: 'rare',
+    ability: 'Each Measure it takes a different nature, with that nature’s ability, until the Measure ends. You learn which when the Measure begins.',
+  },
 };
 
 
@@ -145,6 +160,8 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
     { id: 'void', weight: 1 },
     { id: 'moonstone', weight: 1 },
     { id: 'malachite', weight: 1 },
+    { id: 'geode', weight: 1 },
+    { id: 'chimera', weight: 1 },
   ],
   legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }, { id: 'eclipse', weight: 1 }],
 };
@@ -152,10 +169,48 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
 /** Shop stones are naturally prismatic this often, out of 100. */
 export const SHOP_PRISMATIC_PERCENT = 5;
 
+/** The natures a Geode can open into, and those a Chimera can take: never one of these two, never a plain Stone. */
+const WONDERS = INTRINSIC_IDS.filter((id) => !['stone', 'geode', 'chimera'].includes(id));
+const RARE_WONDERS = WONDERS.filter((id) => ['rare', 'legendary'].includes(INTRINSIC_DEFS[id].rarity));
+
+/** The seed and the stone decide what lies inside, so it is the same however and whenever it is opened. */
+export function geodeNature(seed: number, stoneId: string): IntrinsicId {
+  return RARE_WONDERS[nextInt(mysteryRng(seed, stoneId, 0x6e0de), RARE_WONDERS.length).value];
+}
+
+/**
+ * What a Chimera is this Measure. It walks a shuffled list of natures, so it never repeats one until it
+ * has been them all. The Bestiary leaves only the rare and legendary ones in the list.
+ */
+export function chimeraNature(seed: number, stoneId: string, round: number, bestiary = false): IntrinsicId {
+  const pool = bestiary ? RARE_WONDERS : WONDERS;
+  const lap = Math.floor((round - 1) / pool.length);
+  const order = (n: number): IntrinsicId[] => {
+    const items = shuffle(mysteryRng(seed, stoneId, 0xc417 + n), pool).items;
+    // The first of a new lap must not repeat the last of the old one.
+    if (n > 0 && items[0] === order(n - 1).at(-1)) items.push(items.shift()!);
+    return items;
+  };
+  return order(lap)[(round - 1) % pool.length];
+}
+
+function mysteryRng(seed: number, stoneId: string, salt: number): Rng {
+  let hash = seed ^ salt;
+  for (const char of stoneId) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  // Neighboring ids and seeds differ in a few bits. Step past the first roll before reading one.
+  return nextRng({ state: hash >>> 0 }).rng;
+}
+
 const ORDINARY: readonly Color[] = ['red', 'blue', 'green'];
 
 export function intrinsicOf(stone: Pick<Stone, 'intrinsic'>): IntrinsicId {
   return stone.intrinsic ?? 'stone';
+}
+
+/** A stone's nature by name. A Chimera is named with the nature it has taken for the Measure. */
+export function natureName(stone: Pick<Stone, 'intrinsic' | 'chimera'>): string {
+  const name = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  return stone.chimera ? `${INTRINSIC_DEFS.chimera.name} (${name})` : name;
 }
 
 export function rarityOf(id: IntrinsicId): Rarity {

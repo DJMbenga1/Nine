@@ -346,7 +346,8 @@ export const TIER_NAMES: Record<OmenTier, string> = {
   final: 'Final Omen',
 };
 
-/** Natures The Pale Stone can silence. A plain Stone has no innate ability to lose. */
+/** Natures The Pale Stone can silence. A plain Stone has no innate ability to lose, and a
+ * Chimera is silenced by the nature it wears. A Geode is still sealed. */
 export const PALE_TYPES: readonly IntrinsicId[] = ['gold', 'ruby', 'ember', 'mirror', 'crown', 'void', 'eternal', 'trickster', 'phantom', 'moonstone', 'eclipse', 'malachite'];
 
 /**

@@ -129,6 +129,12 @@ const lastUsefulVisit: Partial<Record<RelicId, number>> = {
   scavenger: 7,
   'merchants-coin': 7,
   'the-overflowing-chalice': 7,
+  'the-mended-vessel': 6,
+  'the-sounding-board': 6,
+  'the-pontifex': 7,
+  'the-iris-glass': 7,
+  'the-black-drop': 7,
+  'the-assayers-hammer': 8,
 };
 
 export function inTimeForRelic(state: GameState, id: RelicId): boolean {

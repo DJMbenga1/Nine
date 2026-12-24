@@ -5642,6 +5642,9 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .card .moon-charge { position: relative; left: auto; bottom: auto; transform: none; margin: -4px 0 -2px; }
 /* New look: the charges are small bone moons shaded with lapis, printed, not glowing. */
 .look-new .moon-charge b { background: #e8dbbd; box-shadow: inset -2px 0 0 #24466f, 0 0 0 1px #17120d; }
+/* A seal on a mystery: how far a Geode has cracked, or the sign that a Chimera's nature is borrowed. */
+.piece .mystery-mark, .card .mystery-mark { position: absolute; left: auto; right: 0; top: auto; bottom: 0; min-width: 17px; height: 17px; padding: 0 3px; margin: 0; border-radius: 9px; border: 1px solid #e8dbbd; background: #17120d; color: #e8dbbd; font: 700 12px/15px Georgia, serif; text-align: center; opacity: 1; pointer-events: none; z-index: 3; box-sizing: border-box; }
+.card .mystery-mark { right: 14%; bottom: 32%; }
 .invert-ghosts[hidden] { display: none; }
 .invert-ghost {
   position: absolute;

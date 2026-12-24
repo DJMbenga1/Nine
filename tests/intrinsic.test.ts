@@ -435,7 +435,8 @@ describe('intrinsic stones', () => {
       expect(stones.every((entry) => entry.type === 'ordinary' && entry.baseValue === 10)).toBe(true);
       let legendary = 0;
       for (const entry of stones) {
-        const kind = entry.intrinsic ?? 'stone';
+        // A Chimera already wears its first nature when the Attempt begins.
+        const kind = entry.chimera ? 'chimera' : entry.intrinsic ?? 'stone';
         rarity[entry.rarity ?? 'common'] += 1;
         types.set(kind, (types.get(kind) ?? 0) + 1);
         const seen = colors.get(kind) ?? new Set<Color>();

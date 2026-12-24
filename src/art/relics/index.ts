@@ -20,13 +20,15 @@ import { DRAWINGS as N } from './n';
 import { DRAWINGS as O } from './o';
 import { DRAWINGS as legacy } from './legacy';
 import { DRAWINGS as formations } from './formations';
+import { DRAWINGS as activators } from './activators';
+import { DRAWINGS as builds } from './builds';
 import { DRAWINGS as ledger } from './ledger';
 import { DRAWINGS as chromatic } from './chromatic';
 import { DRAWINGS as duplication } from './duplication';
 import { drawRelic, relicMarkup, type RelicDraw } from './kit';
 
 /** Every relic drawn so far, drawer by drawer. */
-export const RELIC_DRAWINGS: Partial<Record<RelicId, RelicDraw>> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I, ...J, ...K, ...L, ...M, ...N, ...O, ...chromatic, ...duplication, ...ledger, ...formations, ...legacy, ...(ENGRAVED ? ENGRAVED_COLORS : {}) };
+export const RELIC_DRAWINGS: Partial<Record<RelicId, RelicDraw>> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I, ...J, ...K, ...L, ...M, ...N, ...O, ...chromatic, ...duplication, ...ledger, ...formations, ...activators, ...builds, ...legacy, ...(ENGRAVED ? ENGRAVED_COLORS : {}) };
 
 const drawn = new Map<RelicId, string>();
 

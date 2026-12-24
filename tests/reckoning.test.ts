@@ -91,7 +91,9 @@ function check(result: ActionResult, seen: Map<string, number>) {
     for (const grown of beat.stones) {
       const after = allStones(result.state).find((stone) => stone.id === grown.stoneId)
         ?? result.state.board.find((stone) => stone?.id === grown.stoneId);
-      if (after) expect(after.baseValue).toBe(grown.after);
+      // A Geode opens after the growth is shown, and its beat names what it adds.
+      const opened = result.geodes?.find(geode => geode.stoneId === grown.stoneId)?.amount ?? 0;
+      if (after) expect(after.baseValue).toBe(grown.after + opened);
       expect(grown.after - grown.before).toBe(grown.sources.reduce((sum, source) => sum + source.amount, 0));
     }
   }
