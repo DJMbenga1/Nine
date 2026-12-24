@@ -35,14 +35,14 @@ The Delphic Tripod makes Reflection worth building around. These thirteen do the
 | The Drained Flask | Rare | Direct mills score ×3 while your bag is empty when the action begins. |
 | The Tarocchi | Uncommon | A direct mill scores ×2 while the stones left in your hand include red, blue and green. A prismatic stone counts as all three. |
 | The Touchstone | Uncommon | A direct mill scores ×2 if one of its stones has a base value of 50 or more. |
-| Torricelli's Tube | Uncommon | Each direct mill with a Void in it gains +6 points for each empty point on the board. When you gain this relic, a plain Stone becomes a Void. |
-| The Moon Almanac | Uncommon | Each Moonstone begins the Measure with 1 charge. When you gain this relic, a plain Stone becomes a Moonstone. |
-| The Black Drop | Rare | Each stone an Eclipse absorbs adds +20 points to every later direct mill, for the rest of the Attempt. When you gain this relic, a plain Stone becomes an Eclipse. |
+| Torricelli's Tube | Uncommon | Each direct mill with a Void in it gains +6 points for each empty point on the board. When you gain this relic, choose a plain Stone to become a Void. |
+| The Moon Almanac | Uncommon | Each Moonstone begins the Measure with 1 charge. When you gain this relic, choose a plain Stone to become a Moonstone. |
+| The Black Drop | Rare | Each stone an Eclipse absorbs adds +20 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eclipse. |
 | The Lituus | Uncommon | A direct mill that uses an Auspice scores ×3. |
 | The Sounding Board | Common | Each mill that receives resonance adds +4 points to every later direct mill, for the rest of the Attempt. |
 | The Full Lamp | Common | Each direct mill gains +8 points for each action you have left, counting the one you are taking. |
-| The Assayer's Hammer | Uncommon | A Geode opens the first time it scores in a direct mill and gains +40 base value instead of +20. When you gain this relic, a plain Stone becomes a Geode. |
-| The Bestiary | Rare | A Chimera takes only rare and legendary natures. When you gain this relic, a plain Stone becomes a Chimera. |
+| The Assayer's Hammer | Uncommon | A Geode opens the first time it scores in a direct mill and gains +40 base value instead of +20. When you gain this relic, choose a plain Stone to become a Geode. |
+| The Bestiary | Rare | A Chimera takes only rare and legendary natures. When you gain this relic, choose a plain Stone to become a Chimera. |
 
 ## Geode
 
