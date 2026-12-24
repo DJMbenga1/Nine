@@ -31,6 +31,13 @@ describe('saved Attempt', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('remembers Workshop rooms already earned in this Attempt for the victory recap', () => {
+    const run = attempt();
+    run.playlog.newRooms = ['orrery', 'automaton'];
+    expect(saveAttempt(run)).toBe(true);
+    expect(loadAttempt()?.playlog.newRooms).toEqual(run.playlog.newRooms);
+  });
+
   it('keeps the seven relics, the borrowed face and the spent Mask use across a reload', () => {
     const run = attempt();
     run.game.relics = ['the-doppelganger', 'the-polymath', 'the-reservoir', 'the-pyre', 'amber-resin', 'the-reversal', 'the-wake'];

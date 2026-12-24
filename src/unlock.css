@@ -1,4 +1,4 @@
-/* What is still locked, and the card that says what has just been opened. */
+/* What is still locked. */
 /* No contrast at all prints a flat gray shape. The engraved edition turns brightness into a faint print instead. */
 .cabinet .slot.locked, :root.edition-engraved .cabinet .slot.locked { cursor: default; transform: none; }
 .cabinet .slot.locked .slot-art, :root.edition-engraved .cabinet .slot.locked .slot-art {
@@ -14,14 +14,3 @@
 .f-specimens .f-sealed .f-art { filter: contrast(0); opacity: .55; }
 .f-specimens .f-unmet.f-sealed { opacity: 1; }
 .f-specimens .f-sealed > span:last-child { font-style: italic; text-align: center; opacity: .82; }
-
-/* The Breakthrough's card (style.css), over a whole page instead of the counter. */
-.learned.unlocked { position: fixed; top: 46%; box-sizing: border-box; width: max-content; max-width: min(560px, 92vw); padding: 20px 30px 16px; }
-.unlock-pieces { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.unlocked .learned-seal { display: grid; place-items: center; width: 76px; height: 76px; animation-delay: calc(var(--i) * 170ms); }
-.unlocked .learned-seal > * { width: 100%; height: 100%; }
-.unlocked .learned-change { justify-content: center; }
-.learned.breakthrough.unlocked .learned-change b { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; text-align: center; animation-delay: 850ms; }
-/* On pale paper the engraved card needs a rule of its own, as the counter's dark is not behind it. */
-:root.edition-engraved .learned.unlocked { border: 5px double var(--print); outline: 5px solid var(--leaf); }
-@media (max-width: 480px) { .unlocked .learned-seal { width: 58px; height: 58px; } }

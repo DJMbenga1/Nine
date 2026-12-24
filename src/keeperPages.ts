@@ -1,3 +1,4 @@
+import { drawerLamp } from './art/drawerLamp';
 import { roman } from './art/notebook';
 import { omenSign } from './art/omens';
 import { boardOf } from './game/board';
@@ -104,11 +105,7 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
   // One wick for each of the nine fires. An empty saucer marks a page still to come.
   const lamps = write(el, 'div', '', 'drawer-lamps');
   lamps.setAttribute('aria-hidden','true');
-  lamps.innerHTML = leaves.map((_,i) => `<svg viewBox="0 0 40 36" fill="none" stroke="currentColor" stroke-width="1.2">
-    <path d="M4 22 Q19 26 36 22 Q32 31 25 31 L26 33 H14 L15 31 Q9 31 4 22Z M7 25 Q20 29 33 25 M12 30 H28 M20 24 v-4"/>
-    <path d="M8 26l4 4m0-3 3 3m1-3 3 3m1-3 3 3m1-3 3 3m1-4 2 2" stroke-width=".7"/>
-    ${i < opened ? '<path d="M20 21C9 16 21 10 19 3C27 10 29 19 20 21Z" fill="#b04a22"/><path d="M20 20Q17 18 22 12Q24 18 20 20" fill="#ffe19b" stroke="none"/><path d="M10 17L5 15 M12 12L7 8M15 8L13 3M27 10L31 5M29 14L35 11M30 18L37 17"/>' : ''}
-  </svg>`).join('');
+  lamps.innerHTML = leaves.map((_,i) => drawerLamp(i < opened)).join('');
   for (const [i,text] of leaves.slice(0,book.wins).entries()) {
     const sheet = document.createElement('details');
     sheet.open = i === Math.min(leaves.length, book.wins) - 1;

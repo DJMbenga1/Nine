@@ -175,6 +175,7 @@ export function loadAttempt(): Attempt | null {
         measure.bound, measure.insulated, measure.fracture, measure.seals, measure.unstable, measure.stained,
         measure.locked, measure.discord, measure.alternating, measure.cracked, measure.vanished,
         game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
+      || (playlog.newRooms !== undefined && !Array.isArray(playlog.newRooms))
       || !measure.omens.every(id => OMEN_IDS.includes(id))
       || ![game.scoreExact, game.targetExact, game.runExact].every(exact)
       || ![game.board, game.hand, game.bag, game.ashes, game.discard, game.engravings, game.relics,

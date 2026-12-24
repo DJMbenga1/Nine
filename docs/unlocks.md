@@ -29,11 +29,11 @@ Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and 
 
 ## The announcement
 
-A new deed is shown with the game's Breakthrough card, one card per deed, on the certificate or the next selection page. Its line names what opened. Degrees and rooms do not have a card yet.
+Each new deed gets a medal in the Shopkeeper's reveal (`src/finale.ts`), alongside rooms, ledger pages, mastery marks and Degrees. A loss that opened something shows its medals between the film and the record. An Attempt left early shows them before the next board is picked. A deed counts as shown once its medals are laid out, so closing the game during the film loses nothing.
 
 ## What the lab says
 
-Classic and Astrolabe at Degree I, the same seeds dealt from both pools (`npm run lab -- --pool starting`). These are bots, so they compare the pools and do not predict how people will do.
+Classic and Astrolabe at Degree I, the same seeds dealt from both pools (`npm run balance -- --pool starting`). These are bots, so they compare the pools and do not predict how people will do.
 
 | Bot | Seeds | Won, full pool | Won, starting pool | Other |
 |---|---|---|---|---|

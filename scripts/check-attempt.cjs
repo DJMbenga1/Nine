@@ -126,13 +126,32 @@ async function check(browser) {
         await seat.click();
       }
       await idle(page);
+      const after = await game();
+      if (after.phase === 'victory') {
+        await page.locator('.cutscene .film-skip').waitFor();
+        assert.equal(await page.locator('.film-caption text').first().textContent(),
+          degree === 0 ? 'Ordinary' : degree === 6 ? 'Degree VI' : 'Degree IX');
+        await press('Enter');
+        const reveal = page.getByRole('button', { name: 'Reveal all' });
+        if (tempo !== 'immediate' && !await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+          await reveal.click();
+        }
+        const prizes = page.locator('.finale-prizes');
+        await prizes.waitFor();
+        assert.equal(await reveal.count(), 0);
+        assert.equal(await prizes.locator('.prize-medal').count(), await prizes.locator('li').count());
+        assert.match(await prizes.innerText(), /New ledger page/i);
+        assert.match(await prizes.innerText(), /New mastery mark/i);
+        await act('advance-finale');
+        await page.locator('.end-screen').waitFor();
+        await act('record-open');
+      }
       // Early input during the Workshop transition used to shift the
       // whole board up, leaving the score dial outside the viewport.
       assert.ok(await page.locator('.track > .table').evaluate(el => {
         const rect = el.getBoundingClientRect();
         return Math.abs(rect.top) < 1 && Math.abs(rect.bottom - innerHeight) < 1;
       }), 'Board shifted in Measure ' + before.round);
-      const after = await game();
       if (after.phase !== 'playing') {
         assert.equal(after.lastMeasure.spare, Math.min(after.actions, degree >= 7 ? 2 : 3));
         assert.equal(after.targetExact, win.report.measures[before.round - 1].target);
