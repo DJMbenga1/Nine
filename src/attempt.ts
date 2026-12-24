@@ -11,7 +11,7 @@ import {
 } from './game/defs';
 import { isInstrumentAvailable } from './game/instruments';
 import { relicNatureGift } from './game/relics';
-import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, RelicId, Shop, Stone } from './game/types';
+import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, Pool, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -100,6 +100,7 @@ function validStone(stone: Stone): boolean {
   return !!stone && typeof stone.id === 'string' && Number.isInteger(stone.baseValue)
     && (isOrdinaryColor(stone.color) || stone.color === 'prismatic')
     && (stone.intrinsic === undefined || INTRINSIC_IDS.includes(stone.intrinsic))
+    && (stone.cracks === undefined || Number.isInteger(stone.cracks))
     && SAVED_STONE_TYPES.includes(stone.type)
     && (stone.enhancements === undefined || (Array.isArray(stone.enhancements)
       && stone.enhancements.every(type => SAVED_STONE_TYPES.includes(type))))
@@ -135,6 +136,13 @@ function validShop(shop: Shop | null): boolean {
     && (!shop.visit || Array.isArray(shop.visit.served))
     && (!shop.bays || shop.bays.every(({ kind, offer }) =>
       Object.hasOwn(wares, kind) && Number.isInteger(offer) && !!wares[kind][offer]));
+}
+
+function validPool(pool: Pool): boolean {
+  return [pool?.relics, pool?.inscriptions, pool?.engravings].every(Array.isArray)
+    && pool.relics.every(id => RELIC_IDS.includes(id))
+    && pool.inscriptions.every(id => SAVED_STONE_TYPES.includes(id))
+    && pool.engravings.every(id => Object.hasOwn(ENGRAVING_DEFS, id));
 }
 
 // A damaged receipt should cost only its replay, even if the other record
@@ -210,6 +218,7 @@ export function loadAttempt(): Attempt | null {
         || !game.pendingNatures.every(({ relic, nature, count }) => validNatureGift(game, relic, nature, count))))
       || game.engravings.length !== game.board.length
       || !game.engravings.every(list => Array.isArray(list) && list.every(id => Object.hasOwn(ENGRAVING_DEFS, id)))
+      || (game.pool !== undefined && !validPool(game.pool))
       || (game.phase === 'shop' && !validShop(game.shop))) return null;
     const stones = [...game.board.filter((s): s is Stone => s !== null), ...game.hand, ...game.bag, ...game.discard, ...game.ashes];
     if (!stones.every(validStone)) return null;

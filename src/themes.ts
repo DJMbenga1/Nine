@@ -1,4 +1,3 @@
-import { storage } from './storage';
 /**
  * The Workshop's other rooms. The Shopkeeper keeps one shop and many ways of setting it out; the
  * practitioner earns the others by what they survive, once, in any Attempt, and they stay earned in this
@@ -8,6 +7,7 @@ import { storage } from './storage';
  */
 
 import { tierAt } from './game/challenge';
+import { loadProfile, saveProfile } from './profile';
 
 export type WorkshopTheme = 'lab' | 'orrery' | 'automaton' | 'seance' | 'grimoire';
 
@@ -77,22 +77,15 @@ export function earnedBy(progress: Progress): WorkshopTheme[] {
   return out;
 }
 
-const KEY = 'ninefold-workshops';
-
 /** Every room earned in this browser; the laboratory always. */
 export function loadEarned(): Set<WorkshopTheme> {
-  const out = new Set<WorkshopTheme>(['lab']);
-  try {
-    const raw = JSON.parse(storage().getItem(KEY) ?? '[]') as unknown;
-    if (Array.isArray(raw)) for (const id of raw) if (WORKSHOP_THEMES.includes(id as WorkshopTheme)) out.add(id as WorkshopTheme);
-  } catch { /* private mode, or nothing kept */ }
-  return out;
+  const { rooms } = loadProfile();
+  return new Set(WORKSHOP_THEMES.filter(id => id === 'lab' || rooms.includes(id)));
 }
 
+/** Private windows may refuse storage; the room still holds for this visit. */
 export function saveEarned(earned: ReadonlySet<WorkshopTheme>): void {
-  try {
-    storage().setItem(KEY, JSON.stringify(WORKSHOP_THEMES.filter((id) => id !== 'lab' && earned.has(id))));
-  } catch { /* private windows may refuse storage; the room still holds for this visit */ }
+  saveProfile({ rooms: WORKSHOP_THEMES.filter(id => id !== 'lab' && earned.has(id)) });
 }
 
 /** A room asked for in the address (`?workshop=orrery`), to look at it without earning it. */

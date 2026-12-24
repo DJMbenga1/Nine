@@ -62,10 +62,12 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
-import { cabinetIds } from './found';
+import { cabinetIds, isLocked } from './found';
 import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
+import { lockedSlot } from './unlockView';
+import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
@@ -113,7 +115,7 @@ import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
-import { INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
+import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
@@ -170,6 +172,8 @@ export interface RunStats {
 }
 
 export interface Model {
+  /** What is open to the player. Absent in the complete edition, where nothing is locked. */
+  open?: Opened;
   parting?: string;
   finale?: Finale;
   degrees?: DegreeDisplay;
@@ -1112,8 +1116,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = `${boardId}|${instrumentId}`;
     if (key === looking) return;
     looking = key;
-    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board);
-    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument);
+    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board, model.open);
+    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument, model.open);
   }
   root.addEventListener('pointerover', (event) => {
     const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
@@ -1598,8 +1602,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
         // The original painted look has no illustrated plates and keeps its text-only reference.
-        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'));
-        else screen.innerHTML = codexMarkup(next.metOmens);
+        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'), next.open);
+        else screen.innerHTML = codexMarkup(next.metOmens, next.open);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
       else if (next.screen === 'cutscene') {
@@ -1608,7 +1612,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         stopFilm = playCutscene(screen, won, next.settings.effects, next.muted, hooks.advanceFinale);
       }
       else if (next.screen === 'rewards') {
-        const onward = keyButton('advance-finale', 'To the closing record', 'gilt');
+        const over = next.phase === 'victory' || next.phase === 'defeat';
+        const onward = keyButton('advance-finale', over ? 'To the closing record' : 'To the boards and devices', 'gilt');
         screen.innerHTML = rewardsMarkup(next.finale!, next.instrumentId, onward);
         revealAll = playRewards(screen, next.finale!, hooks.prizeCue);
       }
@@ -3485,10 +3490,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
       const wild = wildSource(next, stone, pos, rules);
-      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
+      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
+        node.innerHTML = stoneSvg(stone) + mysteryMark(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
         node.setAttribute('aria-label', `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
@@ -3643,7 +3648,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const count = next.legal.length;
     const moves = count ? count + (count === 1 ? ' legal point' : ' legal points') : 'No legal points';
     const scores = next.scoring.length;
-    const name = stone ? colorName(stone.color) + ' ' + INTRINSIC_DEFS[intrinsicOf(stone)].name
+    const name = stone ? colorName(stone.color) + ' ' + natureName(stone)
       : 'Measure ' + roman(next.round);
     const detail = stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
     const size = sealSize(next.round, next.degrees?.level);
@@ -4937,7 +4942,8 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   const type = host.dataset.type as StoneType;
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
-  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
+  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId,
+    chimera: !!host.dataset.chimera, cracks: Number(host.dataset.cracks ?? 0) };
   const color = host.dataset.color as Color;
   if (extras.length && host.closest('.record-stone')) {
     return `<b>Most valuable stone</b><div class="meta">${colorName(color)} · base ${Number(host.dataset.base)}</div><p>${stoneLabel(stone)}</p>`;
@@ -4994,7 +5000,7 @@ export function wildSource(model: Model, stone: Stone, pos?: number, rules = sup
   return 'point';
 }
 
-function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number, wild: WildSource = ''): string {
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = ''): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
@@ -5008,7 +5014,9 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, c
       }).join('')}</div>`
     : '';
   const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
-  return `<b>${def.name}</b><div class="meta">${colorSwatch(color)} · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+  const mystery = stone.chimera ? `<p>This Chimera is ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name} until the Measure ends.</p>`
+    : stone.cracks ? `<p>It has scored ${stone.cracks} of ${GEODE.cracks} times.</p>` : '';
+  return `<b>${natureName(stone)}</b><div class="meta">${colorSwatch(color)} · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${mystery}${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
 
 /** A line of lore, set apart below the rules in its own voice. It never states a rule. */
@@ -5191,8 +5199,8 @@ export function instrumentStatus(model: Model, compact = false): string {
 }
 
 /** A stone's whole name: its innate type, then whatever has been cut into it. */
-function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): string {
-  const innate = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera'>): string {
+  const innate = natureName(stone);
   const cuts = enhancementsOf(stone);
   if (!cuts.length) return innate;
   return `${innate} · ${stoneTitle(stone)}`;
@@ -5200,6 +5208,7 @@ function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): 
 
 // One line in the tray. Inspection and the accessible name always give every cut.
 function handCaption(stone: Stone): string {
+  // The mark beside a Chimera says that the nature is borrowed. The full name would not fit the tag.
   const nature = INTRINSIC_DEFS[intrinsicOf(stone)].name;
   const cuts = enhancementsOf(stone);
   if (!cuts.length) return nature;
@@ -5212,7 +5221,7 @@ function handCaption(stone: Stone): string {
 
 function chipLabel(stone: Stone): string {
   const cuts = enhancementsOf(stone);
-  return new Set(cuts).size > 2 ? `${INTRINSIC_DEFS[intrinsicOf(stone)].name} · ${cuts.length} cuts` : stoneLabel(stone);
+  return new Set(cuts).size > 2 ? `${natureName(stone)} · ${cuts.length} cuts` : stoneLabel(stone);
 }
 
 function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, tithe = 0, free = false): string {
@@ -5221,12 +5230,18 @@ function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, t
 }
 
 function stoneAttrs(stone: Stone, charges = 0): string {
-  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${charges ? ` data-charges="${charges}"` : ''}`;
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${stone.chimera ? ' data-chimera="1"' : ''}${stone.cracks ? ` data-cracks="${stone.cracks}"` : ''}${charges ? ` data-charges="${charges}"` : ''}`;
 }
 
 /** A Moonstone's charges, as small crescents at its foot. */
 function moonMark(charges: number): string {
   return charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '';
+}
+
+/** A Chimera's sign beside the nature it wears, or how far a sealed Geode has cracked. */
+function mysteryMark(stone: Stone): string {
+  if (stone.chimera) return '<i class="mystery-mark" aria-hidden="true">?</i>';
+  return stone.cracks ? `<i class="mystery-mark" aria-hidden="true">${stone.cracks}/${GEODE.cracks}</i>` : '';
 }
 
 /** What a Moonstone's charges will do, in its tip. */
@@ -5249,7 +5264,7 @@ export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tit
   const free = next.compassStone === stone.id;
   return `
             <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id], free)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
-              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
+              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${mysteryMark(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${formatPoints(stone.baseValue)}</span>
               <span class="wild-flag" aria-hidden="true">Wild</span>
               ${free ? '<span class="compass-flag" aria-hidden="true">Free</span>' : ''}
@@ -5569,7 +5584,7 @@ function codexOmens(met: readonly string[]): string {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-export function codexMarkup(met: readonly string[] = []): string {
+export function codexMarkup(met: readonly string[] = [], open?: Opened): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
   const page = (id: string, body: string) => {
@@ -5582,21 +5597,22 @@ export function codexMarkup(met: readonly string[] = []): string {
   const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
     stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
     INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
-  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
+  const listed = (kind: keyof Opened['pool'], id: string) => !open || (open.pool[kind] as readonly string[]).includes(id);
+  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special && listed('inscriptions', type)).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
     STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type], '$' + inscriptionPrice(type))).join('');
-  const engravings = ENGRAVING_IDS.map((id) => codexEntry(
+  const engravings = ENGRAVING_IDS.filter((id) => listed('engravings', id)).map((id) => codexEntry(
     `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id], '$' + ENGRAVING_DEFS[id].price)).join('');
   const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter(availableRelic).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
-  const boards = BOARD_IDS.map((id) => {
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && listed('relics', id)).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const boards = (open?.boards ?? BOARD_IDS).map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
   }).join('');
-  const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
+  const instruments = (open?.devices ?? INSTRUMENT_IDS).map((id, i) => codexEntry(
     ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
   const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
     formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
@@ -5715,7 +5731,7 @@ function settingsMarkup(model: Model): string {
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
-    ${editionSetting()}
+    ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
   </section></div>`;
 }
@@ -5937,9 +5953,9 @@ function playMarkup(model: Model): string {
  * choosing either. Every alternative is stacked in the same cell, so the longest sizes the line and
  * nothing below it moves; only the one shown is read aloud.
  */
-function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean): string {
+function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean, open?: Opened): string {
   const { boards, devices } = cabinetIds();
-  const ids: readonly string[] = kind === 'board' ? boards : devices;
+  const ids: readonly string[] = kind === 'board' ? boards.filter(id => !isLocked(open?.boards, id)) : devices.filter(id => !isLocked(open?.devices, id));
   return ids.map((id) => {
     const active = id === shown;
     const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
@@ -5955,6 +5971,7 @@ function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: bo
 function cabinetMarkup(model: Model): string {
   const { boards, devices } = cabinetIds();
   const plates = boards.map((id, i) => {
+    if (isLocked(model.open?.boards, id)) return lockedSlot({ board: id }, i);
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
@@ -5962,6 +5979,7 @@ function cabinetMarkup(model: Model): string {
     </button>`;
   }).join('');
   const tools = devices.map((id, i) => {
+    if (isLocked(model.open?.devices, id)) return lockedSlot({ device: id }, i);
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
@@ -5978,11 +5996,11 @@ function cabinetMarkup(model: Model): string {
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates${boards.length > 6 ? ' more' : ''}">${plates}</div>
-        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false)}</div>
+        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false, model.open)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
         <div class="slots tools${devices.length > 6 ? ' more' : ''}">${tools}</div>
-        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false)}</div>
+        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false, model.open)}</div>
       </div>
     </div>
     <div class="menu">
@@ -6035,7 +6053,7 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   const counts = groups.map((group) => `<p class="heap-count" style="left:${group.anchor}%"><b>${group.count}</b><span>${colorName(group.color)}</span></p>`).join('');
   const rare = stones.filter((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) !== 'common');
   const notable = rare.length
-    ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
+    ? `Of note: ${rare.map((stone) => `${natureName(stone).toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
     : 'All your starting stones are common.';
   // The engraved edition lays the bag opened on a leaf of its own, over plate II.
   return `<div class="baize">
@@ -6166,7 +6184,7 @@ export function recordMarkup(model: Model, stats: RunStats): string {
   const cuts = best ? enhancementsOf(best).length : 0;
   // Keep the full stone available on inspection. A single stack can have dozens of cuts.
   const name = !best ? '' : cuts < 2 ? stoneLabel(best)
-    : `${INTRINSIC_DEFS[intrinsicOf(best)].name} · ${cuts} inscriptions`;
+    : `${natureName(best)} · ${cuts} inscriptions`;
   const notes = [
     `<p class="record-note cert-resonance"><span>Longest crescendo</span> <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b> <i>${chainTitle(stats.chain)}</i></p>`,
     best && best.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(best)} tabindex="0" aria-label="Most valuable stone, ${pickName(best)}">${stoneSvg(best)}<p><span>Most valuable stone</span><b>${name}</b> <i>base ${best.baseValue}</i></p></div>` : '',
@@ -6531,6 +6549,9 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
       case 'seals':
         measure.push(`<li>${beat.opened.map((seal) => SEAL_DEFS[seal.kind].name).join(', ')} opened.</li>`);
+        break;
+      case 'geodes':
+        for (const { nature, amount } of beat.opened) kept.push(`<li><span>A Geode opened: <b>${INTRINSIC_DEFS[nature].name}</b></span><i>+${amount} base</i></li>`);
         break;
       case 'cracked':
         measure.push(`<li>${beat.positions.length === 1 ? 'A Fracture cracked' : `${beat.positions.length} Fractures cracked`}.</li>`);
@@ -6996,11 +7017,14 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
     else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
-    else if (id === 'the-turnstile' || id === 'the-abutments') effect = effect.replace('2 actions', 2*n + ' actions');
+    else if (id === 'the-turnstile' || id === 'the-abutments' || id === 'the-twin-cupels') effect = effect.replace('2 actions', 2*n + ' actions');
     else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${2*n} additional times`);
-    else if (id === 'the-memory-glass') effect = effect.replace('+40', '+' + 40*n);
+    else if (['the-memory-glass', 'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
+      effect = effect.replace(/\+(\d+)/, (_, points) => '+' + Number(points) * n);
+    }
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
-    else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling'].includes(id)) {
+    else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling',
+      'the-golden-chain', 'the-plumb-line', 'the-peacocks-tail', 'solomons-circle', 'the-tetraktys', 'the-drained-flask', 'the-lituus'].includes(id)) {
       effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
       if (id === 'the-keystone') effect = effect.replace('one level', n + ' levels');
     } else if (id !== 'philosophers-cabinet' && id !== 'second-creation') effect = `Per copy · ${effect}`;

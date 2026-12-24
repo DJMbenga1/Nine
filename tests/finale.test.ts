@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rewardsMarkup } from '../src/finaleView';
-import { finaleFor, prizeInterval } from '../src/finale';
+import { finaleFor, ladderFinale, prizeInterval } from '../src/finale';
 import { leaves } from '../src/keeperBook';
+import { DEEDS } from '../src/game/unlocks';
 
 const game = { boardId: 'classic', instrumentId: 'astrolabe', degree: 0 } as const;
 
@@ -40,5 +41,27 @@ describe('after the Ninth', () => {
     expect(finaleFor(game, 10, [], true).prizes.map(p => p.kind)).toEqual(['mastery']);
     const last = finaleFor({ ...game, degree: 9 }, 11, [], true);
     expect(last.prizes.map(p => p.title)).toEqual(['Degree IX']);
+  });
+
+  it('gives each deed on the ladder a medal, before the page and the Degree', () => {
+    const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6']);
+    expect(win.prizes.map(p => p.kind)).toEqual(['room', 'opened', 'opened', 'page', 'mastery', 'degree']);
+    expect(win.prizes[1]).toMatchObject({ label: 'Device unlocked', title: 'The Balance', detail: 'The Crossroads, Palimpsest' });
+    expect(win.prizes[2].title).toBe('The Nexus and The Automaton');
+  });
+
+  it('shows what a loss opened, without the victory crest', () => {
+    expect(ladderFinale([])).toBeUndefined();
+    const loss = ladderFinale(['measure-3', 'attempt'])!;
+    expect(loss.prizes.map(p => p.title)).toEqual(['The Carillon', 'The Weaver']);
+    expect(rewardsMarkup(loss, game.instrumentId, '')).not.toContain('victory-crest');
+    expect(rewardsMarkup(finaleFor(game, 1, [], false), game.instrumentId, '')).toContain('victory-crest');
+  });
+
+  it('has words and art for every rung', () => {
+    const { prizes } = ladderFinale(DEEDS)!;
+    expect(prizes).toHaveLength(DEEDS.length);
+    for (const prize of prizes) expect(prize.title && prize.detail).toBeTruthy();
+    expect(rewardsMarkup({ prizes }, game.instrumentId, '')).not.toContain('undefined');
   });
 });

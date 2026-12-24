@@ -75,6 +75,8 @@ In **Actions → Ninefold desktop builds**, choose a successful run and download
 
 Browser saves stay in the browser. Both desktop editions share local files under `%APPDATA%\Ninefold\saves` on Windows or `~/Library/Application Support/Ninefold/saves` on Mac. Each write replaces a file after the new contents are flushed. The default desktop Attempt and Shopkeeper record keep stable slots across balance changes. Experimental presets retain separate slots. There is no automatic browser import or sync between machines.
 
+Desktop builds start with part of the collection and open the rest as you play. The web version is complete. Add `?ladder` to its address to try the locked game. See [the unlock ladder](docs/unlocks.md).
+
 For local checks, use `npm test` and `node --test desktop/check.test.cjs`. After a web build, run `npm --prefix desktop start -- --ninefold-smoke` for the startup check. Before distributing a build, also test prelude playback, music, fullscreen, a Workshop save and a complete quit and relaunch on each target.
 
 ## Copies in the Workshop
@@ -172,9 +174,11 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)** permanently gains 100% of the combined base value of the partners it absorbs when placed or slid to form a mill. They return to the bag at the end of the Measure with their base values intact.
 
+**Geode (Rare)** keeps its nature hidden until the third action in which it scores in a direct mill. It then opens for good: it gains +20 base value and becomes a rare or legendary nature, fixed by the seed. **Chimera (Rare)** takes a different nature each Measure and has that nature's ability until the Measure ends. See [the 250 relics](docs/relic-250.md).
+
 **Flying.** The Winged Sandals are a rare Workshop relic. While you own six or fewer stones, you can fly a stone to any legal, nonadjacent empty point for the usual move cost. Each direct mill formed by flying scores ×2, including a mill you form again. A flight never spends The Ferryman's crossing.
 
-**Color builds.** The Workshop now offers 223 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 250 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |
@@ -286,7 +290,7 @@ On victory the Shopkeeper stamps the Degree you just finished onto the wheel. Or
 
 Use Skip, Enter, Space or Escape to leave either film early. Reduced motion shows a still with a Continue button. The films follow mute and the effects volume. Progress is saved before the film starts.
 
-The Shopkeeper reveals each reward in turn. The rooms you earned during the Attempt come first, then your next page from the locked drawer and any improved mark for the board and device. A newly opened Degree comes last. Each medal settles into the row before the full list opens. **Reveal all**, Enter, Space or Escape takes you straight to that list. Reduced motion opens the list immediately.
+The Shopkeeper reveals each reward in turn. The rooms you earned during the Attempt come first, then anything the unlock ladder opened, then your next page from the locked drawer and any improved mark for the board and device. A newly opened Degree comes last. Each medal settles into the row before the full list opens. **Reveal all**, Enter, Space or Escape takes you straight to that list. Reduced motion opens the list immediately. On the ladder, a loss that opened something shows its medals too.
 
 The first nine victories each open a page. When nothing new was earned, the Shopkeeper shows the way Beyond instead. The closing record follows with the figures, a link to the final board and the choice to conclude or go Beyond. Reviewing the board never awards anything twice.
 

@@ -1,0 +1,16 @@
+/* What is still locked. */
+/* No contrast at all prints a flat gray shape. The engraved edition turns brightness into a faint print instead. */
+.cabinet .slot.locked, :root.edition-engraved .cabinet .slot.locked { cursor: default; transform: none; }
+.cabinet .slot.locked .slot-art, :root.edition-engraved .cabinet .slot.locked .slot-art {
+  filter: contrast(0);
+  opacity: .62;
+}
+.cabinet .slot.locked .board-plate .plate-rule, :root.edition-engraved .cabinet .slot.locked .board-plate .plate-rule { fill: none; }
+.cabinet .slot.locked b, :root.edition-engraved .cabinet .slot.locked b {
+  font-style: italic;
+  letter-spacing: 0;
+  opacity: .82;
+}
+.f-specimens .f-sealed .f-art { filter: contrast(0); opacity: .55; }
+.f-specimens .f-unmet.f-sealed { opacity: 1; }
+.f-specimens .f-sealed > span:last-child { font-style: italic; text-align: center; opacity: .82; }

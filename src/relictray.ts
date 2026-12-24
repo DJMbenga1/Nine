@@ -7,7 +7,7 @@
  * anything or drawing on the Attempt's stream.
  */
 import { canHostEngraving } from './game/board';
-import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, intrinsicOf, natureName } from './game/intrinsic';
 import { FLIGHT_LIMIT } from './game/relics';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
@@ -266,7 +266,7 @@ export function keyFromArg(arg: string): KeyTarget | null {
 }
 
 function choiceName(stone: Stone): string {
-  return [stone.color, INTRINSIC_DEFS[intrinsicOf(stone)].name, ...enhancementsOf(stone).map(id => STONE_DEFS[id].name)].join(' · ');
+  return [stone.color, natureName(stone), ...enhancementsOf(stone).map(id => STONE_DEFS[id].name)].join(' · ');
 }
 
 function stoneWord(stone: Stone | null | undefined): string {

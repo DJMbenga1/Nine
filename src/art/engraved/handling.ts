@@ -8,7 +8,7 @@ export function wareVoice(card: HTMLElement): WareVoice {
   const stone = card.querySelector<SVGElement>('.stone-art')?.dataset.innate;
   if (stone) {
     if (stone === 'gold' || stone === 'crown') return 'brass';
-    if (['mirror', 'moonstone', 'malachite', 'ruby', 'phantom'].includes(stone)) return 'crystal';
+    if (['mirror', 'moonstone', 'malachite', 'ruby', 'phantom', 'geode'].includes(stone)) return 'crystal';
     return 'stone';
   }
   const art = card.querySelector<SVGElement>('[data-relic-art]');

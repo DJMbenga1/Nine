@@ -26,7 +26,7 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
-import { cabinetIds } from './found';
+import { cabinetIds, isLocked } from './found';
 import { bellFinds, goDown } from './fourthBell';
 import { noteGone, noteLeft, noteRack } from './lostThings';
 import { ENGRAVED } from './edition';
@@ -153,8 +153,10 @@ import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer
 import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
+import './unlock.css';
 import './finale.css';
-import { finaleFor, type Finale } from './finale';
+import { ladderOn, loadLadder, markSeen, noteDeeds, opened } from './profile';
+import { finaleFor, ladderFinale, type Finale } from './finale';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
@@ -384,6 +386,7 @@ const session: Session = {
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
+const ladder = loadLadder(ladderOn(location.search), keeperBook);
 let selectedDegree = degreeBook.unlocked;
 let finale: Finale | undefined;
 let newDegree: number | undefined;
@@ -481,11 +484,13 @@ const view = createView(app, {
     paint();
   },
   chooseBoard(id) {
+    if (isLocked(opened(ladder)?.boards, id)) return;
     if (session.choice.board !== id) sound.board(cabinetIds().boards.indexOf(id));
     session.choice = { ...session.choice, board: id };
     paint();
   },
   chooseInstrument(id) {
+    if (isLocked(opened(ladder)?.devices, id)) return;
     if (session.choice.instrument !== id) sound.device(cabinetIds().devices.indexOf(id));
     session.choice = { ...session.choice, instrument: id };
     paint();
@@ -500,7 +505,8 @@ const view = createView(app, {
       session.choice = { board: game.boardId, instrument: game.instrumentId };
       session.pendingSeed = game.seed;
       selectedDegree = game.degree ?? 0;
-      startRun(lesson ? firstLesson() : undefined);
+      // The same seed only deals the same wares from the same pool.
+      startRun(lesson ? firstLesson() : undefined, { pool: game.pool });
       window.scrollTo(0, 0);
     } } : undefined);
   },
@@ -1659,15 +1665,19 @@ function newRun(seed?: number) {
   session.pendingSeed = seed;
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
+  // An Attempt left early shows what it opened before the next choice.
+  finale = session.screen === 'select' ? ladderFinale([...ladder.unseen]) : undefined;
+  if (finale) showRewards();
   if (session.screen === 'intro') sound.page();
   paint();
 }
 
-function startRun(lesson?: GameState) {
+function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool: opened(ladder)?.pool }) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  const dealt = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree, reservation: bellFinds().open });
+  const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
+    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
@@ -1750,25 +1760,39 @@ function noteEarned(game: GameState) {
     }
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
-    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree);
+    noteDeeds(ladder, game, degreeBook.marks);
+    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
     freshRoom = null;
   }
+  noteDeeds(ladder, game, degreeBook.marks);
 }
 
 function closingScreen(game: GameState | null): 'play' | 'cutscene' {
   return game?.phase === 'victory' || game?.phase === 'defeat' ? 'cutscene' : 'play';
 }
 
+/** Lay out the medals. What the ladder opened counts as shown from here. */
+function showRewards() {
+  session.screen = 'rewards';
+  for (const deed of [...ladder.unseen]) markSeen(ladder, deed);
+  sound.cloth();
+  if (motionStill()) sound.reveal('legendary', 0);
+}
+
 function advanceFinale() {
-  if (session.screen === 'cutscene' && session.game?.phase === 'defeat') {
-    session.screen = 'defeat';
-  } else if (session.screen === 'cutscene' && session.game?.phase === 'victory' && finale) {
-    session.screen = 'rewards';
-    sound.cloth();
-    if (motionStill()) sound.reveal('legendary', 0);
+  const phase = session.game?.phase;
+  if (session.screen === 'cutscene' && phase === 'defeat') {
+    // A loss can still have opened something.
+    finale = ladderFinale([...ladder.unseen]);
+    if (finale) showRewards();
+    else session.screen = 'defeat';
+  } else if (session.screen === 'cutscene' && phase === 'victory' && finale) {
+    showRewards();
   } else if (session.screen === 'rewards') {
     if (view.revealAll()) return;
-    session.screen = 'victory';
+    session.screen = phase === 'victory' || phase === 'defeat' ? phase : 'select';
+    // Left in place, it would stand in for the next victory's.
+    if (phase !== 'victory') finale = undefined;
     sound.page();
   } else return;
   paint();
@@ -2975,6 +2999,17 @@ async function playBeat(beat: Beat, at: Playback) {
       await pace(380);
       return;
     }
+    case 'geodes': {
+      session.banner = beat.opened.length === 1 ? 'A GEODE OPENS' : 'THE GEODES OPEN';
+      session.bannerNote = beat.opened.map(geode => INTRINSIC_DEFS[geode.nature].name).join(' · ');
+      for (const { position, nature, amount } of beat.opened) {
+        await floatOnStone(board, position, `${INTRINSIC_DEFS[nature].name} · +${amount} base`, 'detail');
+      }
+      sound.page();
+      paint();
+      await pace(420);
+      return;
+    }
     case 'cracked': {
       for (const pos of beat.positions) await floatOnStone(board, pos, 'Cracked', 'ash');
       paint();
@@ -3727,8 +3762,9 @@ function present(): Model {
     parting: game && phase === 'defeat' ? parting(keeperBook, game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
-      lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree,
+      lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree, open: opened(ladder),
     },
+    open: opened(ladder),
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,

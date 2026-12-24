@@ -25,6 +25,7 @@ import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
+import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
   EngravingId,
@@ -130,6 +131,12 @@ const lastUsefulVisit: Partial<Record<RelicId, number>> = {
   scavenger: 7,
   'merchants-coin': 7,
   'the-overflowing-chalice': 7,
+  'the-mended-vessel': 6,
+  'the-sounding-board': 6,
+  'the-pontifex': 7,
+  'the-iris-glass': 7,
+  'the-black-drop': 7,
+  'the-assayers-hammer': 8,
 };
 
 export function inTimeForRelic(state: GameState, id: RelicId): boolean {
@@ -138,9 +145,9 @@ export function inTimeForRelic(state: GameState, id: RelicId): boolean {
   return state.endless || last === undefined || state.round <= last;
 }
 
-/** Workshop shelves and random gifts share the same balance and board restrictions. */
+/** Workshop shelves and random gifts share the same pool, balance and board restrictions. */
 export function eligibleRelic(state: GameState, id: RelicId): boolean {
-  return (id !== 'spindle' || state.boardId !== 'ascetic') && inTimeForRelic(state, id) && canOwn(state.relics, id);
+  return inPool(state, 'relics', id) && (id !== 'spindle' || state.boardId !== 'ascetic') && inTimeForRelic(state, id) && canOwn(state.relics, id);
 }
 
 // Protection needs a removal threat or active challenges. Keep the seed independent of the purse.
@@ -168,7 +175,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   if (kind === 'stone') {
     // Single-use inscriptions need a stone that does not already carry them.
     return SPECIAL_TYPES
-      .filter((type) => free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
+      .filter((type) => inPool(state, 'inscriptions', type) && free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
       .map((type) => ({ id: type }));
   }
   if (kind === 'service') {
@@ -179,7 +186,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   if (kind === 'engraving') {
     // Single-use engravings need a point that does not already carry them.
     return ENGRAVING_IDS
-      .filter((id) => free(id) && !engravingRefusal(state, id, stones))
+      .filter((id) => inPool(state, 'engravings', id) && free(id) && !engravingRefusal(state, id, stones))
       .map((id) => ({ id }));
   }
   // One study a visit: once one is bought, the case offers none.

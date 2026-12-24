@@ -51,7 +51,7 @@ describe('the Workshop’s other rooms', () => {
     const map = storage();
     expect([...loadEarned()]).toEqual(['lab']);
     saveEarned(new Set<WorkshopTheme>(['lab', 'seance', 'orrery']));
-    expect(JSON.parse(map.get('ninefold-workshops') ?? '')).toEqual(['orrery', 'seance']);
+    expect(JSON.parse(map.get('ninefold-profile') ?? '').rooms).toEqual(['orrery', 'seance']);
     expect(loadEarned()).toEqual(new Set(['lab', 'orrery', 'seance']));
     storage({ 'ninefold-workshops': '["orrery","ballroom",4]' });
     expect(loadEarned()).toEqual(new Set(['lab', 'orrery']));

@@ -777,7 +777,7 @@ describe('The Dichroscope', () => {
   const query: Partial<ScoreQuery> = { previousCompleted: [0], relics: [id] };
 
   it('appears as a unique $10 Rare in the Workshop', () => {
-    const shop = setTarget(createRun(119, { keepsakes: false, challenges: false }), 0);
+    const shop = setTarget(createRun(314, { keepsakes: false, challenges: false }), 0);
     const index = shop.shop!.relics.findIndex(offer => offer.id === id);
     expect(index).toBeGreaterThanOrEqual(0);
     expect(RELIC_DEFS[id].rarity).toBe('rare');

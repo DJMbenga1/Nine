@@ -1,10 +1,14 @@
 import type { Prize } from '../finale';
 import type { InstrumentId } from '../game/types';
 import { degreePlate } from './degreePlates';
+import { boardOf } from '../game/board';
+import type { Rung } from '../game/unlocks';
 import { egDevice } from './engraved/devices';
 import { radiance } from './engraved/radiance';
+import { boardPlate } from './face';
 import { n2 } from './ink';
 import { rand } from './rough';
+import { relicMedallion } from './sigils';
 
 // All the dies share the same pin at (0, 0), from the centre of the dial to the closing leaf.
 const black = '#211813', dark = '#5c341e', brass = '#c9933e', gold = '#f8d378', white = '#fff5d9';
@@ -66,6 +70,17 @@ const letter = g('rotate(-9)', path('M-54 -33H54V34H-54Z', white, black, 2.4) + 
   path('M-4 5L-20 47L-11 41L-6 49L0 20L10 47L13 38L23 42L7 4Z', red, black, 1.6) + path('M-4 15L-13 38M5 15L15 36', 'none', gold, 1) +
   g('translate(0 6)', ring(17, red) + ring(13, red, dark, 2) + ring(11, 'none', gold, .8) + star(0, 0, 1.1) + ring(2.25, white, black, .8)));
 
+const inset = (x: number, y: number, w: number, h: number, art: string) =>
+  `<svg x="${x}" y="${y}" width="${w}" height="${h}">${art}</svg>`;
+
+/** A board, a device, or the device standing in front of its board. */
+function openedDie({ board, device }: Rung) {
+  if (board && device) return inset(-49, -58, 82, 82, boardPlate(boardOf(board))) + inset(-22, 4, 76, 56, egDevice(device, 'prize-device'));
+  if (board) return inset(-48, -48, 96, 96, boardPlate(boardOf(board)));
+  if (device) return inset(-60, -44, 120, 88, egDevice(device, 'prize-device'));
+  return inset(-56, -56, 112, 112, relicMedallion('painter'));
+}
+
 function die(prize: Prize, device: InstrumentId) {
   switch (prize.kind) {
     case 'room':
@@ -73,6 +88,7 @@ function die(prize: Prize, device: InstrumentId) {
       if (prize.room === 'automaton') return crank;
       if (prize.room === 'seance') return planchette;
       return letter;
+    case 'opened': return openedDie(prize.rung);
     case 'page': return letter;
     case 'degree':
       return `<svg x="-68" y="-68" width="136" height="136">${degreePlate(prize.level)}</svg>`;

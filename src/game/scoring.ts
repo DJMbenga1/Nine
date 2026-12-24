@@ -156,6 +156,8 @@ export interface ScoreQuery {
   bell?: boolean;
   /** Stones The Limner's Brush made wild. A relic's doing: The Hollow silences them, The Closed Eye does not. */
   brushed?: readonly string[];
+  /** Stones in the bag when the action begins: The Drained Flask. */
+  bagCount?: number;
   /** Stones in the discard pile when the action begins: The Undertaker. */
   discardCount?: number;
   discards?: readonly Stone[];
@@ -541,6 +543,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const touch = (a: number, b: number) => touches(query, a, b);
   // The Tripod reads the standing shape even when the pair earns no board bonus.
   const reflected = hasRelic(query.relics, 'the-tripod') ? reflectionPairs(query, formed, geometry)[0] : null;
+  // So do the Peacock's Tail and Solomon's Circle, for the three colors and for a whole ring.
+  const arrayed = hasRelic(query.relics, 'the-peacocks-tail')
+    && new Set(formed.map(id => lineColor(query, id, geometry)).filter(isOrdinaryColor)).size === 3;
+  const encircled = hasRelic(query.relics, 'solomons-circle')
+    && formedRings(formed.filter(id => !seatIds.includes(id)), geometry).length > 0;
   const boons = auspiceBoons(query, eligible, geometry);
   const testament = testamentRun(query, eligible, geometry);
   const sandalSpent = new Set<string>();
@@ -591,7 +598,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     return { ...direct, formation, primary: slice(id), support: [] as ScoringSlice[] };
   });
   // Simultaneous lines all see the same set of winning formations.
-  const designKinds = hasRelic(query.relics, 'the-grand-design')
+  const formationKinds = hasRelic(query.relics, 'the-grand-design') || hasRelic(query.relics, 'the-tetraktys')
     ? new Set([...(query.seen ?? []), ...plans.map(plan => plan.formation)])
     : undefined;
   const groups = new Map<BoardAchievement | 'double' | number, ScoringSlice[]>();
@@ -682,9 +689,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if ((formation === 'simple' || (formation === 'restoration' && alone)) && hasRelic(query.relics, 'first-principles') && rules.formations !== 'forgotten') {
       flats.push({ label: RELIC_DEFS['first-principles'].name, amount: 30 * masteryLevel(query, 'simple'), relic: 'first-principles' });
     }
-    if (designKinds) {
+    if (formationKinds && hasRelic(query.relics, 'the-grand-design')) {
       // A replay can count its own kind without adding it to Measure history.
-      const kinds = designKinds.size + (designKinds.has(formation) ? 0 : 1);
+      const kinds = formationKinds.size + (formationKinds.has(formation) ? 0 : 1);
       flats.push({ label: RELIC_DEFS['the-grand-design'].name, amount: 40 * kinds, relic: 'the-grand-design' });
     }
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
@@ -700,6 +707,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     }
     const multipliers = multiplierList(query, peers, line, occupied, reformed, alone, !!reflected, formation, wilds, collection.length, color);
+    if (arrayed) multipliers.push({ label: RELIC_DEFS['the-peacocks-tail'].name, factor: 3, relic: 'the-peacocks-tail' });
+    if (encircled) multipliers.push({ label: RELIC_DEFS['solomons-circle'].name, factor: 4, relic: 'solomons-circle' });
+    if (hasRelic(query.relics, 'the-tetraktys') && formationKinds && formationKinds.size + Number(!formationKinds.has(formation)) >= 4) {
+      multipliers.push({ label: RELIC_DEFS['the-tetraktys'].name, factor: 3, relic: 'the-tetraktys' });
+    }
+    if (!replay && hasRelic(query.relics, 'the-lituus') && boons.some(boon => boon.mills.includes(millId))) {
+      multipliers.push({ label: RELIC_DEFS['the-lituus'].name, factor: 3, relic: 'the-lituus' });
+    }
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
     if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
@@ -949,6 +964,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       }
     }
   }
+  pay('the-moneychanger', 2 * mills.filter(mill => mill.formation === 'exchange').length);
   const directGreen = mills.filter(mill => mill.color === 'green').length;
   pay('emerald-ledger', directGreen);
   if (directGreen && hasRelic(query.relics, 'the-golden-bough')) {
@@ -1162,6 +1178,31 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     for (const pos of line) {
       const stone = stoneAt(query, pos);
       if (stone) share(stone, 3, 'crimson-harvest');
+    }
+  }
+  if (hasRelic(query.relics, 'the-grafting-knife')) {
+    for (const mill of mills) if (mill.formation === 'linked') {
+      for (const pos of geometry.mills[mill.millId]) {
+        const stone = stoneAt(query, pos);
+        if (stone) share(stone, 5, 'the-grafting-knife');
+      }
+    }
+  }
+  if (hasRelic(query.relics, 'the-rebis')) {
+    // One gain for each shared stone, however many lines of a Triple Mill cross there.
+    const lines = mills.filter(mill => mill.formation === 'double').map(mill => geometry.mills[mill.millId]);
+    for (const pos of new Set(lines.flat())) {
+      const stone = stoneAt(query, pos);
+      if (stone && lines.filter(line => line.includes(pos)).length > 1) share(stone, 15, 'the-rebis');
+    }
+  }
+  if (hasRelic(query.relics, 'the-athanor')) {
+    for (const award of achievements) {
+      if (award.id !== 'perfect-ring' || award.ring == null) continue;
+      for (const pos of new Set(geometry.rings[award.ring].flatMap(id => geometry.mills[id]))) {
+        const stone = stoneAt(query, pos);
+        if (stone) share(stone, 20, 'the-athanor');
+      }
     }
   }
   if (hasRelic(query.relics, 'royal-blood')) {
@@ -2820,6 +2861,10 @@ function flatBonuses(
       case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'green')).length; break;
       case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'red')).length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
+      case 'the-full-lamp': amount = 8 * Math.max(0, query.actionsLeft ?? 0); break;
+      case 'torricellis-tube':
+        if (stones.some(s => !s.spectral && intrinsicOf(s) === 'void')) amount = 6 * query.board.filter((_, pos) => vacantAt(query, pos)).length;
+        break;
       case 'low-tide': if (formed.length === 2) amount = 65; break;
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       case 'yardstick': {
@@ -2901,6 +2946,11 @@ function flatBonuses(
   return flats;
 }
 
+/** What The Stylite's Pillar, The Illuminated Page and The Touchstone each ask of a mill. */
+const STYLITE_ACTIONS = 4;
+const ILLUMINATED_CUTS = 6;
+const TOUCHSTONE_BASE = 50;
+
 export function merchantFactor(spent = 0): number {
   return 1 + Math.floor(spent / 5);
 }
@@ -2939,6 +2989,30 @@ function multiplierList(
   if (formation === 'double' && hasRelic(query.relics, 'twin-crown')) multipliers.push({ label: RELIC_DEFS['twin-crown'].name, factor: 4, relic: 'twin-crown' });
   if (formation === 'exchange' && hasRelic(query.relics, 'the-changeling')) multipliers.push({ label: RELIC_DEFS['the-changeling'].name, factor: 3, relic: 'the-changeling' });
   if (formation === 'bridge' && hasRelic(query.relics, 'the-keystone')) multipliers.push({ label: RELIC_DEFS['the-keystone'].name, factor: 4, relic: 'the-keystone' });
+  if (formation === 'linked' && hasRelic(query.relics, 'the-golden-chain')) multipliers.push({ label: RELIC_DEFS['the-golden-chain'].name, factor: 3, relic: 'the-golden-chain' });
+  if (formation === 'simple' && hasRelic(query.relics, 'the-plumb-line')) multipliers.push({ label: RELIC_DEFS['the-plumb-line'].name, factor: 2, relic: 'the-plumb-line' });
+  if (hasRelic(query.relics, 'the-stylite') && line.some(pos => {
+    const stone = stoneAt(query, pos);
+    return stone && !stone.spectral && (query.tenure?.[pos] ?? 0) >= STYLITE_ACTIONS;
+  })) multipliers.push({ label: RELIC_DEFS['the-stylite'].name, factor: 2, relic: 'the-stylite' });
+  // A ghost or a reflection has no nature: it is no plain Stone.
+  if (hasRelic(query.relics, 'the-plain-habit') && threeStones(stones)
+      && stones.every(stone => intrinsicOf(stone) === 'stone' && !enhancementsOf(stone).length)) {
+    multipliers.push({ label: RELIC_DEFS['the-plain-habit'].name, factor: 2, relic: 'the-plain-habit' });
+  }
+  if (hasRelic(query.relics, 'the-illuminated-page')
+      && stones.reduce((sum, stone) => sum + enhancementsOf(stone).length, 0) >= ILLUMINATED_CUTS) {
+    multipliers.push({ label: RELIC_DEFS['the-illuminated-page'].name, factor: 3, relic: 'the-illuminated-page' });
+  }
+  if (query.bagCount === 0 && hasRelic(query.relics, 'the-drained-flask')) {
+    multipliers.push({ label: RELIC_DEFS['the-drained-flask'].name, factor: 3, relic: 'the-drained-flask' });
+  }
+  if (hasRelic(query.relics, 'the-tarocchi') && ORDINARY_COLORS.every(hue => query.hand?.some(stone => matchesHandColor(stone, hue)))) {
+    multipliers.push({ label: RELIC_DEFS['the-tarocchi'].name, factor: 2, relic: 'the-tarocchi' });
+  }
+  if (hasRelic(query.relics, 'the-touchstone') && stones.some(stone => baseOf(query, stone) >= TOUCHSTONE_BASE)) {
+    multipliers.push({ label: RELIC_DEFS['the-touchstone'].name, factor: 2, relic: 'the-touchstone' });
+  }
   if (reflected && hasRelic(query.relics, 'the-tripod')) multipliers.push({ label: RELIC_DEFS['the-tripod'].name, factor: 3, relic: 'the-tripod' });
   if (hasRelic(query.relics, 'brotherhood') && threeStones(stones) && stones.some((stone) => enhancementsOf(stone).length > 0) && sharesInscription(stones)) {
     multipliers.push({ label: RELIC_DEFS['brotherhood'].name, factor: 3, relic: 'brotherhood' });

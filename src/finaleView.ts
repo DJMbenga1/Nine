@@ -8,14 +8,14 @@ const TO_SLOT = 460;
 const TO_PAGE = 750;
 const PAGE_STAGGER = 45;
 
-export function rewardsMarkup({ prizes, page }: Finale, device: InstrumentId, onward: string) {
+export function rewardsMarkup({ prizes, page, short }: Finale, device: InstrumentId, onward: string) {
   const repeat = prizes[0].kind === 'beyond';
   const slips = prizes.map(prize => `<li>
     <div class="prize-home" aria-hidden="true">${medal(prize, device)}</div>
     <p>${prize.label}</p><h2>${prize.title}</h2><span>${prize.detail}</span>
   </li>`).join('');
   return `<div class="screen desk finale"><section class="finale-rewards" aria-labelledby="finale-title">
-    ${victoryCrest}
+    ${short ? '' : victoryCrest}
     <h1 id="finale-title" tabindex="-1">${repeat ? 'The Ninth is yours' : 'Yours to keep'}</h1>
     ${prizes.some(p => p.kind === 'room') ? '<p class="room-note">Choose your Workshop in Settings.</p>' : ''}
     <ul class="finale-prizes">${slips}</ul>

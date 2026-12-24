@@ -14,3 +14,9 @@ export function cabinetIds(search = typeof location === 'undefined' ? '' : locat
     devices: found ? [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS] : INSTRUMENT_IDS,
   };
 }
+
+/** Closed on the ladder (src/game/unlocks.ts). What `?found` sets out is not on the ladder, so it never is. */
+export function isLocked(open: readonly (BoardId | InstrumentId)[] | undefined, id: BoardId | InstrumentId): boolean {
+  const hidden: readonly string[] = [...HIDDEN_BOARD_IDS, ...HIDDEN_INSTRUMENT_IDS];
+  return !!open && !open.includes(id) && !hidden.includes(id);
+}

@@ -214,13 +214,14 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = n === 3 ? { state: 'spent', note: 'Used this Measure.' }
         : { figure: `${n}/3`, note: `${n} of 3 consecutive actions without scoring.` };
     }
-    if (['apprentice', 'the-memory-glass', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper'].includes(id)) {
+    if (['apprentice', 'the-memory-glass', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper',
+      'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
       const figure = `+${state.relicGrowth?.[id] ?? 0}`;
       const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';
       marks[id] = { figure, note: `${figure} per direct mill.${income}` };
     }
     if (id === 'colorblind' && memory.wildColor) marks[id] = { note: `All ${memory.wildColor} stones are wild this Measure.` };
-    const spent = id === 'the-turnstile' ? state.roundFormationCounts.exchange > 0
+    const spent = id === 'the-twin-cupels' ? state.roundFormationCounts.double > 0 : id === 'the-turnstile' ? state.roundFormationCounts.exchange > 0
       : id === 'the-abutments' ? !!memory.used?.includes(id)
       : id === 'backstage' ? !!memory.backstage : id === 'ferryman' ? (memory.crossingSpentUses ?? Number(!!memory.crossingSpent)) >= copies(state.relics, id)
       : id === 'last-rites' ? (state.ritesSpentUses ?? Number(!!state.ritesSpent)) >= copies(state.relics, id) : id === 'glass-house' ? !!memory.shattered : null;
