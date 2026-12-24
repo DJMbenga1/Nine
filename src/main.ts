@@ -29,6 +29,9 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
+import { watchAction } from './automaton';
+import { memoKey } from './automatonView';
+import { noteMeasure } from './measures';
 import { cabinetIds, isLocked } from './found';
 import { bellFinds, goDown } from './fourthBell';
 import { noteGone, noteLeft, noteRack } from './lostThings';
@@ -1931,6 +1934,10 @@ async function playAction(result: ActionResult) {
   if (ENGRAVED) view.fade();
   session.surge = 0;
   clearSelection();
+  if (!session.debug) {
+    if (watchAction(prior, result)) sound.toy('chime', 2);
+    noteMeasure(prior, result);
+  }
   const strain = strainOf(result.state, session.strainOverride);
   const tier = strain.tier;
   const score = result.score;
@@ -3875,6 +3882,7 @@ function present(): Model {
     turnHeld: !!session.turnHold,
     turning: preview.turning,
     ink: game?.phase === 'playing' && !kept && activeInstrument(game) === 'scribe' ? inkAhead(game.instrument) : [],
+    memo: game?.phase === 'playing' && !kept && !game.lesson && activeInstrument(game) === 'automaton' ? memoKey(game.boardId, game.instrument.strokes) : [],
     tithes: game?.tithes,
     compassStone: game?.phase === 'playing' ? game.memory.compassStone : undefined,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,

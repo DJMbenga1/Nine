@@ -1,5 +1,6 @@
 import { balanceSlot, storage } from './storage';
 import { boardOf, isBoardAvailable } from './game/board';
+import { automatonFinds } from './automaton';
 import { isInstrumentAvailable } from './game/instruments';
 import { roman } from './art/notebook';
 import { formatPoints, toBig } from './game/points';
@@ -168,6 +169,8 @@ export function greeting(book: Book, game: GameState, huge: string | null, seen:
     : 'I left a fold at Measure ' + roman(book.lastLoss) + '. We’ll try a different road.';
   const pair = pairs.find(([a,b]) => game.relics.includes(a) && game.relics.includes(b) && !seen.includes(a + '/' + b));
   if (pair) { seen.push(pair[0] + '/' + pair[1]); return pair[2]; }
+  // The key with a seven on it has been found, and his hour with it.
+  if (game.round === 1 && game.degree === 8 && automatonFinds().opened) return 'I have my hour back, thank you. I slept through most of it.';
   if (game.round === 1 && game.degree) return degreeLines[game.degree];
   if (game.round === 2 && book.wins) return book.wins >= 9
     ? 'There was a knock at the new door. I was hoping it was you.'

@@ -183,6 +183,9 @@ export const TRADITIONS: readonly Tradition[] = [
 
 export const TRADITIONS_NOTE = 'These are not schools one must choose between. The Magi are said to have taught all three as one, and most practitioners since have borrowed from all three. None has been shown to be right.';
 
+/** The Automaton's note once it has been opened. */
+export const AUTOMATON_OPEN = 'Legend gave Roger Bacon a head of brass that could speak, and said it spoke only while he slept. This one had been writing things down as well. The key was behind a portrait.';
+
 export const INSTRUMENT_FLAVOR: Record<InstrumentId, string> = {
   astrolabe: 'The schools say the first one made for the board came from Mariam al-Ijliya\'s workshop in Aleppo. Its outermost ring is engraved with the positions of nine unfamiliar stars.',
   carillon: 'Its bells are tuned to the ratios Pythagoras found: the octave, the fifth and the fourth. Each one answers a particular arrangement of the stones.',

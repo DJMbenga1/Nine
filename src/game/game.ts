@@ -335,6 +335,9 @@ function turnBetween(before: GameState, after: GameState): RingTurn | undefined 
 /** Salt for the strip that waits in a new Scribe: the seed alone decides it. */
 const SCRIBE_STREAM = 0x5c21be;
 
+/** The Scribe writes placements down to draw them again. The Automaton does it for reasons of its own (src/automaton.ts), and plays the same. */
+const writesDown = (state: GameState) => state.instrumentId === 'scribe' || state.instrumentId === 'automaton';
+
 /** The strip already in the Scribe when an Attempt begins: one placement of each color, by an earlier hand. */
 function firstStrip(state: GameState): InkMark[] {
   const points = shuffle(streamOf(state.seed, SCRIBE_STREAM), state.board.map((_, pos) => pos));
@@ -2290,7 +2293,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
       ...emptyMemory(geometry), dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
-    instrument: { ...roundInstrument(state.instrument), ...(state.instrumentId === 'scribe' ? { ink: circled(state), written: [], strokes: 0 } : {}) },
+    instrument: { ...roundInstrument(state.instrument), ...(state.instrumentId === 'scribe' ? { ink: circled(state) } : {}), ...(writesDown(state) ? { written: [], strokes: 0 } : {}) },
     ...(state.boardId === 'firmament' ? { turns: [0, 0, 0], turnRing: undefined } : {}),
     completedMills: [],
     scoredLines: [],
@@ -3308,7 +3311,7 @@ function commit(
   let bag = remainingBag;
   const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
-  if (clock && activeInstrument(state) === 'scribe') settled.instrument.strokes = (state.instrument.strokes ?? 0) + 1;
+  if (clock && writesDown(state) && activeInstrument(state)) settled.instrument.strokes = (state.instrument.strokes ?? 0) + 1;
   // A Tide gives its action back once the line through it is complete.
   let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
   let memory = state.memory;
@@ -4575,7 +4578,7 @@ function settleInstrument(
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
   if (mode === 'closed') return { rng, instrument, actions, refunded };
-  if (motion.kind === 'place' && motion.to != null && state.instrumentId === 'scribe') {
+  if (motion.kind === 'place' && motion.to != null && writesDown(state)) {
     const stone = [...state.hand, ...state.board].find((entry) => entry?.id === motion.stoneId);
     // A chalk mark is nobody's placement: it is not in the hand, so it is not written down.
     if (stone) instrument.written = [...(instrument.written ?? []), { pos: motion.to, color: stone.color }];

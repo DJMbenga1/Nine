@@ -3,9 +3,9 @@
 Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
 This is a design document and it gives everything away.
 
-**Built now:** The Fourth Bell, The Three Copyists and The Missing Constellation, open to everyone. The last
-of them opens The Firmament. The Scribe is playable but hidden: add `?found` to the address and it appears
-in the cabinet, with The Firmament if that has not been found. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation and The Sleeping Automaton, open
+to everyone. The last two open The Firmament and The Scribe. To try either without finding it, add `?found` to
+the address and both appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
 ## Rules that do not bend
@@ -201,6 +201,24 @@ can always be asked for in the Workshop once step 3 is reached, so nobody waits 
 **Leads to:** circled placements coming back. **Changes:** The Scribe, and Measure Replays. The Shopkeeper
 has his hour back and stops asking.
 
+**As built** (`src/automaton.ts`, `src/automatonView.ts`, `src/measures.ts`):
+
+- The head is seen face to face from "Look closer", in the Workshop after a Measure with the Automaton and in
+  the Codex at any time. It always shows the step the player is on, so nothing has to be remembered.
+- The Automaton writes down placements only: the first three made on different points. A Measure finished in
+  fewer shows nothing.
+- The portrait answers once the eyes have been seen. From the second Measure on, the Shopkeeper says that it
+  will not write while the portrait is looking. In the engraved edition the sitter is a cat, so no clue says
+  who is in it.
+- The strip's marks lie on the board during a Measure, each with its numeral. A tick stays over later Measures
+  and Attempts. A strip belongs to its board; finishing a Measure on another board writes a new one.
+- The Black Key is lent at any Workshop, for nothing, or the player's own is used. Neither spends a use.
+- It reads back the first mill of the First Lesson, blue, with the middle stone last. The final puzzle begins
+  with the same three. It is shown on the page, not on the board in the study, where the stones are the player's.
+- Measures on paper: once the head is open every Measure is written down, with any device. The latest nine are
+  there and nine more can be kept. They are read at the examination table, or from The Scribe in the Codex.
+- At Degree VIII the Shopkeeper no longer asks about his key.
+
 ## V. The Other Practitioner
 
 **Already in the game:** "We saw your light from here"; the saucers of water that show other counters; the
@@ -258,7 +276,7 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | | Unlockable | Found in | State |
 |---|---|---|---|
 | 1 | The Firmament | The Missing Constellation | **Built** |
-| 2 | The Scribe | The Sleeping Automaton | **Built, hidden** |
+| 2 | The Scribe | The Sleeping Automaton | **Built** |
 | 3 | The Downstairs Workshop | The Fourth Bell | **Built** |
 | 4 | Reservation | The Fourth Bell | **Built** |
 | 5 | The Cabinet of Lost Things | The Fourth Bell | **Built** |
@@ -274,7 +292,7 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 15 | The Afterimage | The Tenth Ink | Planned |
 | 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | Planned |
 | 17 | The Unfinished Figure | The Tenth Ink | Planned |
-| 18 | Measure Replays | The Sleeping Automaton | Planned |
+| 18 | Measure Replays | The Sleeping Automaton | **Built** |
 | 19 | The Last School | The final puzzle | Planned |
 | 20 | The Composition Table | The Last School | Planned |
 | 21 | The Archive | The Last School | Planned |

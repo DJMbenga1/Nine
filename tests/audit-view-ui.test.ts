@@ -143,7 +143,7 @@ describe("K122: a stone's tip and the Trickster", () => {
     board[1] = plain('b');
     board[9] = plain('c');
     return {
-      board, boardId: 'classic', engravings: emptyEngravings(boardOf('classic')), reflections: [], ink: [], moon: {}, wilds: [], auspices: [],
+      board, boardId: 'classic', engravings: emptyEngravings(boardOf('classic')), reflections: [], ink: [], memo: [], moon: {}, wilds: [], auspices: [],
       phase: 'playing', challenge: { measure: null, closed: [] }, relics: [], selectedHand: null, selectedPos: null, legal: [], blocked: [], swaps: [], ...extra,
     } as unknown as Model;
   };

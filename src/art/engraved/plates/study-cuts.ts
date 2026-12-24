@@ -1,5 +1,6 @@
 import { lines, n2, solid } from '../../ink';
 import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, RUBRIC, seeded, txt } from '../kit';
+import { portraitExtras } from '../../portrait';
 import { workshopKey } from './settings';
 
 // Small cuts for plate I. All coordinates here are in the 480 × 300 plate.
@@ -97,7 +98,8 @@ export function cameo() {
     + cut('M341 54q4 2 8 0M339 59l2 -3m-1 4l2 -3m0 4l1 -3m8 1l-2 -3', .45, MARK)
     + '<circle cx="345" cy="56" r="1" fill="' + PIGMENT.gilt + '"/>'
     + '<g class="answer">' + pair(345, 49, solid('M1 0Q3 -2 5 -1Q4 2 1 0', PIGMENT.gilt)
-      + cut('M3 -1v1.7', .52) + cut('M1 2l7 -1M1 2.8l7 1', .32, MARK)) + '</g>';
+      + cut('M3 -1v1.7', .52) + cut('M1 2l7 -1M1 2.8l7 1', .32, MARK)) + '</g>'
+    + portraitExtras([[342, 48.6], [348, 48.6]], 1, { x: 345, y: 69, s: .8 });
 }
 
 export function binding(x: number, w: number, h: number, lean: number, i: number) {

@@ -70,6 +70,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `THREE_COPYISTS` | A Fourth Hand | Bind the three copyists’ pages. | Yes |
 | `DISPUTES` | Everybody Was Right | Settle every dispute in the book. | Yes |
 | `MISSING_CONSTELLATION` | The Side Nearest You | Find the seventh board. | Yes |
+| `SLEEPING_AUTOMATON` | Would You Like It Read Back? | Open the Automaton. | Yes |
 
 ## Still to check with a real app id
 
