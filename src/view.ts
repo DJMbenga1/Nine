@@ -6095,7 +6095,7 @@ function beyondMarkup(): string {
     <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
     <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
     <p class="opening-line">${BEYOND.line}</p>
-    <p class="opening-line aside">Each new target is 50% higher than the previous one, rounded to the nearest point. Your Attempt ends if you miss a target.</p>
+    <p class="opening-line aside">Targets rise by 50% for X to XII, then each rise is 5 points steeper than the last (55%, 60% and so on). Your Attempt ends if you miss a target.</p>
     <div class="menu">${keyButton('endless', 'Go to the Workshop', 'gilt')}</div>
   </section></div>`;
 }

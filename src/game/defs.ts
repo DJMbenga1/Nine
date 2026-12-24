@@ -181,7 +181,7 @@ export interface BalanceConfig {
   label: string;
   /** What the preset is trying, in a sentence. */
   note: string;
-  /** Score targets for Measures I to IX. Beyond the Ninth each is half again the last, from the Ninth. */
+  /** Score targets for Measures I to IX. Beyond the Ninth, see targetExactForRound. */
   targets: readonly number[];
   /**
    * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
@@ -853,12 +853,19 @@ export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string 
   return [...new Set(extras)].map(type => stackName(STONE_DEFS[type].name, copies(extras, type))).join(' · ');
 }
 
-/** Exact endless target. Half-up rounding matches the earlier Math.round(target * 1.5) loop. */
+/**
+ * Exact endless target, rounded half up at each Measure. X to XII are half again the last. After
+ * that the multiplier itself climbs by 0.05 a Measure (XIII ×1.55, XXII ×2, XXXV ×2.65), so a
+ * stone that doubles every Measure can run ahead for a while but not for ever.
+ */
 export function targetExactForRound(round: number): string {
   const targets = BALANCE.targets;
   if (round <= 9) return String(targets[Math.max(0, round - 1)] ?? targets[0]);
   let target = BigInt(targets[8]);
-  for (let current = 10; current <= round; current++) target = (target * 3n + 1n) / 2n;
+  for (let current = 10; current <= round; current++) {
+    const twentieths = BigInt(30 + Math.max(0, current - 12));
+    target = (target * twentieths + 10n) / 20n;
+  }
   return target.toString();
 }
 
