@@ -43,11 +43,11 @@ jobs:
           github-token: ${{ github.token }}
       - run: npm ci --prefix desktop
       - run: node desktop/package.mjs darwin arm64
-      - name: Launch and verify game and saves
+      - name: Launch and verify game, saves and updates
         run: |
           app=desktop/out/Ninefold-darwin-arm64/Ninefold.app
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+          node desktop/smoke.mjs "$app/Contents/MacOS/Ninefold"
           ditto -c -k --keepParent "$app" Ninefold-macOS-arm64.zip
           echo 'The official Apple Silicon build was made and launched on an Apple Silicon Mac.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

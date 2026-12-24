@@ -7,6 +7,7 @@ What the repository does by itself, and what has to be done by hand in Steamwork
 - **Steam** is reached from the main process only (`desktop/steam.cjs`, with steamworks.js). The page stays sandboxed. With Steam closed, or without an app id, the game plays on without it.
 - **Achievements** come from the profile, so anything earned offline is told to Steam the next time the game opens.
 - **The overlay** is drawn on Windows. steamworks.js is not reliable with it on a Mac, so it is left off there. The Deck draws its own.
+- **Updates** come from Steam. The downloads outside Steam update themselves (`desktop/update.cjs`), and that is off whenever Steam opened the game.
 - **Testing switches** (the debug panel and its key, `?balance`, `?found`, `?strain` and the rest) do nothing in a packaged build. They still work on the web and with `npm run desktop`.
 - **Controllers** work everywhere (`src/pad.ts`). Settings has full screen and Quit. A Deck and Big Picture start in full screen.
 
