@@ -13,7 +13,7 @@ const dir = await mkdtemp(join(tmpdir(), 'ninefold-stage-'));
 try {
   // Only the web build and the runtime files belong in the app.
   await cp(join(here, '../dist'), join(dir, 'dist'), { recursive: true });
-  for (const file of ['main.cjs', 'preload.cjs', 'store.cjs', 'assets.cjs']) {
+  for (const file of ['main.cjs', 'preload.cjs', 'store.cjs', 'assets.cjs', 'update.cjs']) {
     await cp(join(here, file), join(dir, file));
   }
   const manifest = { name: game.name, productName: 'Ninefold', version: game.version, main: 'main.cjs' };

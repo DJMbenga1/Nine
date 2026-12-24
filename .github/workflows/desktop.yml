@@ -64,11 +64,11 @@ jobs:
           path: dist
       - run: npm ci --prefix desktop
       - run: node desktop/package.mjs ${{ matrix.platform }} ${{ matrix.arch }}
-      - name: Launch Windows build and verify game and saves
+      - name: Launch Windows build and verify game, saves and updates
         if: runner.os == 'Windows'
         run: |
-          $game = Start-Process -FilePath 'desktop/out/Ninefold-win32-x64/Ninefold.exe' -ArgumentList '--ninefold-smoke' -Wait -PassThru
-          if ($game.ExitCode -ne 0) { throw "Ninefold failed with exit code $($game.ExitCode)" }
+          node desktop/smoke.mjs desktop/out/Ninefold-win32-x64/Ninefold.exe
+          if ($LASTEXITCODE -ne 0) { throw "Ninefold failed with exit code $LASTEXITCODE" }
           Compress-Archive -Path desktop/out/Ninefold-win32-x64 -DestinationPath Ninefold-Windows-x64.zip
       - name: Launch Mac build and preserve bundle permissions
         if: runner.os == 'macOS'
@@ -76,7 +76,7 @@ jobs:
           app=desktop/out/Ninefold-darwin-${{ matrix.arch }}/Ninefold.app
           codesign --verify --deep --strict "$app"
           if [ "${{ matrix.arch }}" = x64 ]; then
-            "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+            node desktop/smoke.mjs "$app/Contents/MacOS/Ninefold"
           else
             lipo "$app/Contents/MacOS/Ninefold" -verify_arch arm64
             echo 'The official Apple Silicon build follows in the workflow **Ninefold for Apple Silicon**. The arm64 file here is a backup that has **not been launched**.' >> "$GITHUB_STEP_SUMMARY"
