@@ -1,3 +1,4 @@
+import { tellMystery } from './achievements';
 import { bestActions } from './bestActions';
 import { FORMATION_IDS } from './game/defs';
 import type { FormationId, OrdinaryColor } from './game/types';
@@ -148,6 +149,7 @@ export function drawChart(): boolean {
 export function layChart(quarters: number): boolean {
   if (!skyFinds().charted || mod8(quarters * 2) !== 0) return false;
   if (!skyFinds().opened) keep({ opened: true });
+  tellMystery('MISSING_CONSTELLATION');
   return true;
 }
 

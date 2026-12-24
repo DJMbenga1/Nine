@@ -68,6 +68,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `FOURTH_BELL` | Below Stairs | Answer the fourth bell. | Yes |
 | `THREE_COPYISTS` | A Fourth Hand | Bind the three copyists’ pages. | Yes |
 | `DISPUTES` | Everybody Was Right | Settle every dispute in the book. | Yes |
+| `MISSING_CONSTELLATION` | The Side Nearest You | Find the seventh board. | Yes |
 
 ## Still to check with a real app id
 
