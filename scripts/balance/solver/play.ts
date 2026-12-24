@@ -31,6 +31,8 @@ export function worth(stone: Stone) {
       phantom: -5,
       trickster: 0,
       stone: 0,
+      geode: 60,
+      chimera: 20,
     }[stone.intrinsic ?? 'stone']
   );
 }

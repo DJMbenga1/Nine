@@ -2970,6 +2970,17 @@ async function playBeat(beat: Beat, at: Playback) {
       await pace(380);
       return;
     }
+    case 'geodes': {
+      session.banner = beat.opened.length === 1 ? 'A GEODE OPENS' : 'THE GEODES OPEN';
+      session.bannerNote = beat.opened.map(geode => INTRINSIC_DEFS[geode.nature].name).join(' · ');
+      for (const { position, nature, amount } of beat.opened) {
+        await floatOnStone(board, position, `${INTRINSIC_DEFS[nature].name} · +${amount} base`, 'detail');
+      }
+      sound.page();
+      paint();
+      await pace(420);
+      return;
+    }
     case 'cracked': {
       for (const pos of beat.positions) await floatOnStone(board, pos, 'Cracked', 'ash');
       paint();

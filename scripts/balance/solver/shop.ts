@@ -116,6 +116,8 @@ function buys(s: GameState, rand: Random, noise: number, rate?: SpecialistPriori
       void: 16,
       trickster: 3,
       eclipse: 0,
+      geode: 30,
+      chimera: 20,
     }[stone.intrinsic ?? 'stone'];
     if (byCount) {
       if (isWildStone(stone)) add(['stock', i], 135);

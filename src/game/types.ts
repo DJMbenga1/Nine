@@ -1,7 +1,7 @@
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
-export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse' | 'malachite';
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse' | 'malachite' | 'geode' | 'chimera';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
@@ -296,6 +296,33 @@ export type RelicId =
   | 'the-memory-glass'
   | 'the-silver-diptych'
   | 'the-dichroscope'
+  | 'the-peacocks-tail'
+  | 'solomons-circle'
+  | 'the-golden-chain'
+  | 'the-plumb-line'
+  | 'the-twin-cupels'
+  | 'the-mended-vessel'
+  | 'the-moneychanger'
+  | 'the-pontifex'
+  | 'the-iris-glass'
+  | 'the-athanor'
+  | 'the-grafting-knife'
+  | 'the-rebis'
+  | 'the-tetraktys'
+  | 'the-stylite'
+  | 'the-plain-habit'
+  | 'the-illuminated-page'
+  | 'the-drained-flask'
+  | 'the-tarocchi'
+  | 'the-touchstone'
+  | 'torricellis-tube'
+  | 'the-moon-almanac'
+  | 'the-black-drop'
+  | 'the-lituus'
+  | 'the-sounding-board'
+  | 'the-full-lamp'
+  | 'the-assayers-hammer'
+  | 'the-bestiary'
   | 'the-compass'
   | 'the-tripod'
   | 'equilibrium'
@@ -844,7 +871,11 @@ export interface Stone {
   color: Color;
   /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
   intrinsic?: IntrinsicId;
-  /** Omitted fixtures are common. Rarity never changes. */
+  /** A Geode still sealed: the actions in which it has scored in a direct mill. */
+  cracks?: number;
+  /** A Chimera wearing another nature until the Measure ends. `intrinsic` is the nature it wears. */
+  chimera?: boolean;
+  /** Omitted fixtures are common. Only a nature given to the stone, or an opened Geode, changes it. */
   rarity?: Rarity;
   /** Primary inscription. Ordinary, or the first enhancement cut into the stone. */
   type: StoneType;
@@ -1598,6 +1629,8 @@ export interface ActionResult {
   vanished?: number[];
   /** Fracture points this action cracked. */
   cracked?: number[];
+  /** Geodes this action opened, and the nature each one held. */
+  geodes?: { stoneId: string; position: number | null; nature: IntrinsicId; amount: number }[];
   /** What a discard did, in the order it resolved. Present on every successful discard. */
   discard?: DiscardOutcome;
   additionalDiscards?: DiscardOutcome[];

@@ -1,4 +1,5 @@
 import { copies, isDirectFormation } from './game/defs';
+import { GEODE } from './game/intrinsic';
 /**
  * The reckoning: an action's resolved score, read back as the beats the table plays out.
  *
@@ -200,6 +201,8 @@ export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; sha
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
+/** Geodes that opened, and what was inside. */
+export interface GeodeBeat { kind: 'geodes'; opened: NonNullable<ActionResult['geodes']>; relics: RelicId[] }
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
 export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope' | 'relic'; count: number; relics: RelicId[] }
 /** The Reed Basket paid for a discard. */
@@ -226,6 +229,7 @@ export type Beat =
   | SealBeat
   | CrackBeat
   | VanishBeat
+  | GeodeBeat
   | ActionBeat
   | FreeBeat
   | { kind: 'equilibrium'; relics: RelicId[] }
@@ -347,6 +351,9 @@ export function winReceipt(beats: readonly Beat[]) {
         for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
           if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? (beat.relics.includes('black-testament') ? 'shattered until next Measure' : 'shattered permanently') : fate}`);
         }
+        break;
+      case 'geodes':
+        details.push(beat.opened.length === 1 ? '1 Geode opened' : `${beat.opened.length} Geodes opened`);
         break;
       case 'vanished':
         details.push(beat.positions.length === 1 ? '1 point vanished' : `${beat.positions.length} points vanished`);
@@ -668,6 +675,10 @@ export function reckon(result: ActionResult): Beat[] {
     if (result.relicGrowth?.length && !result.discard) beats.push(growthBeat([], [], result.relicGrowth));
   }
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
+  if (result.geodes?.length) {
+    const hammered = result.geodes.some(geode => geode.amount === GEODE.hammered.growth);
+    beats.push({ kind: 'geodes', opened: result.geodes.slice(), relics: hammered ? ['the-assayers-hammer'] : [] });
+  }
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
   if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });

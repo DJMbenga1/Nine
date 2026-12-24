@@ -50,7 +50,7 @@ import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise
 import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
 import { INK_STROKES, emptyInstrument, formationsScored, inkDue, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
-import { MALACHITE_PRICE, MOON_CHARGES, canGainNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
+import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
@@ -735,7 +735,7 @@ function withReflections(state: GameState, board: readonly (Stone | null)[]): (S
 }
 
 // Movement abilities answer at the point the stone leaves, before any new face is borrowed.
-function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phantom' | 'void'): boolean {
+function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phantom' | 'void' | 'geode'): boolean {
   const stone = state.board[pos];
   if (!stone || intrinsicOf(stone) !== nature) return false;
   if (hasEnhancement(stone, 'hematite')) return true;
@@ -2168,6 +2168,7 @@ function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): 
 
 function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
   if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
+  state = disguise(state);
   const geometry = boardNow(state);
   const everything = allStones(state);
   const living = livingStart(state, everything);
@@ -2213,6 +2214,8 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     + (state.money <= 5 ? copies(relics, 'pocket-watch') : 0)
     + (copies(relics, 'borrowed-time') * (state.round % 2 ? 4 : -2));
   const wildColor = openingVeil(relics, everything);
+  const almanac = Math.min(MOON_CHARGES, copies(relics, 'the-moon-almanac'));
+  const moon = almanac ? Object.fromEntries(everything.filter(stone => intrinsicOf(stone) === 'moonstone').map(stone => [stone.id, almanac])) : undefined;
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) + (rules.relics ? 0 : dividend) + rules.actions);
   const targetExact = openingTarget(state.round, state.degree);
   const auspices = drawAuspices({
@@ -2246,7 +2249,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     actions,
     openingActions: actions,
     memory: {
-      ...emptyMemory(geometry), dividend, carry, wildColor, ledgerAtStart: state.ledger,
+      ...emptyMemory(geometry), dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
     instrument: { ...roundInstrument(state.instrument), ...(state.instrumentId === 'scribe' ? { ink: circled(state), written: [], strokes: 0 } : {}) },
@@ -3133,6 +3136,60 @@ function ringSideColor(state: GameState, query: ScoreQuery, threshold: 2 | 3): O
   }
 }
 
+/** Relics that remember one kind of formation for the rest of the Attempt, and what each one adds. */
+const FORMATION_GROWTH: readonly (readonly [RelicId, FormationId, number])[] = [
+  ['the-mended-vessel', 'restoration', 12],
+  ['the-pontifex', 'bridge', 30],
+  ['the-iris-glass', 'spectrum', 50],
+];
+
+function completions(score: ActionScore, id: FormationId): number {
+  return isDirectFormation(id)
+    ? score.mills.filter(mill => mill.formation === id).length
+    : score.achievements.filter(award => award.id === id).length;
+}
+
+/**
+ * Geode. Each action in which one scores in a direct mill cracks it a little; the third opens it for good.
+ * A silent nature does not crack, and neither does a ghost or a borrowed face, which is no Geode.
+ */
+function crackGeodes(state: GameState, score: ActionScore): { state: GameState; opened: NonNullable<ActionResult['geodes']> } {
+  const opened: NonNullable<ActionResult['geodes']> = [];
+  const geometry = playGeometry(state);
+  const scored = new Map<string, number>();
+  for (const mill of score.mills) for (const pos of geometry.mills[mill.millId]) {
+    const stone = state.board[pos];
+    if (stone && !stone.spectral && !stone.borrowed && activeNature(state, pos, 'geode')) scored.set(stone.id, pos);
+  }
+  if (!scored.size) return { state, opened };
+  const rule = activeRelics(state).includes('the-assayers-hammer') ? GEODE.hammered : GEODE;
+  const next = remap(state, (stone) => {
+    const position = scored.get(stone.id);
+    if (position == null) return stone;
+    const cracks = (stone.cracks ?? 0) + 1;
+    if (cracks < rule.cracks) return { ...stone, cracks };
+    const nature = geodeNature(state.seed, stone.id);
+    opened.push({ stoneId: stone.id, position, nature, amount: rule.growth });
+    const { cracks: _, ...rest } = stone;
+    return { ...rest, intrinsic: nature, rarity: rarityOf(nature), baseValue: stone.baseValue + rule.growth };
+  });
+  return { state: next, opened };
+}
+
+/** Chimera. Each one takes its nature as the Measure begins, and sheds it when the stones go back to the bag. */
+function disguise(state: GameState): GameState {
+  if (!allStones(state).some(stone => stone.chimera || intrinsicOf(stone) === 'chimera')) return state;
+  const bestiary = state.relics.includes('the-bestiary');
+  return remap(state, stone => stone.chimera || intrinsicOf(stone) === 'chimera'
+    ? { ...stone, chimera: true, intrinsic: chimeraNature(state.seed, stone.id, state.round, bestiary) } : stone);
+}
+
+function shed(stone: Stone): Stone {
+  if (!stone.chimera) return stone;
+  const { chimera: _, ...rest } = stone;
+  return { ...rest, intrinsic: 'chimera' };
+}
+
 function commit(
   state: GameState,
   board: (Stone | null)[],
@@ -3268,6 +3325,9 @@ function commit(
   if (relics.includes('the-turnstile') && !state.roundFormationCounts.exchange && score.mills.some(m => m.formation === 'exchange')) {
     extraActions.push({ relic: 'the-turnstile', count: 2 * copies(relics, 'the-turnstile') });
   }
+  if (relics.includes('the-twin-cupels') && !state.roundFormationCounts.double && score.double) {
+    extraActions.push({ relic: 'the-twin-cupels', count: 2 * copies(relics, 'the-twin-cupels') });
+  }
   if (score.aftermath.separateMills && !memory.used?.includes('the-abutments') && relics.includes('the-abutments')) {
     memory = useRelic(memory, 'the-abutments');
     extraActions.push({ relic: 'the-abutments', count: 2 * copies(relics, 'the-abutments') });
@@ -3392,11 +3452,20 @@ function commit(
     const pairs = score.achievements.filter(a => a.id === 'reflection').length;
     next = grow(next, 'the-memory-glass', 40 * pairs);
   }
+  for (const [id, formation, points] of FORMATION_GROWTH) {
+    if (relics.includes(id)) next = grow(next, id, points * completions(score, formation));
+  }
+  if (relics.includes('the-sounding-board')) {
+    next = grow(next, 'the-sounding-board', 4 * new Set(score.resonance.map(award => award.millId)).size);
+  }
+  if (relics.includes('the-black-drop')) next = grow(next, 'the-black-drop', 20 * (score.absorbed?.length ?? 0));
   if (relics.includes('apprentice')) next = grow(next, 'apprentice', 8 * score.mills.filter(m => m.formation === 'simple').length);
   if (relics.includes('historian')) {
     const fresh = new Set(score.mills.map(m => m.formation).filter(id => !state.memory.seen.includes(id)));
     next = grow(next, 'historian', fresh.size * 8);
   }
+  const geodes = crackGeodes(next, score);
+  next = geodes.state;
   if (clock) next = rewardSurvivor(state, next);
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
@@ -3488,6 +3557,7 @@ function commit(
     ...(opened ? { opened } : {}),
     ...(vanished ? { vanished } : {}),
     ...(cracked ? { cracked } : {}),
+    ...(geodes.opened.length ? { geodes: geodes.opened } : {}),
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
     ...(learned.practice.length ? { practice: learned.practice } : {}),
     ...(learned.granted.length ? { granted: learned.granted } : {}),
@@ -4165,7 +4235,7 @@ function recordMeasure(
 function bankStones(state: GameState): GameState {
   // The Great Work lasts until the Measure ends: each stone it turned returns to its own color.
   const turned = new Map((state.memory.transmuted ?? []).map((entry) => [entry.id, entry.color]));
-  const stones = allStones(state).map(unmask).map((stone) => (turned.has(stone.id) ? { ...stone, color: turned.get(stone.id) as Color } : stone));
+  const stones = allStones(state).map(unmask).map(shed).map((stone) => (turned.has(stone.id) ? { ...stone, color: turned.get(stone.id) as Color } : stone));
   return {
     ...state,
     bag: stones,
@@ -4212,6 +4282,8 @@ function copyStone(stone: Stone, id: string): Stone {
     type: stone.type,
     baseValue: stone.baseValue,
     enhancements: stone.enhancements ? [...stone.enhancements] : undefined,
+    ...(stone.cracks ? { cracks: stone.cracks } : {}),
+    ...(stone.chimera ? { chimera: true } : {}),
   };
 }
 
@@ -4380,6 +4452,7 @@ function scoreQuery(
     discards: state.discard,
     polymath: memory.polymath,
     discardCount: state.discard.length,
+    bagCount: state.bag.length,
     discarded: (memory.discards ?? []).map((entry) => entry.color),
     challenge: measure
       ? {

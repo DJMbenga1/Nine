@@ -74,7 +74,8 @@ export const LADDER: readonly Rung[] = [
     drawers: [{
       school: 'Pythagoras',
       relics: ['resonant-wire', 'the-polymath', 'sundial', 'the-cartographer', 'the-compass', 'the-reservoir',
-        'aftershock', 'the-long-road', 'ouroboric-echo', 'chromatic-bridge', 'perpetuity'],
+        'aftershock', 'the-long-road', 'ouroboric-echo', 'chromatic-bridge', 'perpetuity',
+        'the-tetraktys', 'the-sounding-board', 'the-golden-chain'],
     }],
   },
   { deed: 'measure-3', hint: 'Keep Measure III', board: 'weaver', inscriptions: ['opal', 'lapis'] },
@@ -87,12 +88,14 @@ export const LADDER: readonly Rung[] = [
     drawers: [{
       school: 'Ostanes',
       relics: ['bookends', 'common-man', 'understudy', 'looking-glass', 'bellows', 'undertome',
-        'hall-of-mirrors', 'sleight-of-hand', 'event-horizon', 'the-alchemical-marriage', 'the-phoenix'],
+        'hall-of-mirrors', 'sleight-of-hand', 'event-horizon', 'the-alchemical-marriage', 'the-phoenix',
+        'solomons-circle', 'the-twin-cupels', 'the-drained-flask'],
     }, {
       school: 'The Alchemists of Alexandria',
       relics: ['the-pyre', 'the-copper-nail', 'the-copper-crucible', 'the-retort', 'rainbow',
         'the-philosophers-stone', 'the-palimpsest', 'the-colorless-crown', 'the-pelican',
-        'the-great-transmutation', 'the-red-king'],
+        'the-great-transmutation', 'the-red-king',
+        'the-peacocks-tail', 'the-athanor', 'the-rebis', 'the-black-drop'],
     }],
   },
   {
@@ -109,11 +112,13 @@ export const LADDER: readonly Rung[] = [
     drawers: [{
       school: 'The House of Wisdom',
       relics: ['scrap-metal', 'corner-shop', 'compound-interest', 'counterweight', 'appraiser',
-        'the-golden-bough', 'tax-rebate', 'the-dividend', 'smuggler', 'the-merchant-king', 'shopkeepers-ledger'],
+        'the-golden-bough', 'tax-rebate', 'the-dividend', 'smuggler', 'the-merchant-king', 'shopkeepers-ledger',
+        'the-moneychanger', 'the-touchstone', 'the-moon-almanac', 'the-assayers-hammer'],
     }, {
       school: 'The Cloisters',
       relics: ['the-circlet', 'unwound-watch', 'the-open-book', 'the-abutments', 'communion',
-        'crown-of-rings', 'revolving-door', 'equilibrium', 'the-procession', 'the-living-board', 'the-empty-seat'],
+        'crown-of-rings', 'revolving-door', 'equilibrium', 'the-procession', 'the-living-board', 'the-empty-seat',
+        'the-stylite', 'the-plain-habit', 'the-illuminated-page', 'the-bestiary'],
     }],
   },
   {
@@ -123,12 +128,14 @@ export const LADDER: readonly Rung[] = [
     drawers: [{
       school: 'The Magi of Florence',
       relics: ['three-pockets', 'sympathetic-cut', 'the-collectors-eye', 'accord', 'secret-passage', 'bloodline',
-        'the-keystone', 'harmonic-crown', 'kings-decree', 'architect', 'colorblind', 'cabinet'],
+        'the-keystone', 'harmonic-crown', 'kings-decree', 'architect', 'colorblind', 'cabinet',
+        'the-tarocchi', 'torricellis-tube', 'the-iris-glass', 'the-pontifex'],
     }, {
       school: 'Dr. John Dee',
       relics: ['the-unplayed', 'the-opposition', 'the-memory-glass', 'the-silver-diptych', 'needle',
         'the-dichroscope', 'the-rosetta-stone', 'spirit-lantern', 'the-accompanist', 'the-doppelganger',
-        'the-invisible-thread'],
+        'the-invisible-thread',
+        'the-lituus', 'the-plumb-line'],
     }],
   },
   {
@@ -142,12 +149,14 @@ export const LADDER: readonly Rung[] = [
       school: 'The Rosicrucians',
       relics: ['amber-resin', 'the-tallow-candle', 'funeral-urn', 'the-second-draft', 'the-wandering-sigil',
         'black-testament', 'haunted-ground', 'the-self-cutting-burin', 'the-second-sun', 'master-engraver',
-        'second-creation', 'the-returning-note'],
+        'second-creation', 'the-returning-note',
+        'the-mended-vessel', 'the-grafting-knife'],
     }, {
       school: 'The Golden Dawn',
       relics: ['the-ashen-coin', 'the-curator', 'the-undertow', 'the-unfinished-work', 'the-limners-brush',
         'the-chromatic-testament', 'the-sacrificial-altar', 'the-wild-court', 'the-black-key',
-        'the-crooked-rule', 'the-inverted-world'],
+        'the-crooked-rule', 'the-inverted-world',
+        'the-full-lamp'],
     }],
   },
   { deed: 'degree-9', hint: 'Win at Degree IX', painted: true },

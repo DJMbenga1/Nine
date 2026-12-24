@@ -16,6 +16,8 @@ Desktop builds start a new player with the Classic board, the Astrolabe, 100 rel
 
 Nothing earns the Fractured board or the last two drawers yet. The game does not list them until they are open.
 
+A new relic needs a drawer here, or a player on the ladder can never be offered it. A test fails until it has one.
+
 The whole ladder is one table in `src/game/unlocks.ts`. Edit it there to retune it. Tests check that every piece opens exactly once, that the starting mix stays 40/38/18/4, and that no open relic names an inscription or engraving that is still locked.
 
 ## How it works
@@ -40,4 +42,4 @@ Classic and Astrolabe at Degree I, the same seeds dealt from both pools (`npm ru
 | Newcomer | 200 | 1 | 1 | Got past Measure III: 82 full, 115 starting |
 | Tactician | 48 | 3 | 5 | Spent an Attempt: about $52 full, $62 starting |
 
-The starting pool looks a little kinder early on. The win counts are too small to tell apart. The casual bot was too slow to finish a useful sample.
+The starting pool looks a little kinder early on. The win counts are too small to tell apart. These runs came before relics #224 to #250, which would only change the full pool. The casual bot was too slow to finish a useful sample.

@@ -6,13 +6,13 @@ import { INSTRUMENT_IDS } from '../src/game/instruments';
 
 describe('seed solver', () => {
   it('keeps a search miss unresolved and can win the same seed with more planning', () => {
-    const short = solve(6, 1, fixed);
+    const short = solve(1, 1, fixed);
     expect(short).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const longer = solve(6, 16, fixed);
-    if (longer.status !== 'win') throw new Error('Expected a route on seed 6');
+    const longer = solve(1, 16, fixed);
+    if (longer.status !== 'win') throw new Error('Expected a route on seed 1');
     expect(longer.firstStop).toBe(short.firstStop);
-    expect(longer.route).toMatchObject({ seed: 6, ...fixed });
-    expect(solve(6, longer.attempts, fixed)).toEqual(longer);
+    expect(longer.route).toMatchObject({ seed: 1, ...fixed });
+    expect(solve(1, longer.attempts, fixed)).toEqual(longer);
     expect(longer.report.targets).toEqual([125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]);
     const route: Route = JSON.parse(JSON.stringify(longer.route));
     const phases: number[] = [];
@@ -27,7 +27,7 @@ describe('seed solver', () => {
   });
 
   it('verifies the reduced targets of all three Seals on Degree IX', () => {
-    const win = solve(6, 32, { ...fixed, degree: 9 });
+    const win = solve(1, 32, { ...fixed, degree: 9 });
     if (win.status !== 'win') throw new Error('Expected a Degree IX route');
     expect(win.route.degree).toBe(9);
     const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);
