@@ -9,7 +9,7 @@ The rules live in `src/game/mastery.ts`, and the numbers in `src/game/defs.ts` (
 - **One practice per completion.** Each legitimate completion of a formation earns 1 practice toward its next level.
 - **No rising requirement.** Every level of a formation asks the same number of completions (the table below). Practice beyond a level carries over toward the next one, and there is no maximum level.
 - **A level counts from the next action.** The action that reaches a level is scored at the old level, and the preview says so.
-- **Several formations in one action.** Each distinct formation earns 1 practice. A Double Mill earns 1 for the Double, however many lines it closed. Spectrum, Reflection and Perfect Ring each earn 1 every time they are awarded. Two Perfect Rings awarded at once earn 2.
+- **One formation in one action.** An action scores the highest formation it completes, and only that one earns practice. A Double Mill earns 1 for the Double, however many lines it closed. Two Perfect Rings closed at once score one ring and earn 1.
 - **What earns nothing.** Resonance and relic retriggers earn no practice: they are not completions. A formation an Omen or Affliction prevents is never completed, so it earns nothing.
 - **Kept apart.** Lifetime completions (`practised` levels × threshold + `practice`) are recorded separately from levels bought (`studied`) and levels granted by relics (`granted`). A study never adds completions.
 - **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost. Besides these, `restartRound` takes back the Measure's score, its counts (mills, formations, largest action), what The Reckoner learned in it and what the Workshop read of it (`forgetPending`). Its money, the base value its stones gained and its relics' growth (`relicGrowth`) remain, as Last Rites' text says, and its once-a-Measure limits start fresh (`beginRound`).
@@ -30,9 +30,9 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Spectrum | 2 | +375 | +450 | per set of three unused lines |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
-Each scoring line has one formation. A new Perfect Ring takes priority over Reflection, then Spectrum. The winning board award replaces the direct bonus, breakthrough and practice. The line still sends resonance from its own points using the winning formation’s mastery.
+Each action scores one formation. A new Perfect Ring takes priority over Reflection, then Spectrum. The winning board award replaces the direct bonus, breakthrough and practice of every line the action closed. Each line still sends resonance from its own points using the winning formation’s mastery.
 
-When two lines close together and either is new this Measure, each line without a board award receives the Double Mill bonus. If at least one does, the action earns one Double Mill practice.
+When two lines close together, either is new this Measure and no board award scores, each line receives the Double Mill bonus. The action earns one Double Mill practice.
 
 Rebuilding a scored line normally earns Restoration. If the line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for points, breakthroughs and practice. Two returning sides that close one new ring earn one Perfect Ring practice. Close the same two sides again this Measure and you earn two Restoration bonuses and one Restoration practice. Relics such as Ouroboros still recognize each reformed line.
 

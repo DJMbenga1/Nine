@@ -9,10 +9,9 @@
  * this way applies from the next action, never to the action that earned it.
  *
  * What counts as a completion (`completionsOf`):
- *   - each distinct direct formation that names a scoring line: one practice, however many lines it
- *     named, so a Double Mill (or a Triple) earns one Double Mill practice;
- *   - each Spectrum, Reflection and Perfect Ring award: one practice each, so two rings closed at once
- *     earn two.
+ *   - the one formation an action scores: one practice, however many lines it named, so a Double Mill
+ *     (or a Triple) earns one Double Mill practice, and two rings closed at once earn one Perfect Ring.
+ *     A line only a relic lets score, such as a crooked one, never adds practice of its own.
  * Resonance, the Returning Note, Mesmer's Harmonica and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an
  * award an Omen forbids (The Unison, The Unclosed Ring), completed nothing either. The False Geometry

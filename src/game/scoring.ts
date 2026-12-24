@@ -578,7 +578,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     };
   }
 
-  // An earned board award takes priority on the lines that completed it.
+  // An earned board award names every line the action completed: an action scores one formation.
   // A replay of a standing line cannot complete a new board formation.
   const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
   const { awards: achievements, byLine } = boardAchievements(query, formed, geometry, rosetta, relics, completedNow);
@@ -1027,7 +1027,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       pay('wells-due', lines.size - before);
     }
   }
-  // A direct formation is read before any accompanying board awards.
+  // With a board award every line carries its name, so there is no direct formation to read.
   let firstFigure: ActionScore['firstFigure'];
   if (!query.firstFigure && hasRelic(query.relics, 'first-figure')) {
     const id = mills.find(mill => !mill.crooked && isDirectFormation(mill.formation))?.formation ?? achievements[0]?.id;
@@ -1877,75 +1877,68 @@ function boardAchievements(
   completedNow: readonly number[],
 ) {
   const awards: BoardAchievement[] = [];
-  // A scoring line belongs to one award. Ring closure excludes Reflection on
-  // that ring, then Spectrum can use any remaining new lines and standing support.
+  // An action scores one formation: the first of Perfect Ring, Reflection and Spectrum it completes.
+  // Every line it closed takes that name, so none adds a bonus of its own. A pattern passed over is
+  // not marked as paid, and can still score when it is completed again.
   const byLine = new Map<number, BoardAchievementId>();
   if (!completedNow.length) return { awards, byLine };
   const rules = sup(query);
   // A board formation's breakthrough multiplies its own award, after every other change to it.
-  const award = (id: BoardAchievementId, base: bigint, extra: Partial<BoardAchievement> = {}): BoardAchievement => {
+  const award = (id: BoardAchievementId, base: bigint, extra: Partial<BoardAchievement>) => {
     const factor = breakthroughOf(query, id);
     const total = base * BigInt(factor);
-    return {
+    awards.push({
       id, ...extra, points: publish(total),
       ...(total > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(total) } : {}),
       ...(factor > 1 && base !== 0n ? { breakthrough: factor, base: publish(base),
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
-    };
+    });
+    for (const line of completedNow) byLine.set(line, id);
+    return { awards, byLine };
+  };
+  const bonus = (id: BoardAchievementId) => {
+    const points = bonusOf(query, id, rosetta);
+    if (rosetta && points !== bonusOf(query, id)) relics.add('the-rosetta-stone');
+    return points;
   };
   // A ring needs a stone at every point and a side completed on this action.
   const seated = new Set(query.seats ?? []);
   const closedRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
     .filter(ring => geometry.rings[ring].some(id => completedNow.includes(id)));
 
-  if (!rules.spectrum) {
-    // Even closing an already paid ring takes priority over Reflection on its sides.
-    const pairs = reflectionPairs(query, formed, geometry, (a, b) =>
-      (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
-      !closedRings.some(ring => geometry.rings[ring].includes(a) && geometry.rings[ring].includes(b)));
-    for (const reflected of pairs) {
-      const points = bonusOf(query, 'reflection', rosetta);
-      if (rosetta && points !== bonusOf(query, 'reflection')) relics.add('the-rosetta-stone');
-      if (reflected.mixed) relics.add('the-dichroscope');
-      for (const id of reflected.mills) if (completedNow.includes(id)) byLine.set(id, 'reflection');
-      awards.push(award('reflection', points, { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) }));
-    }
-  }
-  const freshRings = closedRings.filter(ring => !query.ringsAwarded?.[ring]);
-  if (freshRings.length) {
-    const order = [...(query.rings ?? [])];
-    const base = bonusOf(query, 'perfect-ring', rosetta);
-    if (rosetta && base !== bonusOf(query, 'perfect-ring')) relics.add('the-rosetta-stone');
+  // Patterns of one kind finished together are worth the same: board order picks the one that scores.
+  const ring = closedRings.find(id => !query.ringsAwarded?.[id]);
+  if (ring != null) {
+    const base = bonus('perfect-ring');
     const crowned = hasRelic(query.relics, 'crown-of-rings');
-    for (const ring of freshRings) {
-      const place = order.length + 2;
-      order.push(ring);
-      const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
-      // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
-      if (crowned && points !== base) relics.add('crown-of-rings');
-      for (const id of geometry.rings[ring]) if (completedNow.includes(id)) byLine.set(id, 'perfect-ring');
-      awards.push(award('perfect-ring', points, { ring }));
-    }
+    const place = (query.rings?.length ?? 0) + 2;
+    const points = crowned ? base * BigInt(place) ** BigInt(relicCount(query, 'crown-of-rings')) : base;
+    // A ring worth nothing (The Great Forgetting) is worth nothing crowned: the relic did not act.
+    if (crowned && points !== base) relics.add('crown-of-rings');
+    return award('perfect-ring', points, { ring });
   }
-  const sets = rules.spectrum ? [] : spectrumSets(query, formed, geometry, completedNow, byLine);
-  for (const mills of sets) {
-    for (const id of mills) if (completedNow.includes(id)) byLine.set(id, 'spectrum');
-    const points = bonusOf(query, 'spectrum', rosetta);
-    if (rosetta && points !== bonusOf(query, 'spectrum')) relics.add('the-rosetta-stone');
-    awards.push(award('spectrum', points, { mills }));
+  if (rules.spectrum) return { awards, byLine };
+
+  // Even closing an already paid ring takes priority over Reflection on its sides.
+  const reflected = reflectionPairs(query, formed, geometry, (a, b) =>
+    (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
+    !closedRings.some(id => geometry.rings[id].includes(a) && geometry.rings[id].includes(b)))[0];
+  if (reflected) {
+    if (reflected.mixed) relics.add('the-dichroscope');
+    return award('reflection', bonus('reflection'), { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) });
   }
-  return { awards, byLine };
+  const mills = spectrumSet(query, formed, geometry, completedNow);
+  return mills ? award('spectrum', bonus('spectrum'), { mills }) : { awards, byLine };
 }
 
 /**
- * Match one unused line of each color per Spectrum. Standing lines take precedence,
- * then board order. Only an increase in complete sets can score on this action.
+ * Match one unused line of each color for a Spectrum. Standing lines take precedence, then board
+ * order. Only a set the action completed can score, so one that already stood unpaid does not.
  */
-function spectrumSets(
+function spectrumSet(
   query: ScoreQuery, formed: readonly number[], geometry: BoardGeometry, completedNow: readonly number[],
-  claimed: ReadonlyMap<number, BoardAchievementId>,
-): number[][] {
-  if (formed.length < 3 || (query.spectrumAwarded && !query.spectrumMills)) return [];
+): number[] | null {
+  if (formed.length < 3 || (query.spectrumAwarded && !query.spectrumMills)) return null;
   const lines: Record<OrdinaryColor, number[]> = { red: [], blue: [], green: [] };
   function add(id: number) {
     if (query.spectrumMills?.includes(id)) return;
@@ -1955,10 +1948,8 @@ function spectrumSets(
   const count = () => Math.min(lines.red.length, lines.blue.length, lines.green.length);
   for (const id of formed) if (!completedNow.includes(id)) add(id);
   const before = count();
-  for (const id of completedNow) if (!claimed.has(id)) add(id);
-  const sets: number[][] = [];
-  for (let i = before; i < count(); i++) sets.push(ORDINARY_COLORS.map(color => lines[color][i]));
-  return sets;
+  for (const id of completedNow) add(id);
+  return count() > before ? ORDINARY_COLORS.map(color => lines[color][before]) : null;
 }
 
 function formedRings(formed: readonly number[], geometry: BoardGeometry): number[] {

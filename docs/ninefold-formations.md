@@ -8,7 +8,7 @@ Two distinct standing mills of the same color must coincide after a half turn ab
 
 Each distinct qualifying pair earns 300 points at Mastery I and one practice. Each pair can score once per Measure. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
 
-On Classic, place six red stones along the outer north and south sides, then six green stones along the middle north and south sides. Both pairs score. At Mastery I that’s 600 bonus points and two Reflection practice. The two pairs can also be the same color.
+On Classic, place six red stones along the outer north and south sides, then six green stones along the middle north and south sides. Both pairs score because separate actions complete them. At Mastery I that’s 600 bonus points and two Reflection practice. The two pairs can also be the same color.
 
 ## Spectrum
 
@@ -36,7 +36,7 @@ Count each occupied point once per action before explicit repeats. A closing lin
 
 A stone on a supporting line scores with its own neighbors and color. Gold pays $1, Pearl grows after each score, and Malachite can offer its investment once per Measure. A Mirror reads its own line. A Void checks for other Voids on its own line. A Crown or Moonstone needs a newly formed mill through it. Eclipse needs to be placed or slid to form that mill.
 
-Each Eternal, including a Mirror copying one, gives every other stone in its formation one extra score. If the Eternal belongs to two formations completed together, it reaches both and repeats each shared stone only once. The Last Word adds another repeat per copy. An Eternal repeat cannot start further repeats, even from an Ember or a second Eternal. The Guttering Fire suppresses repeats.
+Each Eternal, including a Mirror copying one, gives every other stone in its formation one extra score. If the Eternal is on two lines completed together, it reaches the other stones of both and repeats each shared stone only once. The Last Word adds another repeat per copy. An Eternal repeat cannot start further repeats, even from an Ember or a second Eternal. The Guttering Fire suppresses repeats.
 
 For example, close the last side of a Perfect Ring of eight 10-point stones with one Eternal on an older side. The eight scores and seven repeats give 150 points. At Mastery I the ring pays 1,000. The closing line sends 150 into the network. At 50% retention, the other sides receive 75, 75 and 37 for a total of **1,337**. Receiving resonance alone never scores a stone again.
 
@@ -60,7 +60,7 @@ Each of the four relics above is uncommon and costs $7 under the standard rules.
 
 ## Perfect Ring
 
-Each ring can score once per Measure. Closing a Perfect Ring takes priority over Reflection on that ring. You keep any Reflection earned earlier, and a new opposite pair elsewhere on the same action can still earn Reflection.
+Each ring can score once per Measure. Closing a Perfect Ring takes priority over every other formation the same action completes, including a new opposite pair elsewhere on the board. You keep any Reflection earned earlier. If one action closes two rings, the first in board order scores.
 
 **The Compass** is a unique Uncommon that costs $7 under the standard rules. The first time you complete three filled sides of the same ring each Measure, it draws the first stone of the third mill’s color from the bag. You can place that stone once for free anywhere legal this Measure, even with zero actions left. You can play other stones first. Returning the stone to your hand after the free placement does not renew the benefit.
 
@@ -84,26 +84,30 @@ The first row is a line on its own or beside another. The second is the craft of
 
 ## The rules
 
-### One name to a line
+### One formation to an action
 
-Each scoring line earns one formation bonus and practice for that formation alone. Check new board awards first, in order of priority.
+Each action scores one formation, the highest it completes, and earns practice for that formation alone. Check new board awards first, in order of priority.
 
-1. **Perfect Ring** claims the sides that close the ring.
-2. **Reflection** claims the newly completed lines in an eligible opposite pair.
-3. **Spectrum** uses standing lines and any remaining newly completed lines.
+1. **Perfect Ring.**
+2. **Reflection.**
+3. **Spectrum.**
 
-Each board award pays once, even when two lines finish it together. Stones and applicable effects still score on each line. The line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse.
+The first that applies pays once and names every line the action closed. Stones and applicable effects still score on each line, and each line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse. A closed line outside the winning pattern scores its own three stones and adds no bonus or practice.
 
-For each line left over, use the first match below.
+If one action completes two patterns of the same kind, board order picks the one that scores. A pattern passed over is not used up, but it must be broken and completed again to score.
+
+Without a board award, use the first match below.
 
 1. **Double Mill.** Two eligible straight lines in one action, at least one of which has yet to score this Measure. Three or more straight lines still use Double Mill mastery.
-2. **Restoration.** The line scored earlier this Measure. If two Restorations remain, each earns its own bonus and together they earn one Restoration practice.
+2. **Restoration.** The line scored earlier this Measure. If the action closes two scored lines, each earns the Restoration bonus and together they earn one Restoration practice.
 3. **Exchange.**
 4. **Bridge.**
 5. **Linked Mill.**
 6. **Simple Mill.**
 
-For example, if two fresh lines close together and one completes Spectrum, the other still earns Double Mill. If both close the same Perfect Ring, the action earns one Perfect Ring award and one Perfect Ring practice.
+For example, if two fresh lines close together and one completes Spectrum, the action scores Spectrum and no Double Mill bonus. If one closes a Perfect Ring and the other completes a Reflection, only the Perfect Ring pays.
+
+Relics can make exceptions. The Opposition, The Silver Diptych and Three Principles replay an older line with its own formation bonus. The Crooked Rule’s crooked line keeps its own name beside a straight mill when no board award is scored.
 
 Twin Crown, The Twin Roads, Sovereign and the higher Empowered bonus apply only on lines awarded Double Mill. The Monochord checks each resonance source separately. A Perfect Ring closed at a corner still sends resonance from both closing lines at ordinary strength.
 

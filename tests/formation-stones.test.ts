@@ -61,15 +61,15 @@ describe('formation stones', () => {
     expect(corner.map(part => part.amount)).toEqual([40]);
   });
 
-  it('limits Double Mill relics to the remaining arm when Reflection claims the other', () => {
+  it('gives neither line a Double Mill relic when the action scores a Reflection', () => {
     const result = play([0, 1, 2, 4, 5, 6, 7], [2], {}, { relics: ['twin-crown', 'crossroads'] });
-    const [reflection, double] = result.mills;
-    expect([reflection.formation, double.formation]).toEqual(['reflection', 'double']);
-    expect(reflection.joins).toEqual([2]);
-    expect(double.joins).toBeUndefined();
-    expect(reflection.multipliers.some(m => m.relic === 'twin-crown')).toBe(false);
-    expect(double.multipliers.some(m => m.relic === 'twin-crown')).toBe(true);
-    expect([reflection, double].map(m => m.parts.filter(p => p.notes.includes('The Twin Roads')).length)).toEqual([0, 1]);
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
+    // The second line scores its own stones, the shared corner once between them.
+    expect(result.mills.map(m => m.joins)).toEqual([[2], undefined]);
+    expect(result.mills.flatMap(m => m.flats)).toEqual([]);
+    expect(result.mills.map(m => m.total)).toEqual([50, 20]);
+    expect(result.relics).not.toContain('twin-crown');
+    expect(result.relics).not.toContain('crossroads');
   });
 
   it('counts eight ring stones and seven repeats, then sends one pulse from the closing line', () => {
@@ -189,26 +189,16 @@ describe('formation stones', () => {
   });
 
   it('repeats a shared corner credited to Reflection without repeating its unrelated stones', () => {
-    const board = emptyBoard();
-    for (const p of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18]) board[p] = stone({
-      id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue', intrinsic: p === 7 ? 'eternal' : 'stone',
-    });
-    const result = play([], [2, 4, 8], {}, { board, spectrumAwarded: true, spectrumMills: [6, 10, 2] });
-    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
-    expect(result.mills.map(m => m.joins)).toEqual([[2], [4, 8]]);
+    const result = play([0, 1, 2, 4, 5, 6, 7], [2], { 7: 'eternal' });
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     expect(counts(result, [0, 6, 7])).toEqual([2, 2, 1]);
     expect(counts(result, [1, 2, 4, 5])).toEqual([1, 1, 1, 1]);
-    expect(counts(result, [8, 9, 10, 16, 17, 18])).toEqual([2, 2, 2, 2, 2, 2]);
   });
 
-  it.each([0, 6])('a shared Eternal at %i reaches both formations once per target', pos => {
-    const board = emptyBoard();
-    const points = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18];
-    for (const p of points) board[p] = stone({
-      id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue', intrinsic: p === pos ? 'eternal' : 'stone',
-    });
-    const result = play([], [2, 4, 8], {}, { board, spectrumAwarded: true, spectrumMills: [6, 10, 2] });
-    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+  it.each([0, 6])('a shared Eternal at %i reaches the Reflection and the second line once per target', pos => {
+    const points = [0, 1, 2, 4, 5, 6, 7];
+    const result = play(points, [2], { [pos]: 'eternal' });
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     expect(counts(result, points)).toEqual(points.map(p => p === pos ? 1 : 2));
   });
 
@@ -336,7 +326,7 @@ describe('relics on supporting lines', () => {
 });
 
 describe('The Grand Design on simultaneous formations', () => {
-  it('counts Reflection and Spectrum on both lines, without counting a previously seen kind twice', () => {
+  it('counts only the Reflection when the same action could also complete a Spectrum', () => {
     const board = emptyBoard();
     for (const p of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18]) board[p] = stone({
       id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue',
@@ -345,8 +335,10 @@ describe('The Grand Design on simultaneous formations', () => {
       board, spectrumAwarded: true, spectrumMills: [6, 10, 2],
       relics: ['the-grand-design'], seen: ['simple', 'spectrum'],
     });
-    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'spectrum']);
+    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
+    expect(result.achievements.map(award => award.id)).toEqual(['reflection']);
     expect(result.mills.map(m => m.flats.find(f => f.relic === 'the-grand-design')?.amount)).toEqual([120, 120]);
+    expect(result.aftermath.seen).toEqual(['simple', 'spectrum', 'reflection']);
   });
 
   it('counts Double Mill once on each arm', () => {

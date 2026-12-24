@@ -217,9 +217,10 @@ describe('formation and identity relics', () => {
   it('multiplies each new Perfect Ring by one more than its completion order', () => {
     const board: [number, Stone][] = [];
     for (let pos = 0; pos < 24; pos++) board.push([pos, piece(`s${pos}`)]);
+    // Rings closed together score one, and the next one closed is still the second.
     const crowned = play(board, { relics: ['crown-of-rings'] });
-    const rings = crowned.achievements.filter((award) => award.id === 'perfect-ring');
-    expect(rings.map((award) => award.points)).toEqual([2000, 3000, 4000]);
+    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 2000 }]);
+    expect(crowned.aftermath.rings).toEqual([0]);
     const later = play(reds(['a', 'b', 'c']).concat([[3, piece('d')], [4, piece('e')], [5, piece('f')], [6, piece('g')], [7, piece('h')]]), {
       relics: ['crown-of-rings'],
       rings: [1],
@@ -525,8 +526,8 @@ describe('engravings and resonance relics', () => {
       [3, piece('d')], [4, piece('e')],
       [6, piece('f')], [7, piece('g')],
     ];
-    const plain = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road'] });
-    const crowned = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road', 'harmonic-crown'] });
+    const plain = play(entries, { previousCompleted: [3], reflectionAwarded: true, relics: ['aftershock', 'the-long-road'] });
+    const crowned = play(entries, { previousCompleted: [3], reflectionAwarded: true, relics: ['aftershock', 'the-long-road', 'harmonic-crown'] });
     // The Monochord triples the 85-point pulse before the 50% retention rounds down.
     expect(plain.resonance[0]?.points).toBe(42);
     expect(crowned.resonance[0]?.points).toBe(127);
