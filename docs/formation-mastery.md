@@ -30,7 +30,7 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Spectrum | 2 | +375 | +450 | per set of three unused lines |
 | Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
 
-Each action scores one formation. A new Perfect Ring takes priority over Reflection, then Spectrum. The winning board award replaces the direct bonus, breakthrough and practice of every line the action closed. Each line still sends resonance from its own points using the winning formation’s mastery.
+Each action scores one formation. A new Perfect Ring takes priority over Spectrum, then Reflection. The winning board award replaces the direct bonus, breakthrough and practice of every line the action closed. Each line still sends resonance from its own points using the winning formation’s mastery.
 
 When two lines close together, either is new this Measure and no board award scores, each line receives the Double Mill bonus. The action earns one Double Mill practice.
 
@@ -38,7 +38,7 @@ Rebuilding a scored line normally earns Restoration. If the line completes a new
 
 Reflection requires two different mills of the same color that map onto each other under a half turn about the center. With The Dichroscope the two mills may have different ordinary colors. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
 
-Spectrum requires a standing mill in each ordinary color. Each line can contribute to one Spectrum per Measure, even if it changes color later. A mill that earned Reflection can support Spectrum on a later action. Two sets completed at once earn two Spectrum practice and use the mastery level at the start of the action.
+Spectrum requires a standing mill in each ordinary color. Each line can contribute to one Spectrum per Measure, even if it changes color later. A mill that earned Reflection can support Spectrum on a later action. An action that completes both a Spectrum and a Reflection scores the Spectrum. Two sets completed at once score one and earn one practice, using the mastery level at the start of the action.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 

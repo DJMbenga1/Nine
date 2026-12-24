@@ -362,7 +362,7 @@ export type MillColor = OrdinaryColor | 'trinity';
 
 /**
  * The nine formations. An action scores one. Three are board achievements and come first: Perfect
- * Ring, Reflection, Spectrum, in that priority. Without one, the action's lines take the first of six
+ * Ring, Spectrum, Reflection, in that priority. Without one, the action's lines take the first of six
  * standard formations: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill.
  */
 export type FormationId =

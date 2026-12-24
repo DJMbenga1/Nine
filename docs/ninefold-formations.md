@@ -89,8 +89,8 @@ The first row is a line on its own or beside another. The second is the craft of
 Each action scores one formation, the highest it completes, and earns practice for that formation alone. Check new board awards first, in order of priority.
 
 1. **Perfect Ring.**
-2. **Reflection.**
-3. **Spectrum.**
+2. **Spectrum.**
+3. **Reflection.**
 
 The first that applies pays once and names every line the action closed. Stones and applicable effects still score on each line, and each line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse. A closed line outside the winning pattern scores its own three stones and adds no bonus or practice.
 

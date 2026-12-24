@@ -228,7 +228,7 @@ An Attempt starts with $4 in the purse ($6 on the Ascetic). Reach the Measure's 
 
 [Formation support](docs/ninefold-formations.md#formation-support) includes five uncommon relics. The Turnstile refunds two actions on the first Exchange each Measure. The Abutments grant two actions for setting up separate groups of mills. The Memory Glass adds 40 points to later direct mills for every Reflection scored this Attempt. When Reflection scores, each copy of The Silver Diptych scores the older mill again, including its stone abilities. [The Compass](docs/ninefold-formations.md#perfect-ring) draws a matching stone when you finish the third side of a ring and lets you place it for free. Linked Mill now needs three completions per level.
 
-Each action scores [one formation](docs/ninefold-formations.md#one-formation-to-an-action), the highest it completes. A new Perfect Ring takes priority over Reflection, then Spectrum, then the usual line formations. Every line closed still scores its stones and sends resonance, but only the winning formation pays a bonus and earns practice. Relics can make exceptions.
+Each action scores [one formation](docs/ninefold-formations.md#one-formation-to-an-action), the highest it completes. A new Perfect Ring takes priority over Spectrum, then Reflection, then the usual line formations. Every line closed still scores its stones and sends resonance, but only the winning formation pays a bonus and earns practice. Relics can make exceptions.
 
 Each unique stone in the [completed formation](docs/ninefold-formations.md#which-stones-score) scores once before repeats. A Perfect Ring includes all eight stones. An Eternal anywhere on that ring makes the other seven score again once each.
 

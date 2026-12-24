@@ -326,19 +326,19 @@ describe('relics on supporting lines', () => {
 });
 
 describe('The Grand Design on simultaneous formations', () => {
-  it('counts only the Reflection when the same action could also complete a Spectrum', () => {
+  it('counts only the Spectrum when the same action could also complete a Reflection', () => {
     const board = emptyBoard();
     for (const p of [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18]) board[p] = stone({
       id: String(p), color: p < 8 ? 'green' : p < 16 ? 'red' : 'blue',
     });
     const result = play([], [2, 4, 8], {}, {
       board, spectrumAwarded: true, spectrumMills: [6, 10, 2],
-      relics: ['the-grand-design'], seen: ['simple', 'spectrum'],
+      relics: ['the-grand-design'], seen: ['simple', 'reflection'],
     });
-    expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
-    expect(result.achievements.map(award => award.id)).toEqual(['reflection']);
+    expect(result.mills.map(m => m.formation)).toEqual(['spectrum', 'spectrum']);
+    expect(result.achievements.map(award => award.id)).toEqual(['spectrum']);
     expect(result.mills.map(m => m.flats.find(f => f.relic === 'the-grand-design')?.amount)).toEqual([120, 120]);
-    expect(result.aftermath.seen).toEqual(['simple', 'spectrum', 'reflection']);
+    expect(result.aftermath.seen).toEqual(['simple', 'reflection', 'spectrum']);
   });
 
   it('counts Double Mill once on each arm', () => {

@@ -634,7 +634,7 @@ describe('Reflection', () => {
     expect(next.reflectionPairs).toBeUndefined();
   });
 
-  it('scores Reflection and not the Spectrum a second new line would complete', () => {
+  it('scores Spectrum and not the Reflection the same action completes', () => {
     const start = table({
       ...allRed([8, 9, 10]), 16: 'blue', 17: 'blue', 18: 'blue',
       1: 'green', 2: 'green', 4: 'green', 5: 'green', 6: 'green', 7: 'green',
@@ -643,10 +643,10 @@ describe('Reflection', () => {
     });
     const paid = placeStone(start, 0, 0);
     expect(paid.score).toEqual(previewPlace(start, 0, 0));
-    expect(paid.score?.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
-    expect(paid.score?.achievements).toEqual([{ id: 'reflection', mills: [0, 2], points: 300 }]);
-    expect(paid.practice?.map(g => g.id)).toEqual(['reflection']);
-    expect(paid.state.spectrumMills).toEqual([6, 10, 2]);
+    expect(paid.score?.mills.map(m => m.formation)).toEqual(['spectrum', 'spectrum']);
+    expect(paid.score?.achievements).toEqual([{ id: 'spectrum', mills: [4, 8, 0], points: 375 }]);
+    expect(paid.practice?.map(g => g.id)).toEqual(['spectrum']);
+    expect(paid.state.reflectionPairs ?? []).toEqual([]);
   });
 
   it('scores one of two Spectrums finished together and triggers Threefold Pact and Three Principles once', () => {
@@ -836,10 +836,15 @@ describe('The Dichroscope', () => {
     expect(canOwn(bought.state.relics, id)).toBe(false);
   });
 
-  it('gives Reflection priority over Spectrum and preserves colors for The Opposition', () => {
+  it('gives way to Spectrum, then preserves colors for The Opposition once the green mill is spent', () => {
     const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 8: 'green', 9: 'green', 10: 'green' }, ['blue'], {
-      scoredLines: [0, 4], patch: { relics: [id, 'the-opposition', 'the-silver-diptych', 'the-memory-glass'], firstMillScored: true },
+      scoredLines: [0, 4], patch: {
+        relics: [id, 'the-opposition', 'the-silver-diptych', 'the-memory-glass'], firstMillScored: true,
+        spectrumAwarded: true, spectrumMills: [4],
+      },
     });
+    expect(previewPlace({ ...start, spectrumAwarded: false, spectrumMills: undefined }, 0, 6)?.achievements)
+      .toEqual([{ id: 'spectrum', mills: [0, 2, 4], points: 375 }]);
     const forecast = previewPlace(start, 0, 6);
     const paid = placeStone(start, 0, 6);
     expect(paid.score).toEqual(forecast);

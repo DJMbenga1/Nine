@@ -1877,7 +1877,7 @@ function boardAchievements(
   completedNow: readonly number[],
 ) {
   const awards: BoardAchievement[] = [];
-  // An action scores one formation: the first of Perfect Ring, Reflection and Spectrum it completes.
+  // An action scores one formation: the first of Perfect Ring, Spectrum and Reflection it completes.
   // Every line it closed takes that name, so none adds a bonus of its own. A pattern passed over is
   // not marked as paid, and can still score when it is completed again.
   const byLine = new Map<number, BoardAchievementId>();
@@ -1919,16 +1919,16 @@ function boardAchievements(
   }
   if (rules.spectrum) return { awards, byLine };
 
+  const mills = spectrumSet(query, formed, geometry, completedNow);
+  if (mills) return award('spectrum', bonus('spectrum'), { mills });
+
   // Even closing an already paid ring takes priority over Reflection on its sides.
   const reflected = reflectionPairs(query, formed, geometry, (a, b) =>
     (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
     !closedRings.some(id => geometry.rings[id].includes(a) && geometry.rings[id].includes(b)))[0];
-  if (reflected) {
-    if (reflected.mixed) relics.add('the-dichroscope');
-    return award('reflection', bonus('reflection'), { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) });
-  }
-  const mills = spectrumSet(query, formed, geometry, completedNow);
-  return mills ? award('spectrum', bonus('spectrum'), { mills }) : { awards, byLine };
+  if (!reflected) return { awards, byLine };
+  if (reflected.mixed) relics.add('the-dichroscope');
+  return award('reflection', bonus('reflection'), { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) });
 }
 
 /**
