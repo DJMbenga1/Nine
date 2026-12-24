@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } = require('electron');
 const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -45,6 +45,7 @@ const updates = createUpdates({
   // Only the test of a build may look for updates anywhere else.
   ...(smoke && process.env.NINEFOLD_UPDATE_SITE ? { site: process.env.NINEFOLD_UPDATE_SITE } : {}),
 });
+const DOWNLOADS = 'https://github.com/DJMbenga1/Nine/releases/tag/downloads';
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 
 let win;
@@ -80,10 +81,12 @@ async function checkForUpdate() {
     if (found === 'ready') setMenu(true);
     if (found === 'app' && !told) {
       told = true;
-      dialog.showMessageBox({
+      const { response } = await dialog.showMessageBox({
         message: 'A newer Ninefold needs a new download',
         detail: 'This app cannot update itself any further. Your game and saves still work here, and a new copy of the app will find the same saves.',
+        buttons: ['Open Downloads', 'Later'], defaultId: 0, cancelId: 1,
       });
+      if (response === 0) await shell.openExternal(DOWNLOADS);
     }
   } catch (error) {
     // Offline, or the site is publishing. The next check tries again.
