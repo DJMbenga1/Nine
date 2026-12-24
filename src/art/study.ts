@@ -4,6 +4,7 @@ import type { Color, InstrumentId } from '../game/types';
 import { LOOK_NEW } from '../look';
 import { ENGRAVED } from '../edition';
 import { EG_CANDLE_AT, EG_SHELF_BASE, EG_SKY, EG_STUDY_STONES, egBoardPoint, egMeteor, egStudyMills, egStudyScene, egStudyStone } from './engraved/plates/study';
+import { studyBells } from './bellwork';
 import { instrumentArt } from './instruments';
 import { ENAMEL, INK, STONE_INK } from './palette';
 import { deskBlotter, deskBoard, deskCandle, deskCoins, deskMill, deskPapers, deskPouch, deskStone, deskTop, inkwell } from './studydesk';
@@ -657,14 +658,15 @@ function vignette(): string {
 const CANDLE: Pt = { x: 1320, y: 584 };
 const GLOW_REACH = 230;
 
-export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES, canContinue = false): string {
-  if (ENGRAVED) return egStudyScene(stones, canContinue);
-  if (LOOK_NEW) return roomScene(instrument, seed, stones);
+export function studyScene(instrument: InstrumentId = 'astrolabe', seed = 7, stones: readonly StudyStone[] = STUDY_STONES, canContinue = false, bells = studyBells('shut')): string {
+  if (ENGRAVED) return egStudyScene(stones, canContinue, bells);
+  if (LOOK_NEW) return roomScene(instrument, seed, stones, bells);
   const r = rand(seed);
   const glow = [[GLOW_REACH - 10, 0.05], [150, 0.07], [90, 0.09]].map(([rad, a]) => `<path d="${roughCircle(CANDLE.x, CANDLE.y, rad, rand(40 + rad), 6, 26)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
   const lights = sceneLights(r);
   return `<svg class="study-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke-linejoin="round">
     ${wall(r)}
+    ${bells}
     <path d="${ellipse(CANDLE.x, CANDLE.y - 40, 520, 300)}" fill="${INK.gilt}" opacity="0.03"/>
     ${nightWindow(r)}
     ${shelf(r)}
@@ -695,7 +697,7 @@ function slim(svg: string): string {
  * The study in the new look (src/look.ts), drawn in studyroom.ts: the same room and every toy in it,
  * lived in. The flame, its light and the dust in it are the same small layers as the old look's.
  */
-function roomScene(instrument: InstrumentId, seed: number, stones: readonly StudyStone[]): string {
+function roomScene(instrument: InstrumentId, seed: number, stones: readonly StudyStone[], bells: string): string {
   const r = rand(seed + 5);
   // A pool of warmth on the desk round the candle; the page's light layer carries the glow itself.
   const glow = [[260, 70, 0.06], [170, 46, 0.07]].map(([rx, ry, a]) => `<path d="${roughPoly(polygon(0, 0, 1, 36, 0).map((p) => ({ x: CANDLE.x - 10 + p.x * rx, y: 712 + p.y * ry })), rand(41 + rx), 2)}" fill="${INK.gilt}" opacity="${a}"/>`).join('');
@@ -705,6 +707,7 @@ function roomScene(instrument: InstrumentId, seed: number, stones: readonly Stud
     lines: CLASSIC.mills.map((mill) => [boardPoint(mill[0]), boardPoint(mill[2])] as const),
   };
   const back = slim(`${roomWall(rand(seed + 1))}
+    ${bells}
     ${roomWindow(rand(seed + 4))}
     ${roomShelf(rand(seed + 3))}
     ${deskTop(r)}

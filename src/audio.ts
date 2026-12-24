@@ -678,6 +678,7 @@ export type StudyToy =
   | 'star' | 'breath' | 'gutter'
   | 'lift' | 'set' | 'return' | 'refuse' | 'mill'
   | 'letter' | 'unlit'
+  | 'bell' | 'below' | 'stair'
   | 'book' | 'shelve' | 'lean'
   | 'hourglass' | 'armillary' | 'jar'
   | 'slosh' | 'bubble' | 'squelch' | 'glass' | 'puff' | 'chatter' | 'creak' | 'clink' | 'tick'
@@ -1129,6 +1130,23 @@ export function createSounds(muted: () => boolean): Sounds {
         switch (kind) {
           case 'star':
             [80, 75, 73].forEach((n, i) => piano(n, i * .123, .022 - i * .003, 1.68));
+            break;
+          case 'bell':
+            // The weights 12, 8 and 6: a fifth and an octave over the heaviest bell.
+            harmonic(ctx, midi(61 + step), 0, .05, 3.2);
+            piano(73 + step, .004, .026, 1.9);
+            strike(ctx, 'brass', 0, .9 + step * .03, .045);
+            break;
+          case 'below':
+            // The fourth weight, 9, heard through the floor.
+            harmonic(ctx, midi(61 + step), 0, .085, 5.4);
+            harmonic(ctx, midi(61 + step), .9, .04, 4.6);
+            thunk(ctx, 1.05, 130, .06);
+            break;
+          case 'stair':
+            if (!foley(ctx, 'creak', 0, .1, .7)) noise(ctx, 0, .5, .034, 'bandpass', 240, 420, 5);
+            thunk(ctx, .62, 96, .11);
+            for (let i = 0; i < 4; i++) thunk(ctx, .95 + i * .19, 150 - i * 14, .05 - i * .009);
             break;
           case 'breath':
           case 'gutter':

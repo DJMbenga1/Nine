@@ -4,7 +4,7 @@ import { brokenTarget, openingTarget, sealSize } from '../src/game/degrees';
 import { boardOf } from '../src/game/boards';
 import { RELIC_IDS, clearReward, relicPrice, targetExactForRound } from '../src/game/defs';
 import { omenReward, severityAt } from '../src/game/challenge';
-import { buyRelic, challengeFor, continueEndless, createRun, debugLayout, forceChallenge, leaveShop, placeStone, restartRound, restockShop, setTarget } from '../src/game/game';
+import { buyRelic, challengeFor, continueEndless, createRun, debugLayout, forceChallenge, leaveShop, placeStone, reserveWare, restartRound, restockShop, setTarget } from '../src/game/game';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 
@@ -143,6 +143,18 @@ describe('the second nine', () => {
       const shop = { ...shops(degree).find(state => state.shop!.relics.length)!, money: 50 };
       expect(buyRelic(shop, 0).state.money).toBe(50 - relicPrice(shop.shop!.relics[0].id) - extra);
     }
+  });
+
+  it('does not count a reserved relic as the stand’s one', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const shop = setTarget(createRun(seed, { degree: 10, reservation: true }), 0);
+      if (!shop.shop!.relics.length) continue;
+      const again = restockShop(reserveWare(shop, 'relic', 0).state).state;
+      seen += again.shop!.relics.length;
+      expect(again.shop!.relics.length).toBeLessThan(2);
+    }
+    expect(seen).toBeGreaterThan(5);
   });
 
   it('takes an action from VIII and the starting relic', () => {

@@ -45,6 +45,7 @@ import { LADDER, type Opened } from './game/unlocks';
 import { TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
+import { bellFinds } from './fourthBell';
 
 export interface Entry {
   name: string;
@@ -58,6 +59,8 @@ export interface Entry {
   /** Not yet unlocked. */
   locked?: boolean;
   mark?: string;
+  /** Something to do with it, as a key under its words. */
+  act?: { act: string; words: string };
 }
 export interface Chapter {
   name: string;
@@ -192,13 +195,18 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     },
     devices: {
       name: 'Devices',
-      entries: INSTRUMENT_IDS.flatMap((id, i) => lock(open?.devices.includes(id), {
+      entries: [...INSTRUMENT_IDS.flatMap((id, i) => lock(open?.devices.includes(id), {
         name: INSTRUMENT_DEFS[id].name,
         rule: INSTRUMENT_DEFS[id].ability,
         note: lore.INSTRUMENT_FLAVOR[id],
         margin: INSTRUMENT_DEFS[id].name.includes('Balance') ? 'devices' : undefined,
         art: () => (ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)),
-      })),
+      })), {
+        name: 'The Bell by the Board',
+        rule: bellFinds().open ? 'Not a device. The string has been taken off its clapper.' : 'Not a device. Its clapper is bound with string, and a paper tag hangs from the end.',
+        art: () => readyCodexArt(bellFinds().open ? 'closing-bell-free' : 'closing-bell'),
+        act: { act: 'bell-tag', words: 'Read the tag' },
+      }],
     },
     formations: {
       name: 'Formations',
