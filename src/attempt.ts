@@ -47,8 +47,7 @@ export function saveAttempt(attempt: Attempt | null): boolean {
       // A new high score is also the last action. Store its board and beats only once.
       const saved = attempt.lastAction && attempt.lastAction === attempt.bestActions?.[0]
         ? { ...attempt, lastAction: 'best' } : attempt;
-      const data = JSON.stringify({ version: SAVE_VERSION, attempt: saved }, (_, value) =>
-        typeof value === 'bigint' ? { $points: value.toString() } : value);
+      const data = JSON.stringify({ version: SAVE_VERSION, attempt: saved }, writePoints);
       storage().setItem(key(), data);
     } else {
       storage().removeItem(key());
@@ -95,6 +94,10 @@ function migratePractice(game: GameState, id: FormationId, oldNeed: number): voi
 function exact(value: unknown): value is string {
   return typeof value === 'string' && /^\d+$/.test(value);
 }
+
+/** Exact amounts in JSON: a bigint is written as `{ $points: "…" }`. */
+export const writePoints = (_: string, value: unknown) => (typeof value === 'bigint' ? { $points: value.toString() } : value);
+export const readPoints = (_: string, value: any) => (exact(value?.$points) ? BigInt(value.$points) : value);
 
 function validStone(stone: Stone): boolean {
   return !!stone && typeof stone.id === 'string' && Number.isInteger(stone.baseValue)
@@ -147,7 +150,7 @@ function validPool(pool: Pool): boolean {
 
 // A damaged receipt should cost only its replay, even if the other record
 // is needed to restore the previous high score after Last Rites.
-function validRecord(record: Reckoned, points: number): boolean {
+export function validRecord(record: Reckoned, points: number): boolean {
   try {
     return !!record?.motion && !!record.mastery && [record.before, record.after, record.total].every(exact)
       && Array.isArray(record.board) && record.board.length === points
@@ -188,8 +191,7 @@ function validScribe({ board, instrument, strip }: GameState): boolean {
 
 export function loadAttempt(): Attempt | null {
   try {
-    const data = JSON.parse(storage().getItem(key()) ?? 'null', (_, value) =>
-      exact(value?.$points) ? BigInt(value.$points) : value);
+    const data = JSON.parse(storage().getItem(key()) ?? 'null', readPoints);
     if (!Number.isInteger(data?.version) || data.version < 1 || data.version > SAVE_VERSION) return null;
     if (data.version === 1) migrateFormations(data.attempt);
     const saved: Attempt = data.attempt;

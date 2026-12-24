@@ -4,7 +4,8 @@ Planned backward from the final puzzle, so that every step uses something the pl
 This is a design document and it gives everything away.
 
 **Built now:** The Firmament and The Scribe, playable but hidden. Add `?found` to the address and both
-appear in the cabinet. The Fourth Bell is built and open to everyone. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+appear in the cabinet. The Fourth Bell and The Three Copyists are built and open to
+everyone. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
 ## Rules that do not bend
@@ -109,6 +110,25 @@ different words." `tests/two-histories.test.ts` keeps both rows true.
 
 **Leads to:** the idea that a position has a history. **Changes:** The Book of Disputes, the fourth
 handwriting and a replay of the player's best actions.
+
+**As built** (`src/copyists.ts`, `src/copyistView.ts`, `src/art/copywork.ts`):
+
+- The 27 marks stand beside entries that are never locked: squares by places, circles by natures, arrows by
+  things that happen. Any two of one hand match. The quill can also be touched from the study's keyboard bar.
+- The nine pages are nine positions, one to each number of the Geometer's order, and between them they show
+  every formation. The other two left their pages in orders of their own, so the pages are matched by eye.
+  Exactly one arrow fits each position. The Geometer's third page was drawn upside down and has to be turned:
+  "Prop. III is wrong" now stands beside the Bridge.
+- Only Prop. VI is needed to go on. The other eight are counted.
+- Prop. V is the "simply set out" position, where nobody argues, because nobody asked what came before.
+- The player may write their own black line, or keep the one offered. The Shopkeeper has a cover ready. The
+  fourth name on it may be left blank. The bound pages are on the examination table.
+- The Book of Disputes (`src/game/disputeList.ts`, played by `src/game/disputes.ts`) runs on the game's own
+  scorer. All 27 problems were searched to the end: none can be settled in fewer actions than it gives.
+  `tests/three-copyists.test.ts` keeps an answer to each. Page 28 is blank, for the player.
+- The fourth handwriting writes a note on any Codex entry, whenever the quill is in black.
+- The nine best scoring actions are kept from now on for everyone (`src/bestActions.ts`), and shown once the
+  pages are bound. Actions in The First Lesson, or with the debug panel open, are not kept.
 
 ## III. The Missing Constellation
 
@@ -224,8 +244,8 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 4 | Reservation | The Fourth Bell | **Built** |
 | 5 | The Cabinet of Lost Things | The Fourth Bell | **Built** |
 | 6 | The Examination Table | The Fourth Bell | **Built** |
-| 7 | The Book of Disputes | The Three Copyists | Planned |
-| 8 | The Fourth Handwriting | The Three Copyists | Planned |
+| 7 | The Book of Disputes | The Three Copyists | **Built** |
+| 8 | The Fourth Handwriting | The Three Copyists | **Built** |
 | 9 | Correspondence | The Other Practitioner | Planned |
 | 10 | The Geometer | Correspondence | Planned |
 | 11 | The Alchemist | Correspondence | Planned |

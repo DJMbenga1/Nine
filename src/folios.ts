@@ -259,7 +259,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         name: FORMATION_DEFS[id].name,
         rule: FORMATION_DEFS[id].requirement,
         art: () => formationSketch(id, i),
-        margin: i === 2 ? 'formations-breakthrough' : undefined,
+        margin: id === 'bridge' ? 'formations-breakthrough' : undefined,
       })),
     },
     omens: {
