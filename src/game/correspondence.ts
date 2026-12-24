@@ -72,7 +72,7 @@ export const PAIR_CUTS: readonly StoneType[] = ['ruby', 'mercury', 'crown', 'sap
 export const MEASURES = 9;
 /** Actions in a Measure, taken in turn. */
 export const PAIR_ACTIONS = 14;
-export const PAIR_TARGETS: readonly number[] = [150, 300, 500, 800, 1200, 1700, 2400, 3200, 4200];
+export const PAIR_TARGETS: readonly number[] = [100, 250, 450, 800, 1200, 1700, 2400, 3200, 4200];
 
 interface Side {
   hand: Stone[];
@@ -292,22 +292,24 @@ const suits = (a: Color, b: Color) => a === b || a === 'prismatic' || b === 'pri
 function promise(state: GameState, mine: readonly Stone[], yours: readonly Stone[], partner: Partner, typical: number): number {
   const { mills } = boardOf(state.boardId, state.turns);
   const gaps = new Map<number, number>();
+  // Lines with one stone on them, in a color that is held to finish them.
   let started = 0;
+  const held = (color: Color) => [...mine, ...yours].filter((stone) => suits(stone.color, color)).length;
   mills.forEach((line, id) => {
     if (state.completedMills.includes(id)) return;
     const stones = line.map((point) => state.board[point]).filter((stone): stone is Stone => !!stone);
     const color = stones.find((stone) => stone.color !== 'prismatic')?.color ?? 'prismatic';
     if (!stones.length || !stones.every((stone) => suits(stone.color, color))) return;
-    if (stones.length === 1) started++;
+    if (stones.length === 1 && held(color) > 1) started++;
     if (stones.length !== 2) return;
     const gap = line.find((point) => !state.board[point])!;
     const yes = (hand: readonly Stone[]) => hand.some((stone) => suits(stone.color, color));
-    const worth = yes(yours) ? 0.3 + 0.25 * partner.heed : yes(mine) ? 0.4 : 0.06;
+    const worth = yes(yours) ? 0.3 + 0.25 * partner.heed : yes(mine) ? 0.4 : 0.03;
     // Two lines through one gap are worth more than two lines.
     gaps.set(gap, gaps.has(gap) ? gaps.get(gap)! + worth + (partner.id === 'geometer' ? 0.6 : 0.35) : worth);
   });
   const best = [...gaps.values()].sort((a, b) => b - a).slice(0, Math.min(3, state.actions));
-  return typical * (best.reduce((sum, worth, i) => sum + worth / (i + 1), 0) + (state.actions > 2 ? Math.min(6, started) * 0.03 : 0));
+  return typical * (best.reduce((sum, worth, i) => sum + worth / (i + 1), 0) + (state.actions > 2 ? Math.min(6, started) * 0.05 : 0));
 }
 
 /** Empty points that would fill a line. No other placement can score. */
@@ -349,6 +351,8 @@ export function choose(table: PairTable, who: Who = 'them'): Act | null {
     if (partner.id === 'pencil') value += (stone.color === 'blue' ? small : 0) - (!mills.length && 'to' in act && corner(act.to) ? small : 0);
     if (partner.id === 'alchemist' && stone.type !== 'ordinary') value += small * 2;
     if (partner.id === 'keeper' && 'to' in act && act.to >= 16) value += small;
+    // Moving about for its own sake uses up the Measure.
+    if ('from' in act && !mills.length) value -= typical * 0.12;
     // Nothing beats finishing.
     if (points >= need) value += 1e12;
     return [{ act, value, after: result.state, points }];

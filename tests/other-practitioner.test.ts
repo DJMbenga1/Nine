@@ -259,7 +259,7 @@ describe('Correspondence', () => {
   it('gives one thing between Measures, two with the Shopkeeper, and only what has been found', () => {
     const finish = (partner: 'pencil' | 'keeper', pool?: PairTable['pool']) => {
       let table = C.openTable(9, partner, 'classic', 'astrolabe', pool);
-      table = { ...table, state: { ...table.state, scoreExact: '149' } };
+      table = { ...table, state: { ...table.state, scoreExact: '99' } };
       for (let i = 0; i < 14 && table.phase === 'play'; i++) table = C.takeAct(table, C.choose(table, table.turn)!)!.table;
       return table;
     };

@@ -3,7 +3,7 @@
 Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
 This is a design document and it gives everything away.
 
-**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation and The Sleeping Automaton, open
+**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation, The Sleeping Automaton and The Other Practitioner, open
 to everyone. The last two open The Firmament and The Scribe. To try either without finding it, add `?found` to
 the address and both appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
@@ -257,7 +257,7 @@ relics. They act in turn and share 14 actions, one board and one target. A mill 
 belong to, and nobody slides what is not theirs. What the partner means to do next is drawn in blue pencil and
 may change with the player's action. Between Measures each takes one relic or inscription. There is no purse,
 no Workshop and no Affliction. The Scribe stays home, since it needs a Workshop to circle its strip. Targets are
-150, 300, 500, 800, 1,200, 1,700, 2,400, 3,200 and 4,200.
+100, 250, 450, 800, 1,200, 1,700, 2,400, 3,200 and 4,200.
 
 | Partner | Comes | Device | Plays |
 |---|---|---|---|
@@ -266,9 +266,9 @@ no Workshop and no Affliction. The Scribe stays home, since it needs a Workshop 
 | The Alchemist | After six with either | The Balance | Takes inscriptions two times in three |
 | The Shopkeeper | After all nine with each of the others | The Reckoner | Takes nothing and gives the player his choice |
 
-Simulated, eight Attempts for each partner on The Classic: a player as good as the partner finished all nine in
-11 of 32, and one who played four actions in ten at random in 5 of 32, more often stopping around Measure V or
-VI. That is a small sample, and nobody has played it blind.
+Simulated, twelve Attempts for each partner on The Classic: a player as good as the partner finished all nine
+in 25 of 48, and one who played four actions in ten at random in 7 of 48, usually stopping around Measure VI.
+That is a small sample, and nobody has played it blind.
 
 ## VI. The Tenth Ink
 
