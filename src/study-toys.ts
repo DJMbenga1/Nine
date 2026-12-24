@@ -6,6 +6,8 @@ import { studyBells } from './art/bellwork';
 import { quillDrop } from './art/copywork';
 import { HAND, copyFinds, dipQuill } from './copyists';
 import { quillButton, studyHands } from './bellView';
+import { allLit, seeStars, skyFinds } from './constellation';
+import { showSky, skyWords, turnSky } from './constellationView';
 import { NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
 
@@ -161,6 +163,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   }
 
   // The room as it was left.
+  if (allLit()) svg.querySelector('[data-toy="compass"]')?.classList.add('to-south');
   for (const name of kept.answered) svg.querySelector(`[data-toy="${name}"]`)?.classList.add('answered');
   titleBoard?.classList.toggle('lit', kept.lit);
   const leaner = [...svg.querySelectorAll<SVGGElement>('.study-book')].find((book) => Number(book.dataset.lean) > 10);
@@ -255,6 +258,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     const from = Number(el.dataset.at);
     const color = el.dataset.color as Color;
     const wasHeld = held?.el === el;
+    if (!wasHeld) touch(color);
     if (held && !wasHeld) setBack(held.el);
     held = null;
     stones?.appendChild(el);
@@ -329,6 +333,8 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   svg.addEventListener('pointercancel', letGo);
 
   /* ── the bells ── */
+  // Whatever is new in the window has just been drawn, and said.
+  seeStars();
   const news = screen.querySelector<HTMLElement>('.study-news');
   let newsTimer = 0;
   const tell = (words: string) => {
@@ -336,6 +342,11 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     news.textContent = words;
     window.clearTimeout(newsTimer);
     newsTimer = later(() => { news.textContent = ''; }, 6500);
+  };
+  /** With all nine stars lit, a stone taken up turns its circle of the sky. */
+  const touch = (color: string) => {
+    const words = turnSky(color, play);
+    if (words) tell(words);
   };
   const redrawDoor = () => {
     const old = svg.querySelector('.study-bells');
@@ -417,6 +428,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       const color = kept.stones.get(from);
       if (!el || !color || !Number.isInteger(to)) return;
       if (held) setBack(held.el);
+      touch(color);
       moveTo(el, from, to, color, 0, 0);
     }
   });
@@ -443,7 +455,13 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     switch (toy?.dataset.toy) {
       case 'bell': ring(Number(toy.dataset.weight) as Bell['weight']); break;
       case 'hook': play('clink'); break;
-      case 'window': fallingStar(); break;
+      case 'window':
+        if (allLit()) showSky(play);
+        else {
+          fallingStar();
+          if (skyFinds().stars.length) tell(skyWords());
+        }
+        break;
       case 'candle': breathe(toStage(event).x); break;
       case 'book': pullBook(toy); break;
       case 'hourglass': turnHourglass(toy); break;
@@ -457,7 +475,11 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       case 'bird': answer(toy, 'chime', '.songbird', ['none', 'rotate(-16deg)', 'rotate(12deg)', 'none']); break;
       case 'quill': dip(); answer(toy, 'paper', '.plume', ['none', 'rotate(-9deg)', 'rotate(5deg)', 'rotate(-3deg)', 'none']); break;
       case 'coins': answer(toy, 'clink', '.top-coin', ['none', 'translateY(-14px) scaleY(-1)', 'translateY(-9px) scaleY(1)', 'translateX(8px)']); break;
-      case 'compass': answer(toy, 'tick', '.needle', ['none', 'rotate(570deg)', 'rotate(540deg)']); break;
+      case 'compass':
+        if (allLit()) {
+          play('tick');
+          tell('The needle swings all the way round and settles on south again.');
+        } else answer(toy, 'tick', '.needle', ['none', 'rotate(570deg)', 'rotate(540deg)']); break;
       case 'moth': answer(toy, 'rustle', '.wings', ['none', 'translate(9px,-14px) rotate(25deg)', 'translate(-6px,-19px) rotate(-22deg)', 'translate(-8px,-9px)']); break;
       default: break;
     }
