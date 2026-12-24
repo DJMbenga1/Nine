@@ -6,6 +6,7 @@ import '@fontsource/bodoni-moda/700.css';
 import '../../src/style.css';
 import { castBell } from '../../src/art/bellwork';
 import { trader } from '../../src/art/den';
+import { headArt } from '../../src/art/headwork';
 import { instrumentArt } from '../../src/art/instruments';
 import { unique } from '../../src/art/ink';
 import { ENAMEL, INK } from '../../src/art/palette';
@@ -13,6 +14,7 @@ import { hash, rand } from '../../src/art/rough';
 import { darkPage, figurePicture } from '../../src/art/secretArt';
 import { stoneSvg } from '../../src/art/stones';
 import { ACHIEVEMENTS, MYSTERIES } from '../../src/achievements';
+import { automatonFinds } from '../../src/automaton';
 import type { Color, StoneType } from '../../src/game/types';
 
 type Id = typeof MYSTERIES[number]['id'] | typeof ACHIEVEMENTS[number]['id'];
@@ -132,6 +134,8 @@ const DRAW: Record<string, () => string> = {
       const star = Array.from({ length: 8 }, (_, i) => `${i ? 'L' : 'M'}${(Math.cos(i * Math.PI / 4) * (i % 2 ? 5.500 : 15)).toFixed(1)} ${(Math.sin(i * Math.PI / 4) * (i % 2 ? 5.500 : 15)).toFixed(1)}`).join('');
       return `<path transform="translate(${(128 + r * Math.cos(a)).toFixed(1)} ${(128 + r * Math.sin(a)).toFixed(1)})" d="${star}Z" fill="#fff2bf" stroke="${DARK}" stroke-width="2.500" stroke-linejoin="round"/>`;
     })).join('')}`, PAPER),
+  // The brass head with its crown hinged back, and The Scribe inside.
+  SLEEPING_AUTOMATON: () => plate(violet, set(headArt('', { ...automatonFinds(), opened: true, slip: true, turned: true }), 28, 18, 200, 224), PAPER),
   DISPUTES: () => plate(violet, `<g stroke="${DARK}" stroke-width="5" stroke-linejoin="round"><path d="M128 78Q82 48 34 66V192Q82 176 128 204Q174 176 222 192V66Q174 48 128 78Z" fill="${PAPER}"/><path d="M128 78V204" stroke-width="4"/></g>
     <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M56 126L74 147L107 98" stroke="#96281d"/><path d="M150 126L168 147L201 98" stroke="#24508a"/></g>`, PAPER),
 };

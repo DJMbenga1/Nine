@@ -1,4 +1,4 @@
-import { FIRST_THREE, automatonFinds } from '../automaton';
+import { FIRST_THREE, automatonFinds, type AutomatonFinds } from '../automaton';
 import { boardOf } from '../game/board';
 import type { BoardId, Color, InkMark } from '../game/types';
 import { dyed, grooves } from './copywork';
@@ -33,8 +33,8 @@ function gaze(board: BoardId, marks: readonly InkMark[]): string {
   return marks.map(({ pos }, i) => `--g${i}:translate(${n2(((points[pos].x - 50) / 50) * 6)}px,${n2(1.5 + (points[pos].y / 100) * 4)}px)`).join(';');
 }
 
-export function headArt(label: string): string {
-  const { last, asleep, strip, slip, turned, opened } = automatonFinds();
+export function headArt(label: string, finds: Readonly<AutomatonFinds> = automatonFinds()): string {
+  const { last, asleep, strip, slip, turned, opened } = finds;
   const looking = !opened && !turned && !!last;
   const writing = asleep || !!strip || slip;
   const quill = `<g${writing ? ' transform="translate(-62 74) rotate(16 150 96)"' : ''}>${path('M150 112Q152 62 186 22Q190 48 178 66L170 72L176 72Q168 98 150 112Z', PAPER, 1.8)}${line('M146 120L183 32M160 84L172 58M163 92L176 74', 1.2)}</g>`;
