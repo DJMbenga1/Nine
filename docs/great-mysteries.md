@@ -3,9 +3,9 @@
 Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
 This is a design document and it gives everything away.
 
-**Built now:** The Firmament and The Scribe, playable but hidden. Add `?found` to the address and both
-appear in the cabinet. The Fourth Bell and The Three Copyists are built and open to
-everyone. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+**Built now:** The Fourth Bell, The Three Copyists and The Missing Constellation, open to everyone. The last
+of them opens The Firmament. The Scribe is playable but hidden: add `?found` to the address and it appears
+in the cabinet, with The Firmament if that has not been found. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
 ## Rules that do not bend
@@ -142,9 +142,9 @@ The nine stars are the nine formations, three to a ring, in the order of the Led
 
 | Ring | West line | North line | East line | South line |
 |---|---|---|---|---|
-| Outer | Simple Mill | Linked Mill | Restoration | empty |
+| Outer | Simple Mill | Restoration | Linked Mill | empty |
 | Middle | Double Mill | Exchange | Bridge | empty |
-| Inner | Spectrum | Reflection | Perfect Ring | empty |
+| Inner | Reflection | Spectrum | Perfect Ring | empty |
 
 Nine stars fill three lines. The fourth is empty. That line is the missing constellation, and it is missing
 because it is where the other person sits.
@@ -160,6 +160,25 @@ The compass is what makes the answer unique. Without it, four turns of the whole
 teaches the board's one rule before the player owns it.
 
 **Leads to:** the chart, and south as the empty side. **Changes:** The Firmament and the Celestial Study.
+
+**As built** (`src/constellation.ts`, `src/constellationView.ts`, `src/art/skywork.ts`):
+
+- A star lights the first time a formation scores in any Attempt. The First Lesson and the debug panel do not
+  count. Formations in the player's saved best actions are credited. The study says when there is a new star.
+- The Codex's Astrolabe has "Look at the outermost ring": nine places, named once lit. The Ledger marks each
+  lit formation with its star. Stars that belong on one line have the same number of points: four, five, six.
+- With all nine lit, pressing the window opens it close to, with a compass and three stones on the sill. The
+  stones on the old board turn the sky as well. Phones and the keyboard have a key for the window.
+- The window's own bars are the four lines. Of 512 positions four fill three lines, and one has the south
+  empty. A wrong side is named, beside the compass. It takes ten touches from the start, in any order.
+- The low note for the empty line is the fourth bell.
+- The Orrery's disc hangs in the seventh place in the cabinet of boards, where everyone can reach it. The
+  room called The Orrery has to be earned, so nothing depends on it. The disc has nine pins and one worn line
+  with none. The chart comes out turned, and is laid with its empty side toward the player.
+- The chart stays on the examination table and in the Codex, beside The Firmament. On its back: "Three to a
+  side. We never filled the fourth. We thought somebody might come."
+- The Firmament joins the cabinet, the Codex and the table of Degrees. It is never closed on the ladder.
+- The Celestial Study is put up and taken down at the window.
 
 ## IV. The Sleeping Automaton
 
@@ -238,7 +257,7 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 
 | | Unlockable | Found in | State |
 |---|---|---|---|
-| 1 | The Firmament | The Missing Constellation | **Built, hidden** |
+| 1 | The Firmament | The Missing Constellation | **Built** |
 | 2 | The Scribe | The Sleeping Automaton | **Built, hidden** |
 | 3 | The Downstairs Workshop | The Fourth Bell | **Built** |
 | 4 | Reservation | The Fourth Bell | **Built** |
@@ -260,7 +279,7 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 20 | The Composition Table | The Last School | Planned |
 | 21 | The Archive | The Last School | Planned |
 | 22 | The Nine Fires | The Last School | Planned |
-| 23 | The Celestial Study | The Missing Constellation | Planned |
+| 23 | The Celestial Study | The Missing Constellation | **Built** |
 | 24 | The Morning Study | The Nine Fires | Planned |
 | 25 | The Last School Ending | The final puzzle | Planned |
 
@@ -296,6 +315,6 @@ A person who does should get more from it. That has not been tested with people.
 
 1. The First Lesson's record and the tablet, so the last puzzle has its first clue in place.
 2. The Fourth Bell and the examination table, since four of the others end there.
-3. The Missing Constellation and The Sleeping Automaton, whose rewards are already built.
+3. The Sleeping Automaton, whose reward is already built. The Missing Constellation is done.
 4. The Three Copyists, then The Other Practitioner, which depends on it.
 5. The Tenth Ink, then The Last School.

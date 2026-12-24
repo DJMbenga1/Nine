@@ -1,19 +1,24 @@
+import { skyFinds } from './constellation';
 import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
 import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import type { BoardId, InstrumentId } from './game/types';
 
 /**
- * What the cabinet shows. The Firmament and The Scribe have no way of being found yet, so they are left
- * out of it, and out of the Codex and the Degrees. `?found` in the address sets them out with the
- * others, to be tried. An Attempt begun with them can be continued without it.
+ * What the cabinet shows. The Firmament joins the others once The Missing Constellation is solved
+ * (constellation.ts). The Scribe has no way of being found yet, so it is left out, and out of the Codex
+ * and the Degrees. `?found` in the address sets out both, to be tried. An Attempt begun with them can be
+ * continued without it.
  */
 export function cabinetIds(search = typeof location === 'undefined' ? '' : location.search): { boards: readonly BoardId[]; devices: readonly InstrumentId[] } {
   const found = new URLSearchParams(search).has('found');
   return {
-    boards: found ? [...BOARD_IDS, ...HIDDEN_BOARD_IDS] : BOARD_IDS,
+    boards: found ? [...BOARD_IDS, ...HIDDEN_BOARD_IDS] : [...BOARD_IDS, ...foundBoards()],
     devices: found ? [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS] : INSTRUMENT_IDS,
   };
 }
+
+/** The boards found by solving something, in this player's game. */
+export const foundBoards = (): readonly BoardId[] => (skyFinds().opened ? ['firmament'] : []);
 
 /** Closed on the ladder (src/game/unlocks.ts). What `?found` sets out is not on the ladder, so it never is. */
 export function isLocked(open: readonly (BoardId | InstrumentId)[] | undefined, id: BoardId | InstrumentId): boolean {

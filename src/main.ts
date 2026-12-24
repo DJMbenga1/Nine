@@ -8,6 +8,8 @@ import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
+import { noteStars } from './constellation';
+import { FORMATION_IDS } from './game/defs';
 import './compact.css';
 import './stone-ui.css';
 import { bargainReady } from './game/game';
@@ -1950,7 +1952,10 @@ async function playAction(result: ActionResult) {
       marked = inscribe(keeperBook, result.state, session.reckoning);
       if (marked) bookSaved = saveBook(keeperBook);
     }
-    if (!result.state.lesson && !session.debug) noteAction(session.reckoning, result.state.boardId);
+    if (!result.state.lesson && !session.debug) {
+      noteAction(session.reckoning, result.state.boardId);
+      noteStars(FORMATION_IDS.filter((id) => result.state.formationCounts[id] > 0));
+    }
     if (score.exact === result.state.highestExact && score.exact !== '0' && score.exact !== session.bestReckoning?.total) {
       session.bestReckoning = session.reckoning;
     }

@@ -84,6 +84,9 @@ const FLAME = pt(410, 157);
 /** The window's sky, for a falling star to cross, in the scene's units: its sides, and the band above the roofs. */
 export const EG_SKY = { left: (WIN.x - WIN.r) * K, right: (WIN.x + WIN.r) * K, top: (WIN.y - 26) * K, low: (WIN.bottom - 28) * K } as const;
 
+/** The papered wall above the panelling, in the scene's units. */
+export const EG_WALL = { x: 14 * K, y: 17 * K, w: 452 * K, h: 105 * K } as const;
+
 /** Where the candle stands, in the scene's units: a breath from its left bends the flame to the right. */
 export const EG_CANDLE_AT: Pt = pt(FLAME.x * K, FLAME.y * K);
 
