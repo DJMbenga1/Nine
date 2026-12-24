@@ -158,7 +158,7 @@ import { canStartEngraving, inventoryReport, type InventoryReport } from './game
 import './degree.css';
 import './unlock.css';
 import './finale.css';
-import { ladderOn, loadLadder, markSeen, giveFind, noteDeeds, noteFinds, opened } from './profile';
+import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
@@ -166,11 +166,16 @@ import { loadAttempt, resumable, saveAttempt } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets } from './secrets';
 import { showLeaves, type LeafId } from './secretView';
 import { deedsIn } from './game/unlocks';
+import { allSettled, copyFinds } from './copyists';
+import { earnedIds, tellMystery, tellSteam } from './achievements';
+import { desktop, isRelease, switches } from './desktop';
+import { watchPads } from './pad';
+import './pad.css';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
 
 // A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
-const balanceChoice = new URLSearchParams(location.search).get('balance');
+const balanceChoice = new URLSearchParams(switches()).get('balance');
 if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
@@ -326,7 +331,7 @@ const session: Session = {
   sheetOpen: false,
   caseOpen: false,
   menu: null,
-  debug: new URLSearchParams(location.search).has('debug') || readFlag('ninefold-debug'),
+  debug: new URLSearchParams(switches()).has('debug') || (!isRelease() && readFlag('ninefold-debug')),
   selectedHand: null,
   selectedPos: null,
   hover: null,
@@ -392,12 +397,12 @@ const session: Session = {
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
-const ladder = loadLadder(ladderOn(location.search), keeperBook);
+const ladder = loadLadder(ladderOn(switches()), keeperBook);
 let selectedDegree = degreeBook.unlocked;
 let finale: Finale | undefined;
 let newDegree: number | undefined;
 let unsavedDegree = false;
-const askedRoom = askedTheme(location.search);
+const askedRoom = askedTheme(switches());
 /** A room earned since he last greeted the practitioner: he says so at the next visit. */
 let freshRoom: WorkshopTheme | null = null;
 
@@ -654,7 +659,13 @@ const view = createView(app, {
     session.caseOpen = false;
     paint();
   },
+  setFullscreen(on) {
+    desktop()?.setFullscreen(on);
+    // The window changes a moment after it is asked.
+    window.setTimeout(paint, 400);
+  },
   toggleDebug() {
+    if (isRelease()) return;
     session.debug = !session.debug;
     writeFlag('ninefold-debug', session.debug);
     paint();
@@ -1378,7 +1389,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.key === '`' || event.code === 'Backquote') {
+  if (!isRelease() && (event.key === '`' || event.code === 'Backquote')) {
     event.preventDefault();
     session.debug = !session.debug;
     writeFlag('ninefold-debug', session.debug);
@@ -1617,7 +1628,7 @@ if (LOOK_NEW) {
 // So do the pictures in the books, each filled in where its place was kept.
 if (LOOK_NEW) void fetchCodexArt();
 // The Shopkeeper's short film plays over the study as the game opens.
-if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), location.search)) {
+if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
   preludeShowing = true;
   followMusic();
   playPrelude({
@@ -1630,6 +1641,15 @@ if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill()
     },
   });
 }
+
+// What was won before Steam was there to hear of it.
+if (desktop()) {
+  tellSteam(earnedIds(loadProfile()));
+  tellMystery('FOURTH_BELL', bellFinds().open);
+  tellMystery('THREE_COPYISTS', copyFinds().bound);
+  tellMystery('DISPUTES', allSettled());
+}
+watchPads();
 
 // The desktop shell permits autoplay, even on a launch that skips the film.
 // On the web the first gesture still unlocks the shared context.
@@ -1884,7 +1904,7 @@ function resolveChosen(result: ActionResult) {
  * The Crescendo holds through one quiet action before it breaks (src/crescendo.ts, `stepChain`).
  * `?crescendo=strict` plays the earlier rule, where any action that scores nothing breaks it, for comparison.
  */
-const CRESCENDO_HOLDS = new URLSearchParams(location.search).get('crescendo') !== 'strict';
+const CRESCENDO_HOLDS = new URLSearchParams(switches()).get('crescendo') !== 'strict';
 
 async function playAction(result: ActionResult) {
   if (!result.ok || !result.snapshot || !result.motion) return;
@@ -5062,7 +5082,7 @@ function freshSeed(): number {
 }
 
 function readStrain(): Tier | null {
-  const raw = new URLSearchParams(location.search).get('strain');
+  const raw = new URLSearchParams(switches()).get('strain');
   if (raw == null || raw === '') return null;
   const tier = Number(raw);
   return Number.isInteger(tier) && tier >= 0 && tier <= 4 ? (tier as Tier) : null;
