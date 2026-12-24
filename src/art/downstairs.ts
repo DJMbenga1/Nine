@@ -5,6 +5,7 @@ import { M, castBell, cutout, numeral, quadPts, rectPath, seed, shadeIn } from '
 import { curve, lines, n2, poly, pt, toneLines } from './ink';
 import { INK } from './palette';
 import type { Rand } from './rough';
+import type { Counter } from '../practitioner';
 
 /**
  * Downstairs: the Workshop's other half, under the study's floor. The boards are overhead with the
@@ -125,18 +126,23 @@ function counter(x: number, y: number, w: number, h: number, r: Rand): string {
 }
 
 /** The other counter, and the chair drawn up to it: a little farther out than it was. */
-function other(visits: number, r: Rand): string {
-  const out = Math.min(9, Math.max(0, visits - 1)) * 9;
+function other(visits: number, r: Rand, post: Counter): string {
+  // Once it has been taken it stands well out, and stays there.
+  const out = post === 'open' ? 96 : Math.min(9, Math.max(0, visits - 1)) * 9;
   const x = 402 + out;
   const chair = `<g class="below-chair" data-out="${out}">
     ${lines(`M${x + 10} 760L${x - 2} 858M${x + 74} 760L${x + 88} 858M${x + 22} 760L${x + 18} 838M${x + 66} 760L${x + 72} 838`, 8, M.line)}
     ${cutout(rectPath(x + 4, 598, 11, 152), M.wood, 2.2)}${cutout(rectPath(x + 73, 598, 11, 152), M.wood, 2.2)}
     ${[616, 654, 692].map((y) => cutout(`M${x + 14} ${y}Q${x + 44} ${y - 9} ${x + 74} ${y}v17Q${x + 44} ${y + 9} ${x + 14} ${y + 17}Z`, M.board, 1.8)).join('')}
     ${cutout(`M${x - 4} 748H${x + 92}L${x + 98} 768H${x - 10}Z`, M.red, 2.4)}</g>`;
+  const things = post === 'letter' || post === 'back' || post === 'chair'
+    ? `<g class="below-post">${cutout('M216 632H270V662H216Z', M.lamp, 2)}${lines('M216 632L243 651L270 632', 1.8, M.line)}</g>`
+    : post === 'open' ? cutout('M212 654H276L284 662H204Z', M.board, 1.8) + lines('M222 657H266M218 660H271', 1, M.line)
+      + [[222, M.red], [244, M.brass], [264, M.red]].map(([x, fill]) => `<ellipse cx="${x}" cy="652" rx="6" ry="4" fill="${fill}" stroke="${M.line}" stroke-width="1.4"/>`).join('') : '';
   return `<g class="below-other" data-act="other-counter"><title>The other counter</title>
     ${counter(60, 662, 330, 170, r)}
     ${cutout('M150 662V640H214V662Z', M.leaf, 1.6)}${lines('M158 648H206M158 654H194', 1.2, M.line)}
-    ${cutout('M280 662q-14 0 -14 -14h36q0 14 -14 14Z', M.brass, 1.6)}${chair}</g>`;
+    ${cutout('M280 662q-14 0 -14 -14h36q0 14 -14 14Z', M.brass, 1.6)}${things}${chair}</g>`;
 }
 
 function examination(r: Rand): string {
@@ -155,7 +161,7 @@ function examination(r: Rand): string {
     <ellipse cx="1124" cy="714" rx="42" ry="17" fill="none" stroke="${M.brass}" stroke-width="4"/></g>`;
 }
 
-export function downstairsScene(visits: number): string {
+export function downstairsScene(visits: number, at: Counter = 'bare'): string {
   const r = seed('downstairs');
   const candle = `<g>${ENGRAVED ? '' : `<circle cx="452" cy="540" r="190" fill="${INK.gilt}" opacity="0.05"/><circle cx="452" cy="540" r="110" fill="${INK.gilt}" opacity="0.07"/>`}
     ${cutout('M443 604V556h18v48Z', M.leaf, 1.8)}<path class="below-flame" d="M452 554q-13 -12 0 -36q13 24 0 36Z" fill="${M.lamp}" stroke="${M.line}" stroke-width="1.6"/></g>`;
@@ -163,6 +169,6 @@ export function downstairsScene(visits: number): string {
     ${wall(r)}${overhead(r)}${roots(1430, r, 330)}${roots(420, r, 190)}${stair(r)}${cabinet(r)}
     ${lines('M905 66V296', 2.6, ENGRAVED ? M.line : INK.vellum)}
     <g class="below-bell" data-act="ninth-bell"><title>Ring the bell</title><g class="swing" style="transform-origin:905px 290px">${castBell(905, 300, 104, r)}${numeral(905, 366, 'IX', 26)}</g><rect x="845" y="280" width="120" height="140" fill="transparent"/></g>
-    ${keeper(r)}${candle}${counter(430, 600, 520, 112, r)}${other(visits, r)}${examination(r)}
+    ${keeper(r)}${candle}${counter(430, 600, 520, 112, r)}${other(visits, r, at)}${examination(r)}
   </svg>`;
 }

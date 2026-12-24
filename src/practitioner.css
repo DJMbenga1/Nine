@@ -1,0 +1,91 @@
+/* The Other Practitioner (practitionerView.ts): the strokes, the back of the record, the letters and Correspondence. */
+.far-stroke {
+  /* Clear of the widest Affliction's ring, and always toward the middle of the board. */
+  position: absolute; width: 3.4%; height: 1%; margin: -.5% 0 0 -1.7%; border-radius: 50%; pointer-events: none;
+  transform: translate(calc(var(--side) * 145%), -460%) rotate(calc(var(--side) * 40deg));
+  background: #fffdf6; box-shadow: 0 0 0 .6px rgba(36, 25, 17, .75), 0 0 3px 1px rgba(255, 253, 246, .5);
+}
+.record-keys + .far-turn, .far-turn {
+  display: block; margin: .5em auto 0; min-height: 44px; padding: .2em .8em; cursor: pointer; border: 0; background: none; color: inherit;
+  font: italic 400 1.05em/1.2 'EB Garamond', Georgia, serif; text-decoration: underline; text-underline-offset: .2em;
+}
+.far-page { width: min(640px, 96vw); }
+.far-hand { font: 400 1.75em/1.12 'IM Fell English', serif; font-style: italic; transform: rotate(-.7deg); }
+.bell-page .far-hand { margin: .45em 0 .2em; }
+.far-hand.small { font-size: 1.22em; }
+.far-face { width: min(100%, 46dvh); margin: 10px auto; }
+.far-record, .far-room { display: block; width: 100%; height: auto; border: 1px solid var(--bell-ink); }
+.far-did { min-height: 1.4em; text-align: center; font-style: italic; }
+.far-theirs span { display: inline-block; width: 1.7em; height: 1.7em; margin-right: .3em; vertical-align: -.5em; }
+.far-theirs svg, .far-theirs span svg { display: block; width: 100%; height: 100%; }
+.far-reply { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--bell-ink); }
+.far-back { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.far-back .paper-board { width: 100%; margin: 0; }
+.bell-page.far-letter { width: min(900px, 97vw); }
+.bell-page.pair-page { width: min(1040px, 97vw); }
+.pair-page .paper-table { grid-template-columns: min(66dvh, 54%) minmax(0, 1fr); }
+.far-letter .paper-table { grid-template-columns: min(44dvh, 54%) minmax(0, 1fr); }
+.pair-intent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* A stone of theirs has a stroke of blue pencil under it. */
+.paper-point.theirs::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: -13%; height: 3px; background: var(--copy-c); border-radius: 2px; }
+.paper-tag { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; padding: 0 .3em; white-space: nowrap; font: 400 14px/1.35 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
+
+.pair-partners { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bell-page .pair-partners button { display: grid; align-content: start; gap: 4px; padding: .5em .7em; text-align: left; }
+.pair-partners b { font: 400 1.18em/1.15 'IM Fell English', serif; }
+.pair-partners span { font-size: .92em; line-height: 1.25; }
+.pair-choose { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+.pair-choose select { min-height: 40px; padding: .2em .4em; font: inherit; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid currentColor; border-radius: 0; }
+
+.pair-table h3, .pair-details h4 { margin: 0; font: 400 1.3em/1.2 'IM Fell English', serif; color: inherit; letter-spacing: 0; text-transform: none; }
+.pair-details h4 { font-size: 1.12em; margin-top: .6em; }
+.bell-page .pair-score { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1em; margin: 0 0 4px; }
+.pair-bar { height: 7px; border: 1px solid var(--bell-ink); margin-bottom: 12px; }
+.pair-bar i { display: block; height: 100%; background: var(--copy-c); transition: width .4s; }
+.pair-hands { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 14px; }
+.bell-page .pair-across { display: flex; align-items: center; gap: 4px; margin: 0; }
+.pair-across span { font-size: .88em; margin-right: .3em; }
+.pair-across svg { width: 30px; height: 30px; }
+.bell-page .pair-plan { min-height: 2.7em; margin: .5em 0 0; }
+.pair-log { min-height: 6.4em; }
+.bell-page .pair-log p { margin: .25em 0; }
+.pair-log .far-hand { display: inline-block; }
+.pair-gifts { display: grid; gap: 8px; }
+.bell-page .pair-gifts button { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: .5em .7em; text-align: left; line-height: 1.25; }
+.pair-gifts b { display: block; font: 400 1.15em/1.2 'IM Fell English', serif; }
+.pair-gifts svg { display: block; width: 52px; height: 52px; }
+.pair-details { margin-top: 12px; border-top: 1px solid; padding-top: 6px; font-size: .94em; line-height: 1.28; }
+.pair-details summary { cursor: pointer; min-height: 32px; }
+.pair-relics { list-style: none; margin: 0; padding: 0; }
+.pair-relics li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; margin: .35em 0; }
+.pair-relics svg { width: 30px; height: 30px; }
+
+@media (max-width: 700px) {
+  .far-letter .paper-table { grid-template-columns: minmax(0, 1fr); }
+  .far-back { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); gap: 10px; }
+  .pair-partners { grid-template-columns: minmax(0, 1fr); }
+  .far-hand { font-size: 1.45em; }
+  .far-stroke { width: 4%; height: 1.3%; }
+  .pair-page .paper-table { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .pair-bar i { transition: none; } }
+:root[data-motion="still"] .pair-bar i { transition: none; }
+
+@supports (--engraved: 1) {
+  :root.edition-engraved .far-stroke { background: #fffdf6; box-shadow: 0 0 0 .8px #241911; }
+  :root.edition-engraved :is(.paper-point.theirs::before, .pair-bar i) { background: #24508a; }
+}
+/* The chosen stone keeps its paper: the ring around it says enough. */
+.bell-page.pair-page .paper-hand button:is(:hover, [aria-pressed="true"]):not(.exam-piece) { background: none; }
+@supports (--engraved: 1) {
+  :root.edition-engraved .bell-page.pair-page .paper-hand button:is(:hover, [aria-pressed="true"]):not(.exam-piece) { background: none; }
+}
+/* On the engraved record's sheet everything has its place. This one is above the first key. */
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  :root.edition-engraved .end-screen .far-turn {
+    position: absolute; z-index: 1; left: calc(248 * var(--pu)); top: calc(235 * var(--pu)); width: calc(106 * var(--pu)); min-height: calc(17 * var(--pu));
+    margin: 0; padding: 0; text-align: left; font-size: calc(6.4 * var(--pu)); line-height: 1.15;
+  }
+  :root.edition-engraved .end-screen .record-keys:has(.key:nth-child(4)) + .far-turn { left: calc(138 * var(--pu)); }
+}

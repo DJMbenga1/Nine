@@ -238,6 +238,38 @@ The writer is one of the nine who kept a lamp. The Shopkeeper was the youngest. 
 
 **Leads to:** leaving a move, and sending it. **Changes:** the second chair and Correspondence.
 
+### As built
+
+- The strokes need the stair open and one of the copyists' inks matched. There is one to a Measure. They follow
+  a line from end to end, then another from where it stopped, and never turn back, so the third, fifth, seventh
+  and ninth each close a line. They are drawn beside the point and change nothing.
+- The closing record can be turned over whenever it has strokes. Three are enough to bring the first envelope.
+- There are five letters: *One mill apiece*, *Leave me a Restoration*, *Two at once*, *Finish one, and I will
+  finish the one across from it*, and *Leave me the middle one*. The second and fifth are the final puzzle in
+  small. None is on The Classic. The second gives three actions and is best answered with one.
+- Any page can be sent. The writer tries every action they have, on the game's own scorer, and does what was
+  asked if anything will do it, so there is more than one right answer to some. A wrong page comes back with a
+  word about why, and the letter is set out again.
+- The last envelope holds the drawing and the invitation.
+
+**Correspondence.** Nine Measures on any board the player has. Each side has its own bag, hand, device and
+relics. They act in turn and share 14 actions, one board and one target. A mill counts whoever its stones
+belong to, and nobody slides what is not theirs. What the partner means to do next is drawn in blue pencil and
+may change with the player's action. Between Measures each takes one relic or inscription. There is no purse,
+no Workshop and no Affliction. The Scribe stays home, since it needs a Workshop to circle its strip. Targets are
+150, 300, 500, 800, 1,200, 1,700, 2,400, 3,200 and 4,200.
+
+| Partner | Comes | Device | Plays |
+|---|---|---|---|
+| The Blue Pencil | With the chair | The Astrolabe | Looks hardest at what you could do next. Blue, Exchanges, Restorations |
+| The Geometer | After three Measures with The Blue Pencil | The Carillon | Crossing lines, Bridges, Double Mills |
+| The Alchemist | After six with either | The Balance | Takes inscriptions two times in three |
+| The Shopkeeper | After all nine with each of the others | The Reckoner | Takes nothing and gives the player his choice |
+
+Simulated, eight Attempts for each partner on The Classic: a player as good as the partner finished all nine in
+11 of 32, and one who played four actions in ten at random in 5 of 32, more often stopping around Measure V or
+VI. That is a small sample, and nobody has played it blind.
+
 ## VI. The Tenth Ink
 
 **Already in the game:** ash as the tenth ink, seen only Beyond the Ninth; the moth; the still in the
@@ -283,11 +315,11 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 6 | The Examination Table | The Fourth Bell | **Built** |
 | 7 | The Book of Disputes | The Three Copyists | **Built** |
 | 8 | The Fourth Handwriting | The Three Copyists | **Built** |
-| 9 | Correspondence | The Other Practitioner | Planned |
-| 10 | The Geometer | Correspondence | Planned |
-| 11 | The Alchemist | Correspondence | Planned |
-| 12 | The Blue Pencil | Correspondence | Planned |
-| 13 | The Shopkeeper, as a partner | Correspondence, very late | Planned |
+| 9 | Correspondence | The Other Practitioner | **Built** |
+| 10 | The Geometer | Correspondence | **Built** |
+| 11 | The Alchemist | Correspondence | **Built** |
+| 12 | The Blue Pencil | Correspondence | **Built** |
+| 13 | The Shopkeeper, as a partner | Correspondence, very late | **Built** |
 | 14 | Ash Sight | The Tenth Ink | Planned |
 | 15 | The Afterimage | The Tenth Ink | Planned |
 | 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | Planned |
@@ -334,5 +366,5 @@ A person who does should get more from it. That has not been tested with people.
 1. The First Lesson's record and the tablet, so the last puzzle has its first clue in place.
 2. The Fourth Bell and the examination table, since four of the others end there.
 3. The Sleeping Automaton, whose reward is already built. The Missing Constellation is done.
-4. The Three Copyists, then The Other Practitioner, which depends on it.
+4. The Three Copyists, then The Other Practitioner, which depends on it. Both are done.
 5. The Tenth Ink, then The Last School.

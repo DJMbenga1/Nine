@@ -14,6 +14,8 @@ import { HAND, copyFinds } from './copyists';
 import { chartArt } from './art/skywork';
 import { skyFinds } from './constellation';
 import { automatonFinds } from './automaton';
+import { counterWords, farPiece, recordPiece } from './practitionerView';
+import { practitionerFinds, type Counter } from './practitioner';
 import './bell.css';
 
 /**
@@ -116,17 +118,19 @@ const CHAIR = [
 
 const line = (lines: readonly string[], n: number) => lines[(Math.max(1, n) - 1) % lines.length];
 
-export function downstairsMarkup(visits: number): string {
+export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
+  const other = counterWords(at);
   return `<div class="screen below" data-visits="${visits}">
-    <div class="below-stage">${downstairsScene(visits)}</div>
+    <div class="below-stage">${downstairsScene(visits, at)}</div>
     <section class="below-page" aria-labelledby="below-title">
       <h2 id="below-title" tabindex="-1">The Downstairs Workshop</h2>
       <p class="below-line" role="status">${line(GREETING, visits)}</p>
       ${visits === 1 ? '<p class="below-news">He now offers <b>Reservation</b>. Once an Attempt, set one unsold ware apart. It will be in the next Workshop beside the others.</p>' : ''}
+      ${other.news ? `<p class="below-news">${other.news}</p>` : ''}
       <nav aria-label="Downstairs">
         <button type="button" data-act="lost-things">Cabinet of Lost Things</button>
         <button type="button" data-act="examination">Examination table</button>
-        <button type="button" data-act="other-counter">The other counter</button>
+        <button type="button" data-act="other-counter">${other.key}</button>
         <button type="button" data-act="ninth-bell">Ring the bell, IX</button>
         <button type="button" data-act="title">Return upstairs</button>
       </nav>
@@ -212,6 +216,8 @@ export function pieces(): Piece[] {
     { id: 'tenth', name: 'a drawing of a tenth board', front: () => readyCodexArt('slip-tenth-board'), back: () => blankBack('the drawing') },
     ...(copyFinds().bound ? [{ id: 'copyists', name: 'the three hands, bound', front: () => coverArt('The Three Copyists'), back: () => blankBack('the book') }] : []),
     ...(skyFinds().charted ? [{ id: 'chart', name: 'the star chart', front: () => chartArt(), back: () => chartBack }] : []),
+    ...(practitionerFinds().record ? [{ id: 'record', name: 'the back of a closing record', front: recordPiece, back: () => blankBack('the record') }] : []),
+    ...(practitionerFinds().open ? [{ id: 'far', name: 'a drawing from the second chair', front: farPiece, back: () => '<div class="piece-blank piece-written"><p>You sit very still when you are thinking. I had time to do the hands.</p></div>' }] : []),
   ];
 }
 

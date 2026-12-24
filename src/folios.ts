@@ -48,6 +48,8 @@ import { TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
 import { bellFinds } from './fourthBell';
+import { LETTERS, practitionerFinds } from './practitioner';
+import { farRoom } from './art/farside';
 import { darkPage, figurePicture, nineLamp, unsignedPage } from './art/secretArt';
 import { endingsFor, omensOvercome, secrets } from './secrets';
 import { loadProfile } from './profile';
@@ -100,6 +102,7 @@ function looseLeaves(): Entry[] {
   const signed = secrets().has('signed');
   const done = omensOvercome();
   const ending = endingsFor(best, true).at(-1);
+  const { answered: { length: letters }, open: chair } = practitionerFinds();
   return [
     {
       name: 'The lamp on the counter',
@@ -130,6 +133,14 @@ function looseLeaves(): Entry[] {
         : `A line for every Omen, each written by whoever overcame it. ${done} of ${OMEN_IDS.length} are in your hand. There is room at the foot for a name.`,
       note: signed ? 'The ninth page of the locked drawer is loose.' : 'I should like to know who finishes this.',
     },
+    ...(letters ? [{
+      name: 'Letters from the other counter',
+      ...(chair ? { art: () => farRoom('') } : {}),
+      rule: chair ? 'Five letters in blue pencil, and a drawing of the room downstairs as it looks from the second chair.'
+        : `${letters === 1 ? 'One letter' : `${['Two', 'Three', 'Four', 'Five'][letters - 2]} letters`} in blue pencil, each asking for something to be left for the writer to do. ${letters < LETTERS.length ? 'There will be more.' : 'There is one more envelope downstairs.'}`,
+      note: chair ? 'One of nine who kept a lamp. The Shopkeeper was the youngest of them.' : 'The hand is the one that wrote in blue in these margins.',
+      act: { act: 'letters', words: 'Read the letters' },
+    }] : []),
   ];
 }
 

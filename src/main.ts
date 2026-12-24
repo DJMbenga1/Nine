@@ -32,6 +32,7 @@ import { LOOK_NEW } from './look';
 import { watchAction } from './automaton';
 import { memoKey } from './automatonView';
 import { noteMeasure } from './measures';
+import { strokesOf } from './practitioner';
 import { cabinetIds, isLocked } from './found';
 import { bellFinds, goDown } from './fourthBell';
 import { noteGone, noteLeft, noteRack } from './lostThings';
@@ -3883,6 +3884,7 @@ function present(): Model {
     turning: preview.turning,
     ink: game?.phase === 'playing' && !kept && activeInstrument(game) === 'scribe' ? inkAhead(game.instrument) : [],
     memo: game?.phase === 'playing' && !kept && !game.lesson && activeInstrument(game) === 'automaton' ? memoKey(game.boardId, game.instrument.strokes) : [],
+    strokes: strokesOf(game),
     tithes: game?.tithes,
     compassStone: game?.phase === 'playing' ? game.memory.compassStone : undefined,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,
