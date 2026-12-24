@@ -48,7 +48,10 @@ import {
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
 import { egBeyondPlate, egLeaveLeaf, egOpeningPlate, egPauseLeaf } from './art/engraved/plates/pages';
 import type { StudyToy } from './audio';
-import { studyLayout, studyLit, wireStudy } from './study-toys';
+import { studyDoor, studyLayout, studyLit, wireStudy } from './study-toys';
+import { studyBells } from './art/bellwork';
+import { studyHands, askAboutChair, downstairsMarkup, showCabinet, showExamination, showFigure, showTag, wireDownstairs } from './bellView';
+import { NINTH_STEP, bellFinds } from './fourthBell';
 import { wireLab, wireOddities } from './lab-toys';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
 import { THEME_INFO, type WorkshopTheme } from './themes';
@@ -63,7 +66,7 @@ import { cabinetIds } from './found';
 import { RING_NAMES, inkMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
-import type { InkMark, LedgerEntry, NatureGift } from './game/types';
+import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
 import { millSeal } from './art/engraved/mill';
 import { radiance, victoryCrest } from './art/engraved/radiance';
@@ -171,7 +174,7 @@ export interface Model {
   finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
-  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
+  screen: 'title' | 'downstairs' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   quickStart: boolean;
@@ -303,6 +306,8 @@ export interface Model {
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
+  /** Reservation, if he offers it in this Attempt. */
+  reservation?: Reservation;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
@@ -489,6 +494,10 @@ export interface Hooks {
   prizeCue: PrizeCue;
   /** One of the small things of the study behind the main menu, or of the laboratory behind the Shopkeeper, pressed: its sound (`step` counts the sign's letters). */
   toy(kind: StudyToy, step?: number): void;
+  /** Down the stair behind the study's desk. */
+  downstairs(): void;
+  /** Reservation: set a ware apart for the next Workshop. */
+  reserve(kind: WareKind, offer: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
   wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
@@ -879,6 +888,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'settings') hooks.settings();
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
+    else if (act === 'bell-tag') showTag(hooks.toy);
+    else if (act === 'bell-figure') showFigure(hooks.toy);
+    else if (act === 'downstairs') hooks.downstairs();
+    else if (act === 'lost-things') showCabinet(hooks.toy);
+    else if (act === 'examination') showExamination(hooks.toy);
+    else if (act === 'other-counter') {
+      hooks.toy('creak');
+      askAboutChair(screen);
+    } else if (act === 'ninth-bell') {
+      hooks.toy('bell', NINTH_STEP);
+      const swing = screen.querySelector('.below-bell .swing');
+      swing?.classList.remove('ringing');
+      void swing?.getBoundingClientRect();
+      swing?.classList.add('ringing');
+    }
+    else if (act === 'reserve-ware') hooks.reserve((actEl.dataset.kind ?? 'relic') as WareKind, Number(actEl.dataset.offer));
     else if (act === 'menu-resume') hooks.menu(null);
     else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
@@ -1564,6 +1589,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.innerHTML = titleMarkup(next.choice.instrument, next.canContinue);
         wireTitle(screen);
         wireStudy(screen, hooks.toy);
+      }
+      else if (next.screen === 'downstairs') {
+        screen.innerHTML = downstairsMarkup(bellFinds().visits);
+        wireDownstairs(screen);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
@@ -5328,7 +5357,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
   return `<div class="screen study">
-    <div class="study-stage">${studyScene(instrument, 7, studyLayout(), canContinue)}</div>
+    <div class="study-stage">${studyScene(instrument, 7, studyLayout(), canContinue, studyBells(studyDoor()))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -5341,6 +5370,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
       </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
+    ${studyHands(studyLayout())}
+    <p class="study-news" role="status"></p>
   </div>`;
 }
 
@@ -6185,8 +6216,10 @@ function endMarkup(model: Model): string {
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
     : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
   // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
-  const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : ['closing-bell', 'closing-candle'];
-  const corners = LOOK_NEW ? `<div class="cert-pictures" aria-hidden="true">${codexArt(pictures[0], 'cert-picture cert-left')}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
+  const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : [bellFinds().open ? 'closing-bell-free' : 'closing-bell', 'closing-candle'];
+  const first = stats.victory ? codexArt(pictures[0], 'cert-picture cert-left')
+    : `<button type="button" class="cert-picture cert-left bell-tag-key" data-act="bell-tag" aria-label="The bell by the board. Read its tag.">${codexArt(pictures[0])}</button>`;
+  const corners = LOOK_NEW ? `<div class="cert-pictures">${first}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
   // The engraved edition lays the record on its plate VI.
   return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}${corners ? ' pictured' : ''}" aria-labelledby="end-title">
     ${ENGRAVED ? `<div class="record-leaf" aria-hidden="true">${egRecordPlate(stats.victory)}</div>` : ''}
@@ -6871,6 +6904,8 @@ interface WareFacts {
   rule: string;
   price: number;
   sold: boolean;
+  /** Set apart for the next Workshop, so off this stand. */
+  reserved?: true;
   /** Why it cannot be bought now: the purse is short, every stone already carries it, a study was taken. */
   why: string | null;
   /** What the key says: Buy, or the choice that comes before anything is paid. */
@@ -6975,6 +7010,14 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
 }
 
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
+  const facts = plainFacts(model, kind, offer);
+  const shop = model.shop;
+  if (!facts || !shop) return facts;
+  const lists = { stock: shop.stock, relic: shop.relics, bonus: shop.bonus, stone: shop.stones, service: shop.services, engraving: shop.engravings, mastery: shop.mastery };
+  return lists[kind]?.[offer]?.reserved ? { ...facts, reserved: true } : facts;
+}
+
+function plainFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
   const shop = model.shop;
   if (!shop) return null;
   const seed = model.round * 97;
@@ -7055,7 +7098,7 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
   const item = shop.mastery[offer];
   if (!item) return null;
   const card = studyCard(model, item.id, item.type ?? 'study', item.sold ? item.at : undefined);
-  const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
+  const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold && !entry.reserved)) && !item.sold;
   const price = card.price ?? 0;
   return {
     kind, offer, name: FORMATION_DEFS[item.id].name, rarity: null,
@@ -7150,8 +7193,11 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
-  const bays = baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
+  const bays = baysOf(shop).filter((bay) => bay.kind !== shop.laid?.kind || bay.offer !== shop.laid.offer).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
   const bonus = (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known);
+  // The ware reserved at the last visit stands with the extra relics, apart from the ordinary four.
+  const laid = shop.laid && wareFacts(model, shop.laid.kind, shop.laid.offer);
+  if (laid) bonus.push({ ...laid, plate: { title: 'Reserved', sub: (laid.plate ?? PLATES[laid.kind]).sub } });
   // No two things on his stand ever share a number.
   const used = new Set<number>();
   for (const facts of [...bays, ...bonus]) {
@@ -7202,12 +7248,12 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${facts.rarity}</span>` : facts.badge ? `<span class="ware-badge">${facts.badge}</span>` : '';
   const gain = facts.gain && !small ? `<span class="ware-gain"><b>${facts.gain.figure}</b><i>${facts.gain.head}</i></span>` : '';
   const price = facts.sold
-    ? '<span class="ware-sold">Sold</span>'
+    ? `<span class="ware-sold${facts.reserved ? ' reserved' : ''}">${facts.reserved ? 'Reserved' : 'Sold'}</span>`
     : `<span class="ware-price${facts.price === 0 ? ' free' : ''}">${facts.price === 0 ? 'Free' : `$${facts.price}`}</span>`;
   // The slip by the purse reads what was bought off the card itself, so a sold card carries none of it.
   const slip = facts.sold ? '' : ` data-name="${facts.name}" data-price="${figure}" data-where="${facts.placard}"`;
   const change = ENGRAVED && facts.gain ? `, ${facts.gain.figure}` : '';
-  const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
+  const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.reserved ? 'reserved' : facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
   // When comparing offers, the shortfall or copy count takes the catalogue number's place.
   const note = ENGRAVED && !facts.sold && !small
@@ -7250,13 +7296,16 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
   const figure = priceWords(facts.price);
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${rarityMark(facts.rarity, seed)}${facts.rarity}</span>` : '';
   const after = facts.sold
-    ? '<p class="detail-after">Sold. Restock to see new items.</p>'
+    ? `<p class="detail-after">${facts.reserved ? 'It will be in the next Workshop, at this price.' : 'Sold. Restock to see new items.'}</p>`
     : facts.why
       ? `<p class="detail-after short">${whyWords(model, facts)}</p>`
       : `<p class="detail-after" aria-label="Your purse, $${model.money}, will hold $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
   const key = facts.sold
-    ? '<p class="detail-sold">Sold</p>'
+    ? `<p class="detail-sold">${facts.reserved ? 'Reserved' : 'Sold'}</p>`
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}${facts.verb.length > 6 ? ' long' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
+  const reserve = model.reservation && !model.reservation.used && !facts.sold
+    ? `<button type="button" class="ware-reserve" data-act="reserve-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-label="Reserve ${facts.name} for the next Workshop. Once an Attempt.">Reserve <span>once an Attempt</span></button>`
+    : '';
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
       <span class="detail-art" aria-hidden="true">${facts.art}</span>
       <div class="detail-words">
@@ -7266,6 +7315,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
       </div>
       <div class="detail-buy">
         ${key}
+        ${reserve}
         ${after}
         ${facts.sold || (ENGRAVED && facts.why) ? '' : ENGRAVED
           ? '<p class="detail-quick">Double-click or press <kbd>B</kbd> to buy</p>'
@@ -7375,8 +7425,13 @@ function nextMeasureMarkup(model: Model, open: boolean): string {
  * The name and head of the extra relics set apart on the stand. Only what an Omen earned is credited to
  * it: The Appraiser's relic goes under its own name, and the two together under a plain one.
  */
-export function bonusHeading(bonus: Shop['bonus']): { label: string; head: string } {
+export function bonusHeading(bonus: Shop['bonus'], reserved = false): { label: string; head: string } {
   const all = bonus ?? [];
+  if (reserved) {
+    return all.length
+      ? { label: 'Set apart: extra relics, and the ware you reserved', head: 'Set apart <span>· extra, and reserved</span>' }
+      : { label: 'The ware you reserved', head: 'Reserved <span>· from your last visit</span>' };
+  }
   const appraised = all.filter((offer) => offer.appraiser).length;
   const appraiser = RELIC_DEFS.appraiser.name;
   const plural = all.length > 1 ? 's' : '';
@@ -7398,7 +7453,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
   const { bays, bonus } = standWares(model);
   const picked = [...bays, ...bonus].find((facts) => pickedOut(pick, facts)) ?? null;
   const cards = bays.map((facts, index) => wareCard(facts, index, pickedOut(pick, facts)));
-  const { label, head } = bonusHeading(shop.bonus);
+  const { label, head } = bonusHeading(shop.bonus, !!shop.laid);
   const extra = bonus.length
     ? `<aside class="den-bonus" aria-label="${label}">
         <p class="bonus-head">${head}</p>
@@ -7935,6 +7990,7 @@ function shopKey(model: Model): string {
     model.money,
     model.millUpgrade,
     model.roundScore,
+    model.reservation?.used,
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.stone.intrinsic}:${offer.stone.color}:${offer.sold}`).join(','),
     shop.services.map((offer) => `${offer.id}:${offer.sold}`).join(','),

@@ -142,3 +142,10 @@ export const art: CodexArt = {
   label: 'the bell by the board, its clapper bound with string',
   draw: (r) => bracket(r) + spring(r) + bell(r) + clapper(r) + string(r),
 };
+
+/** The same bell once the stair is open: nobody has said who took the string off. */
+export const free: CodexArt = {
+  ...art,
+  label: 'the bell by the board, its clapper free',
+  draw: (r) => bracket(r) + spring(r) + bell(r) + clapper(r),
+};

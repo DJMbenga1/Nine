@@ -44,7 +44,7 @@ const astrolabe: Draw = fill => {
     + disc(15, 12.4, 1, brass) + disc(15, 12.4, .44, objectInk.oxblood, .16);
 };
 
-/** Four cast bells, each fluted on the side away from the light. */
+/** Three cast bells and a bare hook, each bell fluted on the side away from the light. */
 const carillon: Draw = fill => {
   const wood = fill('wood');
   const frame = mirror(
@@ -60,6 +60,8 @@ const carillon: Draw = fill => {
     + cut('M2 19H27.9', .18, MARK);
   return ground(1, 29) + frame + repeat(4, i => {
     const x = 6.6 + i * 5.6;
+    // The second hook has lost its bell: 12, 9, 8 and 6, and the 9 is gone.
+    if (i === 1) return cut(`M${x} 4.8v1.5q0 1.1 -.9 1.1t-.7 -.9`, .42);
     const h = 8.45 - i * 1.28;
     // Local origin at the crown. The lip, inside shadow and clapper keep
     // their thickness even on the shortest bell.
@@ -70,7 +72,7 @@ const carillon: Draw = fill => {
       + cut(repeat(4, j => `M${j * .27 + .16} 1.45Q${.25 + j * .26} ${h - 2} ${.46 + j * .35} ${h - .88}`), .18)
       + solid(`M-2.36 ${h}q2.36 -.56 4.72 0q-2.4 1.02 -4.72 0`, PRINT)
       + disc(0, h + .85, .58, objectInk.oxblood, .26);
-    return pivot(`bell b${i}`, x, 4.8, `<g transform="translate(${x} 6.25)">${bell}</g>`);
+    return pivot(`bell b${i || 1}`, x, 4.8, `<g transform="translate(${x} 6.25)">${bell}</g>`);
   });
 };
 

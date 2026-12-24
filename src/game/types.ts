@@ -861,11 +861,15 @@ export interface Rng {
 export interface ShopStoneOffer {
   type: StoneType;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 export interface ShopRelicOffer {
   id: RelicId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
   /** An extra relic set apart for The Appraiser, not earned by an Omen. */
   appraiser?: true;
 }
@@ -873,6 +877,8 @@ export interface ShopRelicOffer {
 export interface ShopEngravingOffer {
   id: EngravingId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 /**
@@ -884,6 +890,8 @@ export type StudyKind = 'study' | 'advanced' | 'breakthrough';
 export interface ShopMasteryOffer {
   id: FormationId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
   type?: StudyKind;
   /**
    * Once sold, the formation's mastery and breakthroughs as they stood when it was bought, so the card
@@ -897,16 +905,32 @@ export interface ShopServiceOffer {
   butcher?: { stoneId: string; amount: number }[];
   id: ServiceId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 export interface ShopStockOffer {
   stone: Stone;
   price: number;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 /** The lists a ware can stand in. The case shows them together; they stay apart for buying and rules. */
 export type ShopWareKind = 'stock' | 'relic' | 'stone' | 'service' | 'engraving' | 'mastery';
+
+/** Reservation, once the Shopkeeper offers it: one unsold ware an Attempt, set apart for the next Workshop. */
+export interface Reservation {
+  used: boolean;
+  /** The ware set apart this visit, waiting for the next. */
+  held?: ReservedWare;
+}
+
+export interface ReservedWare {
+  kind: ShopWareKind;
+  offer: ShopStockOffer | ShopRelicOffer | ShopStoneOffer | ShopServiceOffer | ShopEngravingOffer | ShopMasteryOffer;
+}
 
 /** One of the case's ordinary bays: the list its ware stands in, and where in that list. */
 export interface ShopBay {
@@ -957,6 +981,8 @@ export interface Shop {
    * restock until bought or the visit ends.
    */
   bonus?: ShopRelicOffer[];
+  /** The ware reserved at the last Workshop, by its list and its place there. It stays through every restock. */
+  laid?: { kind: ShopWareKind; offer: number };
   /** Missing on shops built before visits were tracked: nothing has been allowed yet. */
   visit?: ShopVisit;
 }
@@ -1060,6 +1086,8 @@ export interface GameState {
   ledger?: LedgerEntry[];
   lesson?: { gift?: RelicId };
   degree?: number;
+  /** Missing until the Shopkeeper offers the service. */
+  reservation?: Reservation;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
   tithes?: Record<string, number>;
   /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */

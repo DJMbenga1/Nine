@@ -27,6 +27,8 @@ import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
 import { cabinetIds } from './found';
+import { bellFinds, goDown } from './fourthBell';
+import { noteGone, noteLeft, noteRack } from './lostThings';
 import { ENGRAVED } from './edition';
 import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
@@ -87,6 +89,7 @@ import {
   previewPlace,
   previewVanishing,
   restartRound,
+  reserveWare,
   restockShop,
   setActions,
   setChallenges,
@@ -447,6 +450,8 @@ const view = createView(app, {
     endAttempt();
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
     game.pendingNatures ??= [];
+    // The stair may have been found since this Attempt was set aside.
+    if (bellFinds().open && !game.lesson) game.reservation ??= { used: false };
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
     session.reckoning = saved.lastAction ?? null;
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
@@ -553,6 +558,25 @@ const view = createView(app, {
     paint();
   },
   title: toStudy,
+  downstairs() {
+    if (session.screen !== 'title' || !bellFinds().open) return;
+    goDown();
+    sound.page();
+    session.screen = 'downstairs';
+    paint();
+    window.scrollTo(0, 0);
+  },
+  reserve(kind, offer) {
+    const game = session.game;
+    if (!game || session.leaving || session.restocking || session.picking || session.animating) return;
+    const result = reserveWare(game, kind, offer);
+    if (!result.ok) return;
+    session.game = result.state;
+    notePurchase(playlog, `Reserve ${wareLabel(game, kind, offer)}`);
+    sound.toy('paper');
+    paint();
+    speak('I will keep it behind the counter for you.', 2600, true);
+  },
   menu: setMenu,
   abandon() {
     if (saveAttempt(null) || !loadAttempt()) toStudy();
@@ -901,6 +925,7 @@ const view = createView(app, {
       ? { inscription: picking.crucible.inscription, to: picking.crucible.to } : undefined;
     const result = buyService(game, picking.offer, picking.stoneId, picking.color, transfer);
     if (!result.ok) return;
+    if (offerId === 'cull') noteGone(game, result.state, true, transfer?.inscription);
     session.game = result.state;
     session.picking = null;
     sold('service', picking.offer);
@@ -1022,6 +1047,7 @@ const view = createView(app, {
         paint();
         return;
       }
+      noteLeft(game.shop, true);
       session.game = result.state;
       const fee = game.money - result.state.money;
       notePurchase(playlog, fee ? `Restock ($${fee})` : 'Restock (free)');
@@ -1112,6 +1138,7 @@ const view = createView(app, {
       // The fresh engraving shines once, as the table comes back into view; then it is just a mark.
       later(() => { session.freshMark = null; }, 4000);
       session.bestBeforeMeasure = session.bestReckoning;
+      noteLeft(game.shop);
       session.game = leaveShop(game);
       session.chain = 0;
       session.chainHeld = false;
@@ -1355,7 +1382,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
-  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
+  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'downstairs' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
     session.screen = 'title';
     paint();
     window.scrollTo(0, 0);
@@ -1640,7 +1667,7 @@ function startRun(lesson?: GameState) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
-  const dealt = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree });
+  const dealt = lesson ?? createRun(seed, { ...session.choice, degree: selectedDegree, reservation: bellFinds().open });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
@@ -1707,6 +1734,7 @@ function noteEarned(game: GameState) {
     recordedEnding = true;
     closeBook(keeperBook, game);
     bookSaved = saveBook(keeperBook);
+    noteRack(game);
   }
   const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
   if (fresh.length) {
@@ -1817,6 +1845,7 @@ async function playAction(result: ActionResult) {
   if (!result.ok || !result.snapshot || !result.motion) return;
   const owner = attempt;
   const prior = session.game;
+  if (prior && !result.replayed) noteGone(prior, result.state);
   session.game = result.state;
   session.animating = true;
   session.hurry = false;
@@ -3812,6 +3841,7 @@ function present(): Model {
     holdRound: !!game?.holdRound,
     canEndRound: !!game && game.phase === 'playing' && holdsMeasure(game) && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
+    reservation: game?.reservation,
     picking: session.picking,
     restocking: session.restocking,
     leaving: session.leaving,
