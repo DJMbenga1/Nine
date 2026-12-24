@@ -33,6 +33,10 @@ export interface PlaylogMeasure {
 
 export interface Playlog {
   newRooms?: WorkshopTheme[];
+  /** How many of the ladder's wares this Attempt has found. */
+  finds?: number;
+  /** He has called you by another student's name this Attempt. */
+  misnamed?: boolean;
   lesson?: boolean;
   remarkedPairs?: string[];
   greatAction?: { round: number; total: string };

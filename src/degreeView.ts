@@ -19,15 +19,17 @@ export interface DegreeDisplay {
 export const degreeName = (n: number) => n ? `Degree ${roman(n)}` : 'Ordinary';
 const mark = (n: number) => n < 0 ? '—' : n === 0 ? '✦' : roman(n);
 
-// Nine cut rays, each with a ruled edge and an inked lozenge.
+// Nine cut rays, each with a ruled edge and an inked lozenge. The second nine light the sparks between them.
 function sun(level: number) {
   const rays = Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${40*i})">
     <path d="M-4 -19L0 -36L4 -19L0 -22Z" fill="${i < level ? 'currentColor' : 'none'}"/>
     <path d="M0 -22V-34 M-6 -19L-10 -29 M6 -19L10 -29"/>
     <path d="M0 -37l-1.5 -2 1.5 -2 1.5 2Z" fill="currentColor"/></g>`).join('');
+  const sparks = level > 9 ? Array.from({ length: 9 }, (_, i) => `<g transform="rotate(${40*i + 20})">
+    <path d="M0 -33l2 4 -2 4 -2 -4Z" fill="${i < level - 9 ? 'currentColor' : 'none'}"/></g>`).join('') : '';
   return `<svg data-engraved class="degree-sun" aria-hidden="true" viewBox="-42 -42 84 84" stroke="currentColor" fill="none">
-    ${rays}<circle r="19"/><circle r="16.7" stroke-width=".55"/>
-    <text y="5" text-anchor="middle" fill="currentColor" stroke="none" font-size="15">${mark(level)}</text></svg>`;
+    ${rays}${sparks}<circle r="19"/><circle r="16.7" stroke-width=".55"/>
+    <text y="5" text-anchor="middle" fill="currentColor" stroke="none" font-size="${mark(level).length > 3 ? 10.5 : 15}">${mark(level)}</text></svg>`;
 }
 
 export function badge(value: number) {
@@ -62,17 +64,17 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
   const { level, book } = display;
   const dialog = document.createElement('dialog');
   dialog.className = 'degree-book';
-  dialog.setAttribute('aria-label', 'The nine Degrees');
+  dialog.setAttribute('aria-label', 'The eighteen Degrees');
   const rows = DEGREES.map(([name, rule], i) => {
     if (i > book.unlocked) {
       return `<button type="button" class="locked" disabled aria-label="Degree ${roman(i)} locked">
-        <b>${roman(i)}</b>${degreeWard(i)}<small>Locked</small></button>`;
+        <b>${roman(i)}</b>${degreeWard(i)}<small>???</small></button>`;
     }
     const state = i === level ? 'Selected' : i > 0 && i < level ? 'Active' : '';
     return `<button type="button" data-degree="${i}" ${!choose ? 'disabled' : ''} aria-pressed="${i === level}" class="${state.toLowerCase()}">
       <b>${mark(i)}</b>${i ? degreePlate(i) : ''}<span><strong>${name}</strong> ${rule}</span><small>${state}</small></button>`;
   }).join('');
-  dialog.innerHTML = `<header>${sun(level)}<h2>The nine Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
+  dialog.innerHTML = `<header>${sun(level)}<h2>The eighteen Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
     <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
     <div class="degree-rows">${rows}</div>

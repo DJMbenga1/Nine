@@ -1,6 +1,6 @@
 import { BOARD_IDS } from './game/boards';
 import { INSTRUMENT_IDS } from './game/instruments';
-import { validDegree } from './game/degrees';
+import { LAST_DEGREE, validDegree } from './game/degrees';
 import { loadProfile, saveProfile, type Marks } from './profile';
 import type { BoardId, InstrumentId } from './game/types';
 
@@ -13,14 +13,14 @@ export function loadDegrees(keptNinth: boolean): DegreeBook {
   // The old Séance room proves a win, but does not say which pair earned it.
   const { marks } = loadProfile();
   const best = Math.max(keptNinth ? 0 : -1, ...Object.values(marks));
-  return { unlocked: Math.min(9, best + 1), marks };
+  return { unlocked: Math.min(LAST_DEGREE, best + 1), marks };
 }
 
 export function keepNinth(book: DegreeBook, board: BoardId, device: InstrumentId, degree: number): boolean {
   if (!validDegree(degree) || degree > book.unlocked) return false;
   const pair = `${board}/${device}` as const;
   book.marks[pair] = Math.max(degree, book.marks[pair] ?? 0);
-  const advance = degree === book.unlocked && degree < 9;
+  const advance = degree === book.unlocked && degree < LAST_DEGREE;
   if (advance) book.unlocked++;
   return advance;
 }

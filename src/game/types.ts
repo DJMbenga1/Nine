@@ -627,6 +627,8 @@ export interface ChallengeState {
   overcome: number[];
   /** Two Omens at once from this Measure onward. Null while the feature is held back. */
   combinedFrom: number | null;
+  /** Degree XVIII: the Omen that falls on the Ninth beside the scheduled one. */
+  second?: OmenId;
   /** The Measure in play, or the one just kept while the Workshop is open. */
   measure: MeasureChallenge;
   /** The original challenge for restarting the current Measure, before any marks have changed. */

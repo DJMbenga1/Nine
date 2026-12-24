@@ -64,6 +64,15 @@ const degreeLines = [
   'The school sent me two coins. One is dated tomorrow.',
   'I’m missing an hour. Have you seen a small brass key with a seven on it?',
   'The last seal. I thought I’d be taller by the time we got here.',
+  'There’s a ring in the dust where the second relic used to stand. I keep reaching for it.',
+  'I’ve written new tags for the relics. The ink charged me by the letter.',
+  'The clock stopped at eight. I’ve been having the same supper ever since.',
+  'The dark came up before I’d lit the lamps. It apologized, but it stayed.',
+  'The Omens have been tipping less. I think they’re saving up for something.',
+  'I used a whole candle on each seal. The bees sent a letter.',
+  'The drawer won’t open this morning. I can hear it laughing.',
+  'I counted the stairs again. Ten, for every nine there used to be.',
+  'Two shadows on the ninth page, and only one of them is mine. Shall we?',
 ];
 
 const pairs: [RelicId, RelicId, string][] = [

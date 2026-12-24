@@ -5,7 +5,7 @@ import type { Color } from './game/types';
 import { studyBells } from './art/bellwork';
 import { quillDrop } from './art/copywork';
 import { HAND, copyFinds, dipQuill } from './copyists';
-import { studyHands } from './bellView';
+import { quillButton, studyHands } from './bellView';
 import { NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
 
@@ -380,6 +380,12 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     if (!ink) return;
     const drop = svg.querySelector('.quill-drop');
     if (drop) drop.outerHTML = quillDrop(ink, false);
+    const key = screen.querySelector<HTMLElement>('.quill-key');
+    if (key) {
+      const focused = document.activeElement === key;
+      key.outerHTML = quillButton();
+      if (focused) screen.querySelector<HTMLElement>('.quill-key')?.focus({ preventScroll: true });
+    }
     refreshHands();
     tell(ink === 'all' ? 'Black ink. Every hand in the Codex can be read.'
       : `${ink === 'a' ? 'Brown' : ink === 'b' ? 'Red' : 'Blue'} ink, with a small ${HAND[ink].mark} drawn on the blotter. In the Codex, the other hands have faded.`);
@@ -398,7 +404,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   };
   // The bar's own page, not the screen: the screen outlives each drawing of the study.
   screen.querySelector('.study-hands')?.parentElement?.addEventListener('click', (event) => {
-    const button = (event.target as Element).closest<HTMLElement>('.study-hands button');
+    const button = (event.target as Element).closest<HTMLElement>('.study-hands button, .quill-key');
     if (!button) return;
     if (button.dataset.handQuill !== undefined) {
       play('paper');

@@ -9,7 +9,7 @@ import { preludeVolume } from './prelude';
 // completed Degree can be printed independently of the next Degree or best mark.
 function mark(level: number) {
   const numeral = level ? roman(level) : '';
-  const size = numeral.length >= 4 ? 64 : numeral.length === 3 ? 77 : 96;
+  const size = numeral.length >= 5 ? 52 : numeral.length === 4 ? 64 : numeral.length === 3 ? 77 : 96;
   const angle = (level - 1) * 40;
   return `<svg class="film-mark" data-engraved viewBox="0 0 1280 720" aria-hidden="true" text-anchor="middle">
     <defs>

@@ -166,7 +166,7 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
       <div class="f-crest">${crest}</div>
       <div class="f-large">${e.art ? atlas(e) : twig}</div>
       <h3>${e.name}</h3>${line ? `<small>${line}</small>` : ''}
-      <p>${e.rule}</p>${e.act ? `<button data-act="${e.act.act}">${e.act.words}</button>` : ''}${e.note ? `<blockquote>${e.note}</blockquote>` : ''}
+      <p>${e.rule}</p>${e.act ? `<button data-act="${e.act.act}">${e.act.words}</button>` : ''}${e.note ? `<blockquote>${words(e.note)}</blockquote>` : ''}
       ${margin(e)}${ownNote(e)}${markKey(e)}${key === 'formations' ? '' : intro(key)}
     </div>`;
   }
@@ -218,8 +218,8 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
       ${entries
         .map((e, i) =>
           e.secret
-            ? e.hint
-              ? `<div class="f-unmet f-sealed" role="img" aria-label="Locked. ${e.hint}.">${atlas(e)}<span>${e.hint}</span></div>`
+            ? e.locked
+              ? `<div class="f-unmet f-sealed" role="img" aria-label="Locked">${atlas(e)}<span>${e.name}</span></div>`
               : `<div class="f-unmet" aria-label="Unmet Omen">${atlas(e)}</div>`
             : `<button data-item="${i}" aria-pressed="${selected === e}">${corner(e)}${e.art ? atlas(e) : ''}<span>${e.name}</span></button>`
         )

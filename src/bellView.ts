@@ -72,6 +72,12 @@ function quillKey(): string {
   return `<button type="button" data-hand-quill>${dipped ? `Touch the quill, ${ink === 'all' ? 'black' : HAND[ink].ink}` : 'Touch the dripping quill'}</button>`;
 }
 
+/** The same quill as a small key, for narrow screens where the picture of it is past the edge. */
+export function quillButton(): string {
+  const { matched, dipped, ink } = copyFinds();
+  return matched ? `<button type="button" class="quill-key" data-hand-quill>Quill: ${dipped ? (ink === 'all' ? 'black' : HAND[ink].ink) : 'dripping'}</button>` : '';
+}
+
 /** Out of sight until the keyboard reaches it: the bells, the stones on the old board, and the low door. */
 export function studyHands(stones: readonly StudyStone[]): string {
   const { rung, open: opened } = bellFinds();

@@ -168,6 +168,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
       TYPE_WEIGHTS[rarity].map(({ id }) => ({ id, rarity })));
   }
   if (kind === 'relic') {
+    if (taken.has(RELIC_BAY_FULL)) return [];
     return RELIC_IDS
       .filter((id) => eligibleRelic(state, id) && !bonus.includes(id) && free(id))
       .map((id) => ({ id, rarity: RELIC_DEFS[id].rarity }));
@@ -368,6 +369,9 @@ export function rollBays(state: GameState, rng: Rng, previous: Shop | null): { r
   return rolled;
 }
 
+/** From Degree X the stand holds one relic at most. One reserved, or from an Omen, stands apart. */
+const RELIC_BAY_FULL = 'relic-bay-full';
+
 function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng; shop: Shop } {
   const visit = previous ? { ...visitOf(previous), served: [...visitOf(previous).served] } : freshVisit();
   const bonus = (previous?.bonus ?? []).map((offer) => ({ ...offer }));
@@ -406,6 +410,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     const drawn = drawWare(cursor, kind, rows, state, `offer-${index}`);
     cursor = drawn.rng;
     taken.add(`${kind}:${drawn.id}`);
+    if (kind === 'relic' && (state.degree ?? 0) >= 10) taken.add(RELIC_BAY_FULL);
     let offer: number;
     if (kind === 'stock') offer = lists.stock.push({ stone: drawn.stone!.stone, price: drawn.stone!.price, sold: false }) - 1;
     else if (kind === 'relic') offer = lists.relics.push({ id: drawn.id as RelicId, sold: false }) - 1;
@@ -566,10 +571,10 @@ export function canStartEngraving(state: Pick<GameState, 'boardId' | 'engravings
 }
 
 /** Every price a ware in the case can carry. A breakthrough's needs the state; without it, a study's. */
-export function warePrice(shop: Shop, kind: ShopWareKind | 'bonus', offer: number, state?: Pick<GameState, 'progress' | 'mastery'>): number | null {
-  if (kind === 'bonus') { const id = shop.bonus?.[offer]?.id; return id ? relicPrice(id) : null; }
+export function warePrice(shop: Shop, kind: ShopWareKind | 'bonus', offer: number, state?: Pick<GameState, 'progress' | 'mastery' | 'degree'>): number | null {
+  if (kind === 'bonus') { const id = shop.bonus?.[offer]?.id; return id ? relicPrice(id, state?.degree) : null; }
   if (kind === 'stock') return shop.stock[offer]?.price ?? null;
-  if (kind === 'relic') { const id = shop.relics[offer]?.id; return id ? relicPrice(id) : null; }
+  if (kind === 'relic') { const id = shop.relics[offer]?.id; return id ? relicPrice(id, state?.degree) : null; }
   if (kind === 'stone') { const type = shop.stones[offer]?.type; return type ? inscriptionPrice(type) : null; }
   if (kind === 'service') { const id = shop.services[offer]?.id; return id ? PRICES[id] : null; }
   if (kind === 'engraving') { const id = shop.engravings[offer]?.id; return id ? ENGRAVING_DEFS[id].price : null; }

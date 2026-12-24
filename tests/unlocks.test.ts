@@ -4,19 +4,19 @@ import { catalog } from '../src/folios';
 import { firstLesson, lessonOffers } from '../src/lesson';
 import { emptyBook } from '../src/keeperBook';
 import { createPlaylog } from '../src/playlog';
-import { LINEAGE } from '../src/lore';
 import { BOARD_IDS } from '../src/game/boards';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, STONE_DEFS, availableRelic } from '../src/game/defs';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import { KEEPSAKES, buyRelic, createRun, drawKeepsake, leaveShop, restockShop, setTarget } from '../src/game/game';
 import { eligibleRelic, inventoryReport, openInventory } from '../src/game/workshop';
-import { DEEDS, LADDER, STARTING_POOL, deedsIn, openedBy, type Deed } from '../src/game/unlocks';
-import { deedsBefore, loadLadder, loadProfile, markSeen, noteDeeds, opened, saveProfile } from '../src/profile';
+import { DEEDS, FINDS, LADDER, STARTING_POOL, deedsIn, findsIn, openedBy } from '../src/game/unlocks';
+import { deedsBefore, loadLadder, loadProfile, markSeen, noteDeeds, noteFinds, opened, saveProfile } from '../src/profile';
 import { loadDegrees } from '../src/degrees';
 import { isLocked } from '../src/found';
+import { lockedSlot } from '../src/unlockView';
 import type { GameState } from '../src/game/types';
 
-const everything = openedBy(new Set(DEEDS));
+const everything = openedBy(new Set(DEEDS), new Set(FINDS.map(find => find.key)));
 const sorted = (ids: readonly string[]) => [...ids].sort();
 
 function memory(entries: Record<string, string> = {}) {
@@ -47,27 +47,25 @@ describe('the ladder', () => {
     expect(sorted(everything.boards)).toEqual(sorted(BOARD_IDS));
     expect(sorted(everything.devices)).toEqual(sorted(INSTRUMENT_IDS));
     expect(everything.painted).toBe(true);
-    const schools = LADDER.flatMap(rung => rung.drawers ?? []).map(drawer => drawer.school);
-    expect(new Set(schools).size).toBe(schools.length);
-    for (const school of schools) expect(LINEAGE.map(entry => entry.name)).toContain(school);
+    expect(new Set(FINDS.map(find => find.key)).size).toBe(FINDS.length);
+    expect(LADDER.map(rung => rung.deed).sort()).toEqual([...DEEDS].sort());
   });
 
   it('names nothing in an open relic that is still locked', () => {
-    // Second Life only says that Unstable still destroys a stone.
-    const allowed = new Set(['second-life unstable']);
-    const deeds = new Set<Deed>();
-    for (const deed of [null, ...DEEDS]) {
-      if (deed) deeds.add(deed);
-      const { pool } = openedBy(deeds);
-      const locked = [
-        ...SPECIAL_TYPES.filter(id => !pool.inscriptions.includes(id)).map(id => [id, STONE_DEFS[id].name]),
-        ...ENGRAVING_IDS.filter(id => !pool.engravings.includes(id)).map(id => [id, ENGRAVING_DEFS[id].name]),
-      ];
-      for (const relic of pool.relics) for (const [id, name] of locked) {
-        if (allowed.has(`${relic} ${id}`)) continue;
-        expect(new RegExp(`\\b${name}\\b`).test(RELIC_DEFS[relic].effect), `${relic} names ${name}`).toBe(false);
-      }
+    // Second Life only says that Unstable still destroys a stone. Black Testament waits for it (NEEDS).
+    const allowed = new Set(['second-life unstable', 'black-testament unstable']);
+    const locked = [
+      ...SPECIAL_TYPES.filter(id => !STARTING_POOL.inscriptions.includes(id)).map(id => [id, STONE_DEFS[id].name]),
+      ...ENGRAVING_IDS.filter(id => !STARTING_POOL.engravings.includes(id)).map(id => [id, ENGRAVING_DEFS[id].name]),
+    ];
+    for (const relic of RELIC_IDS) for (const [id, name] of locked) {
+      if (allowed.has(`${relic} ${id}`)) continue;
+      expect(new RegExp(`\\b${name}\\b`).test(RELIC_DEFS[relic].effect), `${relic} names ${name}`).toBe(false);
     }
+    const strong = { ...createRun(1), phase: 'defeat' as const };
+    strong.bag = strong.bag.map((stone, i) => ({ ...stone, intrinsic: (['ember', 'mirror', 'trickster', 'void', 'moonstone', 'crown', 'phantom', 'eclipse'] as const)[i % 8] }));
+    expect(findsIn(strong, new Set(), 99)).not.toContain('relics:black-testament');
+    expect(findsIn(strong, new Set(['inscriptions:unstable']), 99)).toContain('relics:black-testament');
   });
 
   it('keeps every gift of the First Lesson', () => {
@@ -138,12 +136,39 @@ describe('an Attempt’s pool', () => {
 
 describe('the profile', () => {
   it('reads deeds from an Attempt', () => {
-    const at = (phase: GameState['phase'], round: number, endless = false) => deedsIn({ phase, round, endless });
-    expect(at('playing', 3)).toEqual([]);
-    expect(at('shop', 3)).toEqual(['measure-3']);
-    expect(at('defeat', 1)).toEqual(['attempt']);
-    expect(at('defeat', 7)).toEqual(['attempt', 'measure-3', 'measure-6']);
-    expect(at('victory', 9)).toEqual(['attempt', 'measure-3', 'measure-6', 'ninth']);
+    const at = (phase: GameState['phase'], round: number, endless = false) => deedsIn({ phase, round, endless, board: [] });
+    expect(at('playing', 6)).toEqual([]);
+    expect(at('shop', 6)).toEqual(['measure-6']);
+    expect(at('defeat', 6)).toEqual([]);
+    expect(at('victory', 9)).toEqual(['measure-6', 'ninth']);
+    expect(at('playing', 10, true)).toEqual(['measure-6', 'ninth']);
+  });
+
+  it('finds the hardest three feats of an Attempt, once each', () => {
+    const base = createRun(3);
+    expect(findsIn({ ...base, phase: 'defeat' }, new Set())).toEqual([]);
+    const lost = { ...base, phase: 'defeat', round: 4, totalMills: 26, formationCounts: { ...base.formationCounts, linked: 5 } } as GameState;
+    const all = findsIn(lost, new Set(), 99);
+    expect(all.length).toBeGreaterThan(5);
+    const first = findsIn(lost, new Set());
+    expect(first).toEqual(all.slice(-3));
+    expect(first).toContain('relics:the-reservoir');
+    const next = findsIn(lost, new Set(first));
+    expect(next).toHaveLength(3);
+    expect(next.some(key => first.includes(key))).toBe(false);
+  });
+
+  it('gives an Attempt one share of finds, however far it goes on', () => {
+    memory();
+    const ladder = loadLadder(true, emptyBook());
+    const won = { ...createRun(3), phase: 'victory', round: 9, totalMills: 26 } as GameState;
+    expect(noteFinds(ladder, { ...won, phase: 'playing' })).toBe(0);
+    expect(noteFinds(ladder, won)).toBe(3);
+    expect(noteFinds(ladder, won, 3)).toBe(0);
+    expect(ladder.unseen.size).toBe(3);
+    const again = loadLadder(true, { ...emptyBook(), wins: 1 });
+    expect([...again.finds].sort()).toEqual([...ladder.finds].sort());
+    expect(opened(again)!.pool.relics.length + opened(again)!.pool.inscriptions.length + opened(again)!.pool.engravings.length).toBe(117);
   });
 
   it('takes up the old Degree and room files, and keeps the better of two copies', () => {
@@ -155,75 +180,82 @@ describe('the profile', () => {
     expect(loadDegrees(false).unlocked).toBe(3);
     saveProfile({ marks: { 'classic/astrolabe': 1, 'weaver/prism': 0 }, rooms: ['seance'] });
     expect(JSON.parse(values.get('ninefold-profile')!)).toEqual({
-      version: 1, deeds: [], unseen: [], marks: { 'classic/astrolabe': 2, 'weaver/prism': 0 }, rooms: ['orrery', 'seance'],
+      version: 3, deeds: [], unseen: [], marks: { 'classic/astrolabe': 2, 'weaver/prism': 0 }, rooms: ['orrery', 'seance'],
     });
   });
 
-  it('credits earlier wins without announcing them as new', () => {
+  it('credits earlier wins and Attempts without announcing them as new', () => {
     memory({ 'ninefold-degrees-v1': '{"classic/astrolabe":4,"classic/prism":0}' });
-    const ladder = loadLadder(true, emptyBook());
-    expect(sorted([...ladder.deeds])).toEqual(sorted(['attempt', 'measure-3', 'measure-6', 'ninth', 'ninth-other', 'degree-2', 'degree-4']));
+    const ladder = loadLadder(true, { ...emptyBook(), wins: 2, losses: 3 });
+    expect(sorted([...ladder.deeds])).toEqual(sorted(['measure-6', 'ninth', 'devices-2', 'degree-2', 'degree-3']));
+    expect(ladder.finds.size).toBe(15);
     expect(ladder.unseen.size).toBe(0);
-    expect(loadProfile().deeds).toHaveLength(7);
+    // Once only: later Attempts have to find their own.
+    expect(loadLadder(true, { ...emptyBook(), wins: 9, losses: 9 }).finds.size).toBe(15);
     const none = { marks: {}, rooms: [] };
     expect(deedsBefore(none, emptyBook())).toEqual([]);
-    expect(deedsBefore(none, { ...emptyBook(), losses: 1 })).toEqual(['attempt']);
-    expect(deedsBefore({ marks: {}, rooms: ['automaton'] }, emptyBook())).toEqual(['measure-3', 'measure-6']);
+    expect(deedsBefore({ marks: {}, rooms: ['automaton'] }, emptyBook())).toEqual(['measure-6']);
   });
 
   it('announces a new deed once, across visits', () => {
     memory();
     const ladder = loadLadder(true, emptyBook());
-    const lost = { ...createRun(1), phase: 'defeat', round: 4 } as GameState;
-    expect(noteDeeds(ladder, lost, {})).toBe(true);
-    expect(noteDeeds(ladder, lost, {})).toBe(false);
+    const won = { ...createRun(1), phase: 'victory', round: 9 } as GameState;
+    expect(noteDeeds(ladder, won, {})).toBe(true);
+    expect(noteDeeds(ladder, won, {})).toBe(false);
     expect(opened(ladder)).toMatchObject({ boards: ['classic', 'weaver'], devices: ['astrolabe', 'carillon'] });
     const later = loadLadder(true, emptyBook());
-    expect([...later.unseen]).toEqual(['attempt', 'measure-3']);
-    markSeen(later, 'attempt');
-    expect([...loadLadder(true, emptyBook()).unseen]).toEqual(['measure-3']);
-    markSeen(later, 'measure-3');
+    expect([...later.unseen]).toEqual(['measure-6', 'ninth']);
+    markSeen(later, 'measure-6');
+    expect([...loadLadder(true, emptyBook()).unseen]).toEqual(['ninth']);
+    markSeen(later, 'ninth');
     expect(loadLadder(true, emptyBook()).unseen.size).toBe(0);
   });
 
-  it('locks nothing in the complete edition, but still records deeds', () => {
+  it('locks nothing in the complete edition, but still records progress', () => {
     memory();
     const ladder = loadLadder(false, emptyBook());
-    noteDeeds(ladder, { ...createRun(1), phase: 'defeat' } as GameState, {});
+    const won = { ...createRun(1), phase: 'victory', round: 9 } as GameState;
+    noteDeeds(ladder, won, {});
+    noteFinds(ladder, won);
     expect(opened(ladder)).toBeUndefined();
     expect(ladder.unseen.size).toBe(0);
-    expect(loadProfile()).toMatchObject({ deeds: ['attempt'], unseen: [] });
+    expect(loadProfile()).toMatchObject({ deeds: ['measure-6', 'ninth'], unseen: [] });
+    expect(loadProfile().finds!.length).toBeGreaterThan(0);
   });
 
   it('survives a damaged file, a refused read and a file from a later version', () => {
     const values = memory({ 'ninefold-profile': '{oops' });
     expect(loadProfile().deeds).toEqual([]);
-    const later = '{"version":2,"deeds":["ninth","something-new"]}';
+    const later = '{"version":4,"deeds":["ninth","something-new"]}';
     values.set('ninefold-profile', later);
     expect(loadProfile().deeds).toEqual(['ninth']);
-    expect(saveProfile({ deeds: ['attempt'] })).toBe(false);
+    expect(saveProfile({ deeds: ['measure-6'] })).toBe(false);
     expect(values.get('ninefold-profile')).toBe(later);
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { getItem: () => { throw Error('disk'); }, setItem });
     expect(loadProfile().deeds).toEqual([]);
-    expect(saveProfile({ deeds: ['attempt'] })).toBe(false);
+    expect(saveProfile({ deeds: ['measure-6'] })).toBe(false);
     expect(setItem).not.toHaveBeenCalled();
   });
 });
 
 describe('the Codex on the ladder', () => {
   const book = catalog([], openedBy(new Set()));
-  it('shows locked pieces as hints, with nothing that is not to be listed', () => {
+  it('shows locked pieces as ???, and never says how to open them', () => {
     // The bell by the board is listed with the devices, but it is not one and is never locked.
     const named = (key: string) => book[key].entries.filter(entry => !entry.secret && !entry.act).length;
     expect([named('relics'), named('inscriptions'), named('engravings'), named('boards'), named('devices')]).toEqual([100, 7, 7, 1, 1]);
     for (const key of ['relics', 'inscriptions', 'engravings', 'boards', 'devices']) {
       for (const entry of book[key].entries.filter(e => e.secret)) {
-        expect(entry.name + entry.rule).toBe('');
-        expect(entry.hint).toBeTruthy();
+        expect(entry).toMatchObject({ name: '???', rule: '', locked: true });
+        expect(entry.note ?? entry.margin ?? entry.mark).toBeUndefined();
       }
     }
     expect(book.boards.entries).toHaveLength(5);
+    expect(lockedSlot({ board: 'nexus' }, 0)).toContain('<b>???</b>');
+    expect(lockedSlot({ board: 'nexus' }, 0)).not.toMatch(/Nexus|Degree|title=/);
+    expect(lockedSlot({ board: 'fractured' }, 0)).toBe('');
   });
 });
 

@@ -4,7 +4,7 @@ import { DISPUTES } from '../src/game/disputeList';
 import { playOut, playStep, reach, setOut, type Play } from '../src/game/disputes';
 import { answerWords, handPages, momentsOf, plain } from '../src/copyistView';
 import { quillDrop } from '../src/art/copywork';
-import { pieces, studyHands } from '../src/bellView';
+import { pieces, quillButton, studyHands } from '../src/bellView';
 import { BEST_KEPT, bestActions, noteAction, resetBest } from '../src/bestActions';
 import { catalog } from '../src/folios';
 import { FORMATION_IDS } from '../src/game/defs';
@@ -79,6 +79,9 @@ describe('the marks', () => {
     pressMark(MARKS.c[0]);
     pressMark(MARKS.c[1]);
     expect(studyHands([])).toContain('Touch the dripping quill');
+    expect(quillButton()).toContain('Quill: dripping');
+    dipQuill();
+    expect(quillButton()).toContain('Quill: brown');
   });
 });
 

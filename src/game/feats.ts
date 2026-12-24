@@ -1,0 +1,85 @@
+/**
+ * What an Attempt has done, as plain figures. The ladder (unlocks.ts) sets each hidden ware against one of
+ * them. Everything is read from the state as the Attempt ends, so nothing has to be counted as it is played.
+ */
+import { collection } from './affinity';
+import { FORMATION_DEFS, RELIC_DEFS, enhancementsOf } from './defs';
+import { roman } from '../art/notebook';
+import { INTRINSIC_DEFS, intrinsicOf } from './intrinsic';
+import type { FormationId, GameState, IntrinsicId } from './types';
+
+export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
+  | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree' | 'name'
+  | `own-${Exclude<IntrinsicId, 'stone'>}`;
+
+export type Tally = Partial<Record<FeatKind, number>>;
+
+export function tallyOf(game: GameState): Tally {
+  const stones = collection(game);
+  const cuts = stones.map(stone => enhancementsOf(stone).length);
+  const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
+  const own: Tally = {};
+  for (const id of stones.map(intrinsicOf)) if (id !== 'stone') own[`own-${id}`] = (own[`own-${id}`] ?? 0) + 1;
+  return {
+    ...own,
+    ...game.formationCounts,
+    kept,
+    mills: game.totalMills,
+    lines: game.pilgrimLines?.length ?? 0,
+    best: Number(game.highestExact),
+    money: game.money,
+    relics: game.relics.length,
+    rares: game.relics.filter(id => ['rare', 'legendary'].includes(RELIC_DEFS[id].rarity)).length,
+    cuts: cuts.reduce((sum, count) => sum + count, 0),
+    stack: Math.max(0, ...cuts),
+    marks: game.engravings.reduce((sum, point) => sum + point.length, 0),
+    stones: stones.length,
+    // A small bag only counts once some Measures have been kept with it.
+    fewest: kept >= 5 ? stones.length : 99,
+    natures: new Set(stones.map(intrinsicOf).filter(id => id !== 'stone')).size,
+    base: Math.max(0, ...stones.map(stone => stone.baseValue)),
+    omens: game.challenge.overcome.length,
+    mastery: Math.max(...Object.values(game.mastery)),
+    degree: game.phase === 'victory' ? game.degree ?? 0 : -1,
+  };
+}
+
+const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
+  kept: n => n === 9 ? 'keeping the Ninth' : `keeping Measure ${roman(n)}`,
+  mills: n => `${n} mills in one Attempt`,
+  lines: n => `scoring ${n} different lines`,
+  best: n => `${n.toLocaleString('en-US')} points in one action`,
+  money: n => `ending with $${n}`,
+  relics: n => `holding ${n} relics`,
+  rares: n => `holding ${n} rare or legendary relics`,
+  cuts: n => `cutting ${n} inscriptions`,
+  stack: n => `${n} inscriptions on one stone`,
+  marks: n => `${n} engravings on the board`,
+  stones: n => `owning ${n} stones`,
+  fewest: n => `keeping Measure V with ${n} stones or fewer`,
+  natures: n => `${n} different natures in one bag`,
+  base: n => `a stone of base value ${n}`,
+  omens: n => n === 1 ? 'overcoming an Omen' : `overcoming ${n} Omens`,
+  mastery: n => `reaching mastery ${roman(n)}`,
+  // Never in the tally: he has to be told it (src/secrets.ts).
+  name: () => 'giving him back his name',
+  degree: n => `winning at Degree ${roman(n)}`,
+};
+
+/** What was done, for the medal. Nothing says it before then. */
+export function featWords(feat: FeatKind, n: number): string {
+  const words = WORDS[feat];
+  if (words) return words(n);
+  if (feat.startsWith('own-')) {
+    const { name } = INTRINSIC_DEFS[feat.slice(4) as IntrinsicId];
+    return n === 1 ? `owning a ${name}` : `owning ${n} stones of nature ${name}`;
+  }
+  const { name } = FORMATION_DEFS[feat as FormationId];
+  return n === 1 ? `scoring ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `scoring ${n} ${name}s`;
+}
+
+/** A small bag is the one feat that asks for less. */
+export function achieved(tally: Tally, feat: FeatKind, n: number): boolean {
+  const value = tally[feat];
+  return value !== undefined && (feat === 'fewest' ? value <= n : value >= n);
+}

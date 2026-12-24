@@ -283,7 +283,7 @@ function endlessOmens(seed: number, source: ScheduleSource, round: number): Omen
   return previous;
 }
 
-export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom' | 'endlessSchedule'>;
+export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom' | 'endlessSchedule' | 'second'>;
 
 /** The Omens that fall on a Measure. Empty when none does. */
 export function omensAt(source: ScheduleSource, seed: number, round: number): OmenId[] {
@@ -291,7 +291,7 @@ export function omensAt(source: ScheduleSource, seed: number, round: number): Om
   if (!tierAt(round)) return [];
   if (round <= 9) {
     const omen = source.schedule[round / 3 - 1];
-    return omen ? [omen] : [];
+    return omen ? [omen, ...(round === 9 && source.second ? [source.second] : [])] : [];
   }
   const locked = source.endlessSchedule?.[round];
   return locked ? [...locked] : endlessOmens(seed, source, round);
@@ -306,11 +306,21 @@ export function revealsAfter(round: number): number[] {
   return tierAt(round + 1) ? [round + 1] : [];
 }
 
+/** The Afflictions a Measure up to the Ninth draws. From Degree XIII it takes those of the Measure after it. */
+function afflictionsAt(round: number, degree = 0): AfflictionStep | undefined {
+  const drawn = degree >= 13 && round < 9 ? round + 1 : round;
+  const step = CHALLENGE_CONFIG.afflictions[drawn];
+  if (!step || degree < 2) return step;
+  // Degree II's odds stay with IV and V, whatever else they draw.
+  const least = round === 4 ? 0.35 : round === 5 ? 0.5 : 0;
+  return least > (step.tripleChance ?? 0) ? { ...step, tripleChance: least } : step;
+}
+
 /** The physical severity scheduled for a Measure, or null for an unrestricted one. */
-export function severityAt(seed: number, round: number, enabled = true): Severity | null {
+export function severityAt(seed: number, round: number, enabled = true, degree = 0): Severity | null {
   if (!enabled) return null;
   if (round > 9) return 'endless';
-  const step = CHALLENGE_CONFIG.afflictions[round];
+  const step = afflictionsAt(round, degree);
   if (!step) return null;
   if (step.chance != null && step.chance < 1) {
     const roll = nextRng(streamOf(seed, STREAM.chance, round)).value;
@@ -808,14 +818,12 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   let rng = streamOf(source.seed, STREAM.placement, round);
   const tier = omens.length ? tierAt(round) ?? OMEN_DEFS[omens[0]].tier : null;
   const scheduled = force.omens === undefined && force.severity === undefined && !force.kinds;
-  const ordinary = scheduled ? CHALLENGE_CONFIG.afflictions[round] : undefined;
-  const step = ordinary && (source.degree ?? 0) >= 2 && (round === 4 || round === 5)
-    ? { ...ordinary, tripleChance: round === 4 ? 0.35 : 0.5 } : ordinary;
+  const step = scheduled ? afflictionsAt(round, source.degree) : undefined;
   let severity: Severity | null = force.omens !== undefined
     ? null
     : force.severity !== undefined
       ? force.severity
-      : force.kinds ? 'moderate' : severityAt(source.seed, round, source.enabled);
+      : force.kinds ? 'moderate' : severityAt(source.seed, round, source.enabled, source.degree);
   let overlay = emptyOverlay();
   let kinds: AfflictionKind[] = [];
   let report: ChallengeReport | null = null;
@@ -1090,7 +1098,12 @@ export function affectedPoints(challenge: MeasureChallenge): number[] {
 }
 
 /** Rewards for keeping an Omen Measure. The Final Omen at the Ninth is rewarded by the Attempt itself. */
-export function omenReward(challenge: MeasureChallenge): { money: number; relics: number } {
+export function omenReward(challenge: MeasureChallenge, degree = 0): { money: number; relics: number } {
+  const { money, relics } = fullReward(challenge);
+  return { money: Math.max(0, money - (degree >= 14 ? 2 : 0)), relics };
+}
+
+function fullReward(challenge: MeasureChallenge): { money: number; relics: number } {
   if (challenge.kind !== 'omen') return { money: 0, relics: 0 };
   const rewards = CHALLENGE_CONFIG.rewards;
   if (challenge.tier === 'lesser') return { money: rewards.lesser, relics: 0 };

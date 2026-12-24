@@ -18,6 +18,15 @@
 @media (prefers-reduced-motion: reduce) { .quill-drop .ink-bead { animation: none; } }
 :root[data-motion="still"] .quill-drop .ink-bead { animation: none; }
 
+.quill-key { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .quill-key {
+    display: block; position: fixed; z-index: 5; right: 12px; bottom: 12px; min-height: 44px; padding: 0 .9em; cursor: pointer;
+    font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
+  }
+  .quill-key ~ .study-news { bottom: 66px; }
+}
+
 /* ── in the Codex ── */
 .f-specimens button > .f-tick { position: absolute; top: .1em; right: .3em; z-index: 1; font-size: .82em; line-height: 1; }
 .f-tick.f-a, .f-info .f-mark.f-a, .f-copyists .f-a { color: var(--copy-a); }

@@ -1,3 +1,5 @@
+import { secrets } from '../../../secrets';
+import { figurePicture } from '../../secretArt';
 import * as cuts from './study-cuts';
 import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, TAPER, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, rowsBetween, smooth, solid, spline, toneLines, toneRows, unique } from '../../ink';
@@ -391,6 +393,8 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
 
   // ── The Codex on the left, a quill and its well.
   flush();
+  // The figure that sat for its picture, hung on the panel by the key.
+  if (secrets().has('figure')) out += `<g transform="translate(${k(117)} ${k(149)}) rotate(1.5) scale(1.15)">${figurePicture(true, PRINT, LEAF)}</g>`;
   toy('class="study-folio" data-act="codex"', cuts.studyBinding());
   curio('quill', cuts.feather(), 136, 136);
 

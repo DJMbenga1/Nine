@@ -1,20 +1,21 @@
 /**
- * What an Attempt may be dealt, and which deeds open more of it.
+ * What an Attempt may be dealt, and what opens more of it.
  *
  * A player on the ladder starts with the Classic board, the Astrolabe, a hundred relics, seven
- * inscriptions and seven engravings. Deeds open the rest. Only the deeds are kept (src/profile.ts):
- * what each one opens is read from the table below, so the ladder can be retuned without touching a
- * save. An Attempt carries the lists it was dealt from (`GameState.pool`), so opening something halfway
- * through changes nothing until the next Attempt, and a retry of the same seed deals the same wares.
+ * inscriptions and seven engravings. Deeds open boards and devices, one at a time and slowly. Every other
+ * ware waits on a feat of its own, and an Attempt finds three of them at most. The game never says how a
+ * locked thing is opened, only what was done once it is.
  *
- * A game without a pool deals from everything. That is the complete edition on the web, every fixture,
- * and every Attempt saved before the ladder existed.
+ * An Attempt carries the lists it was dealt from (`GameState.pool`), so opening something changes nothing
+ * until the next Attempt, and a retry of the same seed deals the same wares. A game without a pool deals
+ * from everything. That is the complete edition on the web, every fixture, and every Attempt saved before
+ * the ladder existed.
  */
+import { achieved, tallyOf, type FeatKind } from './feats';
 import type { BoardId, EngravingId, GameState, InstrumentId, Pool, RelicId, StoneType } from './types';
 
 export const DEEDS = [
-  'attempt', 'measure-3', 'measure-6', 'ninth', 'ninth-other',
-  'degree-2', 'degree-4', 'degree-6', 'degree-9', 'hidden',
+  'measure-6', 'ninth', 'devices-2', 'devices-3', 'degree-2', 'degree-3', 'degree-5', 'degree-7', 'degree-8', 'degree-9', 'black-sun',
 ] as const;
 export type Deed = typeof DEEDS[number];
 
@@ -47,137 +48,132 @@ export const STARTING_POOL: Pool = {
   engravings: ['forge', 'bell', 'spring', 'prismatic', 'pyre', 'whirlpool', 'orchard'],
 };
 
-/** A drawer of relics, named for a school in the Codex's Lineage. */
-export interface Drawer {
-  school: string;
-  relics: readonly RelicId[];
-}
-
 export interface Rung {
   deed: Deed;
-  /** How it is done, short enough to stand under a silhouette. Absent for what is not listed until it is found. */
-  hint?: string;
+  /** What was done, for the medal. */
+  words: string;
   board?: BoardId;
   device?: InstrumentId;
-  drawers?: readonly Drawer[];
-  inscriptions?: readonly StoneType[];
-  engravings?: readonly EngravingId[];
   /** The painted edition. */
   painted?: true;
+  /** Left out of the cabinet and the Codex until it is open. */
+  unlisted?: true;
 }
 
 export const LADDER: readonly Rung[] = [
-  {
-    deed: 'attempt',
-    hint: 'Finish an Attempt',
-    device: 'carillon',
-    drawers: [{
-      school: 'Pythagoras',
-      relics: ['resonant-wire', 'the-polymath', 'sundial', 'the-cartographer', 'the-compass', 'the-reservoir',
-        'aftershock', 'the-long-road', 'ouroboric-echo', 'chromatic-bridge', 'perpetuity',
-        'the-tetraktys', 'the-sounding-board', 'the-golden-chain'],
-    }],
-  },
-  { deed: 'measure-3', hint: 'Keep Measure III', board: 'weaver', inscriptions: ['opal', 'lapis'] },
-  { deed: 'measure-6', hint: 'Keep Measure VI', device: 'balance', engravings: ['crossroads', 'palimpsest'] },
-  {
-    deed: 'ninth',
-    hint: 'Keep the Ninth',
-    board: 'nexus',
-    device: 'automaton',
-    drawers: [{
-      school: 'Ostanes',
-      relics: ['bookends', 'common-man', 'understudy', 'looking-glass', 'bellows', 'undertome',
-        'hall-of-mirrors', 'sleight-of-hand', 'event-horizon', 'the-alchemical-marriage', 'the-phoenix',
-        'solomons-circle', 'the-twin-cupels', 'the-drained-flask'],
-    }, {
-      school: 'The Alchemists of Alexandria',
-      relics: ['the-pyre', 'the-copper-nail', 'the-copper-crucible', 'the-retort', 'rainbow',
-        'the-philosophers-stone', 'the-palimpsest', 'the-colorless-crown', 'the-pelican',
-        'the-great-transmutation', 'the-red-king',
-        'the-peacocks-tail', 'the-athanor', 'the-rebis', 'the-black-drop'],
-    }],
-  },
-  {
-    deed: 'ninth-other',
-    hint: 'Win with two devices',
-    device: 'prism',
-    inscriptions: ['emerald', 'chalcedony'],
-    engravings: ['looking-glass', 'echo'],
-  },
-  {
-    deed: 'degree-2',
-    hint: 'Win at Degree II',
-    board: 'labyrinth',
-    drawers: [{
-      school: 'The House of Wisdom',
-      relics: ['scrap-metal', 'corner-shop', 'compound-interest', 'counterweight', 'appraiser',
-        'the-golden-bough', 'tax-rebate', 'the-dividend', 'smuggler', 'the-merchant-king', 'shopkeepers-ledger',
-        'the-moneychanger', 'the-touchstone', 'the-moon-almanac', 'the-assayers-hammer'],
-    }, {
-      school: 'The Cloisters',
-      relics: ['the-circlet', 'unwound-watch', 'the-open-book', 'the-abutments', 'communion',
-        'crown-of-rings', 'revolving-door', 'equilibrium', 'the-procession', 'the-living-board', 'the-empty-seat',
-        'the-stylite', 'the-plain-habit', 'the-illuminated-page', 'the-bestiary'],
-    }],
-  },
-  {
-    deed: 'degree-4',
-    hint: 'Win at Degree IV',
-    device: 'reckoner',
-    drawers: [{
-      school: 'The Magi of Florence',
-      relics: ['three-pockets', 'sympathetic-cut', 'the-collectors-eye', 'accord', 'secret-passage', 'bloodline',
-        'the-keystone', 'harmonic-crown', 'kings-decree', 'architect', 'colorblind', 'cabinet',
-        'the-tarocchi', 'torricellis-tube', 'the-iris-glass', 'the-pontifex'],
-    }, {
-      school: 'Dr. John Dee',
-      relics: ['the-unplayed', 'the-opposition', 'the-memory-glass', 'the-silver-diptych', 'needle',
-        'the-dichroscope', 'the-rosetta-stone', 'spirit-lantern', 'the-accompanist', 'the-doppelganger',
-        'the-invisible-thread',
-        'the-lituus', 'the-plumb-line'],
-    }],
-  },
-  {
-    deed: 'degree-6',
-    hint: 'Win at Degree VI',
-    board: 'ascetic',
-    // The Black Testament answers Unstable, so the two open together.
-    inscriptions: ['hematite', 'unstable'],
-    engravings: ['wormhole', 'sanctuary'],
-    drawers: [{
-      school: 'The Rosicrucians',
-      relics: ['amber-resin', 'the-tallow-candle', 'funeral-urn', 'the-second-draft', 'the-wandering-sigil',
-        'black-testament', 'haunted-ground', 'the-self-cutting-burin', 'the-second-sun', 'master-engraver',
-        'second-creation', 'the-returning-note',
-        'the-mended-vessel', 'the-grafting-knife'],
-    }, {
-      school: 'The Golden Dawn',
-      relics: ['the-ashen-coin', 'the-curator', 'the-undertow', 'the-unfinished-work', 'the-limners-brush',
-        'the-chromatic-testament', 'the-sacrificial-altar', 'the-wild-court', 'the-black-key',
-        'the-crooked-rule', 'the-inverted-world',
-        'the-full-lamp'],
-    }],
-  },
-  { deed: 'degree-9', hint: 'Win at Degree IX', painted: true },
-  {
-    // Nothing earns this yet, and nothing in the game lists it.
-    deed: 'hidden',
-    board: 'fractured',
-    drawers: [{
-      school: 'Aleister Crowley',
-      relics: ['the-worn-sandal', 'butcher', 'the-broken-circle', 'survivor', 'the-turnstile',
-        'double-or-nothing', 'gambler', 'moneylenders-stone', 'the-penumbra', 'devils-contract', 'the-last-word'],
-    }, {
-      school: 'Gurdjieff',
-      relics: ['the-wastebasket', 'low-tide', 'the-changeling', 'the-wake', 'multiplication',
-        'the-chromatic-funeral', 'the-lodestone', 'the-unclosed-door', 'the-winged-sandals', 'the-reversal',
-        'philosophers-cabinet'],
-    }],
-  },
+  { deed: 'measure-6', words: 'keeping Measure VI', device: 'carillon' },
+  { deed: 'ninth', words: 'keeping the Ninth', board: 'weaver' },
+  { deed: 'devices-2', words: 'winning with two devices', device: 'balance' },
+  { deed: 'degree-2', words: 'winning at Degree II', board: 'nexus' },
+  { deed: 'degree-3', words: 'winning at Degree III', device: 'automaton' },
+  { deed: 'devices-3', words: 'winning with three devices', device: 'prism' },
+  { deed: 'degree-5', words: 'winning at Degree V', board: 'labyrinth' },
+  { deed: 'degree-7', words: 'winning at Degree VII', board: 'ascetic' },
+  { deed: 'degree-8', words: 'winning at Degree VIII', device: 'reckoner' },
+  { deed: 'degree-9', words: 'winning at Degree IX', painted: true },
+  { deed: 'black-sun', words: 'letting the ninth fire go out', board: 'fractured', unlisted: true },
 ];
 
-/** Everything a player's deeds have opened. */
+type WareKind = keyof Pool;
+/** Relics, inscriptions and engravings share some ids, so a find is kept under both its kind and its id. */
+export type FindKey = `${WareKind}:${string}`;
+
+/**
+ * The feat each hidden ware waits on, easiest first in each row. An id alone is a relic. The figures come from
+ * bot Attempts on the starting hundred (docs/unlocks.md).
+ */
+const FEATS: Partial<Record<FeatKind, readonly (readonly [number, RelicId | `inscriptions:${StoneType}` | `engravings:${EngravingId}`])[]>> = {
+  simple: [[8, 'the-plumb-line'], [11, 'bookends'], [14, 'the-plain-habit'], [17, 'understudy']],
+  linked: [[3, 'the-golden-chain'], [5, 'resonant-wire'], [7, 'the-grafting-knife'], [9, 'aftershock'],
+    [10, 'engravings:crossroads'], [13, 'harmonic-crown'], [16, 'the-long-road'], [20, 'the-invisible-thread']],
+  restoration: [[5, 'the-mended-vessel'], [7, 'the-wake'], [9, 'the-second-draft'], [12, 'ouroboric-echo'],
+    [14, 'engravings:echo'], [16, 'the-broken-circle'], [20, 'the-returning-note'], [25, 'the-empty-seat']],
+  double: [[1, 'the-twin-cupels'], [2, 'the-rebis'], [3, 'equilibrium']],
+  exchange: [[1, 'the-moneychanger'], [2, 'the-turnstile'], [3, 'engravings:wormhole'], [4, 'the-changeling'],
+    [6, 'revolving-door']],
+  bridge: [[1, 'the-pontifex'], [2, 'the-keystone'], [4, 'the-procession']],
+  spectrum: [[1, 'rainbow'], [2, 'the-iris-glass'], [3, 'the-peacocks-tail'], [4, 'the-colorless-crown'],
+    [5, 'the-chromatic-testament'], [7, 'chromatic-bridge']],
+  reflection: [[1, 'the-memory-glass'], [2, 'the-silver-diptych'], [3, 'the-dichroscope'],
+    [4, 'engravings:looking-glass'], [5, 'the-opposition']],
+  'perfect-ring': [[1, 'the-circlet'], [2, 'the-compass'], [3, 'solomons-circle'], [4, 'crown-of-rings'],
+    [5, 'the-athanor']],
+  kept: [[3, 'amber-resin'], [5, 'the-tallow-candle'], [7, 'the-living-board'], [8, 'sundial'],
+    [9, 'engravings:sanctuary']],
+  mills: [[14, 'low-tide'], [20, 'the-sounding-board'], [26, 'the-reservoir'], [32, 'the-stylite'],
+    [38, 'the-limners-brush'], [45, 'perpetuity'], [55, 'the-rosetta-stone']],
+  lines: [[9, 'the-worn-sandal'], [11, 'the-cartographer'], [12, 'the-palimpsest'], [13, 'secret-passage'],
+    [14, 'engravings:palimpsest'], [15, 'the-abutments'], [16, 'the-winged-sandals']],
+  best: [[600, 'the-copper-nail'], [1000, 'the-unplayed'], [2000, 'the-polymath'], [3500, 'sympathetic-cut'],
+    [5000, 'gambler'], [8000, 'the-wild-court'], [12000, 'the-tetraktys'], [20000, 'the-accompanist'],
+    [35000, 'double-or-nothing']],
+  money: [[8, 'scrap-metal'], [11, 'corner-shop'], [14, 'compound-interest'], [17, 'tax-rebate'],
+    [20, 'the-dividend'], [24, 'the-golden-bough'], [30, 'the-merchant-king']],
+  relics: [[6, 'three-pockets'], [8, 'appraiser'], [10, 'the-curator'], [12, 'smuggler'], [14, 'cabinet'],
+    [17, 'philosophers-cabinet']],
+  rares: [[2, 'the-open-book'], [3, 'needle'], [4, 'the-lodestone'], [5, 'the-black-key'], [6, 'the-reversal'],
+    [8, 'the-great-transmutation']],
+  cuts: [[4, 'communion'], [6, 'the-collectors-eye'], [7, 'inscriptions:lapis'], [8, 'accord'],
+    [10, 'the-copper-crucible'], [12, 'inscriptions:chalcedony'], [15, 'multiplication']],
+  stack: [[3, 'inscriptions:opal'], [4, 'the-illuminated-page'], [5, 'inscriptions:emerald'],
+    [7, 'inscriptions:unstable']],
+  marks: [[1, 'the-ashen-coin'], [2, 'the-wandering-sigil'], [3, 'the-self-cutting-burin'], [4, 'architect'],
+    [6, 'master-engraver']],
+  stones: [[15, 'common-man'], [17, 'the-undertow'], [19, 'undertome'], [22, 'second-creation']],
+  fewest: [[13, 'the-wastebasket'], [11, 'butcher'], [9, 'devils-contract'], [8, 'the-drained-flask']],
+  natures: [[5, 'the-tarocchi'], [6, 'the-doppelganger'], [7, 'the-alchemical-marriage'], [8, 'black-testament']],
+  base: [[70, 'the-touchstone'], [120, 'counterweight'], [180, 'the-pelican'], [250, 'bloodline'],
+    [300, 'inscriptions:hematite'], [400, 'the-pyre'], [600, 'the-red-king']],
+  omens: [[1, 'funeral-urn'], [2, 'the-lituus'], [3, 'the-second-sun']],
+  mastery: [[3, 'the-full-lamp'], [4, 'the-retort'], [5, 'the-unfinished-work'], [6, 'the-philosophers-stone'],
+    [8, 'the-crooked-rule']],
+  'own-ember': [[3, 'bellows']],
+  'own-mirror': [[2, 'hall-of-mirrors'], [3, 'looking-glass']],
+  'own-trickster': [[2, 'sleight-of-hand']],
+  'own-void': [[2, 'torricellis-tube'], [3, 'event-horizon']],
+  'own-moonstone': [[2, 'the-moon-almanac']],
+  'own-crown': [[2, 'kings-decree']],
+  'own-phantom': [[2, 'spirit-lantern'], [3, 'haunted-ground']],
+  'own-eclipse': [[1, 'the-black-drop'], [2, 'the-penumbra']],
+  'own-malachite': [[2, 'moneylenders-stone']],
+  'own-eternal': [[2, 'the-last-word']],
+  'own-geode': [[1, 'the-assayers-hammer']],
+  'own-chimera': [[1, 'the-bestiary']],
+  name: [[1, 'shopkeepers-ledger']],
+  degree: [[1, 'survivor'], [2, 'the-sacrificial-altar'], [3, 'colorblind'], [4, 'unwound-watch'],
+    [5, 'the-phoenix'], [6, 'the-chromatic-funeral'], [7, 'the-unclosed-door'], [8, 'the-inverted-world']],
+};
+
+export interface Find {
+  key: FindKey;
+  kind: WareKind;
+  id: string;
+  feat: FeatKind;
+  n: number;
+  /** Its place in its row: the later, the harder. */
+  rank: number;
+}
+
+export const FINDS: readonly Find[] = Object.entries(FEATS).flatMap(([feat, row]) => row.map(([n, name], rank): Find => {
+  const [kind, id] = (name.includes(':') ? name.split(':') : ['relics', name]) as [WareKind, string];
+  return { key: `${kind}:${id}`, kind, id, feat: feat as FeatKind, n, rank };
+})).sort((a, b) => a.rank - b.rank);
+
+/** The most an Attempt can find. */
+export const FINDS_PER_ATTEMPT = 3;
+
+/** A relic that answers another locked ware waits for it. */
+const NEEDS: Partial<Record<FindKey, FindKey>> = { 'relics:black-testament': 'inscriptions:unstable' };
+
+/** What an Attempt that has ended finds: the hardest it managed, so the easy ones are left for a poorer day. */
+export function findsIn(game: GameState, found: ReadonlySet<string>, limit = FINDS_PER_ATTEMPT): FindKey[] {
+  if (limit <= 0) return [];
+  const tally = tallyOf(game);
+  return FINDS.filter(({ key, feat, n }) => !found.has(key) && achieved(tally, feat, n) && (!NEEDS[key] || found.has(NEEDS[key]!)))
+    .slice(-limit).map(({ key }) => key);
+}
+
+/** Everything a player has opened. */
 export interface Opened {
   boards: readonly BoardId[];
   devices: readonly InstrumentId[];
@@ -185,31 +181,25 @@ export interface Opened {
   painted: boolean;
 }
 
-export function openedBy(deeds: ReadonlySet<Deed>): Opened {
+export function openedBy(deeds: ReadonlySet<Deed>, found: ReadonlySet<string> = new Set()): Opened {
   const rungs = LADDER.filter(rung => deeds.has(rung.deed));
+  const wares = <K extends WareKind>(kind: K) =>
+    [...STARTING_POOL[kind], ...FINDS.filter(find => find.kind === kind && found.has(find.key)).map(find => find.id)] as unknown as Pool[K];
   return {
     boards: ['classic', ...rungs.flatMap(rung => rung.board ?? [])],
     devices: ['astrolabe', ...rungs.flatMap(rung => rung.device ?? [])],
-    pool: {
-      relics: [...STARTING_POOL.relics, ...rungs.flatMap(rung => rung.drawers ?? []).flatMap(drawer => drawer.relics)],
-      inscriptions: [...STARTING_POOL.inscriptions, ...rungs.flatMap(rung => rung.inscriptions ?? [])],
-      engravings: [...STARTING_POOL.engravings, ...rungs.flatMap(rung => rung.engravings ?? [])],
-    },
+    pool: { relics: wares('relics'), inscriptions: wares('inscriptions'), engravings: wares('engravings') },
     painted: rungs.some(rung => rung.painted),
   };
 }
 
-/** The deeds an Attempt has done as it stands, apart from those that depend on earlier victories. */
-export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless'>): Deed[] {
-  const over = game.phase === 'defeat' || game.phase === 'victory';
+/** The deeds an Attempt has done as it stands, apart from those the Degree marks prove. */
+export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'board'>): Deed[] {
   const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
   const won = game.phase === 'victory' || game.endless;
-  return [
-    ...(over || won ? ['attempt' as const] : []),
-    ...(kept >= 3 ? ['measure-3' as const] : []),
-    ...(kept >= 6 ? ['measure-6' as const] : []),
-    ...(won ? ['ninth' as const] : []),
-  ];
+  // The ninth night: lost with nine stones standing.
+  const dark = game.phase === 'defeat' && game.round === 9 && !game.endless && game.board.filter(stone => stone && !stone.spectral).length === 9;
+  return [...(kept >= 6 ? ['measure-6' as const] : []), ...(won ? ['ninth' as const] : []), ...(dark ? ['black-sun' as const] : [])];
 }
 
 export const inPool = (state: Pick<GameState, 'pool'>, kind: keyof Pool, id: string): boolean =>

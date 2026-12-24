@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestMark, keepNinth, loadDegrees, saveDegrees } from '../src/degrees';
-import { openingTarget, sealSize } from '../src/game/degrees';
+import { brokenTarget, openingTarget, sealSize } from '../src/game/degrees';
 import { boardOf } from '../src/game/boards';
-import { clearReward, targetExactForRound } from '../src/game/defs';
-import { challengeFor, continueEndless, createRun, debugLayout, forceChallenge, leaveShop, placeStone, restartRound, restockShop, setTarget } from '../src/game/game';
+import { RELIC_IDS, clearReward, relicPrice, targetExactForRound } from '../src/game/defs';
+import { omenReward, severityAt } from '../src/game/challenge';
+import { buyRelic, challengeFor, continueEndless, createRun, debugLayout, forceChallenge, leaveShop, placeStone, reserveWare, restartRound, restockShop, setTarget } from '../src/game/game';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 
@@ -30,21 +31,21 @@ describe('the Degrees', () => {
     expect(keepNinth(book, 'classic', 'balance', 2)).toBe(false);
     expect(keepNinth(book, 'classic', 'balance', 0)).toBe(true);
     expect(keepNinth(book, 'classic', 'balance', 0)).toBe(false);
-    for (let n = 1; n <= 9; n++) expect(keepNinth(book, 'nexus', 'prism', n)).toBe(n < 9);
+    for (let n = 1; n <= 18; n++) expect(keepNinth(book, 'nexus', 'prism', n)).toBe(n < 18);
     keepNinth(book, 'nexus', 'prism', 3);
     expect(saveDegrees(book)).toBe(true);
     const saved = loadDegrees(false);
-    expect(saved.unlocked).toBe(9);
+    expect(saved.unlocked).toBe(18);
     expect(bestMark(saved, 'classic', 'balance')).toBe(0);
     expect(bestMark(saved, 'classic', 'prism')).toBe(-1);
-    expect(bestMark(saved, 'nexus')).toBe(9);
-    expect(bestMark(saved, undefined, 'prism')).toBe(9);
+    expect(bestMark(saved, 'nexus')).toBe(18);
+    expect(bestMark(saved, undefined, 'prism')).toBe(18);
   });
 
   it('respects earlier victories without inventing pair records', () => {
     memory();
     expect(loadDegrees(true)).toEqual({ unlocked: 1, marks: {} });
-    expect(createRun(1, { degree: 12 }).degree).toBe(0);
+    expect(createRun(1, { degree: 19 }).degree).toBe(0);
   });
 
   it('stacks economy, Auspices and action changes at the correct thresholds', () => {
@@ -120,5 +121,94 @@ describe('the Degrees', () => {
     const repeat = placeStone({ ...ready, scoredLines: [0], target: 22500, targetExact: '22500' }, 0, atPoint);
     expect(repeat.ok).toBe(true);
     expect(repeat.state.target).toBe(22500);
+  });
+});
+
+describe('the second nine', () => {
+  const shops = (degree: number) => Array.from({ length: 80 }, (_, seed) =>
+    setTarget(createRun(seed, { degree, keepsakes: false }), 0));
+
+  it('carries a mark at IX on to X', () => {
+    memory();
+    localStorage.setItem('ninefold-profile', '{"version":1,"marks":{"classic/prism":9}}');
+    const book = loadDegrees(false);
+    expect(book).toMatchObject({ unlocked: 10, marks: { 'classic/prism': 9 } });
+  });
+
+  it('sets out one relic from X and prices it higher from XI', () => {
+    expect(Math.max(...shops(9).map(state => state.shop!.relics.length))).toBe(2);
+    expect(Math.max(...shops(10).map(state => state.shop!.relics.length))).toBe(1);
+    for (const state of shops(10)) expect(restockShop(state).state.shop!.relics.length).toBeLessThan(2);
+    for (const [degree, extra] of [[10, 0], [11, 1]]) {
+      const shop = { ...shops(degree).find(state => state.shop!.relics.length)!, money: 50 };
+      expect(buyRelic(shop, 0).state.money).toBe(50 - relicPrice(shop.shop!.relics[0].id) - extra);
+    }
+  });
+
+  it('does not count a reserved relic as the stand’s one', () => {
+    let seen = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const shop = setTarget(createRun(seed, { degree: 10, reservation: true }), 0);
+      if (!shop.shop!.relics.length) continue;
+      const again = restockShop(reserveWare(shop, 'relic', 0).state).state;
+      seen += again.shop!.relics.length;
+      expect(again.shop!.relics.length).toBeLessThan(2);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it('takes an action from VIII and the starting relic', () => {
+    expect(at(8, 12).actions).toBe(at(8, 11).actions - 1);
+    expect(at(7, 12).actions).toBe(at(7, 11).actions);
+    expect(createRun(5, { degree: 15 }).relics).toHaveLength(1);
+    expect(createRun(5, { degree: 16 })).toMatchObject({ phase: 'playing', relics: [] });
+  });
+
+  it('brings Afflictions forward a Measure, and never eases II', () => {
+    for (let round = 1; round < 9; round++) expect(severityAt(3, round, true, 13)).toBe(severityAt(3, round + 1, true, 12) ?? severityAt(3, round, true, 13));
+    const kinds = (degree: number, round: number) => {
+      const state = createRun(1, { degree });
+      return Array.from({ length: 100 }, (_, seed) => challengeFor({ ...state, seed }, round).afflictions.length).reduce((a, b) => a + b);
+    };
+    for (const round of [1, 2, 4, 5, 7, 8]) expect(kinds(13, round)).toBeGreaterThanOrEqual(kinds(12, round));
+    expect(kinds(13, 7)).toBeGreaterThan(kinds(12, 7));
+  });
+
+  it('pays less for an Omen from XIV', () => {
+    const { measure } = forceChallenge(at(6, 0), { omens: ['hollow'] }).challenge;
+    expect(omenReward(measure, 14)).toEqual({ ...omenReward(measure, 13), money: omenReward(measure).money - 2 });
+  });
+
+  it('thickens the Seals at XV and raises the later targets at XVII', () => {
+    expect([3, 6, 9].map(round => sealSize(round, 15))).toEqual([4, 5, 6]);
+    for (const degree of [15, 17]) for (const round of [3, 6, 9]) {
+      const broken = Number(brokenTarget(round, degree));
+      expect(Number(openingTarget(round, degree))).toBe(2 * broken);
+      expect(broken).toBe(Math.round(Number(targetExactForRound(round)) * (degree >= 17 && round > 3 ? 1.1 : 1)));
+    }
+    expect(openingTarget(3, 17)).toBe(openingTarget(3, 16));
+    expect(at(4, 17).target).toBe(Math.round(at(4, 16).target * 1.1));
+    expect(openingTarget(10, 18)).toBe(targetExactForRound(10));
+  });
+
+  it('brings two Omens to the Ninth at XVIII, foretold and saved', () => {
+    memory();
+    for (let seed = 1; seed <= 25; seed++) {
+      let state = createRun(seed, { degree: 18 });
+      while (state.round < 8 || state.phase !== 'shop') state = state.phase === 'shop' ? leaveShop({ ...state, pendingNatures: undefined }) : setTarget(state, 0);
+      const foretold = state.challenge.upcoming!.omens;
+      expect(new Set(foretold).size).toBe(2);
+      state = leaveShop({ ...state, pendingNatures: undefined });
+      expect(state.challenge.measure.omens).toEqual(foretold);
+      expect(restartRound(state).challenge.measure.omens).toEqual(foretold);
+      expect(saveAttempt({ game: state, playlog: createPlaylog(), chain: 0, chainHeld: false, bestChain: 0, actionCount: 1, purchases: 0 })).toBe(true);
+      expect(loadAttempt()!.game.challenge.second).toBe(foretold[1]);
+      const ninth = setTarget(createRun(seed, { degree: 17 }), 0);
+      expect(ninth.challenge.second).toBeUndefined();
+    }
+  });
+
+  it('knows every relic’s price at every Degree', () => {
+    for (const id of RELIC_IDS) expect(relicPrice(id, 18)).toBe(relicPrice(id) + 1);
   });
 });

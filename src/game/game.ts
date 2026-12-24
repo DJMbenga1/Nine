@@ -199,7 +199,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     challenge,
     affinity: emptyAffinity(),
   };
-  if (options.keepsakes === false) return beginRound(state);
+  if (options.keepsakes === false || degree >= 16) return beginRound(state);
   const startingRelic = drawKeepsake(normalized, options.pool);
   const granted = grantRelic({ ...state, startingRelic }, startingRelic);
   // Put the stone transformed by the relic into the first hand. Keep the bag's RNG stream intact.
@@ -430,6 +430,7 @@ function challengeSource(state: GameState) {
     boardId: state.boardId,
     enabled: state.challenge.enabled,
     schedule: state.challenge.schedule,
+    second: state.challenge.second,
     endlessSchedule: state.challenge.endlessSchedule,
     pale: state.challenge.pale,
     combinedFrom: state.challenge.combinedFrom,
@@ -1558,7 +1559,7 @@ export function buyRelic(state: GameState, offerIndex: number, bonus = false): A
   const offer = bonus ? state.shop.bonus?.[offerIndex] : state.shop.relics[offerIndex];
   if (!offer) return fail(state, 'bad-shop');
   if (offer.sold) return fail(state, 'sold');
-  const price = relicPrice(offer.id);
+  const price = relicPrice(offer.id, state.degree);
   if (state.money < price) return fail(state, 'funds');
   if (!canOwn(state.relics, offer.id)) return fail(state, 'relic-owned');
 
@@ -2081,6 +2082,7 @@ export function forceChallenge(state: GameState, force: MeasureForce): GameState
     if (state.round <= 9) {
       challenge.schedule = [...challenge.schedule];
       challenge.schedule[state.round / 3 - 1] = force.omens[0];
+      if (state.round === 9) challenge.second = force.omens[1];
     } else {
       challenge.endlessSchedule = { ...challenge.endlessSchedule, [state.round]: [...force.omens] };
     }
@@ -2102,7 +2104,7 @@ export function setSchedule(state: GameState, schedule: OmenId[]): GameState {
   const future = [3, 6, 9].map((round, index) =>
     round <= state.round ? state.challenge.schedule[index] ?? null : schedule[index] ?? null,
   );
-  return updateSchedule(state, { schedule: future });
+  return updateSchedule(state, { schedule: future, ...(state.round < 9 ? { second: undefined } : {}) });
 }
 
 /** Debug: turn Omens and Afflictions on or off for the Measures still to come. */
@@ -2115,7 +2117,7 @@ export function setCombinedFrom(state: GameState, combinedFrom: number | null): 
 }
 
 // The Workshop preview is also the board consumed by beginRound.
-function updateSchedule(state: GameState, change: Partial<Pick<ChallengeState, 'schedule' | 'enabled' | 'combinedFrom'>>): GameState {
+function updateSchedule(state: GameState, change: Partial<Pick<ChallengeState, 'schedule' | 'enabled' | 'combinedFrom' | 'second'>>): GameState {
   const next = { ...state, challenge: { ...state.challenge, ...change } };
   if ('schedule' in change || 'combinedFrom' in change) {
     next.challenge.endlessSchedule = Object.fromEntries(
@@ -2252,7 +2254,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const wildColor = openingVeil(relics, everything);
   const almanac = Math.min(MOON_CHARGES, copies(relics, 'the-moon-almanac'));
   const moon = almanac ? Object.fromEntries(everything.filter(stone => intrinsicOf(stone) === 'moonstone').map(stone => [stone.id, almanac])) : undefined;
-  const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) + (rules.relics ? 0 : dividend) + rules.actions);
+  const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) - Number((state.degree ?? 0) >= 12 && state.round === 8) + (rules.relics ? 0 : dividend) + rules.actions);
   const targetExact = openingTarget(state.round, state.degree);
   const auspices = drawAuspices({
     degree: state.degree,
@@ -4160,7 +4162,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   const chalice = copies(activeRelics(state), 'the-overflowing-chalice') * overflow(state);
   const living = activeRelics(state).includes('the-living-board') ? livingOptions(state) : null;
   const measure = measureOf(state);
-  const omen = measure ? omenReward(measure) : { money: 0, relics: 0 };
+  const omen = measure ? omenReward(measure, state.degree) : { money: 0, relics: 0 };
   const challenge: ChallengeState = {
     ...state.challenge,
     overcome: measure?.kind === 'omen' && !state.challenge.overcome.includes(state.round)

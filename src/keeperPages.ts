@@ -9,6 +9,8 @@ import { OMEN_DEFS } from './game/omens';
 import type { GameState, OmenId } from './game/types';
 import { omenRule, type RuleContext } from './omens';
 import type { Playlog } from './playlog';
+import { SLIPS, answerTo, heard, secrets } from './secrets';
+import './secrets.css';
 import { advice, leaves, lessonFromLoss, oddities, parting, replies, sealAdvice, type Book } from './keeperBook';
 
 function page(title: string, overline: string) {
@@ -43,7 +45,7 @@ function key(el: HTMLDialogElement, label: string, run: () => void) {
   el.append(btn);
 }
 
-export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }) {
+export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }, named: () => void = () => {}) {
   const el = page('The Shopkeeper’s Ledger', run ? 'Seed ' + run.game.seed : 'From the counter');
   if (!saved) write(el,'p','Browser storage unavailable. New entries last only for this session.');
   if (run) {
@@ -100,20 +102,48 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
     write(details,'p',[...mark.lines, ...mark.relics.map(id => RELIC_DEFS[id]?.name)].join(' · '));
     el.append(details);
   }
-  const opened = Math.min(book.wins, leaves.length);
+  const names = heard();
+  if (names.length) {
+    write(el,'h3','Names he has called you · ' + names.length + ' of ' + SLIPS.length);
+    for (const slip of names) write(el,'blockquote',slip.line);
+    if (names.length < SLIPS.length) write(el,'p','None of them is yours. He will try another one day.');
+    else {
+      write(el,'p',secrets().has('named') ? 'One of them was his.' : 'Nobody ever answered to them. One is not a student’s name at all. Say it back to him.');
+      const list = write(el,'div','','name-list');
+      const reply = document.createElement('blockquote');
+      reply.setAttribute('role','status');
+      for (const slip of SLIPS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = slip.name;
+        btn.setAttribute('aria-pressed','false');
+        btn.onclick = () => {
+          for (const other of list.children) other.setAttribute('aria-pressed', String(other === btn));
+          reply.textContent = slip.reply;
+          if (answerTo(slip.id)) named();
+          reply.scrollIntoView({ block: 'nearest' });
+        };
+        list.append(btn);
+      }
+      el.append(reply);
+    }
+  }
+  // Signing the unsigned page brings the ninth out early.
+  const pages = leaves.map((text, i) => ({ text, i })).filter(({ i }) => i < book.wins || (i === leaves.length - 1 && secrets().has('signed')));
+  const opened = pages.length;
   write(el,'h3','The locked drawer · ' + opened + ' of ' + leaves.length);
   // One wick for each of the nine fires. An empty saucer marks a page still to come.
   const lamps = write(el, 'div', '', 'drawer-lamps');
   lamps.setAttribute('aria-hidden','true');
-  lamps.innerHTML = leaves.map((_,i) => drawerLamp(i < opened)).join('');
-  for (const [i,text] of leaves.slice(0,book.wins).entries()) {
+  lamps.innerHTML = leaves.map((_,i) => drawerLamp(pages.some(page => page.i === i))).join('');
+  for (const {i,text} of pages) {
     const sheet = document.createElement('details');
-    sheet.open = i === Math.min(leaves.length, book.wins) - 1;
+    sheet.open = i === pages[pages.length - 1].i;
     write(sheet,'summary','Page ' + roman(i+1));
     write(sheet,'blockquote',text);
     el.append(sheet);
   }
-  if (book.wins < leaves.length) write(el,'p','Complete the Ninth to find another page in the drawer.');
+  if (opened < leaves.length) write(el,'p','Complete the Ninth to find another page in the drawer.');
   if (book.encounters.length) write(el,'h3','Odd occurrences');
   for (const line of book.encounters) {
     write(el,'blockquote',line);
