@@ -40,7 +40,9 @@ jobs:
           - runner: windows-latest
             platform: win32
             arch: x64
-          - runner: macos-15
+          # Packaged on Intel: GitHub often has no Apple Silicon machine free, and a job that never
+          # gets one fails the run. desktop-arm64-check.yml launches this build when one is.
+          - runner: macos-15-intel
             platform: darwin
             arch: arm64
           - runner: macos-15-intel
@@ -71,7 +73,12 @@ jobs:
         run: |
           app=desktop/out/Ninefold-darwin-${{ matrix.arch }}/Ninefold.app
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+          if [ "${{ matrix.arch }}" = x64 ]; then
+            "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+          else
+            lipo "$app/Contents/MacOS/Ninefold" -verify_arch arm64
+            echo 'The macOS arm64 build was packaged but **not launched here**. See **Launch check, Apple Silicon** for its result.' >> "$GITHUB_STEP_SUMMARY"
+          fi
           ditto -c -k --keepParent "$app" Ninefold-macOS-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4
         with:
