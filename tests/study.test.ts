@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { wordmark } from '../src/art/lettering';
 import { STUDY_STONES, boardPoint, meteor, plateArt, plateJewel, standingMills, studyMills, studyScene } from '../src/art/study';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
-import { moveStudyStone, nearestPoint, resetStudy, studyLayout, studyLit } from '../src/study-toys';
+import { DOOR } from '../src/fourthBell';
+import { JAR_SHAKES, moveStudyStone, nearestPoint, resetStudy, shakeStoneJar, studyLayout, studyLit } from '../src/study-toys';
 
 describe('the study and its title', () => {
   it('sets the chosen device on the table, with every coordinate a number', () => {
@@ -62,6 +63,26 @@ describe('the study answers the hand', () => {
     resetStudy();
     expect(studyLayout()).toEqual([...STUDY_STONES]);
     expect(studyLit()).toBe(false);
+  });
+
+  it('breaks the jar at the fiftieth shake, and gives six stones with no green one', () => {
+    // As the room is found, and with the door's figure begun.
+    for (const moves of [[], [[1, 7], [9, 2], [12, 3]]]) {
+      resetStudy();
+      for (const [from, to] of moves) moveStudyStone(from, to);
+      const before = studyLayout();
+      for (let i = 1; i < JAR_SHAKES; i++) expect(shakeStoneJar()).toBeNull();
+      expect(studyLayout()).toEqual(before);
+      const spilled = shakeStoneJar()!;
+      expect(spilled.map(([, color]) => color).sort()).toEqual(['blue', 'blue', 'blue', 'red', 'red', 'red']);
+      expect(studyLayout()).toHaveLength(before.length + 6);
+      expect(standingMills(studyLayout())).toEqual([]);
+      const door = DOOR.flatMap(({ points }) => points);
+      expect(spilled.filter(([point]) => door.includes(point))).toEqual([]);
+      expect(shakeStoneJar()).toBeNull();
+      expect(studyLayout()).toHaveLength(before.length + 6);
+    }
+    resetStudy();
   });
 
   it('lights a standing mill along its groove, and a falling star crosses the window cleanly', () => {
