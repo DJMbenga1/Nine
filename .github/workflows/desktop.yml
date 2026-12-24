@@ -131,3 +131,23 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+
+  # The public downloads page. Apple Silicon is added by desktop-apple-silicon.yml when it is ready.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency: release-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Ninefold-{Windows-x64,macOS-x64}
+          merge-multiple: true
+          path: zips
+      - run: desktop/release.sh "$GITHUB_SHA" zips/Ninefold-Windows-x64.zip zips/Ninefold-macOS-x64.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
