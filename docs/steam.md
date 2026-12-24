@@ -28,7 +28,7 @@ What the repository does by itself, and what has to be done by hand in Steamwork
 
 ## Each upload
 
-Push to `main` and let **Ninefold desktop builds** pass. Then run **Upload to Steam** from the Actions tab. It takes the latest passing build of `main` and puts it on the private branch. The public branch is only ever set live by hand in Steamworks.
+Push to `main` and let **Ninefold desktop builds** pass. Then run **Upload to Steam** from the Actions tab. It takes the latest passing build of `main`, launches the Mac app on Apple Silicon, and puts both on the private branch. Steam gets the *universal* Mac build. The separate Apple Silicon and Intel downloads are for testing and are not notarized. The public branch is only ever set live by hand in Steamworks.
 
 ## Steam Cloud
 

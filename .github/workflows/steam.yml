@@ -19,17 +19,15 @@ permissions:
 concurrency: steam
 
 jobs:
-  upload:
+  find:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      id: ${{ steps.build.outputs.id }}
+      sha: ${{ steps.build.outputs.sha }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - name: Check the setup
         env:
           STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
@@ -52,12 +50,38 @@ jobs:
           [ -s sha ] || { echo '::error::That run is not a passing desktop build of main'; exit 1; }
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "sha=$(cut -c1-7 sha)" >> "$GITHUB_OUTPUT"
+
+  # The universal app was launched on Intel when it was made. This is its other half.
+  apple-silicon:
+    needs: find
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: Ninefold-*
+          name: Ninefold-macOS-universal
+          run-id: ${{ needs.find.outputs.id }}
+          github-token: ${{ github.token }}
+      - run: |
+          ditto -x -k Ninefold-macOS-universal.zip .
+          codesign --verify --deep --strict Ninefold.app
+          Ninefold.app/Contents/MacOS/Ninefold --ninefold-smoke
+
+  upload:
+    needs: [find, apple-silicon]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Ninefold-{Windows-x64,macOS-universal}
           merge-multiple: true
           path: zips
-          run-id: ${{ steps.build.outputs.id }}
+          run-id: ${{ needs.find.outputs.id }}
           github-token: ${{ github.token }}
       - name: Lay out the depots
         run: |
@@ -75,7 +99,7 @@ jobs:
           STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
           STEAM_DEPOT_MAC: ${{ vars.STEAM_DEPOT_MAC }}
           STEAM_BRANCH: ${{ inputs.branch }}
-          STEAM_DESCRIPTION: main ${{ steps.build.outputs.sha }}
+          STEAM_DESCRIPTION: main ${{ needs.find.outputs.sha }}
         run: node desktop/steam-build.mjs content steam-output
       - name: Upload
         env:

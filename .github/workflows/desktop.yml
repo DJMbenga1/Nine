@@ -40,9 +40,18 @@ jobs:
           - runner: windows-latest
             platform: win32
             arch: x64
-          # One Mac app for Intel and Apple Silicon, as Steam wants a single Mac depot. Packaged on Intel:
-          # GitHub often has no Apple Silicon machine free, and a job that never gets one fails the run.
-          # desktop-arm64-check.yml launches the other half when one is.
+          # A backup, packaged on Intel and never launched. The official Apple Silicon build is made by
+          # desktop-apple-silicon.yml once these pass. GitHub often has no Apple Silicon machine free,
+          # and a job here that never got one would fail the run.
+          - runner: macos-15-intel
+            platform: darwin
+            arch: arm64
+            suffix: -backup-not-launched
+          - runner: macos-15-intel
+            platform: darwin
+            arch: x64
+          # For Steam, which wants one Mac depot: one app for both. steam.yml launches it on Apple
+          # Silicon before it is uploaded.
           - runner: macos-15-intel
             platform: darwin
             arch: universal
@@ -61,9 +70,9 @@ jobs:
           name: web
           path: dist
       - run: npm ci --prefix desktop
-      # Without the secrets, as on a pull request, the Mac build is signed for testing only (docs/steam.md).
+      # Without the secrets, as on a pull request, the Steam build is signed for testing only (docs/steam.md).
       - name: Import the Developer ID certificate
-        if: runner.os == 'macOS' && github.event_name != 'pull_request' && env.HAS_MAC_CERT == 'true'
+        if: matrix.arch == 'universal' && github.event_name != 'pull_request' && env.HAS_MAC_CERT == 'true'
         env:
           MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
           MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
@@ -99,19 +108,25 @@ jobs:
         run: |
           app=desktop/out/Ninefold-darwin-${{ matrix.arch }}/Ninefold.app
           codesign --verify --deep --strict "$app"
-          lipo "$app/Contents/MacOS/Ninefold" -verify_arch x86_64 arm64
-          "$app/Contents/MacOS/Ninefold" --ninefold-smoke
-          if [ -n "$MAC_SIGN_IDENTITY" ]; then
-            xcrun stapler validate "$app"
-            echo 'The Mac build is signed and notarized.' >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ matrix.arch }}" != arm64 ]; then
+            "$app/Contents/MacOS/Ninefold" --ninefold-smoke
           else
-            echo 'The Mac build is **signed for testing only**: Steam will not take it.' >> "$GITHUB_STEP_SUMMARY"
+            lipo "$app/Contents/MacOS/Ninefold" -verify_arch arm64
+            echo 'The official Apple Silicon build follows in the workflow **Ninefold for Apple Silicon**. The arm64 file here is a backup that has **not been launched**.' >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo 'It was launched on Intel. See **Launch check, Apple Silicon** for the other half.' >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ matrix.arch }}" = universal ]; then
+            lipo "$app/Contents/MacOS/Ninefold" -verify_arch x86_64 arm64
+            if [ -n "$MAC_SIGN_IDENTITY" ]; then
+              xcrun stapler validate "$app"
+              echo 'The Mac build for Steam is signed and notarized.' >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo 'The Mac build for Steam is **signed for testing only**: Steam will not take it (docs/steam.md).' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
           ditto -c -k --keepParent "$app" Ninefold-macOS-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}
+          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}${{ matrix.suffix }}
           path: Ninefold-*.zip
           compression-level: 0
           if-no-files-found: error

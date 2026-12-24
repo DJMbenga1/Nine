@@ -1,0 +1,59 @@
+# The official Apple Silicon build. It follows the Windows and Intel builds: once they pass, the same
+# web build is packaged, launched and checked on an Apple Silicon Mac, as they are on their own machines.
+# It is a workflow of its own so that a shortage of those Macs cannot fail or hold back the others.
+name: Ninefold for Apple Silicon
+
+on:
+  workflow_run:
+    workflows: ['Ninefold desktop builds']
+    types: [completed]
+  # To build by hand from an earlier run, whose web build is kept for 7 days.
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'Id of a Ninefold desktop builds run'
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    # Only this repository's own builds, never a pull request's.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist
+          run-id: ${{ github.event.workflow_run.id || inputs.run }}
+          github-token: ${{ github.token }}
+      - run: npm ci --prefix desktop
+      - run: node desktop/package.mjs darwin arm64
+      - name: Launch and verify game and saves
+        run: |
+          app=desktop/out/Ninefold-darwin-arm64/Ninefold.app
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/Ninefold" --ninefold-smoke
+          ditto -c -k --keepParent "$app" Ninefold-macOS-arm64.zip
+          echo 'The official Apple Silicon build was made and launched on an Apple Silicon Mac.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ninefold-macOS-arm64
+          path: Ninefold-macOS-arm64.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
