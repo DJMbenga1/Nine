@@ -14,4 +14,6 @@ The roadmap's sixth, Three hands, is left to The Three Copyists in the Great Mys
 
 He was called the Ninth by the Magi (`docs/lore.md`). The drawer's first page says he was the youngest of the nine.
 
+**The red herring.** The study board has three reds, three blues and only two greens (one in the painted edition). Shake the jar of stones on the shelf 50 times and it breaks: three reds and three blues roll onto the board, and no green. It leads nowhere, on purpose. The jar is whole again the next time the game is opened.
+
 The rules are in `src/secrets.ts`, the words in `src/secretView.ts` and `src/folios.ts`, and what has been found in the profile, under `secrets`. The Omens are counted from the version that added them; earlier ones were not recorded. On the web version nothing is locked, so the rewards that open something change nothing there.

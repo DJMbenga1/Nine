@@ -3,12 +3,13 @@ import { CANDLE_AT, SHELF_BASE, SKY, STUDY_STONES, boardPoint, meteor, standingM
 import { CLASSIC } from './game/board';
 import type { Color } from './game/types';
 import { studyBells } from './art/bellwork';
+import { brokenJar } from './art/brokenJar';
 import { quillDrop } from './art/copywork';
 import { HAND, copyFinds, dipQuill } from './copyists';
 import { quillButton, studyHands } from './bellView';
 import { allLit, seeStars, skyFinds } from './constellation';
 import { showSky, skyWords, turnSky } from './constellationView';
-import { NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
+import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
 
 /**
@@ -19,7 +20,7 @@ import { motionStill } from './settings';
  * light their groove as a mill. NINEFOLD on the plaque lights letter by letter, and goes out at a
  * second press. The books on the shelf are drawn up and let back, rock in their row, shed dust; one
  * works the armillary on the shelf above, and the leaning one can be stood up. The hourglass turns
- * over, the armillary spins, the jar of stones rattles.
+ * over, the armillary spins, the jar of stones rattles, and at the fiftieth shake it breaks.
  *
  * Three bells hang on the panel behind the desk, and a fourth hook is bare: that is the start of The
  * Fourth Bell (fourthBell.ts), and what it opens is the one thing here kept after the game is closed.
@@ -40,6 +41,8 @@ const kept = {
   upright: false,
   /** Times the hourglass has been turned. */
   turns: 0,
+  /** Times the jar of stones has been shaken. */
+  shakes: 0,
   answered: new Set<string>(),
 };
 
@@ -65,6 +68,7 @@ export function resetStudy(): void {
   kept.lit = false;
   kept.upright = false;
   kept.turns = 0;
+  kept.shakes = 0;
   kept.answered.clear();
 }
 
@@ -106,6 +110,31 @@ export function moveStudyStone(from: number, to: number): number[] | null {
   kept.stones.delete(from);
   kept.stones.set(to, color);
   return standingMills(kept.stones).filter((id) => !before.includes(id));
+}
+
+/** The jar gives way at this many shakes, until the game is next opened. */
+export const JAR_SHAKES = 50;
+/** What was in it. There is no third green stone, here or anywhere: a red herring. */
+const JAR_STONES: readonly Color[] = ['red', 'blue', 'red', 'blue', 'red', 'blue'];
+
+/**
+ * Shake the jar once. At the last shake its stones come out onto free points of the old board, and are
+ * returned. They keep off the points of the low door's figure, and never land as a mill.
+ */
+export function shakeStoneJar(): StudyStone[] | null {
+  if (kept.shakes >= JAR_SHAKES || ++kept.shakes < JAR_SHAKES) return null;
+  const door = DOOR.flatMap(({ points }) => points);
+  const out: StudyStone[] = [];
+  for (const color of JAR_STONES) {
+    const standing = standingMills(kept.stones).length;
+    // Seven points on each time, so they scatter.
+    const to = CLASSIC.points.map((_, i) => (3 + (out.length + i) * 7) % CLASSIC.points.length).find((point) =>
+      !kept.stones.has(point) && !door.includes(point) && standingMills([...kept.stones, [point, color]]).length === standing);
+    if (to === undefined) continue;
+    kept.stones.set(to, color);
+    out.push([to, color]);
+  }
+  return out;
 }
 
 /** Keyframes eased one step at a time, so a motion of several beats keeps their timing. */
@@ -170,6 +199,10 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   if (leaner && kept.upright) leaner.style.transform = `skewX(${standAngle(leaner)}deg)`;
   const hourglass = svg.querySelector<SVGGElement>('.study-hourglass');
   if (hourglass && kept.turns) hourglass.style.transform = `rotate(${kept.turns * 180}deg)`;
+
+  const jar = svg.querySelector<SVGGElement>('.study-jar');
+  const breakJar = () => { if (jar) jar.innerHTML = brokenJar(jar.getBBox()); };
+  if (kept.shakes >= JAR_SHAKES) breakJar();
 
   /* ── the sign ── */
   /** Each press of the sign, so the letters of a lighting already put out never sound in a later one. */
@@ -667,7 +700,36 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     rings.animate(frames, { duration: 2600 });
   };
 
+  const spillJar = (spilled: readonly StudyStone[]) => {
+    if (!jar || !stones) return;
+    const box = jar.getBBox();
+    play('glass');
+    play('jar');
+    breakJar();
+    spilled.forEach(([point, color], i) => {
+      stones.insertAdjacentHTML('beforeend', studyStone(point, color));
+      const el = stones.lastElementChild as SVGGElement;
+      const land = () => { play('set'); if (i === spilled.length - 1) restack(); };
+      if (still()) { land(); return; }
+      const p = boardPoint(point);
+      const dx = box.x + box.width / 2 - p.x;
+      const dy = box.y + box.height * .7 - p.y;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px)`, easing: 'ease-out' },
+        { transform: `translate(${dx * .6}px, ${dy - 40 - i * 6}px)`, offset: .3, easing: 'ease-in' },
+        { transform: 'translate(0px, 0px)', offset: .8, easing: 'ease-out' },
+        { transform: 'translate(0px, -9px)', offset: .9, easing: 'ease-in' },
+        { transform: 'translate(0px, 0px)' },
+      ], { duration: 620 + i * 90, fill: 'backwards' }).onfinish = land;
+    });
+    refreshHands();
+    tell('The jar breaks. Six stones roll out onto the board, and not one of them is green. The green ones were painted on the glass.');
+  };
+
   const shakeJar = (el: SVGGElement) => {
+    if (kept.shakes >= JAR_SHAKES) { play('clink'); return; }
+    const spilled = shakeStoneJar();
+    if (spilled) { spillJar(spilled); return; }
     play('jar');
     if (still()) return;
     el.animate(eased([0, -3, 3, -2, 2, -1, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }))), { duration: 440 });
