@@ -22,7 +22,7 @@ const path = require('path');
     if (errors.length) throw Error(errors.join('\n'));
     fs.mkdirSync(out, { recursive: true });
     const icons = await page.locator('.icon').all();
-    for (const icon of icons) await icon.screenshot({ path: path.join(out, `${await icon.getAttribute('data-file')}.jpg`), type: 'jpeg', quality: 92 });
+    for (const icon of icons) await icon.screenshot({ path: path.join(out, `${await icon.getAttribute('data-file')}.jpg`), type: 'jpeg', quality: 92, animations: 'disabled' });
     console.log(`${icons.length} icons in ${path.relative(root, out) || out}`);
   } finally {
     await browser.close();

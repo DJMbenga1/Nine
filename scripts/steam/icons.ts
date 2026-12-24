@@ -123,6 +123,15 @@ const DRAW: Record<string, () => string> = {
   FOURTH_BELL: () => plate(violet, `<path d="M40 48H216" stroke="${DARK}" stroke-width="16"/><path d="M40 48H216" stroke="${GOLD}" stroke-width="7"/>
     <g transform="translate(128 56)">${castBell(0, 0, 150, rand(hash('icon-bell')))}</g>`, PAPER),
   THREE_COPYISTS: () => plate(violet, paper(`<g fill="none" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M75 66H121V112H75Z" stroke="#6d4a22"/><circle cx="162" cy="116" r="27" stroke="#96281d"/><path d="M75 184H164M140 160L166 184L140 207" stroke="#24508a"/></g>`), PAPER),
+  // The sky's three circles, a star on each in three quarters, and the south left empty.
+  MISSING_CONSTELLATION: () => plate(violet, `<circle cx="128" cy="128" r="99" fill="${ENAMEL.night}" stroke="${DARK}" stroke-width="6"/>
+    <g fill="none" stroke="${GOLD}" stroke-width="3.500">${[34, 58, 82].map((r) => `<circle cx="128" cy="128" r="${r}"/>`).join('')}</g>
+    <path d="M128 162V210" stroke="${PAPER}" stroke-width="5" stroke-dasharray="7 7"/>
+    ${[34, 58, 82].flatMap((r) => [180, 270, 0].map((turn) => {
+      const a = turn * Math.PI / 180;
+      const star = Array.from({ length: 8 }, (_, i) => `${i ? 'L' : 'M'}${(Math.cos(i * Math.PI / 4) * (i % 2 ? 5.500 : 15)).toFixed(1)} ${(Math.sin(i * Math.PI / 4) * (i % 2 ? 5.500 : 15)).toFixed(1)}`).join('');
+      return `<path transform="translate(${(128 + r * Math.cos(a)).toFixed(1)} ${(128 + r * Math.sin(a)).toFixed(1)})" d="${star}Z" fill="#fff2bf" stroke="${DARK}" stroke-width="2.500" stroke-linejoin="round"/>`;
+    })).join('')}`, PAPER),
   DISPUTES: () => plate(violet, `<g stroke="${DARK}" stroke-width="5" stroke-linejoin="round"><path d="M128 78Q82 48 34 66V192Q82 176 128 204Q174 176 222 192V66Q174 48 128 78Z" fill="${PAPER}"/><path d="M128 78V204" stroke-width="4"/></g>
     <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M56 126L74 147L107 98" stroke="#96281d"/><path d="M150 126L168 147L201 98" stroke="#24508a"/></g>`, PAPER),
 };
