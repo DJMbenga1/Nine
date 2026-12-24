@@ -71,6 +71,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `DISPUTES` | Everybody Was Right | Settle every dispute in the book. | Yes |
 | `MISSING_CONSTELLATION` | The Side Nearest You | Find the seventh board. | Yes |
 | `SLEEPING_AUTOMATON` | Would You Like It Read Back? | Open the Automaton. | Yes |
+| `OTHER_PRACTITIONER` | From the Other Side | Take the second chair. | Yes |
 
 ## Still to check with a real app id
 

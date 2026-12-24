@@ -65,6 +65,8 @@ import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
+import { STROKE_WORDS, recordKey, showCounter, showLetters, showRecordBack, strokeMarkup } from './practitionerView';
+import { counterState } from './practitioner';
 import { cabinetIds, foundBoards, foundDevices, isLocked } from './found';
 import { allLit, skyFinds } from './constellation';
 import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
@@ -251,6 +253,8 @@ export interface Model {
   ink: (InkMark & { in: number })[];
   /** The Automaton's strip, as much of it as is unanswered. */
   memo: MemoMark[];
+  /** The Other Practitioner's strokes this Attempt, a point for each Measure so far. The last is this Measure's. */
+  strokes: number[];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
@@ -929,9 +933,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
     else if (act === 'automaton') showAutomaton(hooks.toy, { blackKey: model.relics.includes('the-black-key'), workshop: model.phase === 'shop' });
     else if (act === 'measures') showMeasures(hooks.toy);
+    else if (act === 'record-back') showRecordBack(hooks.toy, model.boardId, model.strokes);
+    else if (act === 'letters') showLetters(hooks.toy);
     else if (act === 'other-counter') {
-      hooks.toy('creak');
-      askAboutChair(screen);
+      const again = () => {
+        if (model?.screen !== 'downstairs') return;
+        screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        screen.querySelector<HTMLElement>('nav [data-act="other-counter"]')?.focus({ preventScroll: true });
+      };
+      if (!showCounter(hooks.toy, model.open, again)) {
+        hooks.toy('creak');
+        askAboutChair(screen);
+      }
     } else if (act === 'ninth-bell') {
       hooks.toy('bell', NINTH_STEP);
       const swing = screen.querySelector('.below-bell .swing');
@@ -1630,7 +1643,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         wireStudy(screen, hooks.toy);
       }
       else if (next.screen === 'downstairs') {
-        screen.innerHTML = downstairsMarkup(bellFinds().visits);
+        screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
         wireDownstairs(screen);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
@@ -3396,10 +3409,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateInk(next: Model) {
     const host = root.querySelector<HTMLElement>('#ink');
     if (!host) return;
-    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join();
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join() + `/${next.strokes.at(-1) ?? ''}`;
     if (key === inkKey) return;
     inkKey = key;
-    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS);
+    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS) + strokeMarkup(next.phase === 'playing' ? next.strokes.at(-1) ?? null : null, geometry.points);
   }
 
   let inversionKey = '';
@@ -5129,7 +5142,7 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
-  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('');
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
   const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
@@ -6317,6 +6330,7 @@ function endMarkup(model: Model): string {
         ${keyButton('keeper-book', stats.victory ? 'Read the ledger' : 'Review &amp; retry')}
         ${playlogButton(model)}
       </div>
+      ${recordKey(model.strokes)}
       <p class="fine record-seed">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
   </section></div>

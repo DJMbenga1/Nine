@@ -24,8 +24,8 @@ import './copyists.css';
 type Sound = (kind: StudyToy, step?: number) => void;
 
 export const plain = (words: string) => words.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const struck = (words: string) => words.replace(/~~([^~]+)~~/g, '<s>$1</s>');
-const cap = (words: string) => words[0].toUpperCase() + words.slice(1);
+export const struck = (words: string) => words.replace(/~~([^~]+)~~/g, '<s>$1</s>');
+export const cap = (words: string) => words[0].toUpperCase() + words.slice(1);
 const number = (points: bigint) => points.toLocaleString('en-US');
 export { number as plainNumber };
 const spoken = (hand: Author, words: string) => `<p class="copy-said copy-${hand}">${handMark(hand, HAND[hand].name)} <span>${struck(words)}</span></p>`;
@@ -47,7 +47,11 @@ export function stoneWords(stone: Stone): string {
 const worth = (stone: Stone) => (stone.baseValue !== undefined && stone.baseValue !== 10 ? `<i class="paper-worth">${stone.baseValue}</i>` : '');
 
 /** The board as a paper one, with a key at every point. */
-export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns }: { keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[]; turns?: readonly number[] } = {}): string {
+export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns, theirs = [], tags, over = '' }: {
+  keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[]; turns?: readonly number[];
+  /** Points where somebody else’s stones stand, words to put by a point, and anything drawn on top. */
+  theirs?: readonly number[]; tags?: ReadonlyMap<number, string>; over?: string;
+} = {}): string {
   const board = boardOf(boardId, turns);
   const shine = lit.length ? board.mills.filter((mill) => mill.every((point) => lit.includes(point)))
     .map((mill) => `<path class="paper-lit" d="M${board.points[mill[0]].x} ${board.points[mill[0]].y}L${board.points[mill[2]].x} ${board.points[mill[2]].y}"/>`).join('') : '';
@@ -55,12 +59,12 @@ export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], 
     const stone = stones[i];
     const at = `style="left:${point.x}%;top:${point.y}%"`;
     const face = stone ? stoneSvg(stone) + worth(stone) : '';
-    const more = `${stone?.spectral ? ' ghost' : ''}${lit.includes(i) ? ' lit' : ''}`;
+    const more = `${stone?.spectral ? ' ghost' : ''}${lit.includes(i) ? ' lit' : ''}${theirs.includes(i) ? ' theirs' : ''}`;
     if (!keys) return stone ? `<span class="paper-point${more}" ${at}>${face}</span>` : '';
-    const says = `${cap(pointName(boardId, i))}: ${stone ? stoneWords(stone) : 'empty'}${open.includes(i) ? ', open to the chosen stone' : ''}`;
-    return `<button type="button" class="paper-point${more}${open.includes(i) ? ' open' : ''}" data-point="${i}" ${at} aria-pressed="${picked === i}" aria-label="${says}">${face}</button>`;
+    const says = `${cap(pointName(boardId, i))}: ${stone ? stoneWords(stone) : 'empty'}${theirs.includes(i) ? ', theirs' : ''}${open.includes(i) ? ', open to the chosen stone' : ''}${tags?.has(i) ? `, would score ${tags.get(i)!.replace('+', '')}` : ''}`;
+    return `<button type="button" class="paper-point${more}${open.includes(i) ? ' open' : ''}" data-point="${i}" ${at} aria-pressed="${picked === i}" aria-label="${says}">${face}${tags?.has(i) ? `<i class="paper-tag">${tags.get(i)}</i>` : ''}</button>`;
   }).join('');
-  return `<div class="paper-board"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true">${shine}${grooves(board)}</svg>${spots}</div>`;
+  return `<div class="paper-board"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true">${shine}${grooves(board)}</svg>${spots}${over}</div>`;
 }
 
 /** The Codex behind these pages shows what they have changed. */
@@ -88,13 +92,13 @@ function stoneRules(state: GameState): string {
   return rules.size ? `<dl class="paper-rules">${[...rules].map(([name, rule]) => `<div><dt>${name}</dt><dd>${rule}</dd></div>`).join('')}</dl>` : '';
 }
 
-interface Table {
+export interface Table {
   redraw(): void;
   reset(): void;
 }
 
 /** Play a setting inside `.paper-table`. `after` hears every change and may answer with the words to show. */
-function playTable(root: HTMLElement, setting: Setting, play: Sound, after: (steps: Step[]) => string | void, limited = true): Table {
+export function playTable(root: HTMLElement, setting: Setting, play: Sound, after: (steps: Step[]) => string | void, limited = true): Table {
   const board = setting.board ?? 'classic';
   let plays: Play[] = [];
   let pick: { hand: number } | { at: number } | null = null;
