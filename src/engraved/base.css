@@ -37,7 +37,10 @@
     text-shadow: none;
   }
 
-  /* The plate mark: the bevel of the copper pressed into the paper, a little in from the window's edge. */
+  /* The plate mark: the bevel of the copper pressed into the paper, a little in from the window's edge.
+     A screen whose plate carries its own mark and number hides this and the number below with
+     visibility, never display or content: a pseudo-element that is not generated has its style worked
+     out again on every frame in which anything under it moves, and through :has() that walks the page. */
   .edition-engraved body::before {
     content: "";
     position: fixed;

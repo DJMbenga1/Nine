@@ -10,8 +10,8 @@
  * The plate carries its own plate mark and number, so the page's are put away here.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved body:has(.screen.study)::before { display: none; }
-  :root.edition-engraved #app:has(.screen.study)::after { content: none; }
+  :root.edition-engraved body:has(.screen.study)::before { visibility: hidden; }
+  :root.edition-engraved #app:has(.screen.study)::after { visibility: hidden; }
 
   :root.edition-engraved .screen.study {
     background: none;

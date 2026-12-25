@@ -31,8 +31,8 @@
     }
 
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.screen.desk > .page.single.opening)::before { display: none; }
-    :root.edition-engraved #app:has(.screen.desk > .page.single.opening)::after { content: none; }
+    :root.edition-engraved body:has(.screen.desk > .page.single.opening)::before { visibility: hidden; }
+    :root.edition-engraved #app:has(.screen.desk > .page.single.opening)::after { visibility: hidden; }
 
     /* ───────────── the sheet ───────────── */
 

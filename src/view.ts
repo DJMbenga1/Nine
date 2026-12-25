@@ -1048,6 +1048,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancelGesture();
   });
+  // His blink is moved by the compositor, off the page's own thread, but a mood that ends starts it again
+  // while his lid is still easing back, and the browser then keeps it on the page's thread, painting his
+  // face every frame for as long as the Workshop is open. Once the lid has settled the blink is handed
+  // back, where it was: pausing and playing it at once keeps its time.
+  root.addEventListener('transitionend', (event) => {
+    const lid = event.target;
+    if (event.propertyName !== 'transform' || !(lid instanceof SVGElement) || !lid.classList.contains('lid')) return;
+    for (const blink of lid.getAnimations()) {
+      if (blink instanceof CSSAnimation && blink.animationName === 'blink' && blink.playState === 'running') { blink.pause(); blink.play(); }
+    }
+  });
   root.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
     if (tipBy === 'touch' && !tip.contains(event.target as Node)) hideTip();

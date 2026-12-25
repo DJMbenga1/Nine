@@ -129,7 +129,7 @@ So a running head in Fell small capitals at size 6 on the baseline at 40 has `to
 
 **On the sheet and off it.**
 
-- On the sheet the plate carries its own plate mark and number, so the page's are hidden for that screen: `body:has(...)::before { display: none; }` and `#app:has(...)::after { content: none; }`.
+- On the sheet the plate carries its own plate mark and number, so the page's are hidden for that screen: `body:has(...)::before { visibility: hidden; }` and `#app:has(...)::after { visibility: hidden; }`. Hide them, do not take them away (`display: none`, `content: none`): a pseudo-element that is not generated has its style worked out again on every frame in which anything on the page animates, and with `:has()` that is a walk of the whole page each time.
 - Off the sheet (a narrow or tall window, such as a phone turned upright), the leaf is hidden and the screen is laid out as a page, with the page's plate mark round the window and its number set from `--plate-no` (for example `#app:has(.end-screen) { --plate-no: "Pl. VI."; }`). That page must stay legible: fix anything the press made unreadable there, such as ink on ink.
 - Nothing scrolls the window on the sheet. Long copy is fitted (smaller type, two columns, or `fitOmenPage` in `view.ts`, which sets an Omen's page in smaller type until its key ends above the note) or scrolls inside a framed area of the leaf, never past the sheet.
 
