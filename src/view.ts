@@ -8380,12 +8380,17 @@ function trayMarkup(tray: RelicTray): string {
         : `<span class="book-page" aria-label="${label}">${stoneSvg(stone)}</span>`;
     }).join('')}</div>`
     : '';
-  const keys = tray.keys.length ? `<div class="tray-row">${tray.keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '';
+  const row = (keys: TrayKey[], cls = '') => (keys.length ? `<div class="tray-row${cls}">${keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '');
+  // While something is asked, the keys of the relic that asks keep by its words and the rest wait in a row of their own.
+  const own = tray.prompt && (tray.choices.length > 0 || tray.arranging)
+    ? tray.keys.filter((key) => key.on || key.arg === 'prev' || key.arg === 'next') : tray.keys;
+  const waiting = row(tray.keys.filter((key) => !own.includes(key)), ' waiting');
+  const beside = row(own) + (tray.arranging ? '' : pages);
   const prompt = tray.prompt ? `<p class="tray-prompt">${tray.prompt}</p>` : '';
   const choices = tray.choices.length ? `<div class="tray-row choices">${tray.choices.map((key) => trayKeyMarkup(key, 'tray-choice')).join('')}</div>` : '';
   return ENGRAVED
-    ? `${prompt}${tray.arranging ? pages : ''}${choices}<div class="tray-controls">${keys}${tray.arranging ? '' : pages}</div>`
-    : `${pages}${keys}${prompt}${choices}`;
+    ? `${prompt}${tray.arranging ? pages : ''}${choices}${beside ? `<div class="tray-controls">${beside}</div>` : ''}${waiting}`
+    : `${pages}${waiting}${row(own)}${prompt}${choices}`;
 }
 
 function shopKey(model: Model): string {

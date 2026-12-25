@@ -121,7 +121,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .instrument {
-  --face: min(calc(100vh - 236px), calc(100vw - 640px), 820px);
+  --degree-row: 0px;
+  --face: min(calc(100vh - 236px - var(--degree-row)), calc(100vw - 640px), 820px);
   --flank: 236px;
   position: relative;
   display: grid;
@@ -137,6 +138,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
     inset 0 0 0 8px rgba(179, 138, 62, 0.45),
     10px 14px 0 rgba(23, 18, 13, 0.6);
 }
+
+/* The Degree or its Seal takes a row above the board, and the board gives it up, so the relic tray keeps its room below. */
+.instrument:has(.degree-live:not([hidden])) { --degree-row: 26px; }
 
 /* Pediment: two gauges and the crest. */
 .pediment {
@@ -2870,7 +2874,14 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .certificate.pictured .cert-head { padding-inline: clamp(124px, 13vw, 172px); }
 .cert-left { left: -8px; }
 .cert-right { right: -8px; }
-.certificate.pictured .record-seed { top: auto; bottom: 16px; }
+/* The seed takes a line of its own at the foot, under the keys, whose row can run as wide as the record. */
+@media (min-width: 721px) {
+  .certificate.pictured .record-seed { position: static; margin-top: 6px; text-align: right; }
+}
+/* And in a narrow window the three keys draw in, so none lies over the next. */
+@media (min-width: 721px) and (max-width: 800px) {
+  .record-keys .key { min-width: 180px; }
+}
 @media (min-width: 1600px) and (min-height: 960px) {
   .cert-picture { width: 200px; }
   .certificate.pictured .cert-head { padding-inline: 200px; }
@@ -3147,6 +3158,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     text-transform: uppercase;
   }
   .board-omen b { font-weight: 400; text-wrap: balance; }
+  /* The Seal's count stands between the crest and the board, so there it hangs lower. */
+  @media (min-width: 1061px) {
+    :root:not(.edition-engraved) .instrument:has(.degree-live:not([hidden])) .board-omen:not([hidden]) { translate: -50% -25%; }
+  }
   /* The open record names the Omen itself and can cover part of the plaque. */
   .stage.record-open .board-omen { visibility: hidden; }
 
@@ -3330,6 +3345,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   box-shadow: 3px 4px 0 var(--shade-soft);
 }
 .omen-page.with-plate.together .omen-plate { height: min(calc(100vh - 160px), 440px); }
+/* In a narrower window two plates beside the page are kept to its width too. */
+@media (min-width: 861px) and (max-width: 1107px) {
+  .omen-page.with-plate.together .omen-plate { height: auto; width: min(calc((100vw - 436px) / 2), 336px, calc((100vh - 160px) * 200 / 262)); }
+}
 .omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
 .omen-page.with-plate .omen-observation { margin-left: 0; }
 .omen-page.with-plate .omen-board-note { margin-top: 12px; }
@@ -3452,7 +3471,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 /* The case, opened: each relic at a size where its drawing can be read, with its rarity and its words. */
 .case-sheet { width: min(760px, 100%); }
 .case-tally { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.06em; }
-.case-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 18px; }
+.case-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px 18px; }
 .case-entry { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px dashed rgba(59, 42, 29, 0.35); }
 .case-entry .case-medal svg { width: 64px; height: 67px; display: block; }
 .case-entry h3 { margin: 2px 0 2px; font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--lacquer); }
@@ -3696,7 +3715,7 @@ body.debug-on .screen.cabinet-screen,
 body.debug-on .screen.desk { padding-right: 268px; }
 body.debug-on .screen.study { padding: 0; }
 body.debug-on .table { padding-right: 264px; }
-body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px), 820px); }
+body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)), calc(100vw - 920px), 820px); }
 
 /* ───────────── boards: every dial is the same craft ───────────── */
 
@@ -4041,6 +4060,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 }
 .heap-count b { font-family: var(--figure); font-size: 26px; color: var(--gilt); margin-right: 4px; }
 .heap-count span { font-size: 20px; }
+/* On a phone four counts stand side by side when a prismatic stone is in the bag. */
+@media (max-width: 400px) {
+  .heap-count b { font-size: 22px; }
+  .heap-count span { font-size: 16px; }
+}
 .reveal.settled .heap-count { opacity: 1; }
 
 /* ───────────── the collection, the workshop tray ───────────── */
@@ -4239,7 +4263,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 
 
 @media (max-height: 760px) and (min-width: 1061px) {
-  .instrument { --face: min(calc(100vh - 270px), calc(100vw - 520px), 760px); }
+  .instrument { --face: min(calc(100vh - 270px - var(--degree-row)), calc(100vw - 520px), 760px); }
+  .instrument:has(.degree-live:not([hidden])) { --degree-row: 40px; }
+  /* The side columns are the taller here. The board keeps to the top beside them, so its tray has the room below. */
+  :root:not(.edition-engraved) .instrument .stage { align-items: start; }
   .pediment { height: 94px; }
   .crest { height: 120px; }
   .crest .wordmark { width: 250px; }
@@ -5622,12 +5649,21 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * Too tall for the room beneath the board's points (fitTray), the tray keeps clear of them and scrolls,
  * and what this moment asks for (its words and its choices) comes before the keys that always stand.
  */
-.relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+.relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; padding-block: 3px; }
 .relic-tray.cramped > .tray-row:not(.choices) { order: 1; }
-/* Asked to choose, the key that puts the choice away stands beside the words, so neither is scrolled for.
+/* Asked to choose, the keys that put the choice away or turn its page stand beside the words, so neither is scrolled for.
    A grid is as wide as its widest row; a wrapping flex row would take the whole width, over the keys beside the board. */
-.relic-tray.cramped.asking { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 3px 12px; padding-block: 3px; }
-.relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; grid-column: 1 / -1; }
+.relic-tray.cramped.asking, .relic-tray.cramped.stone-picker { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: center; gap: 3px 8px; }
+.relic-tray.cramped.asking > :is(.choices, .book-pages), .relic-tray.cramped.stone-picker > .choices { order: 2; grid-column: 1 / -1; }
+/* Then what only stands by: the other relics' keys, and The Cipher Manuscript's pages while they are not to be put in order. */
+.relic-tray.cramped > .tray-row.waiting, .relic-tray.cramped.asking > .book-pages:not(:has(button)) { order: 3; grid-column: 1 / -1; }
+/* An offer has no key of its own beside its words. */
+.relic-tray.cramped.asking > .tray-prompt:not(.tray-row:not(.waiting) + *) { grid-column: 1 / -1; }
+.relic-tray.cramped .tray-row { row-gap: 3px; }
+/* Four stones of the bag keep to one row beneath a board of 540px. */
+.relic-tray.cramped.stone-picker { padding-inline: 8px; }
+.relic-tray.cramped.stone-picker .choices { column-gap: 5px; }
+.relic-tray.cramped.stone-picker .choices .key { padding-inline: 8px; }
 /* However many the choices, the painted tray stays between the keys on either side of the board. */
 @media (min-width: 1061px) {
   :root:not(.edition-engraved) .instrument .stage .relic-tray { max-width: min(760px, 100% + 28px); }
@@ -6101,9 +6137,10 @@ button.investment-stone:disabled { opacity: .55; }
 }
 
 /* In one column above a phone's width the hand follows the board too, so the painted tray takes its own
-   room between them. (The engraved tray does already.) */
+   room between them. (The engraved tray does already.) The stage takes its width from what stands in it, and
+   a percentage would not hold the tray back there: its keys would stretch the table in one long row. */
 @media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
-  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100%, max(480px, var(--face) + 44px)); }
+  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100vw - 62px, max(480px, var(--face) + 44px)); }
 }
 
 /* Short phones keep the numeric indicators, with room to tap the board and the hand. */
@@ -6155,6 +6192,7 @@ button.investment-stone:disabled { opacity: .55; }
 .reckon-purse b { white-space: nowrap; }
 @media (max-width: 560px) {
   .reckon-sheet:not(.case-sheet) { padding-inline: 12px; }
+  .reckon-sheet.case-sheet { padding-inline: 20px; }
   .reckon-sheet > .hand-eyebrow { padding-right: 54px; }
   .reckon-lines td.who { white-space: normal; }
   .reckon-lines td.how { width: auto; }

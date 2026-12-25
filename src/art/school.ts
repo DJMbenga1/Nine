@@ -159,7 +159,7 @@ function desk({ x, y, s }: Desk, i: number, fires: number, r: Rand): string {
     ${shadeIn([pt(-96, 9), pt(96, 9), pt(96, 33), pt(-96, 33)], 0, 6, r, 0.9)}
     ${cutout('M-66 -26H-8L-6 -6H-72Z', M.leaf, 1.6)}${lines('M-58 -20H-16M-60 -15H-14M-62 -10H-24', 1, M.line)}
     ${mine && fires < 8 ? dust : lamp(50, -14, 0.92, lit)}
-    ${cutout('M-34 66H34L38 78H-38Z', M.board, 2)}${lines('M-30 78V98M30 78V98', 5, M.line)}${numeral(0, 28, ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i], 17)}</g>`;
+    ${cutout('M-34 66H34L38 78H-38Z', M.board, 2)}${lines('M-30 78V98M30 78V98', 5, M.line)}${numeral(0, 28, ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i], 17, ENGRAVED ? M.line : M.brass)}</g>`;
 }
 
 function compositionTable(): string {

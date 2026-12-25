@@ -87,6 +87,8 @@
 /* A stone's base value, where it is not the usual 10. */
 .paper-worth { position: absolute; right: -14%; bottom: -10%; min-width: 1.5em; padding: 0 .2em; font: 400 13px/1.35 'EB Garamond', Georgia, serif; text-align: center; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
 .paper-note { position: absolute; left: -12%; top: -12%; min-width: 1.3em; padding: 0 .15em; font: 700 12px/1.35 'EB Garamond', Georgia, serif; text-align: center; white-space: nowrap; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
+/* On an empty point it keeps to the dot, and not to the edge of the key round it, where the next ring's point is as near. */
+:not(.tablet-strip) > .paper-board .paper-point:not(:has(svg)) .paper-note { left: auto; top: auto; right: 62%; bottom: 62%; }
 .paper-note.note-red { background: #e2a598; }
 .paper-note.note-blue { background: #a9c4dd; }
 .paper-note.note-green { background: #b3cfae; }
@@ -105,7 +107,7 @@
 .dispute-index { display: grid; gap: 4px; margin: 12px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--bell-ink); }
 .dispute-index > div { display: flex; align-items: center; gap: 5px; }
 .dispute-author { flex: 0 0 8em; font-style: italic; }
-.bell-page .dispute-index button { min-width: 44px; min-height: 34px; padding: .1em .4em; }
+.bell-page .dispute-index button { overflow-wrap: normal; min-width: 44px; min-height: 34px; padding: .1em .4em; }
 .dispute-index .settled::after { content: ' ✓'; }
 .bell-page .dispute-index button[aria-current="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
 .dispute-index p { margin: 4px 0 0; }

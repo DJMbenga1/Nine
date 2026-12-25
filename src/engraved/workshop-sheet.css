@@ -693,6 +693,11 @@
       top: calc(59 * var(--pu));
       max-height: calc(30 * var(--pu));
     }
+    /* One row set apart leaves the choice more of the shelf, and its last key in sight. */
+    :root.edition-engraved .den[data-theme="lab"] .with-bonus:not(:has(.bonus-wares > :nth-child(3))) ~ .den-relics {
+      top: calc(47 * var(--pu));
+      max-height: calc(42 * var(--pu));
+    }
     :root.edition-engraved .den[data-theme="lab"] .den-bonus { gap: calc(1 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .bonus-wares { grid-template-columns: minmax(0, 1fr); gap: calc(1.5 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] :is(.bonus-head, .bonus-head span, .den-relic h3, .den-relic-rule) { color: var(--print); }
