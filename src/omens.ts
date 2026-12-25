@@ -1,6 +1,6 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
 import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
-import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_TYPES, enhancementsOf } from './game/defs';
+import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_TYPES, copies, enhancementsOf, stackName } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
@@ -109,8 +109,8 @@ function listed(items: readonly string[]): string {
 }
 
 /** Name a few things outright; past four, count them instead. */
-function named(names: readonly string[], noun: string): string {
-  return names.length <= 4 ? listed(names) : `all ${counted(names.length)} of your ${noun}`;
+function named(names: readonly string[], noun: string, count = names.length): string {
+  return names.length <= 4 ? listed(names) : `all ${counted(count)} of your ${noun}`;
 }
 
 function has(ctx: RuleContext, nature: IntrinsicId): boolean {
@@ -122,16 +122,28 @@ function abledNatures(ctx: RuleContext): string[] {
   return (Object.keys(INTRINSIC_DEFS) as IntrinsicId[]).filter((id) => id !== 'stone' && has(ctx, id)).map((id) => NATURE_NAMES[id]);
 }
 
+/** The relics that make a stone score more than once, and those that play a whole mill again. */
+const STONE_AGAIN = ['the-returning-note', 'the-last-word', 'crossroads', 'the-collectors-eye', 'the-conjunction'] as const;
+const MILL_AGAIN = ['three-principles', 'the-opposition', 'the-silver-diptych', 'sundial'] as const;
+
+/** Those of a few relics that are owned, by name; past four, counted instead. */
+function ownedOf(ctx: RuleContext, relics: readonly RelicId[]): string[] {
+  const own = relics.filter((relic) => ctx.relics.includes(relic));
+  return own.length <= 4 ? own.map((relic) => RELIC_DEFS[relic].name) : [`${counted(own.length)} of your relics`];
+}
+
 /** Everything in play that can make a stone score more than once. */
 function extraActivations(ctx: RuleContext): string[] {
   const out: string[] = [];
   if (has(ctx, 'eternal')) out.push('your Eternal stones');
   if (has(ctx, 'ember')) out.push('your Ember stones');
   if (ctx.echoes) out.push(ctx.echoes === 1 ? 'the Echo engraving' : `${counted(ctx.echoes)} Echo engravings`);
-  for (const relic of ['the-returning-note', 'the-last-word'] as const) {
-    if (ctx.relics.includes(relic)) out.push(RELIC_DEFS[relic].name);
-  }
-  return out;
+  return [...out, ...ownedOf(ctx, STONE_AGAIN)];
+}
+
+/** "The Opposition makes", "The Opposition and Sundial make": a few names are plural on their own. */
+function make(names: readonly string[]): string {
+  return `${listed(names)} ${names.length === 1 && !/stones|engravings|Roads|Principles|relics/.test(names[0]) ? 'makes' : 'make'}`;
 }
 
 /** Everything in play that multiplies a single stone, which The Long Shadow sets at ×1. */
@@ -140,8 +152,8 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   // The Crown nature's ×2 multiplies the whole mill, so The Long Shadow leaves it be.
   const natures = (['void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
   const cuts = (['crown', 'onyx', 'obsidian', 'lapis', 'opal', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
-  const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
-  const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
+  const marks = (['royal', 'lens', 'prismatic'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name.replace(/^The /, ''));
+  const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown', 'looking-glass'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
   return [
     ...group(natures, 'your # stones', 'your # stones'),
     ...group(cuts, 'the # inscription', 'the # inscriptions'),
@@ -156,7 +168,7 @@ const CLOSED: Record<InstrumentId, string> = {
   balance: 'The Balance is inactive this Measure: color sets give no bonus and equal counts do not double mills.',
   automaton: 'The Automaton is inactive this Measure, for better and for worse: it takes no actions at the start and gives none back.',
   prism: 'The Prism is inactive this Measure: no stone in your hand turns wild.',
-  scribe: 'The Scribe is inactive this Measure: it draws no ink and writes nothing down. The strip already in it is kept.',
+  scribe: 'The Scribe is inactive this Measure: it draws no ink and writes nothing down. The strip already in it is not lost.',
   reckoner: 'The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.',
 };
 
@@ -191,8 +203,10 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
     case 'extinguished': {
       const sources = extraActivations(ctx);
       const ember = has(ctx, 'ember') ? ' An Ember still burns out after it scores.' : '';
-      if (!sources.length) return 'No stone scores more than once in a mill this Measure.';
-      return `No stone scores more than once in a mill: ${listed(sources)} ${sources.length === 1 && !/stones|engravings/.test(sources[0]) ? 'makes' : 'make'} no stone score again this Measure.${ember}`;
+      const mills = ownedOf(ctx, MILL_AGAIN);
+      const again = mills.length ? ` ${make(mills)} no mill score again${sources.length ? '' : ' this Measure'}.` : '';
+      if (!sources.length) return `No stone scores more than once in a mill this Measure.${again}`;
+      return `No stone scores more than once in a mill: ${make(sources)} no stone score again this Measure.${again}${ember}`;
     }
     case 'black-sun': {
       const natures = abledNatures(ctx);
@@ -201,8 +215,8 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
     }
     case 'hollow': {
       if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
-      const names = ctx.relics.map((relic) => RELIC_DEFS[relic].name);
-      return `Every relic is inactive: ${named(names, 'relics')}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.`;
+      const names = [...new Set(ctx.relics)].map((relic) => stackName(RELIC_DEFS[relic].name, copies(ctx.relics, relic)));
+      return `Every relic is inactive: ${named(names, 'relics', ctx.relics.length)}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.`;
     }
     case 'unwritten': {
       if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';
@@ -215,10 +229,12 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `Every multiplier on a single stone counts as ×1, including ${listed(sources)}. Flat bonuses and multipliers on the whole mill are not affected.`;
     }
     case 'dissonance': {
-      const working = ['natures', ctx.inscriptions.length ? 'inscriptions' : '', ctx.engraved ? 'engravings' : '', ctx.relics.length ? 'relics' : ''].filter(Boolean);
+      const silent = [...STONE_AGAIN, ...MILL_AGAIN].filter((relic) => ctx.relics.includes(relic)).length;
+      const others = new Set(ctx.relics).size - silent;
+      const working = ['natures', ctx.inscriptions.length ? 'inscriptions' : '', ctx.engraved ? 'engravings' : '', others ? (silent ? 'other relics' : 'relics') : ''].filter(Boolean);
       const sources = extraActivations(ctx);
       const extra = sources.length ? `every second scoring of a stone (${listed(sources)})` : 'every second scoring of a stone';
-      return `Resonance, ${instrument} and ${extra} are inactive together. Your ${listed(working)} still work.`;
+      return `${listed(['Resonance', instrument, extra, ...ownedOf(ctx, MILL_AGAIN)])} are inactive together. Your ${listed(working)} still work.`;
     }
     case 'alchemists-folly': {
       const erased = ctx.inscriptions.length ? 'Every inscription is inactive, and every' : 'Every';
@@ -240,7 +256,7 @@ export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext
     if (text) {
       if (!ctx.inscriptions.includes('hematite')) return text;
       // Avoid listing Hematite itself among the inscriptions the Omen disables.
-      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. Other stones keep their marks and still count as inscribed.';
+      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. The inscriptions on other stones stay cut into them, and those stones still count as inscribed.';
       if (id === 'alchemists-folly') return 'Stones without Hematite score at 10 base with inactive inscriptions. Permanent base values and gains are preserved.';
       return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
     }
@@ -349,7 +365,7 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
   if (measure.dormant.includes(pos)) {
     const stone = board[pos];
     if (stone && enhancementsOf(stone).includes('hematite')) {
-      notes.push({ name: AFFLICTION_DEFS.dormant.name, text: 'Hematite keeps this stone active. Engravings on this point remain dormant.' });
+      notes.push({ name: AFFLICTION_DEFS.dormant.name, text: 'This stone bears Hematite and stays active. Engravings on this point remain dormant.' });
     } else add('dormant');
   }
   if (measure.bound.includes(pos)) add('binding');
