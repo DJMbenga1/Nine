@@ -1507,9 +1507,6 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape' && !session.reveal) {
     if (session.curating) session.curating = null;
-    else if (session.relicMode) session.relicMode = null;
-    else if (session.sigilFrom) session.sigilFrom = null;
-    else if (session.sigilOpen) session.sigilOpen = false;
     else if (session.sheetOpen) session.sheetOpen = false;
     else if (session.caseOpen) session.caseOpen = false;
     else if (session.inspect != null) session.inspect = null;
@@ -1522,7 +1519,12 @@ window.addEventListener('keydown', (event) => {
     else if (session.picking) {
       if (session.cutting || (session.picking.kind === 'nature' && !session.picking.purchase)) return;
       session.picking = null;
-    } else if (session.screen === 'play') return openMenu();
+    }
+    // A relic waiting at the table and the Sigil's map at the counter lie under any sheet, and wait for the next Escape.
+    else if (session.relicMode) session.relicMode = null;
+    else if (session.sigilFrom) session.sigilFrom = null;
+    else if (session.sigilOpen) session.sigilOpen = false;
+    else if (session.screen === 'play') return openMenu();
     else return;
     sound.setDown();
     paint();

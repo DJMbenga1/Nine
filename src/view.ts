@@ -847,7 +847,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** The key on the stand that had the focus as a restock began, for the focus to come back to after. */
   let heldFocus: string | null = null;
   /** What had the focus as a sheet or a tray opened over the floors, to be given it again as it closes. */
-  let opener: { el: HTMLElement; selector: string | null; stand: boolean } | null = null;
+  let opener: FocusHeld | null = null;
+  /** The same, for the Escape menu. */
+  let pauser: FocusHeld | null = null;
   /** Set as the sheet closes; the focus goes back once the floors are no longer inert. */
   let reopen = false;
   let atDen = false;
@@ -1755,6 +1757,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.querySelector('.page')?.classList.add('steady');
         screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
       }
+    }
+    // Kept before the page goes out of reach and drops it. The table's own Pause key is not: from there the
+    // arrows would reach nothing, and the table gives the focus to the hand.
+    if (next.menu && !pauseKey) {
+      const from = focusHeld();
+      pauser = next.phase === 'playing' && from?.el.dataset.act === 'pause' ? null : from;
     }
     screen.inert = !!next.menu;
     updatePause(next);
@@ -3867,13 +3875,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const from = opener;
       reopen = false;
       opener = null;
-      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
-        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
-        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
-        const stand = root.querySelector<HTMLElement>('#den-wares');
-        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
-      }
+      if (!world.inert) giveFocus(from);
     }
+  }
+
+  /** Give the focus back to what had it, unless something else has taken it since. */
+  function giveFocus(from: FocusHeld | null) {
+    if (!from || (document.activeElement && document.activeElement !== document.body)) return;
+    const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+    const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+    const stand = root.querySelector<HTMLElement>('#den-wares');
+    (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
   }
 
   function updateOverlay(next: Model) {
@@ -3906,10 +3918,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const show = (kind: string, html: string) => {
       if (overlay.hidden) {
         hideTip();
-        const from = document.activeElement;
-        opener = from instanceof HTMLElement && from !== document.body && !overlay.contains(from)
-          ? { el: from, selector: keySelector(from), stand: !!from.closest('#den-wares') }
-          : null;
+        opener = overlay.contains(document.activeElement) ? null : focusHeld();
       }
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
@@ -4001,6 +4010,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!next.menu) {
       pause.hidden = true;
       pause.innerHTML = '';
+      if (next.screen === 'play') giveFocus(pauser);
+      pauser = null;
       return;
     }
     tip.hidden = true;
@@ -5420,6 +5431,16 @@ export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tit
  */
 function pickName(stone: Stone): string {
   return `${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}`;
+}
+
+/** A key that had the focus as something opened over it, and how to find it again should it be drawn afresh meanwhile. */
+interface FocusHeld { el: HTMLElement; selector: string | null; stand: boolean }
+
+/** A stone or a point that is gone has no stand-in: the table's keys choose the next one (src/tableKeys.ts). */
+function focusHeld(): FocusHeld | null {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || el === document.body) return null;
+  return { el, selector: el.matches('.card, .seat, .piece') ? null : keySelector(el), stand: !!el.closest('#den-wares') };
 }
 
 /** A selector that finds a key again once it is drawn afresh: by its id, or else by what it does. */
