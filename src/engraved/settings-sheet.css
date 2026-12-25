@@ -101,8 +101,8 @@
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .screen.desk > .settings)::before { display: none; }
-    :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .settings)::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .screen.desk > .settings)::before { visibility: hidden; }
+    :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .settings)::after { visibility: hidden; }
 
     /* ───────────── the sheet, and the leaf laid over plate II ───────────── */
 

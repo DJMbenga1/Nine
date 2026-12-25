@@ -21,8 +21,8 @@
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .cabinet-screen)::before { display: none; }
-    :root.edition-engraved #app:has(> :where(#screen) > .cabinet-screen)::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .cabinet-screen)::before { visibility: hidden; }
+    :root.edition-engraved #app:has(> :where(#screen) > .cabinet-screen)::after { visibility: hidden; }
 
     /* ───────────── the sheet ───────────── */
 
