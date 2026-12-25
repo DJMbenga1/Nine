@@ -5571,6 +5571,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  */
 .relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
 .relic-tray.cramped > .tray-row:not(.choices) { order: 1; }
+/* Asked to choose, the key that puts the choice away stands beside the words, so neither is scrolled for. */
+.relic-tray.cramped.asking { flex-flow: row wrap; justify-content: center; gap: 3px 12px; padding-block: 3px; }
+.relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; flex: 1 0 100%; justify-content: center; }
 .relic-tray .tray-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .relic-tray .key, .den-relic .key { font-size: 13px; padding: 6px 12px 5px; }
 .relic-tray .key.on, .den-relic .key.on { background-color: var(--gilt); background-image: var(--tex-gilt); box-shadow: 0 0 0 2px var(--oxblood) inset; }
@@ -6037,6 +6040,12 @@ button.investment-stone:disabled { opacity: .55; }
   .drawer .hand .card .stone-art { width: min(14vw,60px); height: min(14vw,60px); }
   .relic-rack { max-width: 100%; }
   .relic-rack .medals { display: flex; flex-wrap: wrap; justify-content: center; }
+}
+
+/* In one column above a phone's width the hand follows the board too, so the painted tray takes its own
+   room between them. (The engraved tray does already.) */
+@media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
+  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: 100%; }
 }
 
 /* Short phones keep the numeric indicators, with room to tap the board and the hand. */

@@ -280,6 +280,18 @@
     align-items: center;
   }
 
+  /* What the moment asks and the key that puts it away share a line, so the choices fit beneath them. */
+  :root.edition-engraved .instrument .stage .relic-tray.asking {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    padding: 4px 6px;
+    gap: 3px 8px;
+  }
+  :root.edition-engraved .relic-tray.asking .tray-prompt { flex: 1 1 210px; }
+  :root.edition-engraved .relic-tray.asking .tray-controls .tray-row { display: flex; flex-wrap: wrap; justify-content: center; }
+  :root.edition-engraved .relic-tray.asking > :is(.choices, .book-pages) { order: 1; flex: 1 0 100%; }
+
   /* Keep the selection and its controls together on short tables. */
   :root.edition-engraved .instrument .stage .relic-tray.stone-picker {
     display: grid;

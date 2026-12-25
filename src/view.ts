@@ -3354,7 +3354,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const scroll = host.scrollTop;
     const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
     setHidden(host, !tray);
-    host.classList.toggle('stone-picker', !!tray?.choices.some(key => key.relic === 'three-pockets' || key.relic === 'needle'));
+    const picking = !!tray?.choices.some(key => key.relic === 'three-pockets' || key.relic === 'needle');
+    host.classList.toggle('stone-picker', picking);
+    host.classList.toggle('asking', !picking && !!tray?.prompt && (tray.choices.length > 0 || tray.arranging));
     host.innerHTML = tray ? trayMarkup(tray) : '';
     if (ENGRAVED && tray) {
       const newPrompt = !!tray.prompt && tray.prompt !== previousPrompt;
@@ -4517,7 +4519,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
-    const anchor = host.closest('#hand') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"]') ? host : null);
+    const anchor = host.closest('#hand') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"], #relics .medal') ? host : null);
     tipPoint = anchor?.getBoundingClientRect() ?? null;
     placeTip(x, y);
   }
@@ -4546,7 +4548,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     left = Math.max(8, Math.min(left, innerWidth - tipW - 8));
     top = Math.max(8, Math.min(top, innerHeight - tipH - 8));
-    tip.style.transform = `translate(${left}px, ${top}px)`;
+    // The slip hangs askew (`rotate`). Set in `transform`, the distance would be turned with it: up to 20px off by the far corner.
+    tip.style.translate = `${left}px ${top}px`;
   }
 
   /* ───────────── Delivery, cascades and the apparatus answering ───────────── */
