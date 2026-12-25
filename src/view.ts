@@ -4452,12 +4452,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // Whether the plates have arrived is part of the page: an Omen's page opened before them is set again with its plate.
       const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}:${ruleKey(challenge.rules)}:${platesArrived()}` : '';
       if (key !== introStamp) {
+        const opening = show && !introStamp.startsWith(`${live.round}:`);
         introStamp = key;
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
         intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, next.degrees?.level) : '';
         if (show && ENGRAVED) fitOmenPage(intro);
-        if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
+        // The page is read from its title down. Its key is at the foot, and takes the focus without bringing it into view.
+        if (opening) intro.scrollTop = 0;
+        if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus({ preventScroll: true }));
       }
     }
   }
@@ -4473,12 +4476,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const sheet = window.matchMedia(SHEET);
     if (!omenFitWatch) {
       omenFitWatch = true;
-      sheet.addEventListener('change', () => { if (!intro.hidden) fitOmenPage(intro); });
+      // The page of the Attempt being played: each one's table is drawn with its own.
+      const again = () => {
+        const page = root.querySelector<HTMLElement>('#omen-intro');
+        if (page && !page.hidden) fitOmenPage(page);
+      };
+      sheet.addEventListener('change', again);
+      // A page set before its type has come was fitted in another face.
+      document.fonts.addEventListener('loadingdone', again);
     }
     const page = intro.querySelector('.eg-omen') as HTMLElement | null;
     const text = page?.querySelector('.omen-text') as HTMLElement | null;
     if (!page || !text) return;
     text.style.removeProperty('--fit');
+    page.classList.remove('crowded');
     if (!sheet.matches) return;
     const box = page.getBoundingClientRect();
     const unit = box.height / 300;
@@ -4486,6 +4497,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // The note at the foot of the leaf stands at 276 in the plate's units.
     const end = () => (text.getBoundingClientRect().bottom - page.getBoundingClientRect().top) / unit;
     for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
+    // A page still too long at the smallest type gives up the note rather than printing its key over it.
+    page.classList.toggle('crowded', end() > 268);
   }
 
   function showTip(host: HTMLElement, x: number, y: number, touch = false, inspect = false) {
