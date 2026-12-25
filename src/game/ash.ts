@@ -2,7 +2,7 @@ import { boardOf, oppositeMill } from './board';
 import type { BoardGeometry } from './board';
 import { openingTarget } from './degrees';
 import { toBig } from './points';
-import type { BoardId, FormationLevels, GameState, OmenId, RelicId } from './types';
+import type { BoardId, FormationLevels, GameState, MeasureChallenge, OmenId, RelicId } from './types';
 
 /**
  * The three Omens the Codex does not count (The Tenth Ink). They never come unasked: one may be invited to
@@ -111,6 +111,10 @@ export function figureOf(state: Pick<GameState, 'challenge' | 'boardId' | 'seed'
 
 /** The figure begins with the target half as high again, and every line of it takes a sixth of that off. */
 export const figureTarget = (target: string, count: number): string => String((toBig(target) * BigInt(6 - count) + 3n) / 4n);
+
+/** What a coming Measure's target will read under The Unfinished Figure, before any line of the figure is made. */
+export const figureOpening = (measure: Pick<MeasureChallenge, 'omens'>, target: string): string =>
+  (measure.omens.includes('unfinished-figure') ? figureTarget(target, 0) : target);
 
 /** A Measure's target as it stands: the Degree's own, less its Seal's lines, changed by The Unfinished Figure. */
 export function targetNow(state: Pick<GameState, 'challenge' | 'boardId' | 'seed' | 'round' | 'degree'>, scored: readonly number[]): string {

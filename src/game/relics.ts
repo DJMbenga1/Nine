@@ -205,7 +205,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-opposition',
     name: 'The Opposition',
     rarity: 'uncommon',
-    effect: 'Complete a new mill across the center from a standing mill of a different ordinary color. The standing mill scores again.',
+    effect: 'Form a new mill across the center from a standing mill of a different ordinary color. The standing mill scores again.',
   },
   'three-principles': {
     id: 'three-principles',

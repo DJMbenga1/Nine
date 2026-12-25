@@ -99,7 +99,7 @@ import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plat
 import { badge, degreeKey, degreeName, sealLabel, showDegrees, type DegreeDisplay } from './degreeView';
 import { bestMark } from './degrees';
 import { LAST_DEGREE, openingTarget, sealSize } from './game/degrees';
-import { figureTarget, type Figure, type Loan } from './game/ash';
+import { figureOpening, figureTarget, type Figure, type Loan } from './game/ash';
 import { ashMarks, loanLine } from './ashTable';
 import { morningStudy } from './art/school';
 import { showCompose } from './composeView';
@@ -1928,7 +1928,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         degree.dataset.stamp = stamp;
         degree.innerHTML = level ? sealLabel(next.round, level, lines) : '';
       }
-      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(drawn(next, openingTarget(next.round, level, lines + 1)))}` : degreeName(level) + ' · Review rules';
+      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + nextTarget(next, lines)}` : degreeName(level) + ' · Review rules';
       degree.setAttribute('aria-label', degree.title);
     }
     // The table is still visible as the Workshop fades in. Leave its lighting
@@ -3618,13 +3618,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
       const wild = wildSource(next, stone, pos, rules);
+      const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
+      // The point is in the label alone, so a slide renames the stone without drawing it again.
+      const label = `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}, base ${stone.baseValue}, point ${pos + 1}`;
+      if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
       const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
         node.innerHTML = stoneSvg(stone) + mysteryMark(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
-        const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
@@ -3720,6 +3722,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // and away from the stone under the pointer, even at a corner.
       forecast.style.left = `${next.forecast.linked ? (point.x < 40 ? 69 : 31) : point.x}%`;
       forecast.style.top = `${next.forecast.linked ? (point.y < 45 ? 65 : 35) : point.y}%`;
+      // Near the board's side the slip reaches inward, so a long line stays on the face.
+      forecast.style.setProperty('--at', `${point.x}%`);
       // The payoff first: a notable action names itself and is drawn larger; its multipliers follow on one
       // line, and an action that would complete the Measure says so. Ordinary ones stay a small tag.
       const f = next.forecast;
@@ -3785,7 +3789,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     foot.classList.toggle('seal-foot', !!seal);
     if (seal) {
       const change = lines >= size ? 'Seal broken' :
-        'Next distinct line lowers target to ' + formatPoints(drawn(next, openingTarget(next.round, next.degrees?.level, lines + 1)));
+        'Next distinct line lowers target to ' + nextTarget(next, lines);
       const html = `<div><b>${name}</b><i>${points}</i></div><div><b>Seal ${roman(next.round / 3)}</b><i>${change}</i></div>`;
       if (foot.innerHTML !== html) foot.innerHTML = html;
       return;
@@ -5304,7 +5308,9 @@ export function instrumentStatus(model: Model, compact = false): string {
   if (model.instrumentId === 'scribe') {
     const next = model.ink[0];
     if (!next) return compact ? 'Writing' : 'writing down your placements';
-    return `${next.in === 1 ? 'Next action' : `In ${next.in} actions`} · ${colorName(next.color)} ink`;
+    // A discard draws no ink. The engraved plate has room for one short line.
+    const [one, many] = compact ? ['stone', 'stones'] : ['placement or slide', 'placements or slides'];
+    return `${next.in === 1 ? `Next ${one}` : `In ${next.in} ${many}`} · ${colorName(next.color)} ink`;
   }
   if (model.instrumentId === 'prism') {
     const rules = suppressionFor(model.challenge?.measure);
@@ -5866,10 +5872,10 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       ${noted('formations-breakthrough', `
       <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Without one of those three, check Double Mill, Restoration, Exchange, Bridge, Linked Mill and Simple Mill in that order. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
-      <p>To make an Exchange, slide a stone out of a standing mill to complete a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
+      <p>To make an Exchange, slide a stone out of a standing mill to form a mill on a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
       <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
-      <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it.</p>
+      <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it. Completing a full ring never scores a Reflection on its own sides, even if the ring has already been paid.</p>
       <div class="c-entries">${formations}</div>`)}
     ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
@@ -6086,7 +6092,7 @@ function playMarkup(model: Model): string {
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Discard pile <b id="pile-count">0</b></span></button>
           </div>`)}
-          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
+          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you own, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
             ${ENGRAVED ? keyButton('pause', 'Pause', 'table-pause') : ''}
@@ -6407,7 +6413,7 @@ function endMarkup(model: Model): string {
     <div class="cert-border">
       <header class="cert-head">
         ${corners}
-        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === LAST_DEGREE ? ' · All eighteen kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
+        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === LAST_DEGREE ? ' · All eighteen completed' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
         <p class="cert-line">${model.parting ?? lines.join(' ')}
@@ -6507,6 +6513,9 @@ export function relicsQuiet(model: Pick<Model, 'phase' | 'challenge'>): string |
 
 /** A target as The Unfinished Figure has it, when that is the Omen. */
 const drawn = (model: Pick<Model, 'figure'>, target: string): string => (model.figure ? figureTarget(target, model.figure.count) : target);
+/** What one more distinct line leaves of a Seal's target. A line of The Unfinished Figure takes off more. */
+const nextTarget = (model: Model, lines: number): string =>
+  formatPoints(drawn(model, openingTarget(model.round, model.degrees?.level, lines + 1))) + (model.figure && model.figure.count < 4 ? ' or less' : '');
 
 /** The relics that can do anything now: all of them, or what The Borrowed Shelf has given back. */
 export const atWork = (model: Pick<Model, 'relics' | 'loan'>): readonly RelicId[] => (model.loan ? model.relics.filter((id) => model.loan!.back.includes(id)) : model.relics);
@@ -6585,7 +6594,7 @@ export function reckoningMarkup(record: Reckoned): string {
           if (touch.count === 1) return `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}</td><td class="how">${explainTouch(touch)}</td>${sum}</tr>`;
           const plays = beat.touches.filter(play => play.stoneId === touch.stoneId)
             .map(play => `<li><span>${explainTouch(play)}</span>${figure(play.amount)}</li>`).join('');
-          return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
+          return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${roman(touch.position + 1)} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
         }).join('');
         const flats = beat.flats.filter(flat => flat.amount !== 0).map(flat => {
           const source = flat.relic ? 'Relic' : flat.label === beat.name || flat.label === FORMATION_DEFS[beat.formation].name
@@ -7191,7 +7200,7 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
     else if (id === 'the-turnstile' || id === 'the-abutments' || id === 'the-twin-cupels') effect = effect.replace('2 actions', 2*n + ' actions');
-    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${2*n} additional times`);
+    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${n} additional times`);
     else if (['the-memory-glass', 'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
       effect = effect.replace(/\+(\d+)/, (_, points) => '+' + Number(points) * n);
     }
@@ -7493,10 +7502,10 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
   const figure = priceWords(facts.price);
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${rarityMark(facts.rarity, seed)}${facts.rarity}</span>` : '';
   const after = facts.sold
-    ? `<p class="detail-after">${facts.reserved ? 'It will be in the next Workshop, at this price.' : 'Sold. Restock to see new items.'}</p>`
+    ? `<p class="detail-after">${facts.reserved ? 'It will be in the next Workshop, at this price.' : facts.kind === 'bonus' || facts.plate?.title === 'Reserved' ? 'Sold.' : 'Sold. Restock to see new items.'}</p>`
     : facts.why
       ? `<p class="detail-after short">${whyWords(model, facts)}</p>`
-      : `<p class="detail-after" aria-label="Your purse, $${model.money}, will hold $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
+      : `<p class="detail-after" aria-label="Your purse, $${model.money}, will have $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
   const key = facts.sold
     ? `<p class="detail-sold">${facts.reserved ? 'Reserved' : 'Sold'}</p>`
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}${facts.verb.length > 6 ? ' long' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
@@ -7614,7 +7623,7 @@ function tillMarkup(model: Model): string {
 function nextMeasureMarkup(model: Model, open: boolean): string {
   const upcoming = model.challenge.upcoming;
   if (!upcoming) return '';
-  const exact = openingTarget(upcoming.round, model.degrees?.level);
+  const exact = figureOpening(upcoming, openingTarget(upcoming.round, model.degrees?.level));
   return noticeMarkup(upcoming, model.challenge.later, model.challenge.rules, {
     target: formatPoints(exact),
     targetFull: fullPoints(exact),
@@ -7855,16 +7864,16 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
       }
       case 'looking-glass': return model.boardId === 'nexus' ? 'The center has no other point to reflect. Choose a point off center.' : '';
       case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
-      case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
+      case 'pyre': return 'Leave a red stone in your hand to offer when a red mill scores here. It returns next Measure.';
       case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
       case 'orchard': return 'Green mills grow the stones each time. This point pays $3 once per Measure.';
       case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
-      case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
+      case 'spring': return 'Return a partner to open the line again while your strongest stone stays in place.';
       case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';
-      case 'bell': return 'Keep mills standing elsewhere before you finish a high-scoring line here.';
+      case 'bell': return 'Leave mills standing elsewhere before you finish a high-scoring line here.';
       case 'doppelganger': return 'Use the Doppelgänger button to pick a model before you move. Its original stays on the board.';
       case 'keystone': return picking.pos == null ? '' : 'With every neighbor occupied, this point adds +' + 20 * geometry.neighbors[picking.pos].length + '.';
-      case 'anchor': return 'A Workshop reservation takes priority. The Living Board can keep this stone on the board instead.';
+      case 'anchor': return 'A Workshop reservation takes priority. The Living Board can leave this stone on the board instead.';
       case 'gilded': return 'Two scores here repay the price. An Eternal repeat counts.';
       case 'prismatic': return 'Cross two colors here to finish two mills at once.';
       default: return '';
@@ -8046,8 +8055,8 @@ export function servicePickMarkup(model: Model): string {
   const count = model.stones.length;
   if (id !== 'carve' && !stone) {
     const verb = { dye: 'dye', polish: 'polish', replicate: 'copy', cull: 'remove' }[id];
-    const note = id === 'cull' ? `You have ${count} stones. You must keep at least ${MIN_BAG}.`
-      : id === 'replicate' ? 'The copy keeps the same color, base value, nature and inscriptions.'
+    const note = id === 'cull' ? `You have ${count} stones. Your bag needs at least ${MIN_BAG}.`
+      : id === 'replicate' ? 'The copy has the same color, base value, nature and inscriptions.'
       : def.effect;
     return `<div class="tray service-tray" ${dialog}>
       ${header(`Choose a stone to ${verb}`, note)}

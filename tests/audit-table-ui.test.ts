@@ -57,7 +57,7 @@ describe('K209: a culled stone takes its Living Board mill with it', () => {
     expect(state.living?.options.map((option) => option.millId)).toEqual([0]);
     expect(state.living?.chosen).toBe(0);
     expect(offered(state)).toEqual([
-      { label: 'The red mill 1·2·3', arg: '0', on: true },
+      { label: 'The red mill I·II·III', arg: '0', on: true },
       { label: 'None', arg: 'none', on: false },
     ]);
     const next = leaveShop(state);
@@ -97,14 +97,14 @@ describe('K210: a Living Board mill is named by the color it stood in', () => {
   it('reads red for a red mill whose first stone is prismatic', () => {
     const state = oneMill(stone({ id: 'b0', color: 'prismatic' }));
     expect(state.living?.options[0]).toMatchObject({ millId: 0, color: 'red' });
-    expect(offered(state)[0].label).toBe('The red mill 1·2·3');
+    expect(offered(state)[0].label).toBe('The red mill I·II·III');
   });
 
   it('names a Trinity mill for Trinity, not for its first stone', () => {
     const state = lay(run('the-living-board', 'trinity'), { 0: stone({ id: 'b0', color: 'red' }), 1: stone({ id: 'b1', color: 'blue' }) }, [{ color: 'green' }]);
     const kept = placeStone(setTarget(state, 10), 0, 2).state;
     expect(kept.phase).toBe('shop');
-    expect(offered(kept)[0].label).toBe('The Trinity mill 1·2·3');
+    expect(offered(kept)[0].label).toBe('The Trinity mill I·II·III');
   });
 });
 

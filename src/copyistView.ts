@@ -105,7 +105,7 @@ export function settingNotes(setting: Setting, state: GameState): Map<number, Po
   for (const [at, mark] of Object.entries(setting.marks ?? {})) add(Number(at), MARK_WORDS[mark].mark, markName(mark), MARK_WORDS[mark].color);
   for (const [at, id] of Object.entries(setting.engravings ?? {})) add(Number(at), ENGRAVING_DEFS[id].name[0].toLowerCase(), ENGRAVING_DEFS[id].name);
   for (const { pos, color, in: left } of setting.strip?.length ? inkAhead(state.instrument) : []) {
-    add(pos, `${color[0].toUpperCase()}·${left}`, `${cap(color)} ink, ${left === 1 ? 'with your next action' : `in ${left} actions`}`, color);
+    add(pos, `${color[0].toUpperCase()}·${left}`, `${cap(color)} ink, ${left === 1 ? 'with your next placement or slide' : `in ${left} placements or slides`}`, color);
   }
   return notes;
 }

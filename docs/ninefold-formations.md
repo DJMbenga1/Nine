@@ -94,7 +94,7 @@ Each action scores one formation, the highest it completes, and earns practice f
 
 The first that applies pays once and names every line the action closed. Stones and applicable effects still score on each line, and each line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse. A closed line outside the winning pattern scores its own three stones and adds no bonus or practice.
 
-If one action completes two patterns of the same kind, board order picks the one that scores. A pattern passed over is not used up, but it must be broken and completed again to score.
+If one action completes two patterns of the same kind, board order picks the one that scores. A pattern passed over is not used up, but it must be broken and completed again to score. The one exception is a full ring: completing it never scores a Reflection on its own sides, even if the ring has already been paid.
 
 Without a board award, use the first match below.
 

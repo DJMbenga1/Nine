@@ -9,6 +9,7 @@ import { INTRINSIC_DEFS, PEARL_GROWTH, innateAbility, intrinsicOf, moonFactor, r
 import { settleAfterimage } from './ash';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
 import { pack, publish, toBig } from './points';
+import { roman } from '../art/notebook';
 import type {
   ActionScore,
   Auspice,
@@ -2093,7 +2094,7 @@ interface ScoringSlice {
 }
 
 function eternalOrigin(query: ScoreQuery, copied: boolean, position: number) {
-  return `${copied ? 'Mirror copying Eternal' : 'Eternal'} at point ${position + 1}`
+  return `${copied ? 'Mirror copying Eternal' : 'Eternal'} at point ${roman(position + 1)}`
     + (hasRelic(query.relics, 'the-last-word') ? ` · ${RELIC_DEFS['the-last-word'].name}` : '');
 }
 

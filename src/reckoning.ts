@@ -869,7 +869,10 @@ export function cascadeOf(beat: MillBeat): CascadeStep[] {
   for (const penalty of beat.penalties) {
     if (!penalty.includes('½')) return [{ kind: 'subtotal', label: '', mark: '', factor: 1, value: beat.points, relic: null }];
     value = halve(value);
-    steps.push({ kind: 'penalty', label: bareLabel(penalty), mark: '×½', factor: 0.5, value, relic: null });
+    const label = bareLabel(penalty);
+    // Two relics halve the lines they add. Every other penalty is an Omen's.
+    const relic = (['the-crooked-rule', 'the-empty-seat'] as const).find(id => RELIC_DEFS[id].name === label) ?? null;
+    steps.push({ kind: 'penalty', label, mark: '×½', factor: 0.5, value, relic });
   }
   if (value !== beat.points) return [{ kind: 'subtotal', label: '', mark: '', factor: 1, value: beat.points, relic: null }];
   return steps;

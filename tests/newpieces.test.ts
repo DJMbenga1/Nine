@@ -282,7 +282,7 @@ describe('Magnetic', () => {
     const slid = moveStone(state, 9, 10).state;
     const tray = relicTray(slid, null, null);
     expect(tray?.choices).toEqual([expect.objectContaining({ relic: 'magnetic', arg: '17' })]);
-    expect(tray?.prompt).toMatch(/pull a neighboring stone into point 10/);
+    expect(tray?.prompt).toMatch(/pull a neighboring stone into point X,/);
   });
 
   it('costs $3 to cut', () => {

@@ -391,6 +391,8 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .notice-sign + .notice-head { --head-start: 124; }
     :root.edition-engraved .den[data-theme="lab"] .notice-sign:has(> :only-child) + .notice-head { --head-start: 108; }
+    /* Two names share the line, so they are set smaller. */
+    :root.edition-engraved .den[data-theme="lab"] .notice-sign:not(:has(> :only-child)) + .notice-head b { font-size: calc(5 * var(--pu)); }
 
     /* Keep the revealed Omen on the same line as the next Measure while comparing wares. */
     :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) { --head-end: 146; }

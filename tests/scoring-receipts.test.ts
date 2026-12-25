@@ -215,9 +215,9 @@ describe('scoring previews and receipts', () => {
     for (const piece of [game.board[0]!, game.board[2]!, game.hand[0]]) piece.intrinsic = 'eternal';
     const result = placeStone(game, 0, 1);
     const text = sheet(result);
-    expect(text).toContain('Point 1 · green Eternal · 7 plays');
+    expect(text).toContain('Point I · green Eternal · 7 plays');
     expect(text).toContain('Echo');
-    expect(text.match(/Eternal at point 2 · The Last Word/g)).toHaveLength(4);
+    expect(text.match(/Eternal at point II · The Last Word/g)).toHaveLength(4);
     expect(text).toContain('+280');
     expect(result.score!.exact).toBe('380');
   });
