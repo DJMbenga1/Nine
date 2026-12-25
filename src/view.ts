@@ -2145,7 +2145,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
     const detail = host.querySelector('#ware-detail');
-    if (detail && changed) detail.outerHTML = detailFor(model, chosen);
+    if (detail && changed) {
+      detail.outerHTML = detailFor(model, chosen);
+      fitPanels();
+    }
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (source === 'hover') return;
     if (source === 'keyboard') (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
@@ -2158,6 +2161,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (bottom > floor && panel.getBoundingClientRect().top > 0) window.scrollBy({ top: Math.min(bottom - floor + 12, panel.getBoundingClientRect().top - 8), behavior: prefersStill() ? 'auto' : 'smooth' });
     }
   }
+
+  /**
+   * The parts of the stand that scroll where a room has little space for them: each fades at its foot
+   * while there is more below, measured again whenever it or anything in it changes size.
+   */
+  let panelFit: ResizeObserver | null = null;
+  const denPanels = () => [...root.querySelectorAll<HTMLElement>(DEN_PANELS)];
+  const markMore = (panel: HTMLElement) =>
+    panel.classList.toggle('more-below', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 4 && /auto|scroll/.test(getComputedStyle(panel).overflowY));
+  function fitPanels(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    panelFit ??= new ResizeObserver(() => denPanels().forEach(markMore));
+    panelFit.disconnect();
+    for (const panel of denPanels()) for (const el of [panel, ...panel.children]) panelFit.observe(el);
+  }
+  root.addEventListener('scroll', (event) => {
+    const panel = event.target as HTMLElement;
+    if (panel.matches?.(DEN_PANELS)) markMore(panel);
+  }, { capture: true, passive: true });
 
   /** Buys the ware picked out, as its key would: a ware that cannot be bought says why. */
   function quickBuy() {
@@ -2283,7 +2305,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const had = host.contains(document.activeElement) ? document.activeElement : null;
         const again = keySelector(had) ?? (host.inert ? null : heldFocus);
         if (!host.inert) heldFocus = null;
+        // A choice made in a panel that scrolls leaves the panel where it was.
+        const scrolled = visit === denVisit && restocks === denRestocks ? denPanels().map((panel) => [`.${panel.classList[0]}`, panel.scrollTop] as const) : [];
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
+        for (const [panel, top] of scrolled) if (top) host.querySelector(panel)?.scrollTo({ top, behavior: 'instant' });
+        fitPanels();
         const restocked = visit === denVisit && restocks > denRestocks;
         if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
           const room = host.closest('.den');
@@ -7656,7 +7682,7 @@ function tillMarkup(model: Model): string {
   // The Magus counts your purse on a row of drums.
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
-      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      <div class="den-purse${model.money >= 1000 ? ' wide' : ''}" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
       ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}

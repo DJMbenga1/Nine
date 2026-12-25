@@ -2314,6 +2314,7 @@ svg.tally { height: 20px; }
 /* Under the wares, the one picked out, in full; any extra relic earned stands apart at its side. */
 .stand-foot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 1.2vw, 16px); }
 .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr) clamp(220px, 22vw, 300px); }
+.stand-foot.with-bonus > .ware-detail { align-self: start; }
 /* The panel is the same card as the labels, larger, in the same walnut. */
 .ware-detail {
   min-width: 0;
@@ -2357,6 +2358,32 @@ svg.tally { height: 20px; }
 .detail-quick { margin: 0; font-family: var(--text); font-style: italic; font-size: 13px; text-align: center; color: var(--umber); opacity: 0.8; }
 .detail-quick kbd { padding: 0 5px; border: 1px solid rgba(59, 42, 29, 0.5); border-radius: 2px; font-family: var(--label); font-style: normal; font-size: 12px; }
 @media (hover: none) { .detail-quick { display: none; } }
+
+/* A part of the stand that scrolls fades out at its foot while there is more below (fitPanels). */
+.den .more-below { -webkit-mask-image: linear-gradient(to top, transparent, #000 30px); mask-image: linear-gradient(to top, transparent, #000 30px); }
+/* The stand itself may be cut between two things, where a fade would show nothing: it says so on a tab. */
+.stand.more-below { --stand-gap: clamp(10px, 1.6vh, 16px); -webkit-mask-image: none; mask-image: none; }
+.stand.more-below::after {
+  content: "\25BE  More below";
+  position: sticky;
+  z-index: 5;
+  bottom: -8px;
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  height: 24px;
+  margin-top: calc(-24px - var(--stand-gap));
+  padding: 4px 14px 0;
+  background-color: var(--brass);
+  background-image: var(--tex-brass);
+  color: var(--lacquer);
+  font-family: var(--label);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 3px var(--brass), 0 0 0 4px var(--lacquer);
+  pointer-events: none;
+}
 
 /* Extra relics, earned and not part of the stand's turn: small, apart, and not taken off at a restock. */
 .den-bonus { min-width: 0; display: grid; align-content: start; gap: 8px; }

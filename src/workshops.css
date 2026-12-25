@@ -604,6 +604,18 @@
   }
   .den.staged .den-relic h3 { color: var(--oxblood); }
   .den.staged .den-relic-rule { color: var(--lacquer); }
+  /* The Scribe's placements go under his map where they would not fit whole beside it. */
+  .den.staged .strip-row { flex-wrap: wrap; }
+  .den.staged .strip-row .tray-row { flex: 1 1 0; min-width: min-content; }
+  /* The wares set apart lie in short rows, so three fit where a room keeps them. Any more scroll. */
+  .den.staged .den-bonus { gap: 5px; overflow: auto; padding: 5px; }
+  .den.staged .bonus-wares { gap: 6px; }
+  .den.staged .ware.small { --art: 30px; padding: 3px; }
+  .den.staged .ware.small .ware-mount { width: calc(var(--art) + 12px); min-height: calc(var(--art) + 10px); }
+  .den.staged .ware.small .ware-label { gap: 8px; padding: 3px 9px 3px 8px; }
+  .den.staged .ware.small .ware-name { font-size: 15px; }
+  .den.staged .ware.small .ware-price { font-size: 19px; }
+  .den.staged .ware.small .ware-sold { font-size: 11px; }
 
   /* ── I. The Orrery: the wares are planets about the coming Measure ── */
 
@@ -730,8 +742,10 @@
   .den[data-theme="orrery"] .ware-detail :is(.detail-kind, .detail-name) { padding-right: 92px; }
   .den[data-theme="orrery"] .detail-name { min-height: 68px; margin: 6px 0 12px; }
 
-  .den[data-theme="orrery"] .den-bonus { left: 40px; top: 330px; width: 250px; }
-  .den[data-theme="orrery"] .den-relics { left: 600px; bottom: 96px; width: 400px; }
+  .den[data-theme="orrery"] .den-bonus { left: 35px; top: 325px; width: 260px; max-height: 205px; }
+  /* A relic's choice lies under the star chart, clear of the planets. */
+  .den[data-theme="orrery"] .den-relics { right: 40px; bottom: 96px; width: 384px; max-height: 280px; }
+  .den[data-theme="orrery"] .stand:has(.den-relics) .ware-detail { max-height: 460px; }
 
   /* Along the rail: your purse, and the two keys. */
   .den[data-theme="orrery"] .till { left: 330px; right: 40px; bottom: 10px; height: 64px; display: flex; align-items: center; justify-content: flex-end; gap: 22px; }
@@ -915,10 +929,27 @@
     background-image: var(--tex-bone);
     box-shadow: inset 0 0 0 7px var(--bone), inset 0 0 0 8.5px var(--lacquer), 6px 8px 0 rgba(23, 18, 13, 0.5);
   }
-  .den[data-theme="automaton"] .den-wares:has(.den-bonus) .ware-detail { max-height: 470px; }
   .den[data-theme="automaton"] .detail-rule { font-size: 17.5px; }
-  .den[data-theme="automaton"] .den-bonus { left: 1086px; bottom: 74px; width: 330px; padding: 10px 12px 12px; background-color: rgba(23, 18, 13, 0.88); border: 2px solid var(--brass); outline: 2px solid var(--lacquer); }
+  .den[data-theme="automaton"] .den-bonus { width: 330px; padding: 10px 12px 12px; background-color: rgba(23, 18, 13, 0.88); border: 2px solid var(--brass); outline: 2px solid var(--lacquer); }
   .den[data-theme="automaton"] .den-relics { left: 1086px; bottom: 74px; width: 330px; }
+  .den[data-theme="automaton"] .stand:has(.den-relics) .ware-detail { max-height: 400px; }
+  /* The fortune, what is set apart and a relic's choice share the one column at the cabinet's side. */
+  .den[data-theme="automaton"] .stand-foot.with-bonus {
+    position: absolute;
+    left: 1084px;
+    top: 114px;
+    bottom: 74px;
+    width: 336px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .den[data-theme="automaton"] .stand-foot.with-bonus > .ware-detail { position: static; flex: 0 1 auto; min-height: 240px; max-height: none; }
+  .den[data-theme="automaton"] .stand-foot.with-bonus > .den-bonus { position: static; flex: 0 1000 auto; min-height: 112px; }
+  .den[data-theme="automaton"] .stand:has(.den-relics) .stand-foot.with-bonus { bottom: 246px; }
+  .den[data-theme="automaton"] .with-bonus ~ .den-relics { max-height: 160px; padding-block: 10px 12px; }
 
   /* ── III. The Séance: the wares are stations on a talking board ── */
 
@@ -1014,14 +1045,20 @@
   .den[data-theme="seance"] .detail-name { min-height: 62px; margin: 6px 0 10px; font-size: 30px; }
   .den[data-theme="seance"] .detail-rule { font-size: 17px; line-height: 1.38; }
 
-  .den[data-theme="seance"] .den-bonus { left: 86px; top: 636px; width: 222px; }
+  .den[data-theme="seance"] .den-bonus { left: 81px; top: 631px; width: 258px; max-height: 192px; }
   .den[data-theme="seance"] .bonus-head { color: var(--oxblood); }
   .den[data-theme="seance"] .bonus-head span { color: var(--umber); }
-  .den[data-theme="seance"] .den-relics { left: 772px; top: 596px; width: 240px; max-height: 210px; }
+  .den[data-theme="seance"] .den-relics { left: 762px; top: 596px; width: 252px; max-height: 212px; padding: 9px 14px 10px; }
+  .den[data-theme="seance"] .den-relic-rule { margin-bottom: 5px; line-height: 1.2; }
+  .den[data-theme="seance"] .den-relics .tray-row { gap: 4px 6px; }
+  .den[data-theme="seance"] .strip-row { gap: 10px; }
+  .den[data-theme="seance"] .strip-row .sigil-map { width: 80px; }
 
   /* Good bye, at the foot of the board, goes on; the purse and asking again are off the board's edge. */
   .den[data-theme="seance"] .till { display: contents; }
   .den[data-theme="seance"] .den-purse { position: absolute; left: 56px; bottom: 12px; height: 58px; }
+  /* A large sum leaves no room for its caption before the Bag. */
+  .den[data-theme="seance"] .den-purse.wide p span { display: none; }
   .den[data-theme="seance"] .key.restock-key { position: absolute; right: 24px; bottom: 18px; }
   .den[data-theme="seance"] .till .key.lever { position: absolute; left: 540px; top: 742px; translate: -50% 0; padding: 11px 26px 9px; font-size: 17px; }
 
@@ -1132,10 +1169,17 @@
   .den[data-theme="grimoire"] .wares > .ware .ware-pick:focus-visible { outline: 2px dashed var(--oxblood); outline-offset: 3px; }
 
   /* What an Omen earned, under the catalogue: a line apart. */
-  .den[data-theme="grimoire"] .den-bonus { left: 112px; top: 590px; width: 560px; padding-top: 10px; border-top: 2px solid var(--oxblood); }
+  .den[data-theme="grimoire"] .den-bonus { left: 107px; top: 590px; width: 570px; max-height: 210px; padding-top: 10px; border-top: 2px solid var(--oxblood); }
+  .den[data-theme="grimoire"] .bonus-wares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .den[data-theme="grimoire"] .ware.small:only-child { grid-column: 1 / -1; }
   .den[data-theme="grimoire"] .bonus-head { font-size: 15px; color: var(--oxblood); }
   .den[data-theme="grimoire"] .bonus-head span { color: var(--umber); }
-  .den[data-theme="grimoire"] .den-relics { left: 112px; bottom: 100px; width: 560px; }
+  .den[data-theme="grimoire"] .den-relics { left: 112px; bottom: 100px; width: 560px; max-height: 290px; }
+  /* A relic's choice shares the page's foot, so the catalogue closes up to leave room for both. */
+  .den[data-theme="grimoire"] .stand:has(.den-relics) .wares { gap: 4px; }
+  .den[data-theme="grimoire"] .stand:has(.den-relics) .wares > .ware { height: 84px; }
+  .den[data-theme="grimoire"] .stand:has(.den-relics) .den-bonus { top: 500px; max-height: 142px; }
+  .den[data-theme="grimoire"] .with-bonus ~ .den-relics { max-height: 148px; }
 
   /* The right page: the ware picked out, its picture in the framed plate and its rule under a drop capital. */
   .den[data-theme="grimoire"] .ware-detail { left: 784px; top: 322px; width: 556px; padding: 0; border: 0; background: none; box-shadow: none; }
