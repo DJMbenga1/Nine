@@ -11,115 +11,102 @@ vi.stubGlobal('localStorage', {
 });
 
 const F = await import('../src/firstGame');
-const { finaleFor, prizeInterval } = await import('../src/finale');
-const { rewardsMarkup } = await import('../src/finaleView');
+const S = await import('../src/lastSchool');
 const { studyHands } = await import('../src/bellView');
 const { studyLayout, hisStone, moveStudyStone, resetStudy } = await import('../src/study-toys');
+const { STUDY_STONES, standingMills } = await import('../src/art/study');
 
 const KEY = 'ninefold-first-game-v1';
-const save = (value: unknown) => { kept.set(KEY, JSON.stringify(value)); F.resetFirstGame(); };
-const at = (round: number, phase = 'playing', endless = false) => ({ round, phase, endless });
-const win = (times: number) => Array.from({ length: times }, () => F.countAttempt(true));
+const LINES = ['h0>0 h0>1 h0>2 h0>4 h0>6 h0>5 h0>3 h0>7', '18>19 19>20 11>12 13>5 21>13 13>21 21>13', 'h3>3 h1>16 h1>22 7>9 h0>10 3>2',
+  'h0>11 h3>19 h0>10 h0>8 h0>12 11>12 12>11', 'h6>17 h0>16 h0>18 h0>21 h0>20 h0>22 h0>19 h0>23 17>24', 'h0>14 0>7 h2>15 h2>4 13>5 h0>6 h0>6',
+  'h0>11 20>19 19>27 27>19 h0>15 h0>0', 'h0>8 h0>15 h0>10 h0>11 5>13 8>9 9>8', 'h1>3 h1>7 h1>11 h1>13 h1>1 13>5 h0>17 1>9 h0>1']
+  .map((words) => words.split(' ').map((word) => {
+    const [from, to] = word.split('>');
+    return from[0] === 'h' ? { place: Number(from.slice(1)), to: Number(to) } : { from: Number(from), to: Number(to) };
+  }));
+const lamps = (lit: number) => {
+  kept.set('ninefold-last-school-v1', JSON.stringify({ lifted: true, aligned: true, written: true, open: true, fires: LINES.slice(0, lit) }));
+  S.resetSchool();
+};
 
-beforeEach(() => { kept.clear(); F.resetFirstGame(); });
+beforeEach(() => { kept.clear(); F.resetFirstGame(); S.resetSchool(); resetStudy(); });
 
-describe('five in a row', () => {
-  it('brings the offer at the fifth win, once, and for good', () => {
-    expect(win(4)).toEqual([false, false, false, false]);
-    F.resetFirstGame();
-    expect(F.isOffered()).toBe(false);
-    expect(F.sitDown()).toBe(false);
-    expect(win(2)).toEqual([true, false]);
-    F.countAttempt(false);
-    F.resetFirstGame();
-    expect(F.isOffered()).toBe(true);
-    expect(win(6)).not.toContain(true);
-  });
-
-  it('begins again after a loss', () => {
-    win(4);
-    F.countAttempt(false);
-    expect(win(4)).not.toContain(true);
-    expect(win(1)).toEqual([true]);
-  });
-
-  it('is broken by giving up an Attempt whose first Measure was won, and by no other', () => {
-    win(3);
-    for (const free of [null, at(1), at(9, 'victory'), at(12, 'playing', true)]) {
-      expect(F.rowWarning(free)).toBe('');
-      F.giveUp(free);
-      expect(F.firstGame().row).toBe(3);
+describe('his green stone', () => {
+  it('is not on the board until the last lamp is lit', () => {
+    for (const lit of [0, 8]) {
+      if (lit) lamps(lit);
+      expect(studyLayout()).toEqual([...STUDY_STONES]);
+      expect(hisStone()).toBeNull();
+      expect(studyHands(studyLayout())).not.toContain('first-game');
+      expect(F.firstGameNews()).toBe('');
+      expect(F.sitDown()).toBe(false);
     }
-    expect(F.rowWarning(at(2))).toContain('three wins in a row');
-    F.giveUp(at(2, 'shop'));
-    expect(F.firstGame().row).toBe(0);
-    win(5);
-    expect(F.rowWarning(at(5))).toBe('');
-  });
-
-  it('is said aloud from the third win, and never again after the offer', () => {
-    const lines = Array.from({ length: 7 }, () => { F.countAttempt(true); return F.rowLine(); });
-    expect(lines.map(Boolean)).toEqual([false, false, true, true, true, false, false]);
-    expect(lines[4]).toContain('green stone');
-    F.countAttempt(false);
-    win(3);
-    expect(F.rowLine()).toBe('');
-  });
-
-  it('is shown among the rewards', () => {
-    const game = { boardId: 'classic', instrumentId: 'astrolabe', degree: 0 } as const;
-    const finale = finaleFor(game, 12, [], false, undefined, [], { says: 'words', offer: true });
-    expect(finale.prizes.map(({ kind }) => kind)).toEqual(['offer']);
-    expect(prizeInterval(finale.prizes[0])).toBeGreaterThan(2000);
-    const page = rewardsMarkup(finale, 'astrolabe', '');
-    expect(page).toContain('The First Game');
-    expect(page).toContain('words');
-    expect(page).not.toMatch(/NaN|undefined/);
-  });
-});
-
-describe('the green stone', () => {
-  it('answers, and has a key, only once he has offered', () => {
-    expect(studyLayout().filter(([, color]) => color === 'green').length).toBeGreaterThan(0);
-    expect(studyHands(studyLayout())).not.toContain('first-game');
-    win(5);
-    expect(studyHands(studyLayout())).toContain('data-act="first-game"');
+    lamps(9);
+    const stones = studyLayout();
+    expect(stones).toHaveLength(STUDY_STONES.length + 1);
+    expect(new Map(stones).get(hisStone()!)).toBe('green');
+    expect(new Map(STUDY_STONES).has(hisStone()!)).toBe(false);
+    expect(standingMills(stones)).toEqual(standingMills(STUDY_STONES));
+    expect(studyHands(stones)).toContain('data-act="first-game"');
     expect(F.firstGameNews()).toContain('green stone');
     expect(F.sitDown()).toBe(true);
     F.resetFirstGame();
     expect(F.firstGameNews()).toBe('');
-    expect(F.isOffered()).toBe(true);
+    expect(studyLayout()).toHaveLength(stones.length);
   });
-});
 
-describe('which stone is his', () => {
-  it('is one green stone, wherever it is moved', () => {
-    resetStudy();
-    expect(new Map(studyLayout()).get(hisStone())).toBe('green');
-    moveStudyStone(hisStone(), 23);
+  it('is the same stone wherever it is moved', () => {
+    lamps(9);
+    studyLayout();
+    moveStudyStone(hisStone()!, 23);
     expect(hisStone()).toBe(23);
     moveStudyStone(0, 3);
     expect(hisStone()).toBe(23);
-    resetStudy();
-    expect(hisStone()).toBe(14);
+  });
+});
+
+describe('five wins in a row', () => {
+  const win = (times: number) => Array.from({ length: times }, () => F.countGame(0));
+
+  it('unlock the final secret, for good', () => {
+    expect(win(4).map(Boolean)).toEqual([false, false, true, true]);
+    F.resetFirstGame();
+    expect(F.secretUnlocked()).toBe(false);
+    expect(win(1)[0]).toContain('Five in a row');
+    expect(F.secretUnlocked()).toBe(true);
+    F.countGame(1);
+    F.resetFirstGame();
+    expect(F.secretUnlocked()).toBe(true);
+    expect(win(5).join('')).toBe('');
+  });
+
+  it('are begun again by a loss, and not by a draw', () => {
+    win(4);
+    F.countGame(1);
+    win(4);
+    expect(F.secretUnlocked()).toBe(false);
+    F.countGame(-1);
+    expect(F.secretUnlocked()).toBe(false);
+    win(1);
+    expect(F.secretUnlocked()).toBe(true);
   });
 });
 
 describe('what is kept', () => {
   it('holds the table and the tally', () => {
-    win(5);
     expect(F.tally()).toBe('');
     F.keepTable('{"moves":[]}');
-    for (const winner of [0, 1, 1, -1]) F.countGame(winner);
+    for (const winner of [1, -1, 0, 0]) F.countGame(winner);
     F.resetFirstGame();
-    expect(F.firstGame()).toMatchObject({ won: 1, lost: 2, drawn: 1, table: '{"moves":[]}' });
-    expect(F.tally()).toBe('You 1, the Shopkeeper 2, drawn 1.');
+    expect(F.firstGame()).toMatchObject({ won: 2, lost: 1, drawn: 1, streak: 2, table: '{"moves":[]}' });
+    expect(F.tally()).toBe('You 2, the Shopkeeper 1, drawn 1. You have won 2 in a row.');
   });
 
-  it('survives a damaged save', () => {
-    for (const bad of [7, null, [], 'x', { row: -1, won: 'a', played: true, table: 5 }]) {
-      save(bad);
-      expect(F.firstGame()).toEqual({ row: 0, offered: false, played: false, won: 0, lost: 0, drawn: 0, table: null });
+  it('survives a damaged save, and one from when Attempts were counted', () => {
+    for (const bad of [7, null, [], 'x', { won: 'a', streak: 5, table: 5 }, { row: 5, offered: true }]) {
+      kept.set(KEY, JSON.stringify(bad));
+      F.resetFirstGame();
+      expect(F.firstGame()).toEqual({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, table: null });
     }
   });
 });

@@ -1,35 +1,37 @@
-import { switches } from './desktop';
 import { tellMystery } from './achievements';
+import { switches } from './desktop';
+import { allFires } from './lastSchool';
 import { storage } from './storage';
 
 /**
- * The First Game, the last secret in Ninefold: Nine Men's Morris against the Shopkeeper
- * (concepts/the-first-game). Win five Attempts in a row and he offers it. From then on the green stone on
- * the old board in the study is the way to it, for good.
+ * The First Game: Nine Men's Morris against the Shopkeeper (concepts/the-first-game). It comes after all
+ * seven Great Mysteries. When the last lamp in The Last School is lit, a green stone that was never there
+ * before is on the old board in the study, and touching it opens the game, for good.
  *
- * A lost Attempt ends the row, and so does giving one up once its first Measure is won. Giving up before
- * that costs nothing. `?found` in the address opens it, to be tried.
+ * Beat him five times in a row and the final secret is unlocked. A loss begins the row again, and a draw
+ * leaves it as it is. `?found` in the address sets the stone out, to be tried.
  */
 
 export const ROW = 5;
 
 export interface FirstGame {
-  /** Attempts won, one after another, up to now. */
-  row: number;
-  offered: boolean;
   /** The table has been sat down to. */
   played: boolean;
   /** Games finished against him. */
   won: number;
   lost: number;
   drawn: number;
+  /** Games won one after another, up to now. */
+  streak: number;
+  /** Five were won in a row: the final secret is unlocked. */
+  secret: boolean;
   /** The game on the table, as its page keeps it. */
   table: string | null;
 }
 
 const KEY = 'ninefold-first-game-v1';
-const COUNTS = ['row', 'won', 'lost', 'drawn'] as const;
-const empty = (): FirstGame => ({ row: 0, offered: false, played: false, won: 0, lost: 0, drawn: 0, table: null });
+const COUNTS = ['won', 'lost', 'drawn', 'streak'] as const;
+const empty = (): FirstGame => ({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, table: null });
 let finds: FirstGame | null = null;
 
 function read(): FirstGame {
@@ -38,8 +40,9 @@ function read(): FirstGame {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
     if (!saved || typeof saved !== 'object') return out;
     for (const count of COUNTS) if (Number.isSafeInteger(saved[count]) && saved[count] >= 0) out[count] = saved[count];
-    out.offered = saved.offered === true || out.row >= ROW;
-    out.played = out.offered && saved.played === true;
+    out.streak = Math.min(out.streak, out.won);
+    out.played = saved.played === true;
+    out.secret = saved.secret === true || out.streak >= ROW;
     if (typeof saved.table === 'string') out.table = saved.table;
   } catch { /* Begin again, as in a private window. */ }
   return out;
@@ -55,64 +58,46 @@ function keep(change: Partial<FirstGame>): void {
 /** Forget what is held in memory (for tests). */
 export function resetFirstGame(): void { finds = null; }
 
-/** Whether the green stone answers. */
-export const isOffered = (): boolean => firstGame().offered || new URLSearchParams(switches()).has('found');
+/** Whether his green stone is on the board: every other mystery is finished. */
+export const stoneOut = (): boolean => allFires() || new URLSearchParams(switches()).has('found');
 
-/** An Attempt has ended. True when this is the win at which he makes his offer. */
-export function countAttempt(won: boolean): boolean {
-  const row = won ? firstGame().row + 1 : 0;
-  const now = row >= ROW && !firstGame().offered;
-  keep({ row, offered: firstGame().offered || now });
-  return now;
-}
+/** Whether the final secret is unlocked. What it is has not been decided yet. */
+export const secretUnlocked = (): boolean => firstGame().secret;
 
-type Left = { round: number; phase: string; endless?: boolean };
-/** Whether giving up this Attempt would end a row that still matters. */
-export const endsRow = (game: Left | null | undefined): boolean =>
-  !!game && !firstGame().offered && firstGame().row > 0 && !game.endless && game.round > 1 && (game.phase === 'playing' || game.phase === 'shop');
-export function giveUp(game: Left | null | undefined): void {
-  if (endsRow(game)) keep({ row: 0 });
-}
-
-const COUNTED = ['', 'the row your last win began', 'your two wins in a row', 'your three wins in a row', 'your four wins in a row'];
-/** What giving up costs, for the page that asks. */
-export const rowWarning = (game: Left | null | undefined): string => (endsRow(game) ? `It also breaks ${COUNTED[firstGame().row]}.` : '');
-
-/** What he says as the row grows, after an Attempt is won. */
-export function rowLine(): string {
-  const { row, offered } = firstGame();
-  if (offered && row !== ROW) return '';
-  return [
-    '', '', '',
-    '“Three in a row,” he says. “I had to look up whether that had happened before.”',
-    '“Four. If you do that once more, there is something I shall have to ask you.”',
-    '“Five in a row. You have the better of me, and I would like my revenge at something I am good at. No coins. There is a green stone on the board in your study. Touch it when you are ready.”',
-  ][row] ?? '';
-}
-
-export const firstGameNews = (): string => (firstGame().offered && !firstGame().played ? 'The Shopkeeper is waiting. The green stone on the board is warm.' : '');
+export const firstGameNews = (): string => (allFires() && !firstGame().played ? 'There is a green stone on the board that was not there before. It is warm.' : '');
 
 export function sitDown(): boolean {
-  if (!isOffered()) return false;
+  if (!stoneOut()) return false;
   // Opened from the address, it is only being tried.
-  if (firstGame().offered) {
-    if (!firstGame().played) keep({ played: true });
-    tellFirstGame();
-  }
+  if (allFires() && !firstGame().played) keep({ played: true });
+  tellFirstGame();
   return true;
 }
 export const tellFirstGame = (): void => tellMystery('FIRST_GAME', firstGame().played);
 
 export const keepTable = (table: string): void => keep({ table });
-/** A game finished: 0 is the player, 1 the Shopkeeper, -1 neither. */
-export function countGame(winner: number): void {
-  const which = winner === 0 ? 'won' : winner === 1 ? 'lost' : 'drawn';
-  keep({ [which]: firstGame()[which] + 1 });
+
+/** A game finished: 0 is the player, 1 the Shopkeeper, -1 neither. Returns what he says of the row, if anything. */
+export function countGame(winner: number): string {
+  const { won, lost, drawn, streak, secret } = firstGame();
+  if (winner !== 0) {
+    keep(winner === 1 ? { lost: lost + 1, streak: 0 } : { drawn: drawn + 1 });
+    return '';
+  }
+  const row = streak + 1;
+  keep({ won: won + 1, streak: row, secret: secret || row >= ROW });
+  if (secret) return '';
+  return [
+    '', '', '',
+    'Three in a row. I had to look up whether that had happened before.',
+    'Four. If you do that once more, there is something I shall have to show you.',
+    'Five in a row. Then there is one thing left, and it is yours. Let me remember where I put it.',
+  ][row] ?? '';
 }
 
 /** The tally in his ledger. */
 export function tally(): string {
-  const { won, lost, drawn } = firstGame();
+  const { won, lost, drawn, streak } = firstGame();
   if (!won && !lost && !drawn) return '';
-  return `You ${won}, the Shopkeeper ${lost}${drawn ? `, drawn ${drawn}` : ''}.`;
+  return `You ${won}, the Shopkeeper ${lost}${drawn ? `, drawn ${drawn}` : ''}.${streak > 1 ? ` You have won ${streak} in a row.` : ''}`;
 }

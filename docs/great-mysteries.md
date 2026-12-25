@@ -425,11 +425,11 @@ A person who does should get more from it. That has not been tested with people.
 [The First Game](../concepts/the-first-game/README.md) is Nine Men's Morris against the Shopkeeper, and it is **built**
 (`src/firstGame.ts`, `src/firstGameView.ts`).
 
-- Winning five Attempts in a row brings his offer, with the rewards of the fifth. Any board, device or Degree counts. He
-  remarks on the third and the fourth. The other mysteries are not needed for it.
-- A lost Attempt ends the row. So does abandoning or replacing one after its first Measure is won, and the game says so
-  before it happens. Wins from before this was built were never counted in order, so every row starts from nothing.
-- From then on his green stone in the study is warm, and touching it opens the game, for good. It can still be dragged. While
-  the rings of the sky are being turned, the first touch turns a ring and the second opens the game. The engraved board's
-  other green stone is only a stone.
-- The game on the table is kept, and his ledger keeps the tally. `?found` in the address opens it, to be tried.
+- When the last lamp in The Last School is lit, a green stone that was never there before is on the old board in the
+  study, and it is warm. That needs all seven mysteries. The green stones already there are only stones.
+- Touching it opens the game, for good. It can still be dragged. `?found` in the address sets it out, to be tried.
+- Beating him five times in a row unlocks the final secret (`secretUnlocked` in `src/firstGame.ts`). A loss begins the row
+  again and a draw leaves it as it is. Any strength of opponent counts, and so do games with hints or undone turns, but a
+  finished game cannot be taken back. He remarks on the third, fourth and fifth.
+- **What the final secret is has not been decided.** For now the unlock is kept, and he says he has to remember where he put it.
+- The game on the table is kept, and his ledger keeps the tally.

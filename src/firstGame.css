@@ -9,6 +9,3 @@
 @media (prefers-reduced-motion: reduce) { .study-stone.his { animation: none; filter: drop-shadow(0 0 7px #8fe0a8); } }
 /* Said of the stone, so not on top of it. */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) { .screen.study .study-news.of-stone { bottom: auto; top: 50%; pointer-events: none; } }
-/* The engraved page lays its note on a drawn line, with no height of its own. */
-.row-warning { display: block; }
-:root.edition-engraved .row-warning { margin-top: 1.15em; }

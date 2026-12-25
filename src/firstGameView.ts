@@ -6,7 +6,8 @@ import { countGame, firstGame, keepTable } from './firstGame';
 export interface FirstGameHost {
   saved: string | null;
   save(table: string): void;
-  over(winner: number): void;
+  /** Returns what he says of it, or nothing out of the ordinary. */
+  over(winner: number): string;
   leave(): void;
   /** How loud it may be, from 0 to 1. Asked before every sound. */
   volume(): number;

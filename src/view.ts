@@ -104,7 +104,7 @@ import { ashMarks, loanLine } from './ashTable';
 import { morningStudy } from './art/school';
 import { showCompose } from './composeView';
 import { morning } from './lastSchool';
-import { firstGameNews, rowWarning } from './firstGame';
+import { firstGameNews } from './firstGame';
 import { firstGameMarkup, wireFirstGame } from './firstGameView';
 import { schoolButton, schoolMarkup, schoolNews, showArchive, showComposition, showFires, showSchoolEnding, showTablet, toggleMorning } from './schoolView';
 import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
@@ -5524,7 +5524,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${portraitButton()}
     ${tenthButton()}
     ${schoolButton()}
-    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || schoolNews() || firstGameNews() || tenthNews() || skyNews()}</p>
+    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5909,7 +5909,7 @@ export function pauseMarkup(model: Model): string {
     <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {
-    return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.${rowWarning(model) ? `<span class="row-warning">${rowWarning(model)}</span>` : ''}</p>
+    return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
     <div class="menu">${keyButton('menu-main', 'Back', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
   }
   return page('pause-main', 'Paused', `${ENGRAVED ? `<div class="pause-leaf" aria-hidden="true">${egPauseLeaf()}</div>` : ''}<div class="menu">

@@ -8,7 +8,7 @@ const host=(()=>{try{return window.parent!==window?window.parent.ninefoldFirstGa
 const still=()=>host?host.still():matchMedia('(prefers-reduced-motion:reduce)').matches;
 const storage='ninefold.firstgame.v1', colors=['#9f2b1c','#25495c'];
 let first=0,s=M.fresh(),hist=[],moves=[],end=null,pending=null,sel=null,hint=null;
-let level=2,sound=true,job='',clock,engine,press,ac,err='',epoch=0,told=false;
+let level=2,sound=true,job='',clock,engine,press,ac,err='',epoch=0,told=false,note='';
 const showText=(id,t)=>{$('#'+id).textContent=t};
 function save(){
  const text=JSON.stringify({moves,first,level,sound,told,pending:s.turn?null:pending});
@@ -50,6 +50,7 @@ function clack(side,take=false){
 }
 function say(t){showText('line','“'+t+'”')}
 function speak(){
+ if(end&&note){say(note);return}
  if(end){say(end.winner===0?'You’ll have to show me that one again.':end.winner===1?'One more before I close?':'Shall we call it even?');return}
  if(pending){say(s.turn?'I’ll have this one.':'Go on. Take one of mine.');return}
  const last=moves.at(-1);
@@ -160,7 +161,7 @@ function stop(){
 function commit(m,animate=true){
  job='';sel=null;pending=null;hint=null;err='';
  hist.push(s);moves.push(m);s=M.apply(s,m);end=M.result(s,hist);
- if(end&&!told){told=true;host?.over(end.winner)}
+ if(end&&!told){told=true;note=host?.over(end.winner)||''}
  clack(s.turn^1,!animate);render(animate);save();
  if(end){clock=setTimeout(()=>{if(!sheet.open)finish()},530)}
  else if(s.turn)think('reply');
@@ -232,7 +233,7 @@ function undo(){
  sheet.close();save();render();
 }
 function start(f){
- stop();sel=pending=null;told=false;replay(f,[]);
+ stop();sel=pending=null;told=false;note='';replay(f,[]);
  sheet.close();save();render();
  if(s.turn)think('reply')
 }

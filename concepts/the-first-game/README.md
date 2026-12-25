@@ -2,7 +2,7 @@
 
 > “I wondered when you were going to ask.”
 
-Ninefold’s final secret is a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It keeps the nine formations intact. Five Attempts won in a row bring his offer, and from then on the green stone in the study opens it. The main game shows the built `index.html` in a frame (`src/firstGameView.ts`), lending it saves, sound and the way back. The same file still plays by itself.
+After the seven Great Mysteries comes a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It keeps the nine formations intact. Lighting the last lamp in The Last School brings a new green stone to the study, which opens it. Beating him five times in a row unlocks the final secret. The main game shows the built `index.html` in a frame (`src/firstGameView.ts`), lending it saves, sound and the way back. The same file still plays by itself.
 
 ## Play
 

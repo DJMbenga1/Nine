@@ -6,4 +6,4 @@
 
 ## Final mystery
 
-[The First Game](concepts/the-first-game/README.md) is Nine Men’s Morris against the Shopkeeper, and it is connected: five Attempts won in a row bring his offer, and the green stone in the study opens it (`src/firstGame.ts`). Its source, AI and tests live alongside it. After changing anything in its `source`, run `npm run build` and `npm test` in that folder.
+[The First Game](concepts/the-first-game/README.md) is Nine Men’s Morris against the Shopkeeper, and it is connected: finishing all seven Great Mysteries brings a new green stone to the study, which opens it, and beating him five times in a row unlocks the final secret (`src/firstGame.ts`), whose content is not decided yet. Its source, AI and tests live alongside it. After changing anything in its `source`, run `npm run build` and `npm test` in that folder.

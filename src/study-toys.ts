@@ -11,7 +11,7 @@ import { allLit, seeStars, skyFinds } from './constellation';
 import { portraitButton, pressPortrait } from './automatonView';
 import { showSky, skyWords, turnSky } from './constellationView';
 import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
-import { isOffered } from './firstGame';
+import { stoneOut } from './firstGame';
 import { motionStill } from './settings';
 import { PICTURE_LINE, needs, putRight, stonesRight, takeThing, tenthFinds, tenthStage, type Difference } from './tenthInk';
 import { dressStudy, moveMoth, room as shared, standAngle, tenthButton, tenthHands, toggleSight, type Reach } from './tenthView';
@@ -37,14 +37,14 @@ import { dressStudy, moveMoth, room as shared, standAngle, tenthButton, tenthHan
 type Play = (kind: StudyToy, step?: number) => void;
 type At = { x: number; y: number };
 
-/** Where the Shopkeeper's green stone starts, in both editions. The engraved board has another, which is only a stone. */
-const HIS_STONE = 14;
+/** Where the Shopkeeper's green stone appears (firstGame.ts), or on the first free point after it. */
+const HIS_POINT = 17;
 
 /** What the study keeps while the game is open. */
 const kept = {
   stones: new Map<number, Color>(STUDY_STONES),
-  /** Where his green stone stands now (firstGame.ts). */
-  his: HIS_STONE,
+  /** Where his green stone stands now, once it has appeared. */
+  his: null as number | null,
   lit: false,
   /** The leaning book stood up. */
   upright: false,
@@ -60,6 +60,7 @@ const kept = {
 /** The stones as they now stand on the old board. */
 export function studyLayout(): StudyStone[] {
   matchPicture();
+  setHisStone();
   return [...kept.stones];
 }
 
@@ -87,7 +88,18 @@ function matchPicture(): void {
 }
 
 /** The point his green stone stands on, wherever it has been moved. */
-export const hisStone = (): number => kept.his;
+export const hisStone = (): number | null => kept.his;
+
+/** One more stone than there ever was, on a point where it makes no mill. */
+function setHisStone(): void {
+  if (kept.his !== null || !stoneOut()) return;
+  const standing = standingMills(kept.stones).length;
+  const points = CLASSIC.points.map((_, i) => (HIS_POINT + i) % CLASSIC.points.length).filter((point) => !kept.stones.has(point));
+  const to = points.find((point) => standingMills([...kept.stones, [point, 'green']]).length === standing);
+  if (to === undefined) return;
+  kept.stones.set(to, 'green');
+  kept.his = to;
+}
 
 /** Whether NINEFOLD was left lit. */
 export function studyLit(): boolean {
@@ -103,7 +115,7 @@ export function studyDoor(): 'shut' | 'ajar' | 'open' {
 /** Back to the room as it is first found (for tests). */
 export function resetStudy(): void {
   kept.stones = new Map(STUDY_STONES);
-  kept.his = HIS_STONE;
+  kept.his = null;
   kept.lit = false;
   kept.upright = false;
   kept.turns = 0;
@@ -155,7 +167,7 @@ export function moveStudyStone(from: number, to: number): number[] | null {
 
 /** The jar gives way at this many shakes, until the game is next opened. */
 export const JAR_SHAKES = 50;
-/** What was in it. There is no third green stone, here or anywhere: a red herring. */
+/** What was in it. None of them is green. */
 const JAR_STONES: readonly Color[] = ['red', 'blue', 'red', 'blue', 'red', 'blue'];
 
 /**
@@ -234,9 +246,9 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
     observer.observe(room);
   }
 
-  /** His green stone is warm once he has offered. */
+  /** His green stone is warm. */
   const warm = () => {
-    if (isOffered()) svg.querySelector(`.study-stone[data-at="${kept.his}"]`)?.classList.add('his');
+    if (kept.his !== null) svg.querySelector(`.study-stone[data-at="${kept.his}"]`)?.classList.add('his');
   };
   warm();
 
@@ -398,8 +410,8 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
       return;
     }
     if (!c.moved) {
-      // Once he has offered, the green stone is his. While the sky is being turned the first touch does that, and the second this.
-      if (sit && c.from === kept.his && !c.turned && isOffered()) {
+      // His stone opens the game. Should the sky still be turning, the first touch does that, and the second this.
+      if (sit && c.from === kept.his && !c.turned) {
         setBack(c.el);
         sit();
         return;

@@ -169,7 +169,7 @@ import './unlock.css';
 import './finale.css';
 import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
-import { countAttempt, giveUp, rowLine, rowWarning, sitDown, tellFirstGame } from './firstGame';
+import { sitDown, tellFirstGame } from './firstGame';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
@@ -197,8 +197,6 @@ let playlog = createPlaylog();
 const keeperBook = readBook();
 let bookSaved = true;
 let recordedEnding = false;
-/** The Attempt just won is the one he makes his offer after. */
-let offeredNow = false;
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
 /** Which closing record the notes were copied on: going Beyond the Ninth leads on to another. */
 let playlogRecord = 0;
@@ -545,7 +543,7 @@ const view = createView(app, {
     preparations(game, next.round, next.omens, c.rules);
   },
   firstLesson() {
-    if (!replaceAttempt('The First Lesson')) return;
+    if (loadAttempt() && !window.confirm('Replace your saved Attempt with The First Lesson?')) return;
     endAttempt();
     writeFlag('ninefold-opened', true);
     session.choice = { board: 'classic', instrument: 'astrolabe' };
@@ -554,7 +552,7 @@ const view = createView(app, {
     window.scrollTo(0, 0);
   },
   beginRun() {
-    if (!replaceAttempt('a new one')) return;
+    if (loadAttempt() && !window.confirm('Replace your saved Attempt with a new one?')) return;
     startRun();
   },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
@@ -628,11 +626,7 @@ const view = createView(app, {
   },
   menu: setMenu,
   abandon() {
-    const left = session.game;
-    if (saveAttempt(null) || !loadAttempt()) {
-      giveUp(left);
-      toStudy();
-    }
+    if (saveAttempt(null) || !loadAttempt()) toStudy();
     else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
   },
   toggleMute,
@@ -1805,7 +1799,6 @@ function noteEarned(game: GameState) {
   if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
     closeBook(keeperBook, game);
-    offeredNow = countAttempt(game.phase === 'victory');
     bookSaved = saveBook(keeperBook);
     noteRack(game);
   }
@@ -1830,9 +1823,7 @@ function noteEarned(game: GameState) {
     unsavedDegree = !saveDegrees(degreeBook);
     pendingLeaves.push(...endingsFor(game.degree ?? 0));
     noteDeeds(ladder, game, degreeBook.marks);
-    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen],
-      { says: rowLine(), offer: offeredNow });
-    offeredNow = false;
+    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
     freshRoom = null;
   }
   noteDeeds(ladder, game, degreeBook.marks);
@@ -3654,16 +3645,6 @@ function toggleMute() {
   }
   music.sync();
   paint();
-}
-
-/** Ask before a saved Attempt is given up for another. */
-function replaceAttempt(other: string): boolean {
-  const saved = loadAttempt()?.game;
-  if (!saved) return true;
-  const warning = rowWarning(saved);
-  if (!window.confirm(`Replace your saved Attempt with ${other}?${warning ? ` ${warning}` : ''}`)) return false;
-  giveUp(saved);
-  return true;
 }
 
 /** Through the door in the tablet. */
