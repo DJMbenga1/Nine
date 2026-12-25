@@ -678,6 +678,7 @@
       width: calc(50 * var(--pu));
       height: calc(36 * var(--pu));
       display: grid;
+      grid-auto-flow: row;
       align-content: center;
       justify-items: center;
       gap: calc(3 * var(--pu));

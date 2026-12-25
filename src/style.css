@@ -2870,7 +2870,14 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .certificate.pictured .cert-head { padding-inline: clamp(124px, 13vw, 172px); }
 .cert-left { left: -8px; }
 .cert-right { right: -8px; }
-.certificate.pictured .record-seed { top: auto; bottom: 16px; }
+/* The seed takes a line of its own at the foot, under the keys, whose row can run as wide as the record. */
+@media (min-width: 721px) {
+  .certificate.pictured .record-seed { position: static; margin-top: 6px; text-align: right; }
+}
+/* And in a narrow window the three keys draw in, so none lies over the next. */
+@media (min-width: 721px) and (max-width: 800px) {
+  .record-keys .key { min-width: 180px; }
+}
 @media (min-width: 1600px) and (min-height: 960px) {
   .cert-picture { width: 200px; }
   .certificate.pictured .cert-head { padding-inline: 200px; }
@@ -3147,6 +3154,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     text-transform: uppercase;
   }
   .board-omen b { font-weight: 400; text-wrap: balance; }
+  /* The Seal's count stands between the crest and the board, so there it hangs lower. */
+  @media (min-width: 1061px) {
+    :root:not(.edition-engraved) .instrument:has(.degree-live:not([hidden])) .board-omen:not([hidden]) { translate: -50% -25%; }
+  }
   /* The open record names the Omen itself and can cover part of the plaque. */
   .stage.record-open .board-omen { visibility: hidden; }
 
@@ -3330,6 +3341,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   box-shadow: 3px 4px 0 var(--shade-soft);
 }
 .omen-page.with-plate.together .omen-plate { height: min(calc(100vh - 160px), 440px); }
+/* In a narrower window two plates beside the page are kept to its width too. */
+@media (min-width: 861px) and (max-width: 1107px) {
+  .omen-page.with-plate.together .omen-plate { height: auto; width: min(calc((100vw - 436px) / 2), 336px, calc((100vh - 160px) * 200 / 262)); }
+}
 .omen-page.with-plate.together .omen-plate + .omen-plate { rotate: 0.9deg; }
 .omen-page.with-plate .omen-observation { margin-left: 0; }
 .omen-page.with-plate .omen-board-note { margin-top: 12px; }
@@ -4041,6 +4056,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 }
 .heap-count b { font-family: var(--figure); font-size: 26px; color: var(--gilt); margin-right: 4px; }
 .heap-count span { font-size: 20px; }
+/* On a phone four counts stand side by side when a prismatic stone is in the bag. */
+@media (max-width: 400px) {
+  .heap-count b { font-size: 22px; }
+  .heap-count span { font-size: 16px; }
+}
 .reveal.settled .heap-count { opacity: 1; }
 
 /* ───────────── the collection, the workshop tray ───────────── */
