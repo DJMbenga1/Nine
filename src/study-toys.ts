@@ -9,7 +9,7 @@ import { HAND, copyFinds, dipQuill } from './copyists';
 import { quillButton, studyHands } from './bellView';
 import { allLit, seeStars, skyFinds } from './constellation';
 import { portraitButton, pressPortrait } from './automatonView';
-import { showSky, skyWords, turnSky } from './constellationView';
+import { showSky, skyNews, skyWords, turnSky } from './constellationView';
 import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { stoneOut } from './firstGame';
 import { motionStill } from './settings';
@@ -435,9 +435,9 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
   svg.addEventListener('pointercancel', letGo);
 
   /* ── the bells ── */
-  // Whatever is new in the window has just been drawn, and said.
-  seeStars();
   const news = screen.querySelector<HTMLElement>('.study-news');
+  // Whatever is new in the window has just been drawn. It stays new until the strip has had room to say so.
+  if (news?.textContent === skyNews()) seeStars();
   let newsTimer = 0;
   const tell = (words: string) => {
     if (!news) return;
@@ -625,10 +625,13 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
     if (!hands) return;
     const focused = document.activeElement;
     const inside = hands.contains(focused);
-    const key = inside ? ['data-hand-quill', 'data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move', 'data-tenth-moth', 'data-reach'].find((name) => focused!.hasAttribute(name)) : undefined;
+    const key = inside ? ['data-hand-quill', 'data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move', 'data-hand-portrait', 'data-tenth-moth', 'data-reach', 'data-reach-for', 'data-act'].find((name) => focused!.hasAttribute(name)) : undefined;
     const value = key && focused!.getAttribute(key);
     hands.outerHTML = studyHands(studyLayout());
-    if (key) screen.querySelector<HTMLElement>(value ? `.study-hands [${key}="${value}"]` : `.study-hands [${key}]`)?.focus({ preventScroll: true });
+    if (!inside) return;
+    // A key that has gone, as the panel's does when the door opens, hands over to the first: without the focus the bar folds away.
+    const same = key && screen.querySelector<HTMLElement>(value ? `.study-hands [${key}="${value}"]` : `.study-hands [${key}]`);
+    (same || screen.querySelector<HTMLElement>('.study-hands button'))?.focus({ preventScroll: true });
   };
   // The bar's own page, not the screen: the screen outlives each drawing of the study.
   screen.querySelector('.study-hands')?.parentElement?.addEventListener('click', (event) => {

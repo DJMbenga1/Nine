@@ -1,5 +1,5 @@
 import { nineLamp } from './art/secretArt';
-import { noteSecrets, type EndingId } from './secrets';
+import { leafShown, noteSecrets, type EndingId } from './secrets';
 import './secrets.css';
 
 /** Words for the leaves shown over the closing record, and for the two endings. */
@@ -56,5 +56,8 @@ export function showLeaves(ids: readonly LeafId[]): void {
   dialog.onclose = () => { dialog.remove(); showLeaves(rest); };
   document.body.append(dialog);
   dialog.showModal();
+  // The focus goes to the key at the foot of the leaf. The leaf is still read from the top.
+  dialog.scrollTop = 0;
   if (ending) noteSecrets(id);
+  else leafShown(id);
 }

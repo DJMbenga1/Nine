@@ -40,8 +40,16 @@ export function openPage(className: string, title: string, body: string, wire?: 
   dialog.className = `bell-page ${className}`;
   dialog.setAttribute('aria-labelledby', 'bell-page-title');
   dialog.innerHTML = `<header><h2 id="bell-page-title">${title}</h2><button type="button" data-close aria-label="Close">×</button></header>${body}`;
+  // The page's own blank paper is the dialog too. Only a press and a release both off the page put it away.
+  const off = (event: MouseEvent) => {
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
+  };
+  let pressedOff = false;
+  dialog.addEventListener('pointerdown', (event) => { pressedOff = off(event); });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || (event.target as Element).closest('[data-close]')) dialog.close();
+    if ((pressedOff && off(event)) || (event.target as Element).closest('[data-close]')) dialog.close();
+    pressedOff = false;
   });
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   document.body.append(dialog);
@@ -331,10 +339,12 @@ export function showExamination(play: Play): void {
     });
     for (const piece of found) draw(piece.id, true);
     for (const piece of found) turnedOver(piece.id);
-    cloth.addEventListener('focusin', (event) => {
+    // Chosen by a press, not by the focus: on the way to the keys below, Tab passes over every paper after it.
+    const pressed = (event: Event) => {
       const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
       if (id && id !== chosen) choose(id);
-    });
+    };
+    cloth.addEventListener('click', pressed);
     cloth.addEventListener('pointerdown', (event) => {
       const el = (event.target as Element).closest<HTMLElement>('[data-piece]');
       if (!el || event.button !== 0) return;
@@ -356,6 +366,7 @@ export function showExamination(play: Play): void {
       const step = ({ ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] } as Record<string, number[]>)[event.key];
       if (!step) return;
       event.preventDefault();
+      pressed(event);
       const lie = lies.get(chosen)!;
       shift(lie, lie.x + step[0], lie.y + step[1]);
       draw(chosen);

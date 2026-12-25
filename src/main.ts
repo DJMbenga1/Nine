@@ -176,8 +176,8 @@ import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } fro
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { grantFound, loadAttempt, resumable, saveAttempt } from './attempt';
-import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets } from './secrets';
-import { showLeaves, type LeafId } from './secretView';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, owedLeaves, type EndingId } from './secrets';
+import { showLeaves } from './secretView';
 import { deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
 import { earnedIds, tellMystery, tellSteam } from './achievements';
@@ -1832,8 +1832,8 @@ function noteEarned(game: GameState) {
     freshRoom = fresh[fresh.length - 1];
     (playlog.newRooms ??= []).push(...fresh);
   }
-  if (noteOmens(game)) pendingLeaves.push(freshLeaf = 'signed');
-  if (!ladder.deeds.has('black-sun') && deedsIn(game).includes('black-sun')) pendingLeaves.push('black-sun');
+  if (noteOmens(game)) oweLeaf(freshLeaf = 'signed');
+  if (!ladder.deeds.has('black-sun') && deedsIn(game).includes('black-sun')) oweLeaf('black-sun');
   // An Attempt has one share of finds, whether it ends at the Ninth, short of it or Beyond.
   const finds = noteFinds(ladder, game, playlog.finds);
   if (finds) playlog.finds = (playlog.finds ?? 0) + finds;
@@ -1844,7 +1844,7 @@ function noteEarned(game: GameState) {
     }
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
-    pendingLeaves.push(...endingsFor(game.degree ?? 0));
+    pendingEndings.push(...endingsFor(game.degree ?? 0));
     noteDeeds(ladder, game, degreeBook.marks);
     finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
     freshRoom = null;
@@ -1864,8 +1864,8 @@ function showRewards() {
   if (motionStill()) sound.reveal('legendary', 0);
 }
 
-/** Something is found during an Attempt: he mentions it at the next visit, and the leaf turns up at its end. */
-const pendingLeaves: LeafId[] = [];
+/** Something is found during an Attempt: he mentions it at the next visit, and the leaf turns up at its end (oweLeaf). */
+const pendingEndings: EndingId[] = [];
 let freshLeaf: 'figure' | 'signed' | null = null;
 const LEAF_LINES = {
   figure: 'Somebody finally sat for that picture. I’ve sent it round to your study. Mind the wet paint.',
@@ -1890,7 +1890,7 @@ function advanceFinale() {
   } else return;
   paint();
   window.scrollTo(0, 0);
-  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...new Set(pendingLeaves.splice(0))]);
+  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...owedLeaves(), ...new Set(pendingEndings.splice(0))]);
 }
 
 function resetAfterRites() {
@@ -2011,7 +2011,7 @@ async function playAction(result: ActionResult) {
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
     ? prior.scoreExact || String(prior.score)
     : session.shownScore;
-  if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) pendingLeaves.push(freshLeaf = 'figure');
+  if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) oweLeaf(freshLeaf = 'figure');
   if (!result.replayed && score && recordsReckoning(result, beats)) {
     session.reckoning = {
       beats,
@@ -3629,7 +3629,7 @@ function paint() {
 }
 
 /**
- * The music follows the practitioner: the study's piece in the study and its pages, the table's at the table
+ * The music follows the practitioner: the study's piece in the study, its pages and the room under it, the table's at the table
  * (under an Omen, its darker twin), the Shopkeeper's once the Workshop is in view (not while the record of the
  * Measure just kept still lies over the table) and over the rewards, the lament on the loss record.
  * The films supply their own audio. The closing victory record is silent. The drums follow how tense the Measure is.
@@ -3709,6 +3709,7 @@ function musicScene(): MusicScene | null {
     case 'select':
     case 'codex':
     case 'settings':
+    case 'downstairs':
       return 'study';
     case 'school':
     case 'cold-floor':

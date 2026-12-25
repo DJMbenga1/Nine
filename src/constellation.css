@@ -28,6 +28,7 @@
 .sketch-box:has(.star-mark) { position: relative; }
 .sketch-box .star-mark { position: absolute; right: -8px; bottom: 0; width: 18px; height: 18px; }
 @media (max-width: 560px) {
+  .sky-compass { right: 0; }
   .sky-list > div { grid-template-columns: 1fr; gap: 2px; }
   .sketch-box .star-mark { width: 15px; height: 15px; right: -3px; }
 }

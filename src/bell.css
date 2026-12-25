@@ -34,12 +34,17 @@
   font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: .4em .7em; cursor: pointer; min-height: 40px;
 }
 .study-hands select { max-width: 15em; }
+/* A paper the keyboard is on shows above the others, chosen or not. */
+.bell-page .exam-piece:focus-visible { z-index: 99999 !important; }
 .study-hands :focus-visible, .bell-page :focus-visible, .below-page :focus-visible { outline: 2px solid var(--bell-mark); outline-offset: 2px; }
 .study-news {
   position: fixed; z-index: 5; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; max-width: 92%;
   padding: .45em 1em; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid currentColor;
   font: italic 400 19px/1.25 'IM Fell English', serif; text-align: center; width: max-content; box-sizing: border-box;
+  pointer-events: none; /* It lies over the old board. */
 }
+/* The keys for the things on the desk come up where the strip is, so it goes to the top. */
+.screen.study .study-hands:focus-within ~ .study-news { bottom: auto; top: 14px; z-index: 7; }
 .study-news:empty { padding: 0; border: 0; }
 
 /* ── the tag, on the closing record and in the Codex ── */

@@ -2,6 +2,7 @@ import { enhancementsOf } from './game/defs';
 import { OMEN_IDS } from './game/omens';
 import type { ActionScore, GameState, Stone } from './game/types';
 import { loadProfile, saveProfile } from './profile';
+import { storage } from './storage';
 
 /**
  * The smaller secrets, kept in the profile and found in any order: the ninth night, the Shopkeeper's slips
@@ -27,6 +28,45 @@ export function noteSecrets(...ids: string[]): boolean {
 /** Read storage again at the next look (for tests). */
 export function resetSecrets(): void {
   known = null;
+  owed = null;
+}
+
+/* ───────────── the leaves still owed ───────────── */
+
+const OWED = 'ninefold-owed-leaves-v1';
+const LEAVES = ['signed', 'black-sun', 'figure'] as const;
+export type FoundLeaf = typeof LEAVES[number];
+
+/**
+ * What tells of a thing found is not shown until an Attempt ends, and the thing is found only once. So it is
+ * written down as soon as it is owed, apart from the Attempt, which may be put away and never finished.
+ */
+let owed: Set<FoundLeaf> | null = null;
+
+function owing(): Set<FoundLeaf> {
+  if (owed) return owed;
+  let saved: unknown = null;
+  try { saved = JSON.parse(storage().getItem(OWED) ?? 'null'); } catch { /* Nothing that can be read is owed. */ }
+  return owed = new Set(LEAVES.filter((id) => Array.isArray(saved) && saved.includes(id)));
+}
+
+function keepOwed(): void {
+  try {
+    if (owing().size) storage().setItem(OWED, JSON.stringify([...owing()]));
+    else storage().removeItem(OWED);
+  } catch { /* They are still owed for as long as the game is open. */ }
+}
+
+export function oweLeaf(id: FoundLeaf): void {
+  owing().add(id);
+  keepOwed();
+}
+
+export const owedLeaves = (): FoundLeaf[] => [...owing()];
+
+/** A leaf is on the screen, so it is owed no longer. One still waiting its turn behind it is. */
+export function leafShown(id: string): void {
+  if (owing().delete(id as FoundLeaf)) keepOwed();
 }
 
 /* ───────────── the names ───────────── */
