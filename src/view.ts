@@ -6514,7 +6514,7 @@ export function recordMarkup(model: Model, stats: RunStats): string {
     ['Inscriptions cut', String(stats.inscriptions)],
     ['Engravings cut', String(stats.engravings)],
   ];
-  if (stats.victory) ledger.push(['The Final Omen', stats.finalOmen ? 'Overcome' : '—']);
+  if (stats.victory) ledger.push([`The Final Omen${(model.challenge.ended?.omens.length ?? 0) > 1 ? 's' : ''}`, stats.finalOmen ? 'Overcome' : '—']);
   const best = stats.bestStone;
   const cuts = best ? enhancementsOf(best).length : 0;
   // Keep the full stone available on inspection. A single stack can have dozens of cuts.
@@ -6551,7 +6551,8 @@ export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastS
 function omenRecord(model: Model, stats: RunStats): string {
   const ended = model.challenge.ended;
   if (ended?.kind === 'omen') {
-    return `<div class="record-note record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? 'The last Omen' : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}</i>` : ''}</p></div>`;
+    const s = ended.omens.length > 1 ? 's' : '';
+    return `<div class="record-note record-omen">${ended.omens.map((id) => omenSign(id)).join('')}<p><span>${stats.victory ? `The last Omen${s}` : 'Under'}</span> <b>${ended.omens.map((id) => OMEN_DEFS[id].name).join(' and ')}</b>${ended.tier ? `<i>${OMEN_TIER_NAMES[ended.tier]}${s}</i>` : ''}</p></div>`;
   }
   if (ended?.kind === 'affliction' && !stats.victory) {
     const kinds = [...new Set(ended.afflictions)].map((kind) => AFFLICTION_DEFS[kind].name).join(', ');

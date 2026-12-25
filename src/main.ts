@@ -150,7 +150,7 @@ import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TrayS
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
-import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, overcomeCount, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, tableMeasure, type ChallengeModel, type OmenSocket } from './omenview';
 import { rosettaDoubles, ruleContext } from './omens';
@@ -4776,7 +4776,7 @@ function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
     money: game.money,
     seed: game.seed,
     victory: game.phase === 'victory',
-    omens: game.challenge?.overcome.length ?? 0,
+    omens: game.challenge ? overcomeCount(game.challenge, game.seed) : 0,
     finalOmen: !!game.challenge?.overcome.includes(9),
     lastScore: game.scoreExact || String(game.score),
     lastTarget: game.targetExact || String(game.target),
