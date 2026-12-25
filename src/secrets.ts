@@ -62,14 +62,11 @@ export function oweLeaf(id: FoundLeaf): void {
   keepOwed();
 }
 
-/** The leaves owed, each handed over once. */
-export function takeLeaves(): FoundLeaf[] {
-  const leaves = [...owing()];
-  if (leaves.length) {
-    owing().clear();
-    keepOwed();
-  }
-  return leaves;
+export const owedLeaves = (): FoundLeaf[] => [...owing()];
+
+/** A leaf is on the screen, so it is owed no longer. One still waiting its turn behind it is. */
+export function leafShown(id: string): void {
+  if (owing().delete(id as FoundLeaf)) keepOwed();
 }
 
 /* ───────────── the names ───────────── */

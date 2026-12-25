@@ -10,7 +10,7 @@ import { resetBell } from '../src/fourthBell';
 import { DISPUTES } from '../src/game/disputeList';
 import { FORMATION_IDS } from '../src/game/defs';
 import { playOut, type Play, type Step } from '../src/game/disputes';
-import { oweLeaf, resetSecrets, takeLeaves } from '../src/secrets';
+import { oweLeaf, owedLeaves, resetSecrets } from '../src/secrets';
 import { showLeaves } from '../src/secretView';
 import { resetTenthInk } from '../src/tenthInk';
 
@@ -248,28 +248,37 @@ describe('the leaves', () => {
     oweLeaf('figure');
     oweLeaf('black-sun');
     resetSecrets();
-    expect(new Set(takeLeaves())).toEqual(new Set(['figure', 'black-sun']));
-    expect(takeLeaves()).toEqual([]);
+    expect(owedLeaves()).toEqual(['black-sun', 'figure']);
+    showLeaves(owedLeaves());
+    expect(dialog.innerHTML).toContain('The dark page');
+    // Closed on the first: the one behind it has not been seen.
     resetSecrets();
-    expect(takeLeaves()).toEqual([]);
+    expect(owedLeaves()).toEqual(['figure']);
+    showLeaves(owedLeaves());
+    expect(dialog.innerHTML).toContain('The empty figure');
+    expect(owedLeaves()).toEqual([]);
+    resetSecrets();
+    expect(owedLeaves()).toEqual([]);
   });
 
   it('are not made up from a file that makes no sense, and are held in memory when none can be kept', () => {
     for (const saved of ['{', '7', '{"figure":true}', '["ending-9","names",3]']) {
       store.set('ninefold-owed-leaves-v1', saved);
       resetSecrets();
-      expect(takeLeaves(), saved).toEqual([]);
+      expect(owedLeaves(), saved).toEqual([]);
     }
     vi.stubGlobal('localStorage', { getItem() { throw new Error('refused'); }, setItem() { throw new Error('refused'); }, removeItem() { throw new Error('refused'); } });
     resetSecrets();
     oweLeaf('signed');
-    expect(takeLeaves()).toEqual(['signed']);
+    expect(owedLeaves()).toEqual(['signed']);
+    showLeaves(['signed']);
+    expect(owedLeaves()).toEqual([]);
   });
 
   it('are written down by the game wherever something is found', () => {
     const main = source('src/main.ts');
     for (const id of ["freshLeaf = 'signed'", "'black-sun'", "freshLeaf = 'figure'"]) expect(main).toContain(`oweLeaf(${id})`);
-    expect(main).toContain('showLeaves([...takeLeaves(), ');
+    expect(main).toContain('showLeaves([...owedLeaves(), ');
   });
 });
 

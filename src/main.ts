@@ -176,7 +176,7 @@ import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } fro
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
-import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, takeLeaves, type EndingId } from './secrets';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, owedLeaves, type EndingId } from './secrets';
 import { showLeaves } from './secretView';
 import { deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
@@ -1891,7 +1891,7 @@ function advanceFinale() {
   } else return;
   paint();
   window.scrollTo(0, 0);
-  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...takeLeaves(), ...new Set(pendingEndings.splice(0))]);
+  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...owedLeaves(), ...new Set(pendingEndings.splice(0))]);
 }
 
 function resetAfterRites() {
