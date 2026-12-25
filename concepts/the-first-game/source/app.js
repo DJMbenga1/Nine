@@ -246,6 +246,8 @@ function dialog(title,body){
 }
 function finish(){
  dialog(['A draw','You win','The Shopkeeper wins'][end.winner+1],`<blockquote>${$('#line').textContent}</blockquote><p>${reason()}</p><div class="choices"><button class="primary" data-action="rematch">Play again</button><button class="secondary" data-action="back">View board</button></div>`);
+ // Enter plays another; the page still opens at its title.
+ action('rematch').focus({preventScroll:true});
 }
 function volume(){
  const btn=action('sound');
