@@ -41,6 +41,8 @@ import {
   inscriptionPrice,
   relicPrice,
 } from './game/defs';
+import { spokenOf } from './firstGame';
+import { HIS_RELICS } from './game/relics';
 import * as lore from './lore';
 import { UNKNOWN } from './unlockView';
 import { LADDER, type Opened } from './game/unlocks';
@@ -175,10 +177,10 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     relics: {
       name: 'Relics',
       tiers,
-      entries: RELIC_IDS.filter(availableRelic)
+      entries: RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id))
         .flatMap((id) => {
           const d = RELIC_DEFS[id];
-          return lock(open?.pool.relics.includes(id), {
+          return lock(HIS_RELICS.includes(id) || open?.pool.relics.includes(id), {
             name: d.fullName ?? d.name,
             rule: d.effect,
             group: d.rarity,

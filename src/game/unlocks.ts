@@ -12,6 +12,7 @@
  * the ladder existed.
  */
 import { achieved, tallyOf, type FeatKind } from './feats';
+import { HIS_RELICS } from './relics';
 import type { BoardId, EngravingId, GameState, InstrumentId, Pool, RelicId, StoneType } from './types';
 
 export const DEEDS = [
@@ -203,4 +204,4 @@ export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'b
 }
 
 export const inPool = (state: Pick<GameState, 'pool'>, kind: keyof Pool, id: string): boolean =>
-  !state.pool || (state.pool[kind] as readonly string[]).includes(id);
+  state.pool ? (state.pool[kind] as readonly string[]).includes(id) : kind !== 'relics' || !(HIS_RELICS as readonly string[]).includes(id);

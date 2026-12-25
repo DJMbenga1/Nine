@@ -104,7 +104,8 @@ import { ashMarks, loanLine } from './ashTable';
 import { morningStudy } from './art/school';
 import { showCompose } from './composeView';
 import { morning } from './lastSchool';
-import { firstGameNews } from './firstGame';
+import { firstGameNews, spokenOf } from './firstGame';
+import { coldFloorMarkup, concessionButton, concessionNews, liftLastStone, showConcession, showLamplight } from './coldFloorView';
 import { firstGameMarkup, wireFirstGame } from './firstGameView';
 import { schoolButton, schoolMarkup, schoolNews, showArchive, showComposition, showFires, showSchoolEnding, showTablet, toggleMorning } from './schoolView';
 import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
@@ -137,7 +138,7 @@ import type { NoteKind } from './art/notes';
 import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
-import { DISCARD_RELICS, censusBonus } from './game/relics';
+import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
@@ -208,7 +209,7 @@ export interface Model {
   finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
-  screen: 'title' | 'downstairs' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
+  screen: 'title' | 'downstairs' | 'cold-floor' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   quickStart: boolean;
@@ -346,6 +347,8 @@ export interface Model {
   shop: Shop | null;
   /** Reservation, if he offers it in this Attempt. */
   reservation?: Reservation;
+  /** What his lamp would find on this visit. Empty when Lamplight is not offered or is used. */
+  lamplit?: readonly RelicId[];
   /** The best Degree kept: the flames of the lamp on his counter. */
   fires?: number;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
@@ -540,10 +543,13 @@ export interface Hooks {
   /** Down the stair behind the study's desk. */
   downstairs(): void;
   school(): void;
+  coldFloor(): void;
   firstGame(): void;
   firstGameRoom: Parameters<typeof wireFirstGame>[1];
   /** Reservation: set a ware apart for the next Workshop. */
   reserve(kind: WareKind, offer: number): void;
+  /** Lamplight: stand one of his own relics beside the others. */
+  holdLamp(id: RelicId): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
   wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
@@ -940,6 +946,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'downstairs') hooks.downstairs();
     else if (act === 'school') hooks.school();
     else if (act === 'first-game') hooks.firstGame();
+    else if (act === 'cold-floor') hooks.coldFloor();
+    else if (act === 'concession') showConcession(hooks.toy, hooks.coldFloor);
+    else if (act === 'last-stone') liftLastStone(screen, hooks.toy, hooks.firstGameRoom.still);
+    else if (act === 'lamplight') showLamplight(hooks.toy, model?.lamplit ?? [], model?.degrees?.level, hooks.holdLamp);
     else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
     else if (act === 'school-fire') {
       showFires(hooks.toy, Number(actEl.dataset.n), () => {
@@ -1692,6 +1702,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       else if (next.screen === 'downstairs') {
         screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        wireDownstairs(screen);
+      }
+      else if (next.screen === 'cold-floor') {
+        screen.innerHTML = coldFloorMarkup();
         wireDownstairs(screen);
       }
       else if (next.screen === 'school') {
@@ -5523,8 +5537,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${skyButton()}
     ${portraitButton()}
     ${tenthButton()}
-    ${schoolButton()}
-    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews()}</p>
+    ${concessionButton() || schoolButton()}
+    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : concessionNews() || portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5745,7 +5759,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter((id) => availableRelic(id) && listed('relics', id)).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIS_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -7525,7 +7539,7 @@ function toolsMarkup(model: Model, seed: number): string {
     : '';
   const warning = model.challenge.upcoming?.kind === 'omen' ? model.challenge.upcoming : model.challenge.later;
   return `<nav class="den-bar" aria-label="What you carry">
-      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}</div>
+      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}${lampTool(model)}</div>
       ${warning ? `<button type="button" class="counsel" data-act="counsel">Prepare for ${roman(warning.round)}</button>` : ''}
       ${back}
     </nav>`;
@@ -7543,6 +7557,11 @@ function cullTool(model: Model, seed: number): string {
   if (cull.sold) return '<button type="button" class="tool cull-tool done" disabled aria-label="Cull, done for this visit"><span class="tool-name">Cull</span><em>done</em></button>';
   return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}"${ENGRAVED ? ' data-motion-id="service:cull"' : ''} data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
       <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span><span class="tool-name">Cull</span><b>${price === 0 ? 'Free' : `$${price}`}</b></button>`;
+}
+
+/** His lamp, on hand until it has been held up once this Attempt. */
+function lampTool(model: Model): string {
+  return model.lamplit?.length ? '<button type="button" class="tool lamp-tool" data-act="lamplight" aria-label="Lamplight: once an Attempt, have one of his own relics out"><span class="tool-name">Lamplight</span></button>' : '';
 }
 
 /** The cull on this visit: which service it is, its fee, whether it is done, and why it cannot be, if it cannot. */
@@ -7619,6 +7638,8 @@ export function bonusHeading(bonus: Shop['bonus'], reserved = false): { label: s
   const appraised = all.filter((offer) => offer.appraiser).length;
   const appraiser = RELIC_DEFS.appraiser.name;
   const plural = all.length > 1 ? 's' : '';
+  const found = all.some((offer) => offer.lamplit);
+  if (found) return all.length === 1 ? { label: 'Found by Lamplight', head: 'By lamplight <span>· one of his own</span>' } : { label: 'Extra relics, and one found by Lamplight', head: 'Extra <span>· relics</span>' };
   if (!appraised) return { label: 'Earned by the Omen', head: `Earned <span>· extra relic${plural}</span>` };
   if (appraised === all.length) return { label: `Offered by ${appraiser}`, head: `${appraiser} <span>· extra relic${plural}</span>` };
   return { label: `Earned by the Omen, and offered by ${appraiser}`, head: 'Extra <span>· relics</span>' };
@@ -8176,6 +8197,7 @@ function shopKey(model: Model): string {
     model.millUpgrade,
     model.roundScore,
     model.reservation?.used,
+    model.lamplit?.join('+'),
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.stone.intrinsic}:${offer.stone.color}:${offer.sold}`).join(','),
     shop.services.map((offer) => `${offer.id}:${offer.sold}`).join(','),

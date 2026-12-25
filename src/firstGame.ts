@@ -1,5 +1,8 @@
 import { tellMystery } from './achievements';
 import { switches } from './desktop';
+import { ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from './game/defs';
+import { HIS_RELICS } from './game/relics';
+import type { Pool, RelicId } from './game/types';
 import { allFires } from './lastSchool';
 import { storage } from './storage';
 
@@ -8,8 +11,10 @@ import { storage } from './storage';
  * seven Great Mysteries. When the last lamp in The Last School is lit, a green stone that was never there
  * before is on the old board in the study, and touching it opens the game, for good.
  *
- * Beat him five times in a row and the final secret is unlocked. A loss begins the row again, and a draw
- * leaves it as it is. `?found` in the address sets the stone out, to be tried.
+ * Beat him five times in a row and the final secret is unlocked: he concedes, says who he was, and gives up
+ * his lamp (src/coldFloorView.ts). With it come his three relics, Lamplight, and the floor under the
+ * Downstairs Workshop. A loss begins the row again, and a draw leaves it as it is. `?found` in the address
+ * sets the stone out, to be tried.
  */
 
 export const ROW = 5;
@@ -25,13 +30,17 @@ export interface FirstGame {
   streak: number;
   /** Five were won in a row: the final secret is unlocked. */
   secret: boolean;
+  /** He has said what he had to say, and the lamp has changed hands. */
+  told: boolean;
+  /** The last stone was held out to him on the floor below, and he laid it. */
+  laid: boolean;
   /** The game on the table, as its page keeps it. */
   table: string | null;
 }
 
 const KEY = 'ninefold-first-game-v1';
 const COUNTS = ['won', 'lost', 'drawn', 'streak'] as const;
-const empty = (): FirstGame => ({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, table: null });
+const empty = (): FirstGame => ({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, told: false, laid: false, table: null });
 let finds: FirstGame | null = null;
 
 function read(): FirstGame {
@@ -43,6 +52,8 @@ function read(): FirstGame {
     out.streak = Math.min(out.streak, out.won);
     out.played = saved.played === true;
     out.secret = saved.secret === true || out.streak >= ROW;
+    out.told = out.secret && saved.told === true;
+    out.laid = out.told && saved.laid === true;
     if (typeof saved.table === 'string') out.table = saved.table;
   } catch { /* Begin again, as in a private window. */ }
   return out;
@@ -61,8 +72,38 @@ export function resetFirstGame(): void { finds = null; }
 /** Whether his green stone is on the board: every other mystery is finished. */
 export const stoneOut = (): boolean => allFires() || new URLSearchParams(switches()).has('found');
 
-/** Whether the final secret is unlocked. What it is has not been decided yet. */
+/** Whether five were won in a row. */
 export const secretUnlocked = (): boolean => firstGame().secret;
+/** Whether his lamp is yours, with everything that comes with it. */
+export const hasLamp = (): boolean => firstGame().told;
+/** He has conceded, and is waiting to say so. */
+export const concessionDue = (): boolean => secretUnlocked() && !hasLamp();
+
+export function takeLamp(): void {
+  if (!concessionDue()) return;
+  keep({ told: true });
+  tellLamp();
+}
+export function layLast(): void {
+  if (!hasLamp() || firstGame().laid) return;
+  keep({ laid: true });
+  tellLamp();
+}
+export function tellLamp(): void {
+  tellMystery('HIS_LAMP', hasLamp());
+  tellMystery('LAST_STONE', firstGame().laid);
+}
+
+const his = (id: RelicId) => HIS_RELICS.includes(id);
+/** Whether a relic may be spoken of in the Codex: his own are left out of it until they are given. */
+export const spokenOf = (id: RelicId): boolean => !his(id) || hasLamp();
+
+/** What the next Attempt is dealt from. His relics are only ever in a pool that names them, so with the lamp even the full edition carries one. */
+export function withHis(pool?: Pool): Pool | undefined {
+  if (!hasLamp()) return pool;
+  const all = pool ?? { relics: RELIC_IDS, inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS };
+  return { ...all, relics: [...all.relics.filter((id) => !his(id)), ...HIS_RELICS] };
+}
 
 export const firstGameNews = (): string => (allFires() && !firstGame().played ? 'There is a green stone on the board that was not there before. It is warm.' : '');
 
@@ -91,7 +132,7 @@ export function countGame(winner: number): string {
     '', '', '',
     'Three in a row. I had to look up whether that had happened before.',
     'Four. If you do that once more, there is something I shall have to show you.',
-    'Five in a row. Then there is one thing left, and it is yours. Let me remember where I put it.',
+    'Five in a row. Come away from the board a moment. There is something I have to say, and I have only ever practiced it.',
   ][row] ?? '';
 }
 

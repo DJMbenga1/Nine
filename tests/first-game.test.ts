@@ -106,7 +106,7 @@ describe('what is kept', () => {
     for (const bad of [7, null, [], 'x', { won: 'a', streak: 5, table: 5 }, { row: 5, offered: true }]) {
       kept.set(KEY, JSON.stringify(bad));
       F.resetFirstGame();
-      expect(F.firstGame()).toEqual({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, table: null });
+      expect(F.firstGame()).toEqual({ played: false, won: 0, lost: 0, drawn: 0, streak: 0, secret: false, told: false, laid: false, table: null });
     }
   });
 });

@@ -2,7 +2,7 @@
 
 > “I wondered when you were going to ask.”
 
-After the seven Great Mysteries comes a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It keeps the nine formations intact. Lighting the last lamp in The Last School brings a new green stone to the study, which opens it. Beating him five times in a row unlocks the final secret. The main game shows the built `index.html` in a frame (`src/firstGameView.ts`), lending it saves, sound and the way back. The same file still plays by itself.
+After the seven Great Mysteries comes a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It keeps the nine formations intact. Lighting the last lamp in The Last School brings a new green stone to the study, which opens it. Beating him five times in a row unlocks the final secret: he concedes, and gives you his lamp and the way to the Cold Floor. The main game shows the built `index.html` in a frame (`src/firstGameView.ts`), lending it saves, sound and the way back. The same file still plays by itself.
 
 ## Play
 

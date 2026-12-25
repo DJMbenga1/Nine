@@ -15,6 +15,7 @@ import './stone-ui.css';
 import { afterimageOf, figureOf as ashFigure, loanOf } from './game/ash';
 import { noteBeyond, tenthFinds } from './tenthInk';
 import { schoolFinds, tellSchool } from './lastSchool';
+import { showConcession } from './coldFloorView';
 import { drawerTablet, showTablet } from './schoolView';
 import { showSightOnRoot } from './tenthView';
 import { bargainReady, returnRelic } from './game/game';
@@ -101,6 +102,8 @@ import {
   previewPlace,
   previewVanishing,
   restartRound,
+  holdLamp,
+  lamplit,
   reserveWare,
   restockShop,
   setActions,
@@ -169,7 +172,7 @@ import './unlock.css';
 import './finale.css';
 import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
-import { sitDown, tellFirstGame } from './firstGame';
+import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } from './firstGame';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { loadAttempt, resumable, saveAttempt } from './attempt';
@@ -193,6 +196,8 @@ let checkpoint: GameState | null = null;
 // Playback animates links one by one. A mid-animation save needs the settled chain.
 let pendingChain: Chain | null = null;
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
+/** The old game was sat down to on the Cold Floor, so that is where it is left for. */
+let gameBelow = false;
 let playlog = createPlaylog();
 const keeperBook = readBook();
 let bookSaved = true;
@@ -477,6 +482,7 @@ const view = createView(app, {
     game.pendingNatures ??= [];
     // The stair may have been found since this Attempt was set aside.
     if (bellFinds().open && !game.lesson) game.reservation ??= { used: false };
+    if (hasLamp() && game.pool?.relics.includes('the-ninth-lamp')) game.lamplight ??= { used: false };
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
     session.reckoning = saved.lastAction ?? null;
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
@@ -587,17 +593,13 @@ const view = createView(app, {
     paint();
   },
   title: toStudy,
-  downstairs() {
-    if (session.screen !== 'title' || !bellFinds().open) return;
-    goDown();
-    sound.page();
-    session.screen = 'downstairs';
-    paint();
-    window.scrollTo(0, 0);
-  },
+  downstairs,
   school: enterSchool,
+  coldFloor,
   firstGame() {
-    if (session.screen !== 'title' || !sitDown()) return;
+    const below = session.screen === 'cold-floor';
+    if (below ? !hasLamp() : session.screen !== 'title' || !sitDown()) return;
+    gameBelow = below;
     sound.toy('lift');
     session.screen = 'first-game';
     paint();
@@ -607,7 +609,13 @@ const view = createView(app, {
     leave() {
       if (session.screen !== 'first-game') return;
       sound.toy('return');
+      if (gameBelow) {
+        session.screen = 'cold-floor';
+        paint();
+        return;
+      }
       toStudy();
+      if (concessionDue()) showConcession((toy) => sound.toy(toy), coldFloor);
     },
     volume: () => (session.muted ? 0 : session.settings.effects),
     toggleSound: toggleMute,
@@ -623,6 +631,17 @@ const view = createView(app, {
     sound.toy('paper');
     paint();
     speak('I will keep it behind the counter for you.', 2600, true);
+  },
+  holdLamp(id) {
+    const game = session.game;
+    if (!game || session.leaving || session.restocking || session.picking || session.animating) return;
+    const result = holdLamp(game, id);
+    if (!result.ok) return;
+    session.game = result.state;
+    notePurchase(playlog, `Lamplight ${RELIC_DEFS[id].name}`);
+    sound.toy('chime');
+    paint();
+    speak('There it is. I had it behind the others, where I would not have to look at it.', 3200, true);
   },
   menu: setMenu,
   abandon() {
@@ -1433,6 +1452,10 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
+  if (event.key === 'Escape' && session.screen === 'cold-floor') {
+    downstairs();
+    return;
+  }
   if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'downstairs' || session.screen === 'school' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
     session.screen = 'title';
     paint();
@@ -1678,6 +1701,7 @@ if (desktop()) {
   tellMystery('DISPUTES', allSettled());
   tellSchool();
   tellFirstGame();
+  tellLamp();
 }
 watchPads();
 
@@ -1728,12 +1752,12 @@ function newRun(seed?: number) {
   paint();
 }
 
-function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool: opened(ladder)?.pool }) {
+function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool: withHis(opened(ladder)?.pool) }) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
-    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, ...(tenthFinds().invited ? { invited: tenthFinds().invited! } : {}) });
+    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), ...(tenthFinds().invited ? { invited: tenthFinds().invited! } : {}) });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
@@ -3647,6 +3671,27 @@ function toggleMute() {
   paint();
 }
 
+/** The room under the study. */
+function downstairs() {
+  if (!['title', 'cold-floor'].includes(session.screen)) return;
+  // The way down to the Cold Floor is through here, so whoever has his lamp can always come back up.
+  if (!bellFinds().open && !hasLamp()) return;
+  if (session.screen === 'title') goDown();
+  sound.page();
+  session.screen = 'downstairs';
+  paint();
+  window.scrollTo(0, 0);
+}
+
+/** Under that, once his lamp is yours. */
+function coldFloor() {
+  if (!['title', 'downstairs'].includes(session.screen) || !hasLamp()) return;
+  sound.toy('stair');
+  session.screen = 'cold-floor';
+  paint();
+  window.scrollTo(0, 0);
+}
+
 /** Through the door in the tablet. */
 function enterSchool() {
   if (!['title', 'downstairs', 'codex'].includes(session.screen) || !schoolFinds().open) return;
@@ -3667,6 +3712,7 @@ function musicScene(): MusicScene | null {
     case 'settings':
       return 'study';
     case 'school':
+    case 'cold-floor':
     case 'first-game':
       return 'school';
     case 'rewards':
@@ -3997,6 +4043,7 @@ function present(): Model {
     canEndRound: !!game && game.phase === 'playing' && holdsMeasure(game) && targetReached(game) && !session.animating,
     shop: game?.shop ?? null,
     reservation: game?.reservation,
+    lamplit: game ? lamplit(game) : [],
     fires: Math.max(0, bestMark(degreeBook)),
     picking: session.picking,
     restocking: session.restocking,

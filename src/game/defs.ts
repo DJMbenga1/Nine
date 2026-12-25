@@ -920,7 +920,7 @@ export const uniqueRelics = new Set<RelicId>([
   'the-living-board', 'the-empty-seat', 'the-alchemical-marriage', 'the-great-transmutation',
   'moneylenders-stone', 'the-penumbra', 'black-testament',
   'the-red-king', 'the-dichroscope', 'the-compass',
-  'the-assayers-hammer', 'the-bestiary',
+  'the-assayers-hammer', 'the-bestiary', 'the-ninth-lamp',
 ]);
 
 export function canOwn(ids: readonly RelicId[], id: RelicId): boolean {

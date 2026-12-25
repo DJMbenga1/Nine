@@ -1,3 +1,4 @@
+import { HIS_RELICS } from '../src/game/relics';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { catalog } from '../src/folios';
@@ -41,7 +42,7 @@ describe('the ladder', () => {
   });
 
   it('opens every piece exactly once', () => {
-    expect(sorted(everything.pool.relics)).toEqual(sorted(RELIC_IDS));
+    expect(sorted([...everything.pool.relics, ...HIS_RELICS])).toEqual(sorted(RELIC_IDS));
     expect(sorted(everything.pool.inscriptions)).toEqual(sorted(SPECIAL_TYPES));
     expect(sorted(everything.pool.engravings)).toEqual(sorted(ENGRAVING_IDS));
     expect(sorted(everything.boards)).toEqual(sorted(BOARD_IDS));
@@ -101,7 +102,7 @@ describe('an Attempt’s pool', () => {
   });
 
   it('leaves the complete edition’s seeds alone', () => {
-    const full = { relics: RELIC_IDS, inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS };
+    const full = { relics: RELIC_IDS.filter(id => !HIS_RELICS.includes(id)), inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS };
     for (let seed = 1; seed <= 25; seed++) {
       expect(drawKeepsake(seed, full)).toBe(drawKeepsake(seed));
       const plain = setTarget(createRun(seed), 0);

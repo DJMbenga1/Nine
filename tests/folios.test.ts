@@ -1,3 +1,4 @@
+import { HIS_RELICS } from '../src/game/relics';
 import { expect, it } from 'vitest';
 import { catalog, index } from '../src/folios';
 import { FORMATION_IDS, availableRelic, RELIC_IDS } from '../src/game/defs';
@@ -10,7 +11,7 @@ it('makes every chapter reachable once from the contents', () => {
   expect(index.flatMap(([, ...keys]) => keys).sort()).toEqual(Object.keys(book).sort());
   expect(book.formations.entries).toHaveLength(9);
   expect(book.formations.entries).toHaveLength(FORMATION_IDS.length);
-  expect(book.relics.entries).toHaveLength(RELIC_IDS.filter(availableRelic).length);
+  expect(book.relics.entries).toHaveLength(RELIC_IDS.filter(availableRelic).length - HIS_RELICS.length);
   expect(book.stones.entries).toHaveLength(INTRINSIC_IDS.length);
 });
 

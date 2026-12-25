@@ -128,6 +128,7 @@ describe('the language of the table', () => {
     ]);
     const practitioners: Record<string, string> = {
       'shopkeepers-ledger': 'Shopkeeper',
+      'the-ninth-lamp': 'Shopkeeper',
       'the-red-king': 'Maier',
       'the-blue-hour': 'Agrippa',
       'the-merchant-king': 'Newton',

@@ -2,7 +2,7 @@ import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { matchesHandColor, ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
-import { censusBonus } from './relics';
+import { LAMP_COUNT, RUNNING_CAP, censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, PEARL_GROWTH, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
@@ -83,6 +83,9 @@ export interface ScoreQuery {
   firstFigure?: FormationId;
   /** Built once for large racks and shared by the action's tie-breaks and replays. */
   relicCounts?: ReadonlyMap<RelicId, number>;
+  /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
+  lampMills?: number;
+  running?: number;
   millUpgrade: number;
   firstMillScored: boolean;
   /** True when this action spends the Measure's last action. */
@@ -712,6 +715,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     }
     const multipliers = multiplierList(query, peers, line, occupied, reformed, alone, !!reflected, formation, wilds, collection.length, color);
+    // Mills formed together are counted in the order they score. A replay is no new mill.
+    if (!replay && hasRelic(query.relics, 'the-ninth-lamp') && ((query.lampMills ?? 0) + eligible.indexOf(millId) + 1) % LAMP_COUNT === 0) {
+      multipliers.push({ label: RELIC_DEFS['the-ninth-lamp'].name, factor: LAMP_COUNT, relic: 'the-ninth-lamp' });
+    }
+    if (!replay && hasRelic(query.relics, 'the-running-mill') && exchangeLines(millId, shape).length > 0) {
+      multipliers.push({ label: RELIC_DEFS['the-running-mill'].name, factor: Math.min(RUNNING_CAP, 2 + (query.running ?? 0)), relic: 'the-running-mill' });
+    }
     if (arrayed) multipliers.push({ label: RELIC_DEFS['the-peacocks-tail'].name, factor: 3, relic: 'the-peacocks-tail' });
     if (encircled) multipliers.push({ label: RELIC_DEFS['solomons-circle'].name, factor: 4, relic: 'solomons-circle' });
     if (hasRelic(query.relics, 'the-tetraktys') && formationKinds && formationKinds.size + Number(!formationKinds.has(formation)) >= 4) {
@@ -2877,6 +2887,12 @@ function flatBonuses(
       case 'penny-pincher': if ((query.money ?? Infinity) <= 3) amount = 55; break;
       case 'yardstick': {
         const total = hand.reduce((sum, stone) => sum + toBig(stone.baseValue), 0n);
+        if (total > 0n) flats.push({ label: RELIC_DEFS[relic].name, amount: publish(total), exact: String(total), relic });
+        break;
+      }
+      case 'the-taken-men': {
+        const held = new Set(formed.flatMap(id => geometry.mills[id]));
+        const total = 2n * query.board.reduce((sum, stone, pos) => stone && !stone.spectral && !held.has(pos) ? sum + toBig(stone.baseValue) : sum, 0n);
         if (total > 0n) flats.push({ label: RELIC_DEFS[relic].name, amount: publish(total), exact: String(total), relic });
         break;
       }

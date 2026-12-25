@@ -8,6 +8,7 @@ import { downstairsScene } from './art/downstairs';
 import type { StudyToy } from './audio';
 import { BELLS, PEAL, bellFinds, turnTag } from './fourthBell';
 import { boardOf, CLASSIC } from './game/board';
+import { downstairsHatch, downstairsLamp, floorKey } from './coldFloorView';
 import { RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, STONE_DEFS } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import type { StudyStone } from './art/study';
@@ -135,7 +136,7 @@ export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
   return `<div class="screen below" data-visits="${visits}">
     <div class="below-stage">${downstairsScene(visits, at, {
     behind: ashSight() ? company() : '',
-    counter: (stillReady() ? saucer(735, 600) : '') + (stillReady() || tenthFinds().ink ? still(860, 600, 0.72) : ''),
+    counter: downstairsHatch() + (stillReady() ? saucer(735, 600) : '') + (stillReady() || tenthFinds().ink ? still(860, 600, 0.72) : ''),
   })}</div>
     <section class="below-page" aria-labelledby="below-title">
       <h2 id="below-title" tabindex="-1">The Downstairs Workshop</h2>
@@ -143,6 +144,7 @@ export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
       ${visits === 1 ? '<p class="below-news">He now offers <b>Reservation</b>. Once an Attempt, set one unsold ware apart. It will be in the next Workshop beside the others.</p>' : ''}
       ${ashSight() ? '<p class="below-news">There are eight people standing behind him. “You can see them, then,” he says. “I have only ever been able to count them.”</p>' : ''}
       ${stillReady() ? `<p class="below-news">${STILL_NEWS}</p>` : ''}
+      ${downstairsLamp()}
       ${other.news ? `<p class="below-news">${other.news}</p>` : ''}
       <nav aria-label="Downstairs">
         <button type="button" data-act="lost-things">Cabinet of Lost Things</button>
@@ -150,6 +152,7 @@ export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
         <button type="button" data-act="other-counter">${other.key}</button>
         ${schoolFinds().lifted ? `<button type="button" data-act="${schoolFinds().open ? 'school' : 'tablet'}">${schoolFinds().open ? 'The Last School' : 'The clay tablet'}</button>` : ''}
         ${stillReady() ? '<button type="button" data-act="tenth-still">The still</button>' : ''}
+        ${floorKey()}
         <button type="button" data-act="ninth-bell">Ring the bell, IX</button>
         <button type="button" data-act="title">Return upstairs</button>
       </nav>

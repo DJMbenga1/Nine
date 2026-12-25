@@ -1,3 +1,4 @@
+import { HIS_RELICS } from '../src/game/relics';
 import { describe, expect, it } from 'vitest';
 import { RELIC_IDS } from '../src/game/defs';
 import { createRun, restockShop, setTarget } from '../src/game/game';
@@ -39,9 +40,9 @@ describe('Playtest 8 Workshop', () => {
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
     const all = [...shop.relics, ...rollBonus(state, state.rng, RELIC_IDS.length, shop).bonus];
-    // Neither the Spindle nor an empty Cabinet can be used here.
+    // Neither the Spindle nor an empty Cabinet can be used here, and the Shopkeeper's three come with his lamp.
     expect(all.some(o => o.id === 'philosophers-cabinet')).toBe(false);
-    expect(all).toHaveLength(RELIC_IDS.length - 2);
+    expect(all).toHaveLength(RELIC_IDS.length - 2 - HIS_RELICS.length);
     expect(all.some(o => o.id === 'spindle')).toBe(false);
     expect(all.some(o => o.id === 'crossroads')).toBe(true);
   });

@@ -8,7 +8,7 @@
  */
 import { canHostEngraving } from './game/board';
 import { INTRINSIC_DEFS, intrinsicOf, natureName } from './game/intrinsic';
-import { FLIGHT_LIMIT } from './game/relics';
+import { FLIGHT_LIMIT, LAMP_COUNT, RUNNING_CAP } from './game/relics';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { copies, pairedEngraving, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
@@ -124,6 +124,16 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     const left = relicUsesLeft(state, id);
     marks[id] = left ? { state: 'ready', note: left > 1 ? `${left} uses left. ${ready}` : ready } : { state: 'spent', note: spent };
   };
+  if (has('the-ninth-lamp')) {
+    const lit = (state.lampMills ?? 0) % LAMP_COUNT;
+    marks['the-ninth-lamp'] = lit === LAMP_COUNT - 1
+      ? { state: 'ready', figure: `${lit}/9`, note: `The next direct mill is the ninth, and scores ×${LAMP_COUNT}.` }
+      : { figure: `${lit}/9`, note: `${lit} of nine mills counted. The ninth scores ×${LAMP_COUNT}.` };
+  }
+  if (has('the-running-mill')) {
+    const factor = BigInt(Math.min(RUNNING_CAP, 2 + (memory.running ?? 0))) ** BigInt(copies(relics, 'the-running-mill'));
+    marks['the-running-mill'] = { figure: `×${factor}`, note: `Break one mill to form another on your next action, and the new one scores ×${factor}.` };
+  }
   once('the-tallow-candle', 'Ready: your next placement on an Auspice that scores nothing gives its action back.');
   if (has('the-ashen-coin')) {
     marks['the-ashen-coin'] = memory.used?.includes('the-ashen-coin')

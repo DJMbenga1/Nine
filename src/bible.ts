@@ -49,6 +49,7 @@ import {
 } from './art';
 import { ENGRAVING_SIGILS, STONE_SIGILS, sigilSvg } from './art/sigils';
 import { BOARD_IDS, CLASSIC, boardOf } from './game/board';
+import { HIS_RELICS } from './game/relics';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES } from './game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from './game/instruments';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from './game/intrinsic';
@@ -162,7 +163,7 @@ function stones(): string {
 function engravings(): string {
   const plates = ENGRAVING_IDS.map((id) => `<figure class="sigil-card">${sigilSvg(ENGRAVING_SIGILS[id], { weight: 2.1 })}<figcaption>${ENGRAVING_DEFS[id].name}</figcaption></figure>`).join('');
   const order = ['common', 'uncommon', 'rare', 'legendary'];
-  const byRarity = [...RELIC_IDS].sort((a, b) => order.indexOf(RELIC_DEFS[a].rarity) - order.indexOf(RELIC_DEFS[b].rarity));
+  const byRarity = RELIC_IDS.filter((id) => !HIS_RELICS.includes(id)).sort((a, b) => order.indexOf(RELIC_DEFS[a].rarity) - order.indexOf(RELIC_DEFS[b].rarity));
   const medals = byRarity.map((id, i) => `<figure class="medal-card">${relicMedallion(id, i)}<figcaption>${RELIC_DEFS[id].name}<i class="rarity ${RELIC_DEFS[id].rarity}">${RELIC_DEFS[id].rarity}</i></figcaption></figure>`).join('');
   return `<h3>Engravings, cut into points of the board</h3>
     <div class="sigils">${plates}</div>

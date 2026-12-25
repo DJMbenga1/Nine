@@ -431,5 +431,23 @@ A person who does should get more from it. That has not been tested with people.
 - Beating him five times in a row unlocks the final secret (`secretUnlocked` in `src/firstGame.ts`). A loss begins the row
   again and a draw leaves it as it is. Any strength of opponent counts, and so do games with hints or undone turns, but a
   finished game cannot be taken back. He remarks on the third, fourth and fifth.
-- **What the final secret is has not been decided.** For now the unlock is kept, and he says he has to remember where he put it.
 - The game on the table is kept, and his ledger keeps the tally.
+
+### The final secret: his lamp, and the Cold Floor
+
+**Built** (`src/coldFloorView.ts`, `src/art/coldfloor.ts`, `src/coldFloor.css`).
+
+1. **He concedes.** On leaving the board after the fifth win, he says who he was: the child who trimmed the lamps in the
+   temple, called Ninth. He could see where the last stone went. Nobody had asked him, and he did not say. He was looking
+   at the stone and not the lamp. He gives up the lamp. Anyone who leaves early, or who had won five before this was
+   built, finds "Sit with him" in the study.
+2. **What comes with it.** Three relics from the old game: The Shopkeeper's Lamp (legendary), The Running Mill (rare)
+   and The Taken Men (uncommon). From the next Attempt they join the Workshop's stock, starting relics included. Until
+   then nothing in the Codex or the Workshop names them.
+   **Lamplight** is a Workshop service: once an Attempt, choose one of the three and he stands it by the other wares at its price.
+3. **The Cold Floor.** His lamp stands on the counter of the Downstairs Workshop and shows a hatch. Under it is the
+   temple floor, with eight stones left standing and one place empty. Laid by the player alone, the last stone makes its
+   line and nothing happens. Held out to him, he lays it: the floor rings, the nine fires come up and the black sun turns gold.
+   This is for good. The old game can be played there afterward, and he will say his piece again.
+
+The floor says what The Last School says, the other way round: there he makes the last move for you, and here you leave it for him.

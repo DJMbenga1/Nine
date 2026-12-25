@@ -140,7 +140,7 @@ function door(): string {
     ${lines('M110 470V300H214V470M110 330H214', 1.4, M.line, ' opacity=".5"')}</g>`;
 }
 
-function lamp(x: number, y: number, s: number, lit: boolean): string {
+export function lamp(x: number, y: number, s: number, lit: boolean): string {
   return `<g transform="translate(${n2(x)} ${n2(y)}) scale(${n2(s)})">${lit ? `<circle cy="-22" r="62" fill="${M.lamp}" opacity="${ENGRAVED ? 0.42 : 0.13}"/><circle cy="-22" r="32" fill="${M.lamp}" opacity="${ENGRAVED ? 0.6 : 0.22}"/>` : ''}
     ${cutout('M-25 -10Q0 -2 28 -13Q24 2 9 3L11 8H-10L-8 3Q-22 1 -25 -10Z', ENGRAVED ? '#c59b72' : '#9a6b46', 2)}${lines('M-18 -4l5 5m1 -5l5 5m1 -5l5 5m1 -5l5 5', 1, M.line)}
     ${lit ? `<path class="below-flame" d="M8 -11C-8 -20 8 -30 5 -44C20 -31 22 -18 8 -11Z" fill="${ENGRAVED ? '#c96f33' : INK.brass}" stroke="${M.line}" stroke-width="1.6"/><path d="M8 -13Q3 -19 9 -27Q13 -18 8 -13Z" fill="${M.lamp}"/>` : lines('M8 -11v-6', 2, M.line)}</g>`;
@@ -170,7 +170,7 @@ function compositionTable(): string {
     ${[[1380, 650, M.red], [1452, 702, M.blue], [1512, 676, M.green]].map(([x, y, fill]) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="6.5" fill="${fill}" stroke="${M.line}" stroke-width="1.8"/>`).join('')}</g>`;
 }
 
-const keeperAt = (x: number, y: number, w: number) => (ENGRAVED ? egKeeper() : trader()).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${n2(w * 1.1875)}" `);
+export const keeperAt = (x: number, y: number, w: number) => (ENGRAVED ? egKeeper() : trader()).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${n2(w * 1.1875)}" `);
 
 /** He has a high desk by the window. In the morning he is asleep in a chair beside it. */
 function teacher(day: boolean, r: Rand): string {

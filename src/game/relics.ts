@@ -26,6 +26,17 @@ export const RELIC_OFFER_WEIGHTS: readonly { rarity: Rarity; weight: number }[] 
 
 export const FLIGHT_LIMIT = 6;
 
+/**
+ * The three relics the Shopkeeper gives up with his lamp, out of the old game (src/firstGame.ts). An
+ * Attempt that carries no pool deals from everything else: only a pool that names them can deal them.
+ */
+export const HIS_RELICS: readonly RelicId[] = ['the-ninth-lamp', 'the-running-mill', 'the-taken-men'];
+
+/** The Shopkeeper’s Lamp counts to this, and multiplies by it. */
+export const LAMP_COUNT = 9;
+/** The most The Running Mill multiplies by. */
+export const RUNNING_CAP = 5;
+
 export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   ouroboros: {
     id: 'ouroboros',
@@ -1556,6 +1567,24 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'rare',
     effect: 'A Chimera takes only rare and legendary natures. When you gain this relic, choose a plain Stone to become a Chimera.',
     natureGift: 'chimera',
+  },
+  'the-ninth-lamp': {
+    id: 'the-ninth-lamp',
+    name: 'The Shopkeeper\'s Lamp',
+    rarity: 'legendary',
+    effect: 'Counts your direct mills from the moment you gain it, through every Measure. Each ninth one scores ×9.',
+  },
+  'the-running-mill': {
+    id: 'the-running-mill',
+    name: 'The Running Mill',
+    rarity: 'rare',
+    effect: 'When a move breaks one mill and forms another, the new mill scores ×2. Each time in a row raises this by 1, up to ×5.',
+  },
+  'the-taken-men': {
+    id: 'the-taken-men',
+    name: 'The Taken Men',
+    rarity: 'uncommon',
+    effect: 'Each direct mill gains twice the combined base value of the stones on the board that stand in no mill.',
   },
 };
 

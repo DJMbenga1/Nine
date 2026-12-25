@@ -47,7 +47,7 @@ import {
 } from './defs';
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
-import { FLIGHT_LIMIT, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
+import { FLIGHT_LIMIT, HIS_RELICS, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
 import { INK_STROKES, emptyInstrument, formationsScored, inkDue, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
@@ -119,6 +119,8 @@ export interface RunOptions {
   challenges?: boolean;
   /** The Shopkeeper offers Reservation in this Attempt. */
   reservation?: boolean;
+  /** The Shopkeeper has given up his lamp, and offers Lamplight. */
+  lamplight?: boolean;
   /** One of the three uncounted Omens, asked to the Ninth. */
   invited?: SecretOmen;
   /** Deal only from these wares. Everything when left out. */
@@ -149,6 +151,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
     ...(options.pool ? { pool: options.pool } : {}),
     degree,
     ...(options.reservation ? { reservation: { used: false } } : {}),
+    ...(options.lamplight ? { lamplight: { used: false } } : {}),
     seed: normalized,
     rng: opened.rng,
     round: 1,
@@ -1415,6 +1418,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
 
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
   next.memory = countQuietActions(next.memory, score, activeRelics(state), extraActions);
+  if (next.memory.running) next.memory = { ...next.memory, running: 0 };
   for (const bonus of extraActions) next.actions += bonus.count;
   snapshot.actions = next.actions;
   // 11. The bag is replenished.
@@ -1756,6 +1760,21 @@ export function reserveWare(state: GameState, kind: ShopWareKind | 'bonus', offe
   return { ok: true, state: { ...state, shop, reservation: { used: true, held } } };
 }
 
+/** His relics that the lamp would find in this Workshop: not owned, not on the stand, and still of use. */
+export function lamplit(state: GameState): RelicId[] {
+  if (state.phase !== 'shop' || !state.shop || !state.lamplight || state.lamplight.used) return [];
+  const shown = [...state.shop.relics, ...(state.shop.bonus ?? [])].map(({ id }) => id);
+  return HIS_RELICS.filter(id => !state.relics.includes(id) && !shown.includes(id) && eligibleRelic(state, id));
+}
+
+/** Lamplight: once an Attempt, one of his own relics is stood beside the others, at its price. */
+export function holdLamp(state: GameState, id: RelicId): ActionResult {
+  if (!lamplit(state).includes(id)) return fail(state, 'bad-shop');
+  const shop = cloneShop(state.shop as Shop);
+  shop.bonus = [...(shop.bonus ?? []), { id, sold: false, lamplit: true }];
+  return { ok: true, state: { ...state, shop, lamplight: { used: true } } };
+}
+
 /**
  * Restock the case: its four bays are drawn again, sold ones included. The cull, the relics an Omen
  * earned and everything the visit has already allowed stay as they are. Restocks never count
@@ -1811,6 +1830,7 @@ export function restartRound(state: GameState): GameState {
     // What the Measure taught is given back with its completions.
     ...forget(bankStones(state)),
     ledger: state.memory.ledgerAtStart,
+    ...(state.lampMills ? { lampMills: state.lampMills - (state.memory.lampMills ?? 0) } : {}),
     runScore: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).n,
     runExact: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).exact,
     totalMills: state.totalMills - state.roundMills,
@@ -3426,6 +3446,9 @@ function commit(
   memory = step.memory;
   extraActions.push(...step.extra);
   if (clock) memory = countQuietActions(memory, score, relics, extraActions);
+  if (clock && relics.includes('the-running-mill')) {
+    memory = { ...memory, running: score.relics.includes('the-running-mill') ? (memory.running ?? 0) + 1 : 0 };
+  }
   for (const bonus of extraActions) actions += bonus.count;
   memory = { ...memory, colorsScored };
   if (clock) {
@@ -3490,6 +3513,10 @@ function commit(
   if (ink) boardBeforeUpgrades[ink.pos] = ink.stone;
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, score);
+  if (relics.includes('the-ninth-lamp') && score.mills.length) {
+    const counted = score.mills.length;
+    next = { ...next, lampMills: (state.lampMills ?? 0) + counted, memory: { ...next.memory, lampMills: (next.memory.lampMills ?? 0) + counted } };
+  }
   if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
   const learned = learn(next, score);
   next = learned.state;
@@ -4548,6 +4575,8 @@ function scoreQuery(
     lastLineColor: memory.lastLineColor,
     dismantled: memory.dismantled,
     lineColors: state.lineColors,
+    lampMills: state.lampMills,
+    running: memory.running,
     moon: memory.moon,
   };
 }

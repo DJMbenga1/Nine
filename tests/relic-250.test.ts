@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import { RELIC_DEFS, RELIC_IDS, canOwn } from '../src/game/defs';
+import { HIS_RELICS } from '../src/game/relics';
 import { allStones, createRun, editMeasure, forceChallenge, grantRelic, leaveShop, moveStone, placeStone, pendingNature, previewMove, previewPlace, restartRound, setTarget } from '../src/game/game';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, chimeraNature, geodeNature, natureName, rarityOf } from '../src/game/intrinsic';
 import type { ActionResult, ActionScore, Color, GameState, IntrinsicId, RelicId, Stone } from '../src/game/types';
@@ -48,8 +49,8 @@ const RING = 'r0 r1 r2 r3 r4 r5 r6';
 
 describe('the 250 relics', () => {
   it('adds twenty-seven, none of them legendary', () => {
-    const fresh = RELIC_IDS.slice(223);
-    expect(RELIC_IDS).toHaveLength(250);
+    const fresh = RELIC_IDS.filter(id => !HIS_RELICS.includes(id)).slice(223);
+    expect(RELIC_IDS).toHaveLength(253);
     expect(fresh).toHaveLength(27);
     expect(fresh.filter(id => RELIC_DEFS[id].rarity === 'legendary')).toEqual([]);
   });

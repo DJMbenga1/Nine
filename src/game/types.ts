@@ -323,6 +323,9 @@ export type RelicId =
   | 'the-full-lamp'
   | 'the-assayers-hammer'
   | 'the-bestiary'
+  | 'the-ninth-lamp'
+  | 'the-running-mill'
+  | 'the-taken-men'
   | 'the-compass'
   | 'the-tripod'
   | 'equilibrium'
@@ -669,6 +672,10 @@ export interface RoundMemory {
   orchardPaid?: number[];
   firstFigure?: FormationId;
   quietActions?: number;
+  /** The Running Mill: actions in a row that broke one mill and formed another. */
+  running?: number;
+  /** The Shopkeeper’s Lamp: mills it has counted this Measure, given back if the Measure begins again. */
+  lampMills?: number;
   /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
   invested?: string[];
   /** First scoring is spent even when the return is declined. Offers follow identities. */
@@ -916,6 +923,8 @@ export interface ShopRelicOffer {
   reserved?: true;
   /** An extra relic set apart for The Appraiser, not earned by an Omen. */
   appraiser?: true;
+  /** One of the Shopkeeper's own relics, found by Lamplight. */
+  lamplit?: true;
 }
 
 export interface ShopEngravingOffer {
@@ -1141,6 +1150,10 @@ export interface GameState {
   degree?: number;
   /** Missing until the Shopkeeper offers the service. */
   reservation?: Reservation;
+  /** Lamplight: missing until he has given up his lamp. */
+  lamplight?: { used: boolean };
+  /** The Shopkeeper’s Lamp: direct mills formed since it was gained. */
+  lampMills?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
   tithes?: Record<string, number>;
   /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */
