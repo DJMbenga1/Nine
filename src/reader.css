@@ -763,6 +763,13 @@
     .f-volume {
       font-size: 13px;
     }
+    .f-tiers {
+      margin-top: 0.2em;
+    }
+    .f-tiers button {
+      flex-direction: column;
+      gap: 0;
+    }
     .f-info .f-crest {
       display: none;
     }

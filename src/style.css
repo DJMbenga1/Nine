@@ -1630,6 +1630,8 @@ svg.tally { height: 20px; }
  */
 .notebook.gatefold { grid-template-columns: 1fr 22px 1fr 9px 1fr; width: min(1420px, 100%); }
 .gatefold .page { padding: 24px 22px 22px 26px; }
+/* The ribbon hangs over the foot of the last page, so the words end above it. (The engraved ledger has it elsewhere.) */
+:root:not(.edition-engraved) .gatefold .page.right { padding-bottom: 70px; }
 .gatefold .page.middle { transform: rotate(0.1deg); }
 .gatefold .entry { grid-template-columns: 118px 1fr; gap: 12px; }
 .gatefold .page.middle .entry:first-of-type, .gatefold .page.right .entry:first-of-type { margin-top: 56px; }
@@ -2216,6 +2218,15 @@ svg.tally { height: 20px; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(10px, 1.2vw, 16px);
+}
+/* The painted laboratory has the ware picked out under its cards, whole: the art gives way to it, and in a
+   short window so do the small print and the edges. (The engraved plate sets its own.) */
+@media (min-width: 1061px) {
+  :root:not(.edition-engraved) .den[data-theme="lab"] .wares { --art: clamp(60px, calc(75vh - 520px), 184px); }
+}
+@media (min-width: 1061px) and (max-height: 780px) {
+  :root:not(.edition-engraved) .den[data-theme="lab"] :is(.ware-lot, .detail-quick) { display: none; }
+  :root:not(.edition-engraved) .den[data-theme="lab"] .ware-detail { padding-block: 10px; }
 }
 .wares.cols-1 { grid-template-columns: minmax(0, 300px); justify-content: center; }
 .wares.cols-2 { grid-template-columns: repeat(2, minmax(0, 300px)); justify-content: center; }
@@ -3566,7 +3577,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 
 /* Folded: a bone slip across the foot of the frame, with the way on beside it. */
 .measure-record.folded { place-items: end center; padding: 0; }
-.kept-slip { display: flex; align-items: center; gap: 12px; transform: translateY(50%); }
+/* It hangs below the frame only as far as the case does, so a tall board keeps it in the window. */
+.kept-slip { display: flex; align-items: center; gap: 12px; transform: translateY(min(50%, 17px)); }
 .kept-unfold {
   display: grid;
   grid-template-columns: auto auto;
@@ -5616,6 +5628,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
    A grid is as wide as its widest row; a wrapping flex row would take the whole width, over the keys beside the board. */
 .relic-tray.cramped.asking { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 3px 12px; padding-block: 3px; }
 .relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; grid-column: 1 / -1; }
+/* However many the choices, the painted tray stays between the keys on either side of the board. */
+@media (min-width: 1061px) {
+  :root:not(.edition-engraved) .instrument .stage .relic-tray { max-width: min(760px, 100% + 28px); }
+}
 .relic-tray .tray-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .relic-tray .key, .den-relic .key { font-size: 13px; padding: 6px 12px 5px; }
 .relic-tray .key.on, .den-relic .key.on { background-color: var(--gilt); background-image: var(--tex-gilt); box-shadow: 0 0 0 2px var(--oxblood) inset; }
@@ -6217,7 +6233,7 @@ button.investment-stone:disabled { opacity: .55; }
 }
 .turn-ghosts .stone-shadow { display: none; }
 /* The Scribe's ink: a pale stone where it will be drawn, and how many placements or slides away it is. */
-.ink { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.face > .ink { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .ink-mark { position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%); font-style: normal; }
 .ink-mark .stone-art { opacity: .3; }
 .ink-mark.due .stone-art { opacity: .58; }

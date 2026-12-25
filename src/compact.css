@@ -91,6 +91,8 @@
     }
     #world .instrument .flank .fitting-card b { font-size: 12px; }
     #world .instrument .flank .fitting-status { font-size: 15px; }
+    /* The board takes the window's whole height, so the folded record lies on its foot. */
+    #world .measure-record.folded .kept-slip { transform: none; }
     #world .instrument .flank.right {
       grid-area: 3/2;
       min-width: 0;
@@ -279,10 +281,10 @@
     #world .den .detail-words { max-height: 140px; }
     #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; }
     #world .den .ware-buy { flex: 1; }
-    #world .den .till { flex-wrap: nowrap; }
-    #world .den .den-purse { flex: 0 1 auto; }
+    #world .den .den-purse { flex: none; }
     #world .den .den-purse svg, #world .den .den-purse p span { display: none; }
-    #world .den .till .till-keys { flex: 1; flex-wrap: nowrap; gap: 6px; }
+    /* The keys go under the purse only where the two do not fit side by side. */
+    #world .den .till .till-keys { flex: 1 1 auto; flex-wrap: nowrap; gap: 6px; }
     #world .den .till .key { font-size: 14px; padding: 6px; }
     #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
