@@ -1796,6 +1796,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The cabinet marks a new choice where it stands: its slots and card change, and the page stays where it was scrolled. */
   function updateCabinet(next: Model) {
+    const slot = `.cabinet .slot[data-board="${next.choice.board}"]`;
+    // The board behind the brass disc has no slot until it is taken out. The cabinet is drawn again with it in the disc's place.
+    if (!screen.querySelector(slot) && cabinetIds().boards.includes(next.choice.board)) {
+      const { scrollX, scrollY } = window;
+      screen.innerHTML = cabinetMarkup(next);
+      screen.querySelector('.cabinet')?.classList.add('steady');
+      window.scrollTo(scrollX, scrollY);
+      screen.querySelector<HTMLElement>(slot)?.focus({ preventScroll: true });
+      cabinetKey = '';
+    }
     const key = `${next.choice.board}:${next.choice.instrument}:${next.degrees?.level}`;
     if (key === cabinetKey) return;
     cabinetKey = key;
