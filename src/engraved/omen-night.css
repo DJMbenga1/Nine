@@ -31,6 +31,16 @@
     & [fill="#c4492d"] { fill: #999; }
     & [stroke="#c4492d"], & [stroke="#3f6c9b"] { stroke: #999; }
   }
+  /* The marks an Affliction cuts into the board itself take the light ink with it. What has paper or a tint of
+     its own (glass, felt, a dial, the lozenge of a Discord) keeps its dark edge. */
+  :root.edition-engraved .table[data-omen] .challenge-layer {
+    & .aff:is(.sealed, .severance, .dormant, .fracture, .binding, .alternating, .locked) :is([style*="fill: none; stroke: rgb(29, 22, 16)"], [style*="fill: rgb(29, 22, 16); stroke: rgb(29, 22, 16)"]) { stroke: var(--print) !important; }
+    & .aff:is(.severance, .dormant, .fracture) [style*="fill: rgb(29, 22, 16); stroke: none"] { fill: var(--print) !important; }
+    /* A severed groove shows the black board through its gap. */
+    & .aff.severance [style*="stroke: rgb(233, 221, 191)"] { stroke: var(--mark) !important; }
+  }
+  /* A line of The Unfinished Figure once drawn is ash laid over its groove, not a gap in it. */
+  :root.edition-engraved .table[data-omen] .ash-line.drawn { stroke: #999; }
   /* The scene follows the paper in document order. Paint the light there
      instead of compositing an overlay over moving stones and counters. */
   :root.edition-engraved .table[data-omen] .omen-scene {
