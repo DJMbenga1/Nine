@@ -4,7 +4,7 @@ import { boardOf, isBoardAvailable } from './game/board';
 import { isOrdinaryColor } from './game/color';
 import { INTRINSIC_IDS } from './game/intrinsic';
 import { wareAt } from './game/workshop';
-import { OMEN_IDS } from './game/omens';
+import { OMEN_DEFS } from './game/omens';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
   ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, SAVED_STONE_TYPES,
@@ -211,8 +211,8 @@ export function loadAttempt(): Attempt | null {
         game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
       || (playlog.newRooms !== undefined && !Array.isArray(playlog.newRooms))
       || (playlog.finds !== undefined && !Number.isInteger(playlog.finds))
-      || (game.challenge.second !== undefined && !OMEN_IDS.includes(game.challenge.second))
-      || !measure.omens.every(id => OMEN_IDS.includes(id))
+      || (game.challenge.second !== undefined && !Object.hasOwn(OMEN_DEFS, game.challenge.second))
+      || !measure.omens.every(id => Object.hasOwn(OMEN_DEFS, id))
       || ![game.scoreExact, game.targetExact, game.runExact].every(exact)
       || ![game.board, game.hand, game.bag, game.ashes, game.discard, game.engravings, game.relics,
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)

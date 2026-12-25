@@ -161,7 +161,8 @@ function examination(r: Rand): string {
     <ellipse cx="1124" cy="714" rx="42" ry="17" fill="none" stroke="${M.brass}" stroke-width="4"/></g>`;
 }
 
-export function downstairsScene(visits: number, at: Counter = 'bare'): string {
+/** `more` holds what a later mystery puts behind him and on his counter. */
+export function downstairsScene(visits: number, at: Counter = 'bare', more: { behind?: string; counter?: string } = {}): string {
   const r = seed('downstairs');
   const candle = `<g>${ENGRAVED ? '' : `<circle cx="452" cy="540" r="190" fill="${INK.gilt}" opacity="0.05"/><circle cx="452" cy="540" r="110" fill="${INK.gilt}" opacity="0.07"/>`}
     ${cutout('M443 604V556h18v48Z', M.leaf, 1.8)}<path class="below-flame" d="M452 554q-13 -12 0 -36q13 24 0 36Z" fill="${M.lamp}" stroke="${M.line}" stroke-width="1.6"/></g>`;
@@ -169,6 +170,6 @@ export function downstairsScene(visits: number, at: Counter = 'bare'): string {
     ${wall(r)}${overhead(r)}${roots(1430, r, 330)}${roots(420, r, 190)}${stair(r)}${cabinet(r)}
     ${lines('M905 66V296', 2.6, ENGRAVED ? M.line : INK.vellum)}
     <g class="below-bell" data-act="ninth-bell"><title>Ring the bell</title><g class="swing" style="transform-origin:905px 290px">${castBell(905, 300, 104, r)}${numeral(905, 366, 'IX', 26)}</g><rect x="845" y="280" width="120" height="140" fill="transparent"/></g>
-    ${keeper(r)}${candle}${counter(430, 600, 520, 112, r)}${other(visits, r, at)}${examination(r)}
+    ${more.behind ?? ''}${keeper(r)}${candle}${counter(430, 600, 520, 112, r)}${more.counter ?? ''}${other(visits, r, at)}${examination(r)}
   </svg>`;
 }

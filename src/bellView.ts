@@ -15,7 +15,13 @@ import { chartArt } from './art/skywork';
 import { skyFinds } from './constellation';
 import { automatonFinds } from './automaton';
 import { counterWords, farPiece, recordPiece } from './practitionerView';
+import { showMeasures } from './automatonView';
 import { practitionerFinds, type Counter } from './practitioner';
+import { omenPlate } from './art/plates';
+import { BACK_OF, ashSight, seeBack, tenthFinds } from './tenthInk';
+import { STILL_NEWS, platesReady, showOmens, showPlates, stillReady, tenthHands } from './tenthView';
+import { company, saucer, still } from './art/tenthwork';
+import { OMEN_DEFS } from './game/omens';
 import './bell.css';
 
 /**
@@ -93,6 +99,7 @@ export function studyHands(stones: readonly StudyStone[]): string {
     ${quillKey()}
     ${skyFinds().stars.length ? '<button type="button" data-act="sky">Look out of the window</button>' : ''}
     ${automatonFinds().looks ? '<button type="button" data-hand-portrait>Touch the portrait</button>' : ''}
+    ${tenthHands()}
     <label>Stone <select data-hand-from>${stones.map(([i, color]) => `<option value="${i}">${color}, ${pointWords(i)}</option>`).join('')}</select></label>
     <label>Move to <select data-hand-to>${CLASSIC.points.map((_, i) => (on.has(i) ? '' : `<option value="${i}">${pointWords(i)}</option>`)).join('')}</select></label>
     <button type="button" data-hand-move>Move the stone</button>
@@ -121,16 +128,22 @@ const line = (lines: readonly string[], n: number) => lines[(Math.max(1, n) - 1)
 export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
   const other = counterWords(at);
   return `<div class="screen below" data-visits="${visits}">
-    <div class="below-stage">${downstairsScene(visits, at)}</div>
+    <div class="below-stage">${downstairsScene(visits, at, {
+    behind: ashSight() ? company() : '',
+    counter: (stillReady() ? saucer(735, 600) : '') + (stillReady() || tenthFinds().ink ? still(860, 600, 0.72) : ''),
+  })}</div>
     <section class="below-page" aria-labelledby="below-title">
       <h2 id="below-title" tabindex="-1">The Downstairs Workshop</h2>
       <p class="below-line" role="status">${line(GREETING, visits)}</p>
       ${visits === 1 ? '<p class="below-news">He now offers <b>Reservation</b>. Once an Attempt, set one unsold ware apart. It will be in the next Workshop beside the others.</p>' : ''}
+      ${ashSight() ? '<p class="below-news">There are eight people standing behind him. “You can see them, then,” he says. “I have only ever been able to count them.”</p>' : ''}
+      ${stillReady() ? `<p class="below-news">${STILL_NEWS}</p>` : ''}
       ${other.news ? `<p class="below-news">${other.news}</p>` : ''}
       <nav aria-label="Downstairs">
         <button type="button" data-act="lost-things">Cabinet of Lost Things</button>
         <button type="button" data-act="examination">Examination table</button>
         <button type="button" data-act="other-counter">${other.key}</button>
+        ${stillReady() ? '<button type="button" data-act="tenth-still">The still</button>' : ''}
         <button type="button" data-act="ninth-bell">Ring the bell, IX</button>
         <button type="button" data-act="title">Return upstairs</button>
       </nav>
@@ -208,6 +221,21 @@ const blankBack = (label: string) => `<div class="piece-blank" role="img" aria-l
 
 const chartBack = '<div class="piece-blank piece-written"><p>Three to a side. We never filled the fourth. We thought somebody might come.</p></div>';
 
+/** The three plates the moth led to. By ash sight there is another plate on the back of each. */
+function plates(): Piece[] {
+  const { marks, proof } = tenthFinds();
+  if (!marks.length && !proof) return [];
+  const on = { codex: 'great-forgetting', window: 'black-sun', portrait: 'unwritten' } as const;
+  return marks.map((where) => {
+    const front = on[where];
+    const name = OMEN_DEFS[front].name;
+    return {
+      id: front, name: `the plate of ${name}`, front: () => omenPlate(front) ?? '',
+      back: () => (ashSight() ? `<div class="ash-back">${omenPlate(BACK_OF[front]) ?? ''}</div>` : blankBack(`the plate of ${name}`)),
+    };
+  });
+}
+
 /** What has been found. Later mysteries add their own pieces here. */
 export function pieces(): Piece[] {
   return [
@@ -216,6 +244,7 @@ export function pieces(): Piece[] {
     { id: 'tenth', name: 'a drawing of a tenth board', front: () => readyCodexArt('slip-tenth-board'), back: () => blankBack('the drawing') },
     ...(copyFinds().bound ? [{ id: 'copyists', name: 'the three hands, bound', front: () => coverArt('The Three Copyists'), back: () => blankBack('the book') }] : []),
     ...(skyFinds().charted ? [{ id: 'chart', name: 'the star chart', front: () => chartArt(), back: () => chartBack }] : []),
+    ...plates(),
     ...(practitionerFinds().record ? [{ id: 'record', name: 'the back of a closing record', front: recordPiece, back: () => blankBack('the record') }] : []),
     ...(practitionerFinds().open ? [{ id: 'far', name: 'a drawing from the second chair', front: farPiece, back: () => '<div class="piece-blank piece-written"><p>You sit very still when you are thinking. I had time to do the hands.</p></div>' }] : []),
   ];
@@ -229,11 +258,12 @@ export function showExamination(play: Play): void {
   play('paper');
   const found = pieces();
   found.forEach((piece, i) => {
-    if (!lies.has(piece.id)) lies.set(piece.id, { x: 4 + i * 30, y: 10 + (i % 2) * 26 + (window.innerWidth < 600 ? i * 14 : 0), turn: 0, flipped: false, top: i });
+    if (!lies.has(piece.id)) lies.set(piece.id, { x: 3 + (i % 3) * 31 + Math.floor(i / 3) * 4, y: 6 + (i % 2) * 12 + Math.floor(i / 3) * 24, turn: 0, flipped: false, top: i });
   });
   openPage('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
     <div class="exam-cloth">${found.map((piece) => `<button type="button" class="exam-piece" data-piece="${piece.id}"></button>`).join('')}</div>
-    ${automatonFinds().opened ? '<p class="bell-keys"><button type="button" data-act="measures">Measures on paper</button></p>' : ''}
+    <p class="exam-said" role="status"></p>
+    <p class="bell-keys">${platesReady() ? '<button type="button" data-tenth="plates">Lay the three plates together</button>' : ''}<button type="button" data-tenth="omens"${tenthFinds().backs.length ? '' : ' hidden'}>The plates that were never bound</button>${automatonFinds().opened ? '<button type="button" data-tenth="measures">Measures on paper</button>' : ''}</p>
     <div class="bell-keys" role="group" aria-label="The chosen paper"><button type="button" data-do="turn">Turn</button><button type="button" data-do="flip">Turn over</button><button type="button" data-do="lamp" aria-pressed="false">Light from below</button></div>`, (dialog) => {
     const cloth = dialog.querySelector<HTMLElement>('.exam-cloth')!;
     let chosen = found[0].id;
@@ -266,8 +296,32 @@ export function showExamination(play: Play): void {
       else return;
       play('paper');
       draw(chosen, what === 'flip');
+      if (what === 'flip') turnedOver(chosen);
     };
+    /** The back of one of the three plates, seen in ash. */
+    const turnedOver = (id: string) => {
+      const said = dialog.querySelector<HTMLElement>('.exam-said')!;
+      said.textContent = '';
+      if (!(id in BACK_OF) || !lies.get(id)!.flipped) return;
+      const front = id as keyof typeof BACK_OF;
+      if (!ashSight()) {
+        said.textContent = 'The back is blank.';
+        return;
+      }
+      if (seeBack(front)) play('chime');
+      said.textContent = `On the back, in ash, is a plate that is not in the Codex: ${OMEN_DEFS[BACK_OF[front]].name}.`;
+      dialog.querySelector<HTMLElement>('[data-tenth="omens"]')!.hidden = false;
+    };
+    dialog.addEventListener('click', (event) => {
+      const what = (event.target as Element).closest<HTMLElement>('[data-tenth]')?.dataset.tenth;
+      if (!what) return;
+      dialog.close();
+      if (what === 'measures') showMeasures(play);
+      else if (what === 'plates') showPlates(play);
+      else showOmens(play);
+    });
     for (const piece of found) draw(piece.id, true);
+    for (const piece of found) turnedOver(piece.id);
     cloth.addEventListener('focusin', (event) => {
       const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
       if (id && id !== chosen) choose(id);

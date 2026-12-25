@@ -40,6 +40,9 @@ const TORCHLIGHT: Record<OmenId, Torchlight> = {
   eclipse: 'ember',
   dissonance: 'moon',
   'alchemists-folly': 'verdigris',
+  afterimage: 'ash',
+  'borrowed-shelf': 'ash',
+  'unfinished-figure': 'ash',
 };
 
 /** An astronomical diagram whose rings no longer share an axis. */

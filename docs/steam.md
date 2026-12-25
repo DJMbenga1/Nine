@@ -72,6 +72,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `MISSING_CONSTELLATION` | The Side Nearest You | Find the seventh board. | Yes |
 | `SLEEPING_AUTOMATON` | Would You Like It Read Back? | Open the Automaton. | Yes |
 | `OTHER_PRACTITIONER` | From the Other Side | Take the second chair. | Yes |
+| `TENTH_INK` | He Had Hoped They’d Run Out | Make the tenth ink. | Yes |
 
 ## Still to check with a real app id
 

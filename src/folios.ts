@@ -52,6 +52,8 @@ import { LETTERS, practitionerFinds } from './practitioner';
 import { farRoom } from './art/farside';
 import { darkPage, figurePicture, nineLamp, unsignedPage } from './art/secretArt';
 import { endingsFor, omensOvercome, secrets } from './secrets';
+import { ASH_NOTES } from './ashNotes';
+import { ashSight, tenthFinds, tenthStage } from './tenthInk';
 import { loadProfile } from './profile';
 
 export interface Entry {
@@ -102,6 +104,8 @@ function looseLeaves(): Entry[] {
   const signed = secrets().has('signed');
   const done = omensOvercome();
   const ending = endingsFor(best, true).at(-1);
+  const tenth = tenthStage();
+  const { backs: { length: backs }, invited } = tenthFinds();
   const { answered: { length: letters }, open: chair } = practitionerFinds();
   return [
     {
@@ -133,6 +137,22 @@ function looseLeaves(): Entry[] {
         : `A line for every Omen, each written by whoever overcame it. ${done} of ${OMEN_IDS.length} are in your hand. There is room at the foot for a name.`,
       note: signed ? 'The ninth page of the locked drawer is loose.' : 'I should like to know who finishes this.',
     },
+    ...(tenth === 'picture' || tenth === 'bottle' ? [{
+      name: 'The picture of the study',
+      rule: 'It came up through a blank plate, laid over two others. It is the study, but the room in it is not quite this one.',
+      note: 'It is pinned up beside the old board.',
+    }] : []),
+    ...(tenth === 'ink' ? [{
+      name: 'The tenth ink',
+      rule: `It is ash. ${Object.keys(ASH_NOTES).length} entries in this book have something written under them in it, and there are three plates that were never bound in.`,
+      note: 'There were nine of them, and he was the youngest. The other eight wrote these. They are mostly about him.',
+      act: { act: 'tenth-sight', words: ashSight() ? 'Put ash sight away' : 'Use ash sight' },
+    }] : []),
+    ...(backs ? [{
+      name: 'The plates that were never bound',
+      rule: `${['One Omen has', 'Two Omens have', 'Three Omens have'][backs - 1]} been found on the back of another. ${invited ? `${OMEN_DEFS[invited].name} has been asked to the Ninth.` : 'They only come if they are asked.'}`,
+      act: { act: 'tenth-omens', words: 'Look at them' },
+    }] : []),
     ...(letters ? [{
       name: 'Letters from the other counter',
       ...(chair ? { art: () => farRoom('') } : {}),

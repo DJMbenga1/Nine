@@ -32,6 +32,8 @@ import { plate as unchanging } from './unchanging';
 import { plate as eclipse } from './eclipse';
 import { plate as dissonance } from './dissonance';
 import { plate as alchemistsFolly } from './alchemists-folly';
+import { afterimage, borrowedShelf, unfinishedFigure } from './uncounted';
+import { isSecretOmen, SECRET_OMENS } from '../../game/ash';
 
 /**
  * Every Omen's plate, by Omen, one file each. A plate not yet engraved is null, and the caller draws
@@ -67,6 +69,9 @@ export const PLATES: Record<OmenId, PlateDef | null> = {
   'eclipse': eclipse,
   'dissonance': dissonance,
   'alchemists-folly': alchemistsFolly,
+  afterimage,
+  'borrowed-shelf': borrowedShelf,
+  'unfinished-figure': unfinishedFigure,
 };
 
 const cache = new Map<OmenId, string>();
@@ -80,7 +85,7 @@ export function omenPlate(id: OmenId, className = 'omen-plate'): string | null {
   if (!def) return null;
   let raw = cache.get(id);
   if (raw === undefined) {
-    raw = leaf(def, OMEN_IDS.indexOf(id) + 1, PLATE_NOTES[id], `Plate: ${OMEN_DEFS[id].motif}`);
+    raw = leaf(def, isSecretOmen(id) ? -1 - SECRET_OMENS.indexOf(id) : OMEN_IDS.indexOf(id) + 1, PLATE_NOTES[id], `Plate: ${OMEN_DEFS[id].motif}`);
     cache.set(id, raw);
   }
   return unique(className === 'omen-plate' ? raw : raw.replace('<svg class="omen-plate"', `<svg class="${className}"`));

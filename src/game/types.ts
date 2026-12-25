@@ -410,6 +410,9 @@ export type OmenId =
   | 'division'
   | 'extinguished'
   | 'black-sun'
+  | 'afterimage'
+  | 'borrowed-shelf'
+  | 'unfinished-figure'
   | 'hollow'
   | 'unwritten'
   | 'great-forgetting'
@@ -493,6 +496,8 @@ export interface Suppression {
   inscriptions: boolean;
   /** The Hollow: every relic is silent. */
   relics: boolean;
+  /** The Borrowed Shelf: a relic is silent until it has been returned. */
+  lent?: boolean;
   /** The Closed Eye: each relic can answer one triggering action. */
   relicsOnce?: boolean;
   /** The Unwritten: every engraving is silent. */
@@ -629,6 +634,8 @@ export interface ChallengeState {
   combinedFrom: number | null;
   /** Degree XVIII: the Omen that falls on the Ninth beside the scheduled one. */
   second?: OmenId;
+  /** One of the three uncounted Omens, asked to the Ninth when the Attempt began. */
+  invited?: OmenId;
   /** The Measure in play, or the one just kept while the Workshop is open. */
   measure: MeasureChallenge;
   /** The original challenge for restarting the current Measure, before any marks have changed. */
@@ -676,6 +683,10 @@ export interface RoundMemory {
   reversed?: boolean;
   reversalUses?: number;
   copyFrom?: number;
+  /** Relics returned under The Borrowed Shelf, in the order chosen. */
+  returned?: RelicId[];
+  /** Points The Afterimage has written on a line and not yet paid, in full. */
+  afterimage?: Record<number, string>;
   /** Relics that have already answered an action under The Closed Eye. */
   relicsSpent?: RelicId[];
   rotated?: boolean;
@@ -1466,6 +1477,8 @@ export interface ScoreAftermath {
   testament?: OrdinaryColor[];
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
+  /** What The Afterimage has written once this action is done. */
+  afterimage?: Record<number, string>;
   lastDirect?: string[];
   /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
   lastLineColor?: Partial<Record<number, MillColor>>;

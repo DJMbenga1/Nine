@@ -1,3 +1,4 @@
+import { isSecretOmen } from './ash';
 import type { IntrinsicId, OmenId, OmenTier, Suppression } from './types';
 
 /**
@@ -330,9 +331,42 @@ export const OMEN_DEFS: Record<OmenId, OmenDef> = {
     motif: 'A puffer at a great pair of bellows, cheeks blown out, works a furnace whose crucible glows round a heap of ordinary pebbles. Coins roll across the floor, a toad looks on, and the face painted on the bellows puffs its cheeks too.',
     rules: { inscriptions: true, base: 10 },
   }),
+
+  /* ───────────── Never drawn: seen in ash, and asked to come (game/ash.ts) ───────────── */
+  afterimage: omen({
+    id: 'afterimage',
+    tier: 'final',
+    name: 'The Afterimage',
+    effect: 'Each direct mill scores half. The other half is written on the opposite line, and the next direct mill there collects it. Points not collected are lost when the Measure ends. A line with no opposite scores in full.',
+    affects: ['Direct mills'],
+    observation: 'I closed my eyes and the mill was still there, the other way round. When I opened them, I had been paid for half of it.',
+    motif: 'A figure looking away from a bright window at a bare wall, where the same window hangs dark and turned about.',
+    rules: {},
+  }),
+  'borrowed-shelf': omen({
+    id: 'borrowed-shelf',
+    tier: 'final',
+    name: 'The Borrowed Shelf',
+    effect: 'Every relic is out on loan and inactive. The first time each formation scores this Measure, choose one relic to return. It works from then on. Anything it does at the start of a Measure is missed.',
+    affects: ['Relics'],
+    observation: 'I lent them all. I remember being asked, and I remember saying yes. They came back one at a time, and I had to say which.',
+    motif: 'A tall shelf with a paper slip standing in every place, and one jar come back.',
+    rules: { lent: true },
+  }),
+  'unfinished-figure': omen({
+    id: 'unfinished-figure',
+    tier: 'final',
+    name: 'The Unfinished Figure',
+    effect: 'The target is half as high again. Three lines are drawn on the board in ash. A direct mill on one lowers the target by a sixth. After the third, a last line is drawn, and a mill there, even an earlier one, lowers it by a sixth more.',
+    affects: ['The target'],
+    observation: 'Three strokes on the slate, and the chalk laid down beside them. I thought it was a mistake. I thought so until I had drawn over all three.',
+    motif: 'An easel with three strokes on it and a gap where they should meet, and a stool pushed back as if somebody has just got up.',
+    rules: {},
+  }),
 };
 
-export const OMEN_IDS = Object.keys(OMEN_DEFS) as OmenId[];
+/** Every Omen the Codex counts and the Attempt can draw. */
+export const OMEN_IDS = (Object.keys(OMEN_DEFS) as OmenId[]).filter((id) => !isSecretOmen(id));
 
 export const OMEN_POOLS: Record<OmenTier, OmenId[]> = {
   lesser: OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === 'lesser'),
@@ -399,7 +433,7 @@ export function suppressionOf(omens: readonly OmenId[], pale: IntrinsicId | null
   const out: Suppression = { ...NO_SUPPRESSION };
   for (const id of omens) {
     const rules = OMEN_DEFS[id]?.rules ?? {};
-    for (const key of ['innate', 'inscriptions', 'relics', 'relicsOnce', 'engravings', 'resonance', 'waning', 'retriggers', 'spectrum', 'ring', 'once', 'fixed', 'division', 'eclipse', 'fading', 'stillness', 'vanishing'] as const) {
+    for (const key of ['innate', 'inscriptions', 'relics', 'lent', 'relicsOnce', 'engravings', 'resonance', 'waning', 'retriggers', 'spectrum', 'ring', 'once', 'fixed', 'division', 'eclipse', 'fading', 'stillness', 'vanishing'] as const) {
       if (rules[key]) out[key] = true;
     }
     if (rules.instrument === 'closed') out.instrument = 'closed';
