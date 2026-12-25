@@ -131,6 +131,8 @@ const lastUsefulVisit: Partial<Record<RelicId, number>> = {
   scavenger: 7,
   'merchants-coin': 7,
   'the-overflowing-chalice': 7,
+  'amber-resin': 7,
+  'black-testament': 7,
   'the-mended-vessel': 6,
   'the-sounding-board': 6,
   'the-pontifex': 7,

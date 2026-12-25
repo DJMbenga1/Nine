@@ -691,7 +691,8 @@ describe('economy, color, and movement', () => {
     // Fifteen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
     expect(scored.mills[0]?.flats.some((flat) => flat.relic === 'monochrome')).toBe(false);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Monochrome', factor: 2, relic: 'monochrome' }]);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
+    // The red Tourmaline is red as well as wild.
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(60);
     expect(scored.mills[0]?.factor).toBe(2);
     expect(scored.money.filter((gain) => gain.source === 'The Mint')).toHaveLength(1);
     // The Enneagram doubles at ten stones or fewer.

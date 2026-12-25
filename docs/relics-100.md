@@ -18,7 +18,7 @@ Relics that bring a nature transform the lowest-value eligible plain Stone, pres
 | Second Life | Converts a plain Stone to Ember and returns the first two departing Embers per Measure. Sanctuary takes priority. |
 | The Accompanist | The first helpful use of the instrument each Measure grants three actions. |
 | Chromatic Bridge | Each different ordinary mill color adds 30 percentage points of resonance retention. |
-| The Unplayed | Each matching ordinary stone left in hand adds 30 points before the draw. |
+| The Unplayed | Each stone of the mill's color left in hand adds 30 points before the draw. A Prismatic stone counts as any color. |
 | The Keystone | A Bridge still scores ×4 and now increases Bridge mastery by one after it scores. |
 
 ## New relics

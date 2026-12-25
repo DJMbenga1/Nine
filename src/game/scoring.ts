@@ -3,7 +3,7 @@ import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { matchesHandColor, ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { LAMP_COUNT, RUNNING_CAP, censusBonus } from './relics';
-import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature, uniqueRelics } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, PEARL_GROWTH, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
 import { settleAfterimage } from './ash';
@@ -803,12 +803,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     // Each copy contributes a separate line entry. Growth already accumulates across copies
     // and the Gambler rolls separately above. Preserve order for the preview and reckoning.
     for (const flat of flats.slice()) {
-      if (!flat.relic || query.relicGrowth?.[flat.relic]) continue;
+      if (!flat.relic || query.relicGrowth?.[flat.relic] || uniqueRelics.has(flat.relic)) continue;
       for (let i = 1; i < relicCount(query, flat.relic); i++) flats.push({ ...flat });
     }
     for (const mult of multipliers.slice()) {
-      // King's Decree extends eligibility. The factor still belongs to each Crown, once.
-      if (!mult.relic || mult.relic === 'gambler' || mult.relic === 'kings-decree') continue;
+      // A unique rule applies only once. King's Decree is one: the factor belongs to each Crown, once.
+      if (!mult.relic || mult.relic === 'gambler' || uniqueRelics.has(mult.relic)) continue;
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
     }
     settleThresholds(flats, multipliers, stoneExact);
@@ -1185,7 +1185,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const gain = gone.reduce((sum, id) => sum + remainingBase(query.board.find(stone => stone?.id === id)!), 0);
     if (gain > 0) rubyGains.push({ stoneId: entry.eclipseId, amount: gain, label: INTRINSIC_DEFS.eclipse.name });
   }
-  const taken = absorbed.filter(id => !penumbra.has(id));
+  const taken = absorbed.filter(id => !penumbra.has(id) && !split.spared.includes(id) && !split.returned.includes(id));
   split.removed = split.removed.filter(id => !penumbra.has(id) || burnt.has(id) || shattering.has(id));
   const amberGains = amberGrowth(query, split.removed, split.returned);
   // One deposit per Measure. Shattering alone does not qualify, even with The Black Testament.
@@ -2953,11 +2953,7 @@ function flatBonuses(
     if (matched > 0) flats.push({ label: RELIC_DEFS['monochrome'].name, amount: 5 * Math.min(matched, THRESHOLDS.monochrome), relic: 'monochrome' });
   }
   if (hasRelic(query.relics, 'the-unplayed') && isOrdinaryColor(color)) {
-    const wildIds = wildIdsOf(query);
-    const waiting = (query.hand ?? []).filter((stone) => (
-      stone.color === 'prismatic' ||
-      (stone.color === color && !isWildStone(stone, false, wildIds.includes(stone.id), !sup(query).inscriptions))
-    )).length;
+    const waiting = (query.hand ?? []).filter((stone) => matchesHandColor(stone, color)).length;
     if (waiting > 0) flats.push({ label: RELIC_DEFS['the-unplayed'].name, amount: 30 * waiting, relic: 'the-unplayed' });
   }
   if (!query.replay && isOrdinaryColor(color) && hasRelic(query.relics, 'the-pyre')) {

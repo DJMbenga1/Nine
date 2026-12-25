@@ -143,7 +143,7 @@ describe('the curio case', () => {
     ].sort());
     expect(afterSeven.filter(id => !afterEight.includes(id)).sort()).toEqual([
       'the-living-board', 'appraiser', 'historian', 'scavenger', 'merchants-coin', 'the-overflowing-chalice',
-      'the-pontifex', 'the-iris-glass', 'the-black-drop',
+      'the-pontifex', 'the-iris-glass', 'the-black-drop', 'amber-resin', 'black-testament',
     ].sort());
     expect(afterEight).toContain('rain-check');
     expect(pool(9, true)).toEqual(afterFive);
