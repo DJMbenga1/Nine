@@ -360,7 +360,7 @@ export function showSchoolEnding(play: Sound): void {
   if (!allFires()) return;
   play('leaf');
   let at = 0;
-  openPage('school-page school-ending', 'The last page', '<div class="ending-leaf"></div>', (dialog) => {
+  const page = openPage('school-page school-ending', 'The last page', '<div class="ending-leaf"></div>', (dialog) => {
     const leaf = dialog.querySelector<HTMLElement>('.ending-leaf')!;
     const draw = () => {
       const { art, label, words } = ENDING[at];
@@ -378,6 +378,8 @@ export function showSchoolEnding(play: Sound): void {
     });
     draw();
   });
+  // Nothing in a page can be focused before it is shown.
+  page.querySelector<HTMLElement>('[data-on]')?.focus({ preventScroll: true });
 }
 
 /* ───────────── the Archive ───────────── */

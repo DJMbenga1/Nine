@@ -203,7 +203,7 @@ select option{background:#f2e5c4;color:var(--ink)}
  .opponent .ribbon h2{text-align:left}
  .rival .stones{max-width:calc(100% - 5rem)}
  .rival .stones svg{width:10.3%}
- .opponent .ribbon{align-self:end}
+ .opponent .ribbon{align-self:end;justify-items:start}
  .rival{align-self:start}
  #yourBanner{flex:none}
 }
@@ -233,4 +233,9 @@ select option{background:#f2e5c4;color:var(--ink)}
 .tools button[hidden]{display:none}
 .tools button[hidden]+button{padding:0;border:0;height:auto;min-height:2rem}
 .hosted .brand{visibility:hidden}
+/* A controller in hand (src/pad.ts): no pointer, and a ring round whatever is focused. */
+.using-pad,.using-pad *{cursor:none!important}
+.using-pad :is(button,select):focus{outline:3px solid var(--red);outline-offset:3px}
+.using-pad .site:focus .keyfocus{stroke:#245a66;stroke-width:5;stroke-dasharray:none}
+.using-pad .site.legal:focus :is(.over,.target){opacity:.68}
 .still *,.still *:before,.still *:after{animation:none!important;transition:none!important}

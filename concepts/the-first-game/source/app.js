@@ -161,7 +161,8 @@ function stop(){
 function commit(m,animate=true){
  job='';sel=null;pending=null;hint=null;err='';
  hist.push(s);moves.push(m);s=M.apply(s,m);end=M.result(s,hist);
- if(end&&!told){told=true;note=host?.over(end.winner)||''}
+ // A game finished again after it was taken back is not counted twice, and he says so.
+ if(end){note=told?host?'I have that one in the ledger already.':'':host?.over(end.winner)||'';told=true}
  clack(s.turn^1,!animate);render(animate);save();
  if(end){clock=setTimeout(()=>{if(!sheet.open)finish()},530)}
  else if(s.turn)think('reply');
@@ -225,7 +226,7 @@ function choose(i){
 function undo(){
  if(action('undo').disabled)return;
  const cancel=pending&&!s.turn;
- stop();pending=sel=null;
+ stop();pending=sel=null;note='';
  if(!cancel){
   const n=moves.length-(s.turn?1:2);
   replay(first,moves.slice(0,n));
@@ -247,7 +248,7 @@ function finish(){
 }
 function volume(){
  const btn=action('sound');
- const on=loud()>0;
+ const on=host?!host.muted():sound;
  $('#volume').setAttribute('href',on?'#bell':'#silent');
  btn.title=on?'Mute sound':'Enable sound';btn.setAttribute('aria-label',btn.title);
 }
@@ -312,10 +313,11 @@ document.addEventListener('keydown',e=>{
  if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)choose(i);return}
  const dir={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[e.key];
  if(!dir)return;
- e.preventDefault();
  const axis=Math.abs(dir)-1;
  const choices=xy.map((pt,j)=>({j,dist:Math.sign(dir)*(pt[axis]-xy[i][axis]),off:Math.abs(pt[1-axis]-xy[i][1-axis])})).filter(o=>o.dist>0).sort((a,b)=>a.dist+2*a.off-b.dist-2*b.off);
+ // At the edge of the board the key is left to the page, or to a controller on its way to the buttons.
  if(!choices.length)return;
+ e.preventDefault();
  const site=$('[data-i="'+choices[0].j+'"]');
  e.target.setAttribute('tabindex','-1');site.setAttribute('tabindex','0');site.focus({preventScroll:true});
 });
@@ -326,7 +328,10 @@ document.addEventListener('pointermove',e=>{
  portrait.querySelectorAll('.pupil').forEach(p=>p.style.transform=`translate(${x*4}px,${y*4}px)`);
 },{passive:true});
 if(host){
- action('leave').hidden=false;
+ const leave=action('leave'),below=host.below();
+ leave.querySelector('span').textContent=below?'Floor':'Study';
+ leave.title='Return to '+(below?'the Cold Floor':'the study');leave.setAttribute('aria-label',leave.title);
+ leave.hidden=false;
  document.documentElement.classList.toggle('still',host.still());
  document.documentElement.classList.add('hosted');
 }
