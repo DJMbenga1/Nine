@@ -17,12 +17,16 @@ import type { Book } from './keeperBook';
 
 export type Marks = Partial<Record<`${BoardId}/${InstrumentId}`, number>>;
 
+/** A Workshop room not yet announced. */
+export type RoomKey = `room:${string}`;
+type Unseen = Deed | FindKey | RoomKey;
+
 export interface Profile {
   deeds: Deed[];
   /** Relics, inscriptions and engravings found. Absent in a file from before they were. */
   finds?: FindKey[];
-  /** Deeds and finds not shown yet. */
-  unseen: (Deed | FindKey)[];
+  /** Deeds, finds and rooms not shown yet. */
+  unseen: Unseen[];
   marks: Marks;
   rooms: string[];
   /** What has been found of the smaller secrets (src/secrets.ts). */
@@ -47,6 +51,8 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
 const findsOf = (value: unknown): FindKey[] => FINDS.map(find => find.key).filter(key => strings(value).includes(key));
 const deedsOf = (value: unknown): Deed[] => DEEDS.filter(id => strings(value).includes(id));
+const isRoom = (id: string): id is RoomKey => id.startsWith('room:');
+export const roomKey = (room: string): RoomKey => `room:${room}`;
 const union = <T>(a: readonly T[], b: readonly T[]): T[] => [...new Set([...a, ...b])];
 
 function mergeMarks(into: Marks, from: unknown): void {
@@ -70,7 +76,7 @@ function read(): { profile: Profile; raw: Raw } {
     profile: {
       deeds: deedsOf(saved.deeds),
       ...(Array.isArray(saved.finds) ? { finds: findsOf(saved.finds) } : {}),
-      unseen: [...deedsOf(saved.unseen), ...findsOf(saved.unseen)],
+      unseen: [...deedsOf(saved.unseen), ...findsOf(saved.unseen), ...strings(saved.unseen).filter(isRoom)],
       marks,
       rooms: union(strings(saved.rooms), strings(parsed(OLD_ROOMS))),
       ...(strings(saved.secrets).length ? { secrets: strings(saved.secrets) } : {}),
@@ -97,20 +103,39 @@ function keeping(raw: Raw, next: Profile): Raw {
     ...raw,
     version: Math.max(VERSION, typeof raw.version === 'number' ? raw.version : 0),
     ...list('deeds'), ...list('finds'), ...list('rooms'), ...list('secrets'),
-    unseen: union(strings(raw.unseen).filter(id => !known.has(id)), next.unseen),
+    unseen: union(strings(raw.unseen).filter(id => !known.has(id) && !isRoom(id)), next.unseen),
     marks: { ...(raw.marks as Marks | undefined), ...next.marks },
   };
+}
+
+/** Everything a file holds that is announced, by the ids `unseen` uses. */
+const held = (profile: Profile) => new Set<string>([...profile.deeds, ...(profile.finds ?? []), ...profile.rooms.map(roomKey)]);
+
+/** What storage has refused since it last took a write. The next write takes it along. */
+let refused: { add: Partial<Profile>; seen: readonly Unseen[] } | null = null;
+
+function together(a: Partial<Profile>, b: Partial<Profile>): Partial<Profile> {
+  const marks: Marks = {};
+  mergeMarks(marks, a.marks);
+  mergeMarks(marks, b.marks);
+  const list = (key: 'deeds' | 'finds' | 'unseen' | 'rooms' | 'secrets') =>
+    a[key] || b[key] ? { [key]: union<string>(a[key] ?? [], b[key] ?? []) } : {};
+  return { marks, ...list('deeds'), ...list('finds'), ...list('unseen'), ...list('rooms'), ...list('secrets') };
 }
 
 /**
  * Merge progress into the file. `seen` clears the unlocks already shown, and anything the file already holds
  * is not new, whoever says so.
  */
-export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKey)[] = []): boolean {
+export function saveProfile(add: Partial<Profile>, seen: readonly Unseen[] = []): boolean {
+  if (refused) {
+    add = together(refused.add, add);
+    seen = union(refused.seen, seen);
+  }
   try {
     const { profile, raw } = read();
     mergeMarks(profile.marks, add.marks);
-    const had = new Set<string>([...profile.deeds, ...(profile.finds ?? [])]);
+    const had = held(profile);
     const next: Profile = {
       deeds: union(profile.deeds, add.deeds ?? []),
       ...(profile.finds || add.finds ? { finds: union(profile.finds ?? [], add.finds ?? []) } : {}),
@@ -120,9 +145,13 @@ export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKe
       ...(profile.secrets || add.secrets ? { secrets: union(profile.secrets ?? [], add.secrets ?? []) } : {}),
     };
     storage().setItem(KEY, JSON.stringify(keeping(raw, next)));
+    refused = null;
     tellSteam(earnedIds(next));
     return true;
-  } catch { return false; }
+  } catch {
+    refused = { add, seen };
+    return false;
+  }
 }
 
 /** What the Degree marks prove. A win at a Degree covers the ones below it. */
@@ -155,7 +184,8 @@ export interface Ladder {
   on: boolean;
   deeds: Set<Deed>;
   finds: Set<FindKey>;
-  unseen: Set<Deed | FindKey>;
+  /** What has not been shown yet. Rooms wait here off the ladder too. */
+  unseen: Set<Unseen>;
 }
 
 /** Steam and desktop builds are on the ladder. The web version is complete, unless asked (`?ladder`). */
@@ -169,7 +199,7 @@ export function loadLadder(on: boolean, book: Pick<Book, 'wins' | 'losses' | 'ma
   // Attempts from before there was anything to find are credited with a full share each, the easiest first.
   const finds = profile.finds ?? FINDS.filter(find => find.feat !== 'name').slice(0, FINDS_PER_ATTEMPT * (book.wins + book.losses)).map(find => find.key);
   if (deeds.length > profile.deeds.length || !profile.finds) saveProfile({ deeds, finds });
-  return { on, deeds: new Set(deeds), finds: new Set(finds), unseen: new Set(on ? profile.unseen : []) };
+  return { on, deeds: new Set(deeds), finds: new Set(finds), unseen: new Set(on ? profile.unseen : profile.unseen.filter(isRoom)) };
 }
 
 /**
@@ -182,12 +212,12 @@ export function syncLadder(ladder: Ladder): void {
   try { saved = read().profile; } catch { return; }
   for (const id of saved.deeds) ladder.deeds.add(id);
   for (const id of saved.finds ?? []) ladder.finds.add(id);
-  const had = new Set<string>([...saved.deeds, ...(saved.finds ?? [])]);
+  const had = held(saved);
   for (const id of [...ladder.unseen]) if (had.has(id) && !saved.unseen.includes(id)) ladder.unseen.delete(id);
 }
 
 /** Write the whole ladder, so that a write that failed is made good by the next. */
-function keepLadder(ladder: Ladder, seen: readonly (Deed | FindKey)[] = []): void {
+function keepLadder(ladder: Ladder, seen: readonly Unseen[] = []): void {
   saveProfile({ deeds: [...ladder.deeds], finds: [...ladder.finds], unseen: [...ladder.unseen] }, seen);
 }
 
@@ -228,7 +258,7 @@ export function giveFind(ladder: Ladder, id: FindKey): void {
   keepLadder(ladder);
 }
 
-export function markSeen(ladder: Ladder, id: Deed | FindKey): void {
+export function markSeen(ladder: Ladder, id: Unseen): void {
   if (ladder.unseen.delete(id)) keepLadder(ladder, [id]);
 }
 

@@ -12,11 +12,9 @@ import { resetBell } from './fourthBell';
 import { resetSchool } from './lastSchool';
 import { resetPairBook } from './pairBook';
 import { resetPractitioner } from './practitioner';
-import { resetSecrets } from './secrets';
 import { resetTenthInk } from './tenthInk';
 
 const FORGET: Readonly<Record<string, () => void>> = {
-  'ninefold-profile': resetSecrets,
   'ninefold-best-actions-v1': resetBest,
   'ninefold-correspondence-v1': resetPairBook,
   'ninefold-first-game-v1': resetFirstGame,

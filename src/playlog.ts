@@ -32,6 +32,9 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  /** Its own mark, so that an Attempt continued in two tabs is entered in the ledger once (closeBook). */
+  attempt?: string;
+  /** Rooms not yet announced, in an Attempt saved before the profile kept them. */
   newRooms?: WorkshopTheme[];
   /** What he has yet to mention at the next visit: a room just earned, or a leaf just found. */
   freshRoom?: WorkshopTheme;

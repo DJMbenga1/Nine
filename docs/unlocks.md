@@ -46,7 +46,7 @@ The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they 
 ## How it works
 
 - **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. Whatever the file holds that this version does not know, it keeps, so an older copy of the game can save after a newer one.
-- **Once each.** Before anything is counted as new, the file is read again. Another tab, the other edition or a page the browser brought back may have earned it already. A write that fails is made good by the next. `src/copies.ts` does the same for the Great Mysteries' own files.
+- **Once each.** Before anything is counted as new, the file is read again. Another tab, the other edition or a page the browser brought back may have earned it already. A write that fails is made good by the next, which takes along everything the first had to say. An Attempt continued in two tabs is entered in the Shopkeeper's record once, as it ended first, and has one share of finds. `src/copies.ts` does the same for the Great Mysteries' own files.
 - **Older saves.** `ninefold-degrees-v1` and `ninefold-workshops` are still read and no longer written. Earlier wins and rooms are credited with their deeds. The first time a file without finds is read, each Attempt in the Shopkeeper's record is credited with three, the easiest first. Neither is announced.
 - **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything, so web seeds and older saves are unchanged. An Attempt saved before natures were locked has none listed, and is dealt them all.
 - **Seeds.** The same seed deals differently from different pools. A seed shared between two players matches only if they have opened the same things.
@@ -55,7 +55,7 @@ Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and 
 
 ## The announcement
 
-Each unlock is announced once. Each find and each deed gets a medal in the Shopkeeper's reveal (`src/finale.ts`), alongside rooms, ledger pages, mastery marks and Degrees. A loss that opened something shows its medals between the film and the record. A room the Shopkeeper has already spoken of gets no medal. Medals count as shown once they are laid out, so closing the game during the film loses nothing.
+Each unlock is announced once. Each find and each deed gets a medal in the Shopkeeper's reveal (`src/finale.ts`), alongside rooms, ledger pages, mastery marks and Degrees. A loss that opened something shows its medals between the film and the record. A room the Shopkeeper has already spoken of gets no medal. Finds, deeds and rooms wait in the profile's `unseen` list until their medals are laid out, so if the game is closed during the film, or an Attempt is given up, they are shown when the next Attempt begins. The ledger page, mastery mark and Degree are kept as well, but have their medals only at the end of the Attempt that earned them.
 
 ## What the lab says
 

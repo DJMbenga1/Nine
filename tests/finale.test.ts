@@ -68,8 +68,8 @@ describe('after the Ninth', () => {
 
   it('forgets the rooms once their medals are laid out, so a loss Beyond the Ninth does not show them again', () => {
     const laid = main.slice(main.indexOf('function showRewards()'), main.indexOf('function advanceFinale()'));
-    expect(laid).toContain('delete playlog.newRooms;');
-    expect(main).toContain('ladderFinale([...ladder.unseen], playlog.newRooms)');
+    expect(laid).toContain('for (const deed of [...ladder.unseen]) markSeen(ladder, deed);');
+    expect(main).toContain('ladderFinale([...ladder.unseen], roomsIn(ladder.unseen))');
   });
 
   it('has words and art for every rung and every find', () => {

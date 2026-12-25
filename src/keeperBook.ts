@@ -96,7 +96,10 @@ export interface Mark {
 export interface Book {
   ledgerSigned?: boolean;
   wins: number; losses: number; lastLoss: number; marks: Mark[]; encounters: string[];
+  /** The last few Attempts entered (Playlog.attempt). */
+  entered?: string[];
 }
+const ENTERED = 9;
 const key = () => 'ninefold-keeper-v1-' + balanceSlot(balanceId, DEFAULT_BALANCE);
 export const emptyBook = (): Book => ({ wins: 0, losses: 0, lastLoss: 0, marks: [], encounters: [] });
 
@@ -130,6 +133,7 @@ export function syncBook(book: Book): void {
     book.lastLoss = saved.lastLoss;
   }
   if (saved.ledgerSigned) book.ledgerSigned = true;
+  if (Array.isArray(saved.entered)) book.entered = [...new Set([...saved.entered, ...book.entered ?? []])].slice(-ENTERED);
   if (saved.encounters.length > book.encounters.length) book.encounters = saved.encounters;
   for (const mark of saved.marks) {
     const slot = book.marks.findIndex(m => m.board === mark.board && m.round === mark.round);
@@ -151,8 +155,13 @@ export function saveBook(book: Book): boolean {
   try { keepStored(key(), JSON.stringify(book)); return true; } catch { return false; }
 }
 
-export function closeBook(book: Book, game: GameState) {
-  if (game.endless) return;
+/** Enter how an Attempt ended. False if it is in the ledger already: one continued in two tabs counts as it ended first. */
+export function closeBook(book: Book, game: GameState, attempt?: string): boolean {
+  if (game.endless) return true;
+  if (attempt) {
+    if (book.entered?.includes(attempt)) return false;
+    book.entered = [...book.entered ?? [], attempt].slice(-ENTERED);
+  }
   if (game.phase === 'victory') {
     book.wins++;
     book.losses = book.lastLoss = 0;
@@ -160,6 +169,7 @@ export function closeBook(book: Book, game: GameState) {
     book.losses++;
     book.lastLoss = game.round;
   }
+  return true;
 }
 
 /** Keep the strongest single action for each of the nine Measures on each board. */

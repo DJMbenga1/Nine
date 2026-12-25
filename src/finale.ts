@@ -9,6 +9,7 @@ import { featWords } from './game/feats';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { FINDS, LADDER, type Find, type Rung } from './game/unlocks';
 import { leaves } from './keeperBook';
+import { roomKey } from './profile';
 import { THEME_INFO, WORKSHOP_THEMES, type WorkshopTheme } from './themes';
 
 export type Prize = { label: string; title: string; detail: string } & (
@@ -57,6 +58,19 @@ export function ladderFinale(deeds: readonly string[], rooms: readonly WorkshopT
   return prizes.length ? { prizes, short: true } : undefined;
 }
 
+/** The way on, when there is no unlock to show. */
+const onward: Prize = {
+  kind: 'beyond', label: 'The way is open', title: 'Beyond the Ninth',
+  detail: 'Take your stones, relics and upgrades into Measure X if you choose to go on.',
+};
+
+/** A victory's medals as they are laid out, less any that another tab has shown since it was won. */
+export function stillUnseen(finale: Finale, unseen: ReadonlySet<string>): Finale {
+  const prizes = finale.prizes.filter(prize => prize.kind === 'room' ? unseen.has(roomKey(prize.room))
+    : prize.kind === 'opened' ? unseen.has(prize.rung.deed) : prize.kind !== 'found' || unseen.has(prize.find.key));
+  return { ...finale, prizes: prizes.length ? prizes : [onward] };
+}
+
 // Only the changes made by this Attempt belong on the counter. None of the reveals grant anything.
 export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'degree'>, wins: number,
   rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = []): Finale {
@@ -74,10 +88,7 @@ export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'de
     kind: 'degree', label: degreeName(unlocked) + ' unlocked', title: DEGREES[unlocked][0],
     detail: DEGREES[unlocked][1], level: unlocked,
   });
-  if (!prizes.length) prizes.push({
-    kind: 'beyond', label: 'The way is open', title: 'Beyond the Ninth',
-    detail: 'Take your stones, relics and upgrades into Measure X if you choose to go on.',
-  });
+  if (!prizes.length) prizes.push(onward);
   return { prizes, page };
 }
 

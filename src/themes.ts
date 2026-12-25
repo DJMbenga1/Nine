@@ -8,7 +8,7 @@
 
 import { roman } from './art/notebook';
 import { tierAt } from './game/challenge';
-import { loadProfile, saveProfile } from './profile';
+import { loadProfile, roomKey, saveProfile } from './profile';
 
 export type WorkshopTheme = 'lab' | 'orrery' | 'automaton' | 'seance' | 'grimoire';
 
@@ -96,14 +96,17 @@ export function noteRooms(earned: Set<WorkshopTheme>, progress: Progress): Works
   for (const id of loadEarned()) earned.add(id);
   const fresh = news();
   for (const id of fresh) earned.add(id);
-  if (fresh.length) saveEarned(earned);
+  if (fresh.length) saveEarned(earned, fresh);
   return fresh;
 }
 
-/** Private windows may refuse storage; the room still holds for this visit. */
-export function saveEarned(earned: ReadonlySet<WorkshopTheme>): void {
-  saveProfile({ rooms: WORKSHOP_THEMES.filter(id => id !== 'lab' && earned.has(id)) });
+/** Private windows may refuse storage; the room still holds for this visit. The `fresh` ones wait to be announced. */
+export function saveEarned(earned: ReadonlySet<WorkshopTheme>, fresh: readonly WorkshopTheme[] = []): void {
+  saveProfile({ rooms: WORKSHOP_THEMES.filter(id => id !== 'lab' && earned.has(id)), unseen: fresh.map(roomKey) });
 }
+
+/** The rooms among what has not been announced yet. */
+export const roomsIn = (unseen: ReadonlySet<string>): WorkshopTheme[] => WORKSHOP_THEMES.filter(id => unseen.has(roomKey(id)));
 
 /** A room asked for in the address (`?workshop=orrery`), to look at it without earning it. */
 export function askedTheme(search: string): WorkshopTheme | null {
