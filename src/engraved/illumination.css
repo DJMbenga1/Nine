@@ -141,7 +141,6 @@
       line-height: 1.08;
     }
     :root.edition-engraved .den .till {
-      position: relative;
       background: var(--leaf);
       border-top: 3px double var(--room-ink);
     }

@@ -827,7 +827,9 @@
   .den[data-theme="automaton"] .wares > .ware .ware-lot { display: none; }
   .den[data-theme="automaton"] .wares > .ware .ware-name { font-family: var(--label); font-weight: 400; font-size: 19px; line-height: 1.08; color: var(--bone); }
   .den[data-theme="automaton"] .wares > .ware .ware-kind { justify-content: flex-start; color: var(--vellum); }
-  .den[data-theme="automaton"] .wares > .ware .ware-gain b { color: var(--gilt); }
+  /* A large study's figures stay inside its window, whose kind already says how far the study goes. */
+  .den[data-theme="automaton"] .wares > .ware .ware-gain b { font-size: 16px; color: var(--gilt); }
+  .den[data-theme="automaton"] .advanced-ware .ware-badge { display: none; }
   .den[data-theme="automaton"] .wares > .ware .ware-gain i { color: var(--vellum); }
   .den[data-theme="automaton"] .wares > .ware .ware-price { margin-top: auto; padding: 1px 9px 0; border: 2px solid var(--lacquer); background-color: var(--bone); color: var(--lacquer); font-size: 20px; }
   .den[data-theme="automaton"] .wares > .ware .ware-price.free { color: var(--verdigris); font-size: 16px; }
