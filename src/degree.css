@@ -10,11 +10,12 @@
   align-items: center;
   justify-content: space-between;
   gap: .38em;
-  width: min(174px, 100%);
+  width: min(190px, 100%);
   box-sizing: border-box;
   margin: 0 auto;
   padding: .14em .5em .14em .25em;
   border: 3px double currentColor;
+  white-space: nowrap;
   cursor: pointer;
 }
 .degree-sun { display: block; width: 2em; height: 2em; color: var(--rubric, #93321f); }
@@ -47,16 +48,16 @@
 }
 .degree-book header, .degree-book nav { display: flex; align-items: center; justify-content: space-between; }
 .degree-book header { border-bottom: 4px double; padding-bottom: .45em; }
-.degree-book h2 { font: 400 1.65em/1.1 var(--f-fell, serif); margin: 0; color: inherit; }
+.degree-book h2 { font: 400 1.65em/1.1 var(--f-fell, 'IM Fell English', serif); margin: 0; color: inherit; }
 .degree-book button { border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 .degree-book [data-close] { width: 1.45em; font: 1.5em/1.3 serif; }
-.degree-book nav button { flex: 1; font-family: var(--f-sc,serif); padding: .45em; border-bottom: 1px solid; }
+.degree-book nav button { flex: 1; font-family: var(--f-sc, 'IM Fell English SC', serif); padding: .45em; border-bottom: 1px solid; }
 .degree-book button[aria-pressed=true], .degree-book button:enabled:hover {
   color: var(--rubric, #93321f);
   background-color: #b8814020;
 }
 .degree-book button:focus-visible { outline: 2px solid #93321f; outline-offset: -2px; }
-.degree-book p { margin: .65em 0; font: 400 .94em/1.25 var(--f-fell, serif); }
+.degree-book p { margin: .65em 0; font: 400 .94em/1.25 var(--f-fell, 'IM Fell English', serif); }
 @supports (--engraved: 1) {
   :root.edition-engraved .cabinet .menu .degree-key {
     background: #241e19;
@@ -103,9 +104,9 @@
   }
   .degree-rows .degree-plate { width: clamp(136px, 19vh, 220px); }
   .degree-rows b, .degree-rows small { position: absolute; top: .7em; }
-  .degree-rows b { left: .8em; font: 1.16em serif; }
-  .degree-rows small { right: .9em; font: italic .9em var(--f-fell,serif); }
-  .degree-rows strong { display: block; font: 400 1.25em/1.2 var(--f-fell,serif); margin: .12em 0; }
+  .degree-rows b { left: .8em; font: 400 1.16em var(--f-fell, 'IM Fell English', serif); }
+  .degree-rows small { right: .9em; font: italic .9em var(--f-fell, 'IM Fell English', serif); }
+  .degree-rows strong { display: block; font: 400 1.25em/1.2 var(--f-fell, 'IM Fell English', serif); margin: .12em 0; }
   .degree-rows button:disabled { opacity: 1; cursor: default; }
   .degree-rows .locked { color: #625848; background: #e9dfc6; }
   .degree-rows .locked {
@@ -168,7 +169,7 @@
 @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
   :root.edition-engraved .cabinet .degree-key {
     margin: 0;
-    width: calc(68 * var(--pu));
+    width: calc(74 * var(--pu));
     height: calc(18 * var(--pu));
     font-size: calc(6.7 * var(--pu));
     border: calc(1.1 * var(--pu)) double;
