@@ -133,6 +133,15 @@ describe('the engraved rooms', () => {
     expect(wide).toContain('.till .nine-lamp { position: absolute; left: 40px;');
   });
 
+  it('place the nine-flame lamp by the plate\'s unit only where the plate is shown, so that it does not grow over the Buy key', () => {
+    const shown = '@media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {';
+    expect(block(sheet.plate, shown)).toMatch(/--pu: /);
+    const placed = sheet.secrets.indexOf(`${lab} .till .nine-lamp { position: absolute;`);
+    expect(placed).toBeGreaterThan(0);
+    expect(block(sheet.secrets, shown)).toContain('.till .nine-lamp { position: absolute;');
+    expect(sheet.secrets).not.toContain('@supports (width: calc(1 * var(--pu)))');
+  });
+
   it('set the laboratory\'s extra wares two to a row beside a relic\'s choice, and keep the panels apart', () => {
     expect(value(sheet.plate, `${lab}:has(.den-relics) .bonus-wares`, 'grid-template-columns')).toMatch(/^repeat\(2,/);
     const units = (text: string | null) => Number(text?.match(/calc\((\d+(?:\.\d+)?) \* var\(--pu\)\)/)?.[1]);
