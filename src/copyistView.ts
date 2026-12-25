@@ -7,7 +7,7 @@ import {
   DEFAULT_LINE, HAND, HANDS, LIMITS, PAGES, PROPOSITIONS, QUARREL, allSettled, bindPages, canLay, copyFinds, layPages,
   readHand, rings, settleDispute, settleQuarrel, wordsEarned, writeLast, writeLine, type Laid, type Proposition,
 } from './copyists';
-import { boardOf } from './game/board';
+import { boardOf, withCrooked } from './game/board';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { DISPUTES, type Author, type Dispute } from './game/disputeList';
@@ -51,21 +51,24 @@ const worth = (stone: Stone) => (stone.baseValue !== undefined && stone.baseValu
 export interface PointNote { mark: string; words: string; color?: string }
 
 /** The board as a paper one, with a key at every point. */
-export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns, theirs = [], tags, notes, over = '' }: {
+export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], lines, turns, theirs = [], tags, notes, over = '' }: {
   keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[]; turns?: readonly number[];
+  /** The lines that scored, by id, crooked ones too. Without them, every straight line whose points are all lit is drawn. */
+  lines?: readonly number[];
   /** Points where somebody else’s stones stand, words to put by a point, and anything drawn on top. */
   theirs?: readonly number[]; tags?: ReadonlyMap<number, string>; over?: string;
   /** What is unusual about a point: a mark to draw by it, and the same in words. */
   notes?: ReadonlyMap<number, PointNote>;
 } = {}): string {
   const board = boardOf(boardId, turns);
-  const shine = lit.length ? board.mills.filter((mill) => mill.every((point) => lit.includes(point)))
-    .map((mill) => `<path class="paper-lit" d="M${board.points[mill[0]].x} ${board.points[mill[0]].y}L${board.points[mill[2]].x} ${board.points[mill[2]].y}"/>`).join('') : '';
+  const scored = lines?.map((id) => withCrooked(board).mills[id]) ?? board.mills.filter((mill) => mill.every((point) => lit.includes(point)));
+  const shine = scored.map((mill) => `<path class="paper-lit" d="M${mill.map((point) => `${board.points[point].x} ${board.points[point].y}`).join('L')}"/>`).join('');
+  const bright = new Set([...lit, ...scored.flat()]);
   const spots = board.points.map((point, i) => {
     const stone = stones[i];
     const at = `style="left:${point.x}%;top:${point.y}%"`;
     const face = stone ? stoneSvg(stone) + worth(stone) : '';
-    const more = `${stone?.spectral ? ' ghost' : ''}${lit.includes(i) ? ' lit' : ''}${theirs.includes(i) ? ' theirs' : ''}`;
+    const more = `${stone?.spectral ? ' ghost' : ''}${bright.has(i) ? ' lit' : ''}${theirs.includes(i) ? ' theirs' : ''}`;
     const note = notes?.get(i);
     const noted = note ? `<i class="paper-note${note.color ? ` note-${note.color}` : ''}">${note.mark}</i>` : '';
     if (!keys) return stone || note ? `<span class="paper-point${more}" ${at}>${face}${noted}</span>` : '';
@@ -192,6 +195,11 @@ export function playTable(root: HTMLElement, setting: Setting, play: Sound, afte
   };
   draw();
   return { redraw: draw, reset: () => { plays = []; pick = null; draw(); } };
+}
+
+/** What has just been put under a table is brought into view, once the table has drawn itself again. */
+export function showUnder(end: HTMLElement): void {
+  requestAnimationFrame(() => { if (end.isConnected) end.scrollIntoView({ block: 'nearest' }); });
 }
 
 /* ───────────── one hand's nine pages ───────────── */
@@ -444,19 +452,19 @@ export function showDisputes(play: Sound): void {
 
 /* ───────────── the best actions ───────────── */
 
-interface Moment { title: string; points: bigint; lit: number[]; rows: string[] }
+interface Moment { title: string; points: bigint; lit: number[]; lines: number[]; rows: string[] }
 
 /** An action's scoring beats, one page each. */
 export function momentsOf(record: BestAction): Moment[] {
-  const { mills, rings: squares } = boardOf(record.boardId);
-  const of = (ids: readonly number[]) => [...new Set(ids.flatMap((id) => mills[id] ?? []))];
-  const at = (beat: Beat): number[] => beat.kind === 'mill' ? [...new Set([...beat.touches.map((touch) => touch.position), ...of([beat.millId])])]
-    : beat.kind === 'formation' ? of(beat.ring !== null && squares[beat.ring] ? squares[beat.ring] : beat.mills)
-    : beat.kind === 'resonance' ? of([beat.millId]) : beat.kind === 'instrument' ? of(beat.mills) : [];
+  const { mills, rings: squares } = withCrooked(boardOf(record.boardId));
+  const linesOf = (beat: Beat): number[] => (beat.kind === 'mill' || beat.kind === 'resonance' ? [beat.millId]
+    : beat.kind === 'formation' ? [...(beat.ring !== null && squares[beat.ring] ? squares[beat.ring] : beat.mills)]
+    : beat.kind === 'instrument' ? [...beat.mills] : []).filter((id) => mills[id]);
+  const at = (beat: Beat): number[] => [...new Set([...(beat.kind === 'mill' ? beat.touches.map((touch) => touch.position) : []), ...linesOf(beat).flatMap((id) => mills[id])])];
   const title = (beat: Beat): string => beat.kind === 'mill' ? beat.name : beat.kind === 'formation' ? `${beat.name} bonus` : beat.kind === 'resonance' ? 'Resonance'
     : beat.kind === 'aftershock' ? 'The farthest line again' : 'label' in beat && typeof beat.label === 'string' ? beat.label : 'Bonus';
   return record.beats.filter((beat) => pointsOf(beat) !== 0n).map((beat) => ({
-    title: title(beat), points: pointsOf(beat), lit: at(beat),
+    title: title(beat), points: pointsOf(beat), lit: at(beat), lines: linesOf(beat),
     rows: beat.kind !== 'mill' ? [] : [
       ...beat.touches.map((touch) => {
         const stone = record.board[touch.position];
@@ -487,7 +495,7 @@ export function showBest(play: Sound): void {
       const moment = moments[step];
       const sum = moments.slice(0, step + 1).reduce((total, { points }) => total + points, 0n);
       for (const key of dialog.querySelectorAll<HTMLElement>('[data-best]')) key.setAttribute('aria-pressed', String(Number(key.dataset.best) === chosen));
-      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [] })}
+      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [], lines: moment?.lines ?? [] })}
         <div class="paper-side"><div role="status">${moment ? `<h3>${moment.title}</h3><p class="best-points">+${number(moment.points)}</p>${moment.rows.length ? `<ul>${moment.rows.map((row) => `<li>${row}</li>`).join('')}</ul>` : ''}` : ''}<p>${number(sum)} of ${number(BigInt(record.total))}</p></div>
         <div class="bell-keys paper-keys"><button type="button" data-step="-1" ${step ? '' : 'disabled'}>Back</button><span>${Math.min(step + 1, moments.length)} of ${moments.length}</span><button type="button" data-step="1" ${step + 1 < moments.length ? '' : 'disabled'}>Next</button></div></div></div>`;
       if (focus) (sheet.querySelector<HTMLElement>(`${focus}:not(:disabled)`) ?? sheet.querySelector<HTMLElement>('[data-step]:not(:disabled)'))?.focus({ preventScroll: true });
