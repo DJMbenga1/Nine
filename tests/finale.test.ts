@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rewardsMarkup } from '../src/finaleView';
 import { finaleFor, ladderFinale, prizeInterval } from '../src/finale';
 import { leaves } from '../src/keeperBook';
 import { DEEDS, FINDS } from '../src/game/unlocks';
+import main from '../src/main.ts?raw';
 
 const game = { boardId: 'classic', instrumentId: 'astrolabe', degree: 0 } as const;
 
@@ -67,7 +67,6 @@ describe('after the Ninth', () => {
   });
 
   it('forgets the rooms once their medals are laid out, so a loss Beyond the Ninth does not show them again', () => {
-    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
     const laid = main.slice(main.indexOf('function showRewards()'), main.indexOf('function advanceFinale()'));
     expect(laid).toContain('delete playlog.newRooms;');
     expect(main).toContain('ladderFinale([...ladder.unseen], playlog.newRooms)');

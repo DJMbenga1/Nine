@@ -114,7 +114,8 @@ describe('the next Measure, in the Workshop', () => {
 
   it("ends the Séance's notice above the board's numbers", () => {
     const seance = '.den.staged[data-theme="seance"] .beyond';
-    expect(value('workshops.css', `${seance} .notice-line`, 'flex-flow')).toBe('row wrap');
+    // Before the Ninth too, wherever a coming Omen is named.
+    expect(value('workshops.css', '.den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-line', 'flex-flow')).toBe('row wrap');
     expect(value('workshops.css', `${seance} .notice-head i`, '-webkit-line-clamp')).toBe('2');
     expect(value('workshops.css', '.den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-icons', 'display')).toBe('none');
   });
@@ -142,19 +143,12 @@ describe('the next Measure, in the Workshop', () => {
     expect(value('style.css', ':root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later', 'max-width')).toBe('250px');
   });
 
-  it("moves the counsel's key past the Ninth only", () => {
-    for (const [file, selector] of [
-      ['workshops.css', '.den[data-theme="automaton"] .counsel'],
-      ['engraved/workshop.css', ':root.edition-engraved .den[data-theme="grimoire"] .den-bar'],
-    ]) expect(values(file, selector, 'top').concat(values(file, selector, 'right')), selector).toEqual([]);
-  });
-
   it("keeps the counsel's key inside the window, and clear of the plate's number", () => {
-    const magus = '.den[data-theme="automaton"]:has(.omen-notice.beyond) .counsel';
+    const magus = '.den[data-theme="automaton"] .counsel';
     expect(value('workshops.css', magus, 'position')).toBe('absolute');
     expect(parseFloat(value('workshops.css', magus, 'top'))).toBeGreaterThan(0);
-    // The number's label takes the last 78px of a window 1440 wide, whose room starts 17px in.
-    expect(parseFloat(value('engraved/workshop.css', ':root.edition-engraved .den[data-theme="grimoire"]:has(.omen-notice.beyond) .den-bar', 'right'))).toBeGreaterThanOrEqual(70);
+    // The number's label takes the last 80px of the window, and the room is drawn at 0.74 of its size in the narrowest.
+    expect(parseFloat(value('engraved/workshop.css', ':root.edition-engraved .den[data-theme="grimoire"] .den-bar', 'right'))).toBeGreaterThanOrEqual(80 / 0.74);
   });
 });
 

@@ -774,7 +774,7 @@
   .den[data-theme="automaton"] .den-bar { display: contents; }
   .den[data-theme="automaton"] .den-tools { position: absolute; right: 24px; bottom: 14px; }
   .den[data-theme="automaton"] .den-back { position: absolute; right: 22px; top: 8px; }
-  .den[data-theme="automaton"]:has(.omen-notice.beyond) .counsel { position: absolute; left: 22px; top: 6px; }
+  .den[data-theme="automaton"] .counsel { position: absolute; left: 22px; top: 6px; }
 
   /* The enamelled sign at the cabinet's side: the next Measure. */
   .den[data-theme="automaton"] .omen-notice { left: 22px; top: 148px; width: 196px; }
@@ -990,12 +990,12 @@
   .den[data-theme="seance"] .notice-head { justify-items: center; }
   .den[data-theme="seance"] .notice-head b { font-size: 18px; }
   .den[data-theme="seance"] .notice-more { align-self: center; margin-top: 4px; }
-  /* Past the Ninth the coming Omen and the Rules key share a row, so the notice ends above the board's numbers. */
-  .den.staged[data-theme="seance"] .beyond .notice-line { flex-flow: row wrap; justify-content: center; column-gap: 18px; }
-  .den.staged[data-theme="seance"] .beyond :is(.notice-measure, .notice-target, .notice-summary) { flex-basis: 100%; }
+  /* A coming Omen and the Rules key share a row, there and everywhere past the Ninth, so the notice ends above the board's numbers. */
+  .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-line { flex-flow: row wrap; justify-content: center; column-gap: 18px; }
+  .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) :is(.notice-measure, .notice-target, .notice-summary) { flex-basis: 100%; }
   .den.staged[data-theme="seance"] .beyond .notice-head i { -webkit-line-clamp: 2; }
   /* Two Omens' names run on to a second line, so that the key still stands beside them. */
-  .den.staged[data-theme="seance"] .omen-notice.beyond { top: 470px; }
+  .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) { top: 470px; }
   .den.staged[data-theme="seance"] .beyond .notice-later { max-width: 268px; }
   .den[data-theme="seance"] .notice-rules { left: -130px; top: auto; bottom: calc(100% + 10px); text-align: left; }
   .den.staged[data-theme="seance"] .beyond .notice-rules { width: 720px; }
