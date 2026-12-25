@@ -351,9 +351,10 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 /*
  * Beyond the Ninth: every socket gilded, and the numeral in the tenth ink. A long numeral is set smaller,
- * by its width in Xs (--len, from the view), so it stays within the inner ring at any size of the disc.
+ * by its width in Xs (--len, from the view), so it stays within the inner ring. Where the disc is too small
+ * for that to be read, it is written on a band across the disc instead.
  */
-.measure-disc.beyond b { color: var(--ash); font-size: min(22px, 58cqi / var(--len, 1)); }
+.measure-disc.beyond b { padding: 0 2px; white-space: nowrap; background-color: var(--lacquer); color: var(--ash-pale); font-size: max(11px, min(22px, 58cqi / var(--len, 1))); }
 .measure-disc.beyond .m-ring { stroke: var(--ash); }
 
 .pegboard { text-align: center; }
@@ -2148,6 +2149,12 @@ svg.tally { height: 20px; }
 .notice-sign .omen-sign { width: 40px; padding: 4px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1.5px var(--ash); }
 .notice-icons { display: flex; gap: 3px; flex: none; }
 .notice-icons .aff-icon, .notice-kinds .aff-icon { width: 24px; height: 24px; padding: 2px; border-radius: 50%; background-color: var(--bone); box-shadow: 0 0 0 1px var(--brass); }
+/* Past the Ninth the strip carries a long numeral, target and list: the list goes without its icons where there is no room for both. */
+@media (max-width: 1400px) { .den:not(.staged) .beyond .notice-icons { display: none; } }
+@media (max-width: 1060px) { .den .beyond .notice-icons { display: none; } }
+/* And the names of two Omens beyond it run on to a second line, before they crowd the list out. */
+@media (min-width: 721px) and (max-width: 1060px) { .den .beyond .notice-later { max-width: 250px; } }
+@media (min-width: 1061px) { :root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later { max-width: 250px; } }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
 .notice-head b { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 21px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Two Omens: their names run on to a second line. */
@@ -2197,6 +2204,11 @@ svg.tally { height: 20px; }
   animation: rules-out 180ms ease-out both;
 }
 .notice-rules[hidden] { display: none; }
+/* Six Afflictions in a low window: the leaf ends inside the window, and the rest of it scrolls. */
+@media (min-width: 1061px) {
+  .den:not(.staged) .beyond .notice-rules { max-height: calc(100dvh - 190px); overflow: auto; overscroll-behavior: contain; }
+  .den:not(.staged) .beyond .notice-kinds { gap: 6px; line-height: 1.26; }
+}
 @keyframes rules-out { from { opacity: 0; translate: 0 -6px; } }
 .notice-text { min-width: 0; }
 .notice-eyebrow { margin: 0 0 8px; font-family: var(--label); font-size: 13px; letter-spacing: 0.1em; color: var(--oxblood); }
@@ -2822,6 +2834,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .record-figures .best-action span { text-decoration: underline; text-underline-offset: 0.2em; }
 .best-action:is(:hover, :focus-visible) { background: rgba(154, 60, 34, .09); }
 .best-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Past the Ninth the numeral is held to its column (--len, its width in Xs, from the view). */
+.stats strong:has(small) { font-size: min(clamp(26px, 4.4vh, 34px), calc(190px / var(--len, 1))); }
 .stats strong small { display: block; margin-top: 2px; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 13px; color: var(--umber); }
 .record-ledger { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 8px 0 0; }
 .record-ledger div { padding: 0 16px; }
@@ -2851,11 +2865,14 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .cert-line { max-width: 800px; font-size: 17.5px; }
   .cert-why { max-width: 760px; font-size: 18.5px; }
   .stats strong { font-size: 38px; }
+  .stats strong:has(small) { font-size: min(38px, calc(190px / var(--len, 1))); }
   .record-ledger dd { font-size: 22px; }
   .relic-row { --medal: 40px; }
 }
 @media (max-width: 720px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats strong:has(small) { font-size: min(clamp(26px, 4.4vh, 34px), calc((50vw - 82px) * 1.3 / var(--len, 1))); }
+  .stats strong[style*="--digits"] { font-size: min(38px, calc((50vw - 82px) * 2.2 / var(--digits, 8))); }
   .record-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; }
   .record-ledger div { display: grid; align-content: end; padding: 0; }
   .record-ledger div + div { border-left: 0; }
@@ -3620,6 +3637,9 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-slip-open { grid-column: 1 / -1; font-family: var(--hand); font-size: 16px; line-height: 1; color: var(--oxblood); }
 .kept-unfold:hover, .kept-unfold:focus-visible { outline: none; background-color: var(--gilt); background-image: var(--tex-gilt); transform: rotate(0deg); }
 .kept-slip .key { font-size: 14px; padding: 9px 16px 7px; }
+/* Past the Ninth the numeral and its figures can want more than the foot of a small board: the key beside them takes two lines. */
+.kept-slip.beyond { max-width: 100%; }
+.kept-slip.beyond .key { min-width: 0; white-space: normal; }
 /* A short window makes a small board: the record closes up so it fits without scrolling. */
 @media (max-height: 820px) {
   .kept-sheet { padding: 10px 22px; }

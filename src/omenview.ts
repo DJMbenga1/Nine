@@ -1,4 +1,4 @@
-import { faceArt, millLines, roman } from './art';
+import { faceArt, millLines, numeralWidth, roman } from './art';
 import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, sealShape, severanceMark, stainedMark, unknownSign } from './art/omens';
 import { sealMark as drawnSeal } from './art/afflictions';
 import { LOOK_NEW } from './look';
@@ -515,6 +515,8 @@ export interface NoticeOptions {
 export function noticeMarkup(upcoming: MeasureChallenge | null, later: ChallengeModel['later'], ctx: RuleContext | null = null, options: NoticeOptions = {}): string {
   if (!upcoming) return '';
   const round = roman(upcoming.round);
+  // Past the Ninth the numeral stands alone under the word, so a long one has the whole of its field.
+  const beyond = upcoming.round > 9;
   const ordinary = upcoming.kind === 'clear';
   const open = !!options.open && !ordinary;
   let summary: string;
@@ -536,7 +538,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
     ? `<button type="button" class="notice-later" data-act="inspect" data-round="${later.round}" data-tip="omen">${omenSign(later.omens[0], 'omen-sign')}<span>Measure ${roman(later.round)}: <b>${omenNames(later.omens)}</b></span></button>`
     : '';
   const target = options.target
-    ? `<p class="notice-target"><span>Target</span><b${options.targetFull ? ` title="${options.targetFull}"` : ''}>${options.target}</b></p>`
+    ? `<p class="notice-target" style="--digits:${options.target.length}"><span>Target</span><b${options.targetFull ? ` title="${options.targetFull}"` : ''}>${options.target}</b></p>`
     : '';
   const more = ordinary ? ''
     : `<button type="button" class="notice-more" data-act="den-rules" aria-expanded="${open}" aria-controls="notice-rules"><span>Rules<span class="more-board"> &amp; board</span></span><i aria-hidden="true"></i></button>`;
@@ -548,9 +550,9 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
       </div>
       <div class="notice-board">${board}<button type="button" class="key notice-key" data-act="inspect" data-round="${upcoming.round}"><span>Inspect the board</span></button></div>
     </div>`;
-  return `<section class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}${open ? ' open' : ''}" aria-label="The next Measure">
+  return `<section class="omen-notice${upcoming.kind === 'omen' ? ` tier-${upcoming.tier ?? 'final'}` : ` ${upcoming.kind}`}${beyond ? ' beyond' : ''}${open ? ' open' : ''}" aria-label="The next Measure">
     <div class="notice-line">
-      <p class="notice-measure"><span>Next</span><b>Measure ${round}</b></p>
+      <p class="notice-measure" style="--len:${numeralWidth(upcoming.round)}">${beyond ? `<span>Next Measure</span><b>${round}</b>` : `<span>Next</span><b>Measure ${round}</b>`}</p>
       ${target}
       <div class="notice-summary">${summary}</div>
       ${after}

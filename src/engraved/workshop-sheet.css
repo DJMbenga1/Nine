@@ -364,7 +364,9 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-measure span { left: calc(5.6 * var(--pu)); top: calc(5.52 * var(--pu)); font: 400 calc(4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-measure b { left: calc(5.6 * var(--pu)); top: calc(13.6 * var(--pu)); font: 400 calc(7.4 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-target span { left: calc(69 * var(--pu)); translate: -50% 0; top: calc(5.52 * var(--pu)); font: 400 calc(4.6 * var(--pu)) / 0 var(--f-sc); letter-spacing: calc(0.4 * var(--pu)); }
-    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(69 * var(--pu)); translate: -50% 0; top: calc(12.82 * var(--pu)); font: 500 calc(7.6 * var(--pu)) / 0 var(--f-bod); }
+    :root.edition-engraved .den[data-theme="lab"] .notice-target b { left: calc(69 * var(--pu)); translate: -50% 0; top: calc(12.82 * var(--pu)); font: 500 min(calc(7.6 * var(--pu)), calc(52 * var(--pu) / var(--digits, 1))) / 0 var(--f-bod); }
+    /* A numeral too long for its field (--len, its width in Xs, from the view) is set smaller to stay before the rule, and so is a target. */
+    :root.edition-engraved .den[data-theme="lab"] .beyond .notice-measure b { font-size: min(calc(7.4 * var(--pu)), calc(52 * var(--pu) / var(--len, 1))); }
     /* The rules between: a fine one after the Measure, a vermilion one before what it holds against you. */
     :root.edition-engraved .den[data-theme="lab"] .notice-target::before,
     :root.edition-engraved .den[data-theme="lab"] .notice-summary::before {
@@ -993,7 +995,7 @@
       top: calc(261 * var(--pu));
       width: calc(104 * var(--pu));
       height: calc(19 * var(--pu));
-      font-size: calc(7 * var(--pu));
+      font-size: min(calc(7 * var(--pu)), calc(88 * var(--pu) / (7.4 + 0.8 * var(--len, 1))));
       line-height: calc(19.98 * var(--pu));
     }
     :root.edition-engraved .den[data-theme="lab"] .lever:active:not(:disabled) { transform: translate(calc(0.6 * var(--pu)), calc(0.6 * var(--pu))); }

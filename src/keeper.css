@@ -18,7 +18,7 @@
 .keeper-page header button { color: var(--rust); background:none; border:none; cursor:pointer; font:inherit; }
 .keeper-page h2 { font: 1.85em/1.1 var(--flavor); margin:.55em 0; text-align:center; }
 .keeper-page h3 { font: 1.15em var(--display); margin:1em 0 .3em; border-bottom:1px solid; }
-.keeper-page p { margin:.45em 0; }
+.keeper-page p { margin:.45em 0; overflow-wrap:anywhere; }
 .keeper-page blockquote { font: 1.27em/1.1 var(--hand); color:var(--hand-ink,var(--umber)); margin:.55em 0; }
 .keeper-page section > svg { float:right; height:4em; width:4em; margin:0 0 .35em .6em; }
 .keeper-page .key { display:block; margin:1em auto .6em; }
