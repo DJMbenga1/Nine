@@ -62,6 +62,10 @@
     pointer-events: none;
     z-index: 2147483001;
   }
+  /* Off the sheet the page scrolls, and its number goes with its head. */
+  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    .edition-engraved #app::after { position: absolute; }
+  }
   .edition-engraved #app:has(.screen.study) { --plate-no: "Pl. I."; }
   .edition-engraved #app:has(#world[data-at="table"]) { --plate-no: "Pl. II."; }
   .edition-engraved #app:has(#world[data-at="den"]) { --plate-no: "Pl. III."; }

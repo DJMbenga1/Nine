@@ -25,6 +25,10 @@
     }
     :root.edition-engraved .cabinet .slot.chosen b { color: var(--rubric); }
   }
+  /* On a phone the title fills the line, so it begins under the plate number. */
+  @media (max-width: 559px) {
+    :root.edition-engraved .cabinet-head { padding-top: 14px; }
+  }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */

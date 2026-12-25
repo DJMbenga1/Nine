@@ -85,6 +85,7 @@
       min-height: 100%;
       padding: 0 clamp(14px, 5vw, 32px) 22px;
       background: var(--leaf);
+      border: 3px double var(--print);
       color: var(--print);
       filter: none;
     }
@@ -96,7 +97,7 @@
       position: sticky;
       top: 0;
       z-index: 2;
-      box-shadow: 0 0 0 5px var(--leaf);
+      box-shadow: 5px 0 0 var(--leaf), -5px 0 0 var(--leaf), 0 5px 0 var(--leaf);
       display: grid;
       grid-template-columns: 1fr auto;
       align-items: center;
@@ -418,6 +419,11 @@
       min-height: 0;
     }
 
+  }
+
+  /* Off the sheet the case has no drawn leaf, so a rule marks its edge. */
+  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .overlay .reckon-sheet.case-sheet { border: 3px double var(--print); }
   }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
