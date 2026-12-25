@@ -799,6 +799,9 @@ export interface Sounds {
   toy(kind: StudyToy, step?: number): void;
 }
 
+/** The chime's figures by step, each higher than the last. All of them keep to D E F# A B, since a star can light over the table's music. */
+export const CHIMES = [[69, 74, 78], [71, 76, 81], [74, 78, 83], [78, 81, 86]] as const;
+
 const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
 
 // Fade both edges of the excerpt, accounting for the change in playback speed.
@@ -1262,7 +1265,7 @@ export function createSounds(muted: () => boolean): Sounds {
             break;
           case 'chime':
             foley(ctx, 'glass', 0, .038, .93);
-            [69, 74, 78].forEach((n, i) => harmonic(ctx, midi(n), i*.104, .036 - i*.005, 1.55));
+            (CHIMES[step] ?? CHIMES[0]).forEach((n, i) => harmonic(ctx, midi(n), i*.104, .036 - i*.005, 1.55));
             break;
           case 'drawer':
             foley(ctx, 'creak', 0, .072, 1.12);

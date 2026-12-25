@@ -3630,7 +3630,7 @@ function paint() {
 }
 
 /**
- * The music follows the practitioner: the study's piece in the study and its pages, the table's at the table
+ * The music follows the practitioner: the study's piece in the study, its pages and the room under it, the table's at the table
  * (under an Omen, its darker twin), the Shopkeeper's once the Workshop is in view (not while the record of the
  * Measure just kept still lies over the table) and over the rewards, the lament on the loss record.
  * The films supply their own audio. The closing victory record is silent. The drums follow how tense the Measure is.
@@ -3710,6 +3710,7 @@ function musicScene(): MusicScene | null {
     case 'select':
     case 'codex':
     case 'settings':
+    case 'downstairs':
       return 'study';
     case 'school':
     case 'cold-floor':
