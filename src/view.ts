@@ -953,15 +953,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
     else if (act === 'school-fire') {
       showFires(hooks.toy, Number(actEl.dataset.n), () => {
-        if (model?.screen === 'school') screen.innerHTML = schoolMarkup();
+        if (model?.screen === 'school') redrawRoom(schoolMarkup(), 'nav [data-act="school-fire"]');
       });
     } else if (act === 'school-compose') showCompose(hooks.toy);
     else if (act === 'school-archive') showArchive(hooks.toy, (code) => showComposition(hooks.toy, code));
     else if (act === 'school-ending') showSchoolEnding(hooks.toy);
     else if (act === 'school-morning') {
       toggleMorning(hooks.toy);
-      screen.innerHTML = schoolMarkup();
-      screen.querySelector<HTMLElement>('[data-act="school-morning"]')?.focus({ preventScroll: true });
+      redrawRoom(schoolMarkup(), 'nav [data-act="school-morning"]');
     }
     else if (act === 'lost-things') showCabinet(hooks.toy);
     else if (act === 'examination') showExamination(hooks.toy);
@@ -988,15 +987,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (model.screen === 'codex') actEl.textContent = sightWords();
     } else if (act === 'tenth-still') {
       showStill(hooks.toy, () => {
-        if (model?.screen === 'downstairs') screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        if (model?.screen === 'downstairs') redrawRoom(downstairsMarkup(bellFinds().visits, counterState()), '#below-title');
       });
     } else if (act === 'record-back') showRecordBack(hooks.toy, model.boardId, model.strokes);
     else if (act === 'letters') showLetters(hooks.toy);
     else if (act === 'other-counter') {
       const again = () => {
-        if (model?.screen !== 'downstairs') return;
-        screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
-        screen.querySelector<HTMLElement>('nav [data-act="other-counter"]')?.focus({ preventScroll: true });
+        if (model?.screen === 'downstairs') redrawRoom(downstairsMarkup(bellFinds().visits, counterState()), 'nav [data-act="other-counter"]');
       };
       if (!showCounter(hooks.toy, model.open, again)) {
         hooks.toy('creak');
@@ -2125,6 +2122,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** Buys the ware picked out, as its key would: a ware that cannot be bought says why. */
   function quickBuy() {
     (root.querySelector('#ware-detail .ware-buy[data-act="buy-ware"]') as HTMLElement | null)?.click();
+  }
+
+  /** The room downstairs or the schoolroom, drawn again: its page stays where it was scrolled, and `focus` is the key to go to. */
+  function redrawRoom(markup: string, focus: string) {
+    const top = screen.querySelector('.below-page')?.scrollTop ?? 0;
+    screen.innerHTML = markup;
+    screen.querySelector('.below-page')!.scrollTop = top;
+    screen.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
 
   /** Folds the next Measure's rules and its board out over the stand, or away again. */

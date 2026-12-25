@@ -4,7 +4,7 @@ import { hookBell, looseFeather, paleMoth, portraitBack, smallBottle, still, sto
 import { studyBells } from './art/bellwork';
 import { omenPlate } from './art/plates';
 import { STUDY_STONES, studyScene, type StudyStone } from './art/study';
-import { openPage } from './bellView';
+import { keepFocus, openPage } from './bellView';
 import { OMEN_DEFS } from './game/omens';
 import type { SecretOmen } from './game/ash';
 import {
@@ -219,7 +219,9 @@ export function showMark(play: Play): void {
     // It goes on to paper that has not been looked at yet.
     const { marks } = tenthFinds();
     if (marks.includes(where) && marks.length < 3) while (tenthFinds().marks.includes(disturbMoth())) { /* The next one. */ }
+    const bar = !!document.activeElement?.closest('.study-hands');
     room.settle?.();
+    if (bar) (document.querySelector<HTMLElement>('.study-hands [data-act="tenth-moth"]') ?? document.querySelector<HTMLElement>('.study-hands button'))?.focus({ preventScroll: true });
   }, { once: true });
 }
 
@@ -341,6 +343,7 @@ export const stillReady = (): boolean => tenthStage() === 'bottle';
 /** What he says about the empty bottle, downstairs. */
 export const STILL_NEWS = 'He looks at the empty bottle for some time, and then goes upstairs and comes back with the still. He has put out a saucer of water.';
 
+/** `done` runs once the ink is made and the page is closed, to clear the still away downstairs. */
 export function showStill(play: Play, done?: () => void): void {
   if (!stillReady()) return;
   takeThing('water');
@@ -353,7 +356,7 @@ export function showStill(play: Play, done?: () => void): void {
     const draw = (words: string) => {
       const { things } = tenthFinds();
       said.innerHTML = words;
-      keys.innerHTML = THINGS.filter((id) => things.includes(id)).sort().map((id) => `<button type="button" data-thing="${id}"${order.includes(id) ? ' disabled' : ''}>Put in ${id === 'feather' ? 'the feather' : `the ${id}`}</button>`).join('');
+      keys.innerHTML = THINGS.filter((id) => things.includes(id)).sort().map((id) => `<button type="button" data-thing="${id}"${things.length < THINGS.length || order.includes(id) ? ' disabled' : ''}>Put in ${id === 'feather' ? 'the feather' : `the ${id}`}</button>`).join('');
     };
     const missing = 3 - tenthFinds().things.length;
     draw(missing ? `You have ${listed(tenthFinds().things)}. The pot wants ${missing === 1 ? 'one more thing' : 'two more things'}. The back of the picture says what.` : 'You have ash, water and a feather. He has lit the coals. “In whatever order you like,” he says. “I find it matters.”');
@@ -380,7 +383,8 @@ export function showStill(play: Play, done?: () => void): void {
       showSightOnRoot();
       said.innerHTML = '<span class="below-line">“Oh dear. I had rather hoped they’d run out of that.”</span><br>It is ash. It is the color of the paper until you know to look for it, and now you know. He puts the cork in for you. His hand is not quite steady.<br><b>Ash sight.</b> There has always been a tenth ink in the Codex, in this room and in the one above. The key for it is in the study. Look at the backs of the three plates.';
       keys.innerHTML = '';
-      done?.();
+      keepFocus(page);
+      if (done) page.addEventListener('close', done, { once: true });
     });
   });
 }
