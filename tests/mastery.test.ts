@@ -44,6 +44,7 @@ import {
   progressOf,
   snapshot,
   study,
+  studyBonuses,
 } from '../src/game/mastery';
 import { buildSignals } from '../src/game/affinity';
 import { suppressionOf } from '../src/game/omens';
@@ -86,13 +87,13 @@ const FIXTURES: Record<FormationId, { layout: Record<number, Color>; patch: Part
   linked: { layout: paint([0, 1, 2, 3, 4]), patch: { previousCompleted: [0] } },
   restoration: { layout: paint([0, 1, 2]), patch: { scoredLines: [0] } },
   exchange: { layout: paint([0, 1, 3, 11, 19]), patch: { previousCompleted: [0], action: 'move', movedStoneId: 's3', movedFrom: 2 } },
-  bridge: { layout: paint([0, 1, 2, 3, 4, 5, 6]), patch: { previousCompleted: [0, 2] } },
+  bridge: { layout: paint([0, 1, 2, 3, 4, 5, 6]), patch: { previousCompleted: [0, 2], reflectionAwarded: true } },
   spectrum: {
     layout: { ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 18], 'green') },
-    patch: { previousCompleted: [0, 4], equilibriumAwarded: true },
+    patch: { previousCompleted: [0, 4] },
   },
-  equilibrium: { layout: { ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 18]) }, patch: { previousCompleted: [0, 4] } },
-  'perfect-ring': { layout: paint([0, 1, 2, 3, 4, 5, 6, 7]), patch: { previousCompleted: [0, 1, 2] } },
+  reflection: { layout: paint([0, 1, 2, 4, 5, 6]), patch: { previousCompleted: [0] } },
+  'perfect-ring': { layout: paint([0, 1, 2, 3, 4, 5, 6, 7]), patch: { previousCompleted: [0, 1, 2], reflectionAwarded: true } },
 };
 
 /** A table to play on: any board, stones laid by colour, a target out of reach. */
@@ -154,14 +155,14 @@ describe('formation values', () => {
     const table = Object.fromEntries(FORMATION_IDS.map((id) => [id, [FORMATION_DEFS[id].practice, FORMATION_DEFS[id].base, FORMATION_DEFS[id].perLevel]]));
     expect(table).toEqual({
       simple: [5, 0, 30],
-      linked: [4, 30, 45],
+      linked: [3, 40, 55],
       restoration: [4, 15, 40],
-      double: [3, 50, 50],
-      exchange: [3, 50, 65],
-      bridge: [2, 70, 80],
-      spectrum: [2, 150, 200],
-      equilibrium: [2, 75, 125],
-      'perfect-ring': [1, 300, 350],
+      double: [3, 55, 55],
+      exchange: [3, 105, 120],
+      bridge: [3, 150, 165],
+      spectrum: [2, 375, 450],
+      reflection: [3, 300, 450],
+      'perfect-ring': [1, 1000, 1000],
     });
   });
 
@@ -169,9 +170,9 @@ describe('formation values', () => {
     expect(formationBonus('restoration', 1)).toBe(15);
     expect(formationBonus('restoration', 3)).toBe(95);
     expect(formationBonus('restoration', 9)).toBe(335);
-    expect(formationBonus('linked', 2)).toBe(75);
-    expect(formationBonus('linked', 3)).toBe(120);
-    expect(formationBonus('perfect-ring', 40)).toBe(300 + 39 * 350);
+    expect(formationBonus('linked', 2)).toBe(95);
+    expect(formationBonus('linked', 3)).toBe(150);
+    expect(formationBonus('perfect-ring', 40)).toBe(1000 + 39 * 1000);
     expect(formationBonus('simple', 1000)).toBe(999 * 30);
   });
 
@@ -192,7 +193,7 @@ describe('formation values', () => {
     expect(nextBreakthrough(3)).toBeNull();
     expect(STUDY_PRICES).toEqual({ study: 4, advanced: 8 });
     expect(STUDY_LEVELS).toEqual({ study: 1, advanced: 3 });
-    expect(STUDY_WEIGHTS).toEqual({ study: 65, advanced: 25, breakthrough: 10 });
+    expect(STUDY_WEIGHTS).toEqual({ study: 65, advanced: 25, breakthrough: 20 });
   });
 });
 
@@ -212,14 +213,14 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES.double.layout);
     expect(scored.mills.map((mill) => mill.formation)).toEqual(['double', 'double']);
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
-    // 30 in stones and the Level I Double bonus of 50 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([80, 80]);
+    // Five stones across two lines, each with its Level I Double bonus.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([85, 75]);
   });
 
-  it('gives two Perfect Rings closed at once two practice', () => {
-    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], equilibriumAwarded: true });
-    expect(scored.achievements.filter((award) => award.id === 'perfect-ring')).toHaveLength(2);
-    expect(completionsOf(scored).find((entry) => entry.id === 'perfect-ring')?.count).toBe(2);
+  it('scores one of two Perfect Rings closed at once, for one practice', () => {
+    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], reflectionAwarded: true });
+    expect(scored.achievements.filter((award) => award.id === 'perfect-ring')).toHaveLength(1);
+    expect(completionsOf(scored)).toEqual([{ id: 'perfect-ring', count: 1 }]);
   });
 
   it('earns nothing for resonance, which completes no line', () => {
@@ -227,7 +228,6 @@ describe('completions', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, FIXTURES['perfect-ring'].patch);
     expect(scored.resonance.length).toBeGreaterThan(0);
     expect(completionsOf(scored)).toEqual([
-      { id: 'linked', count: 1 },
       { id: 'perfect-ring', count: 1 },
     ]);
   });
@@ -291,14 +291,25 @@ describe('practice', () => {
     }
   });
 
+  it('advances Reflection every third award and leaves Spectrum alone', () => {
+    let state = blank();
+    for (const expected of [300, 300, 300, 750, 750, 750, 1200, 1200, 1200]) {
+      const score = scoreOf(FIXTURES.reflection.layout, { previousCompleted: [0], mastery: state.mastery });
+      expect(score.achievements.map(award => award.id)).toEqual(['reflection']);
+      expect(score.achievements.reduce((sum, award) => sum + award.points, 0)).toBe(expected);
+      state = practise(state, score).state;
+    }
+    expect(state.mastery).toMatchObject({ spectrum: 1, reflection: 4 });
+  });
+
   it('carries practice past a threshold toward the next level', () => {
-    // Perfect Ring needs one: two rings at once at 0/1 go up two levels.
-    const scored = scoreOf(paint([...Array(16).keys()]), { previousCompleted: [0, 1, 2, 4, 5, 6], equilibriumAwarded: true });
-    const gain = practiceFrom(blank(), scored).find((entry) => entry.id === 'perfect-ring')!;
-    expect(gain).toEqual({ id: 'perfect-ring', earned: 2, practice: 0, need: 1, from: 1, to: 3 });
-    // Spectrum needs two: one already earned, two more, is a level and one over.
+    const scored = scoreOf(FIXTURES['perfect-ring'].layout, FIXTURES['perfect-ring'].patch);
+    // Perfect Ring needs one: two extra practice from The First Figure make three levels.
+    expect(practiceFrom(blank(), { ...scored, firstFigure: { id: 'perfect-ring', extra: 2 } }))
+      .toEqual([{ id: 'perfect-ring', earned: 3, practice: 0, need: 1, from: 1, to: 4 }]);
+    // Two practice at 1/2 advance one level and leave one.
     const state = withProgress(blank(), (p) => { p.practice.spectrum = 1; });
-    const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 150 }, { id: 'spectrum' as const, points: 150 }], mills: [] };
+    const twice = { ...scored, achievements: [{ id: 'spectrum' as const, points: 375 }, { id: 'spectrum' as const, points: 375 }], mills: [] };
     expect(practiceFrom(state, twice)).toEqual([{ id: 'spectrum', earned: 2, practice: 1, need: 2, from: 1, to: 2 }]);
   });
 
@@ -386,13 +397,13 @@ describe('Omens and mastery', () => {
 
   it('pays owned mastery and its breakthrough without an Omen', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned);
-    // (30 + Double V 250) × 3 on each line.
-    expect(scored.mills.map((mill) => mill.total)).toEqual([840, 840]);
+    // Three and two stones respectively, plus Double V 275 on each line, then ×3.
+    expect(scored.mills.map((mill) => mill.total)).toEqual([915, 885]);
   });
 
   it('treats every formation as mastery I under The False Geometry, and silences its breakthrough', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['false-geometry']);
-    expect(scored.mills.map((mill) => mill.total)).toEqual([80, 80]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([85, 75]);
     expect(scored.mills.every((mill) => !mill.multipliers.some((m) => m.breakthrough))).toBe(true);
     // The Double Mill was still made: it earns its practice.
     expect(completionsOf(scored)).toEqual([{ id: 'double', count: 1 }]);
@@ -400,12 +411,12 @@ describe('Omens and mastery', () => {
 
   it('removes every bonus and breakthrough under The Great Forgetting, and still teaches', () => {
     const scored = scoreOf(FIXTURES.double.layout, owned, ['great-forgetting']);
-    expect(scored.mills.map((mill) => mill.total)).toEqual([30, 30]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([30, 20]);
     const ring = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, ...owned }, ['great-forgetting']);
     const award = ring.achievements.find((entry) => entry.id === 'perfect-ring');
     expect(award?.points).toBe(0);
     expect(award?.breakthrough).toBeUndefined();
-    expect(completionsOf(ring).map((entry) => entry.id)).toEqual(['linked', 'perfect-ring']);
+    expect(completionsOf(ring).map((entry) => entry.id)).toEqual(['perfect-ring']);
   });
 
   it('gives nothing for a formation an Omen prevents', () => {
@@ -430,7 +441,7 @@ describe('Omens and mastery', () => {
     const played = placeStone(omened, 0, 0);
     // Double I on each line, and no breakthrough, under the Omen.
     for (const mill of played.score!.mills) {
-      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(50);
+      expect(mill.flats.find((flat) => flat.label === 'Double Mill')?.amount).toBe(55);
       expect(mill.multipliers.some((m) => m.breakthrough)).toBe(false);
     }
     expect(played.state.mastery.double).toBe(6);
@@ -474,7 +485,7 @@ describe('breakthroughs', () => {
 
   it('applies once to each line of a Double Mill', () => {
     const scored = scoreOf(FIXTURES.double.layout, { breakthroughs: { double: 1 } });
-    expect(scored.mills.map((mill) => mill.total)).toEqual([160, 160]);
+    expect(scored.mills.map((mill) => mill.total)).toEqual([170, 150]);
     for (const mill of scored.mills) expect(mill.multipliers.filter((m) => m.breakthrough === 'double')).toHaveLength(1);
     expect(scored.mills[0].multipliers[0].label).toBe('Double Mill Breakthrough ×2');
   });
@@ -490,12 +501,12 @@ describe('breakthroughs', () => {
   it('multiplies a board-wide award, never the lines beneath it', () => {
     const scored = scoreOf(FIXTURES['perfect-ring'].layout, { ...FIXTURES['perfect-ring'].patch, breakthroughs: { 'perfect-ring': 3 } });
     const ring = scored.achievements.find((award) => award.id === 'perfect-ring')!;
-    expect(ring).toMatchObject({ points: 1200, base: 300, breakthrough: 4 });
-    expect(scored.mills[0].total).toBe(60);
+    expect(ring).toMatchObject({ points: 4000, base: 1000, breakthrough: 4 });
+    expect(scored.mills[0].total).toBe(80);
     const spectrum = scoreOf(FIXTURES.spectrum.layout, { ...FIXTURES.spectrum.patch, breakthroughs: { spectrum: 1 } });
-    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 300, base: 150, breakthrough: 2 });
-    const equilibrium = scoreOf(FIXTURES.equilibrium.layout, { ...FIXTURES.equilibrium.patch, breakthroughs: { equilibrium: 2 } });
-    expect(equilibrium.achievements.find((award) => award.id === 'equilibrium')).toMatchObject({ points: 225, base: 75, breakthrough: 3 });
+    expect(spectrum.achievements[0]).toMatchObject({ id: 'spectrum', points: 750, base: 375, breakthrough: 2 });
+    const reflection = scoreOf(FIXTURES.reflection.layout, { ...FIXTURES.reflection.patch, breakthroughs: { reflection: 2 } });
+    expect(reflection.achievements.find((award) => award.id === 'reflection')).toMatchObject({ points: 900, base: 300, breakthrough: 3 });
   });
 
   it('multiplies a Crown of Rings award after the crown, once', () => {
@@ -505,8 +516,8 @@ describe('breakthroughs', () => {
       rings: [1],
       breakthroughs: { 'perfect-ring': 1 },
     });
-    // The third ring closed: 300 × 3, then the breakthrough's ×2.
-    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 1800, base: 900, breakthrough: 2 });
+    // The third ring closed: 1000 × 3, then the breakthrough's ×2.
+    expect(scored.achievements.find((award) => award.id === 'perfect-ring')).toMatchObject({ points: 6000, base: 3000, breakthrough: 2 });
   });
 
   it('lets resonance carry the larger direct score without applying the breakthrough again', () => {
@@ -552,14 +563,26 @@ describe('breakthroughs', () => {
 /* ───────────── studies and breakthroughs in the Workshop ───────────── */
 
 describe('the study bay', () => {
+  it('shows the owned breakthrough in the award and the change from studying', () => {
+    const bonus = studyBonuses('spectrum', 3, 4, 1, false);
+    expect(bonus).toEqual({ from: 2550, to: 3450, factor: 2 });
+    expect(bonus.to - bonus.from).toBe(900);
+    expect(studyBonuses('spectrum', 3, 4, 0, false)).toEqual({ from: 1275, to: 1725, factor: 1 });
+  });
+
+  it('counts an Advanced Study per Double Mill line, including the Corpus and the current tier once', () => {
+    const bonus = studyBonuses('double', 5, 8, 2, true);
+    expect(bonus).toEqual({ from: 1650, to: 2640, factor: 3 });
+  });
+
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {
     let state = workshop([{ id: 'linked', type: 'study' }]);
-    state = withProgress(state, (p) => { p.practice.linked = 3; });
+    state = withProgress(state, (p) => { p.practice.linked = 2; });
     const bought = buyMastery(state, 0);
     expect(bought.ok).toBe(true);
     expect(bought.state.money).toBe(46);
     expect(bought.state.mastery.linked).toBe(2);
-    expect(bought.state.progress?.practice.linked).toBe(3);
+    expect(bought.state.progress?.practice.linked).toBe(2);
     expect(bought.state.progress?.studied.linked).toBe(1);
     expect(bought.state.formationCounts.linked).toBe(state.formationCounts.linked);
   });
@@ -626,7 +649,7 @@ describe('the study bay', () => {
     expect(leaveShop(bought.state).mastery.simple).toBe(2);
   });
 
-  it('draws the three kinds at about 65 / 25 / 10, and only legal breakthroughs', () => {
+  it('draws the three kinds at about 58 / 22 / 20, and only legal breakthroughs', () => {
     const ready = workshop([], { mastery: { ...createRun(1).mastery, restoration: 3 } });
     const tally = (state: GameState) => {
       const count: Record<StudyKind, number> = { study: 0, advanced: 0, breakthrough: 0 };
@@ -642,9 +665,9 @@ describe('the study bay', () => {
     };
     const shares = tally(ready);
     expect(shares.total).toBeGreaterThan(500);
-    expect(shares.study).toBeCloseTo(0.65, 1);
-    expect(shares.advanced).toBeCloseTo(0.25, 1);
-    expect(shares.breakthrough).toBeCloseTo(0.1, 1);
+    expect(shares.study).toBeCloseTo(0.8 * 65 / 90, 1);
+    expect(shares.advanced).toBeCloseTo(0.8 * 25 / 90, 1);
+    expect(shares.breakthrough).toBeCloseTo(0.2, 1);
     // With nothing ready the breakthrough's share goes to the studies, in their own proportion.
     const none = tally(workshop([]));
     expect(none.breakthrough).toBe(0);
@@ -686,12 +709,12 @@ describe('the study bay', () => {
 
 describe('relic-granted mastery', () => {
   it('raises Bridge mastery for The Keystone and keeps the practice already earned', () => {
-    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'] } });
-    state = withProgress(state, (p) => { p.practice.bridge = 1; });
+    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
+    state = withProgress(state, (p) => { p.practice.bridge = 2; });
     const result = placeStone(state, 0, 3);
     expect(result.score?.mills[0].formation).toBe('bridge');
-    // One practice reached Bridge II; The Keystone adds a level after it.
-    expect(result.practice).toEqual([{ id: 'bridge', earned: 1, practice: 0, need: 2, from: 1, to: 2 }]);
+    // The third practice reaches Bridge II before The Keystone adds a level.
+    expect(result.practice).toEqual([{ id: 'bridge', earned: 1, practice: 0, need: 3, from: 1, to: 2 }]);
     expect(result.granted).toEqual([{ id: 'bridge', from: 2, to: 3, relic: 'the-keystone' }]);
     expect(result.state.mastery.bridge).toBe(3);
     expect(result.state.progress?.granted.bridge).toBe(1);
@@ -702,7 +725,7 @@ describe('relic-granted mastery', () => {
 
   it('raises the four direct masteries for Threefold Pact after Spectrum, practice kept', () => {
     let state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17], 'green') }, ['green'], {
-      patch: { relics: ['threefold-pact'], equilibriumAwarded: true },
+      patch: { relics: ['threefold-pact'], reflectionAwarded: true },
     });
     state = withProgress(state, (p) => { p.practice.linked = 2; });
     const result = placeStone(state, 0, 18);
@@ -714,15 +737,15 @@ describe('relic-granted mastery', () => {
   });
 
   it('gives a Measure begun again back what it taught, and keeps what was bought', () => {
-    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'] } });
+    let state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { patch: { relics: ['the-keystone'], reflectionAwarded: true } });
     state = study(state, 'linked', 1);
-    state = withProgress(state, (p) => { p.breakthroughs.linked = 1; p.practice.bridge = 1; });
+    state = withProgress(state, (p) => { p.breakthroughs.linked = 1; p.practice.bridge = 2; });
     state = { ...state, measureStart: snapshot(state) };
     const played = placeStone(state, 0, 3).state;
     expect(played.mastery.bridge).toBe(3);
     const undone = forget(played);
     expect(undone.mastery.bridge).toBe(1);
-    expect(undone.progress?.practice.bridge).toBe(1);
+    expect(undone.progress?.practice.bridge).toBe(2);
     expect(undone.mastery.linked).toBe(2);
     expect(undone.progress?.breakthroughs.linked).toBe(1);
     // A Measure begun again through the game gives the same back.

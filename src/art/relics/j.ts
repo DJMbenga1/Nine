@@ -197,7 +197,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       ['M47.6 32 C51 33.4 54.6 35.2 58.1 36.7', INK.lapis],
     ];
     return [
-      k.part(drop, INK.umber, 1.2),
+      k.part(drop, k.finish(INK.umber, 'glass'), 1.2),
       k.tone(drop, INK.bone, 0.2),
       k.tone(T('M10.6 27.4 L13 30 L21.4 26.6 L21.4 23.2 C18.2 23.8 14.6 26 10.6 27.4 Z'), INK.bone, 0.3),
       k.tone(T('M13 34 L21.4 37.4 L36 32 Z'), INK.lacquer, 0.4),
@@ -423,7 +423,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.glint('M13.4 48 C16 46.6 22 45.6 28 45.4', 0.9),
       k.part(knob, INK.lacquer, 1),
       k.part(dome, INK.lacquer, 1.2),
-      k.inlay(stone, INK.vellum, 1.1),
+      k.inlay(stone, k.finish(INK.vellum, 'emerald'), 1.1),
       k.shade('M44.8 39.6 C45 43.6 40 46.4 32.6 46.8 C27.4 47 23.2 46.2 21.2 44.4 C28 45.4 39 44.6 44.8 39.6 Z', 50, 1.1, 0.6),
       k.line('M19.8 40.4 C25.6 43.2 36.4 43.4 44.8 39.8', 1.5, INK.bone, 0.9),
       k.glint('M22.4 38.6 C23.4 36.4 26.6 35 30.8 34.6', 1.2),

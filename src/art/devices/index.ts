@@ -7,9 +7,10 @@ import { draw as balance } from './balance';
 import { draw as carillon } from './carillon';
 import { draw as prism } from './prism';
 import { draw as reckoner } from './reckoner';
+import { draw as scribe } from './scribe';
 import { deviceMarkup, drawDevice, type DeviceDraw } from './kit';
 
-const DEVICES: Record<InstrumentId, DeviceDraw | null> = { astrolabe, carillon, balance, automaton, prism, reckoner };
+const DEVICES: Record<InstrumentId, DeviceDraw | null> = { astrolabe, carillon, balance, automaton, prism, reckoner, scribe };
 const drawn = new Map<InstrumentId, string>();
 
 /** The drawing inside a device, from its own seed: the same every time. Null for one not drawn yet. */

@@ -1,10 +1,10 @@
-import { BOARDS, boardOf, uncoveredLinks } from './boards';
+import { BOARDS, boardOf, inversionOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
 import { wildAtPoint, winningColor } from './color';
 import type { BoardId, EngravingId, Stone } from './types';
 
 export type { BoardGeometry, Point };
-export { BOARDS, BOARD_IDS, boardOf, inversionOf, isBoardAvailable, isCrooked, uncoveredLinks, withCrooked } from './boards';
+export { BOARDS, BOARD_IDS, HIDDEN_BOARD_IDS, RING_DIRECTION, boardOf, carryGrooves, inversionOf, placeOf, pointAt, turnedRings, isBoardAvailable, isCrooked, uncoveredLinks, withCrooked } from './boards';
 
 /** The Classic board. Existing callers that read these constants still see the original geometry. */
 export const CLASSIC = BOARDS.classic;
@@ -15,6 +15,39 @@ export const MILL_NAMES = CLASSIC.millNames;
 export const RING_MILLS = CLASSIC.rings;
 export const NEIGHBORS = CLASSIC.neighbors;
 export const MILLS_AT = CLASSIC.millsAt;
+
+const OPPOSITES = new Map<BoardId, number[]>();
+
+/** Each point's opposite, half a circle about the board's center. The Nexus center is its own. */
+export function oppositeOf(boardId: BoardId): number[] {
+  let map = OPPOSITES.get(boardId);
+  if (!map) {
+    map = inversionOf(boardOf(boardId));
+    OPPOSITES.set(boardId, map);
+  }
+  return map;
+}
+
+// A glass needs a different point to reflect, even when copied or moved by a relic.
+export function canHostEngraving(boardId: BoardId, pos: number, id: EngravingId): boolean {
+  return id !== 'looking-glass' || oppositeOf(boardId)[pos] !== pos;
+}
+
+const oppositeLines = new WeakMap<BoardGeometry, number[]>();
+
+/** A half turn must map every point to a different mill. Nexus has two self-opposite lines. */
+export function oppositeMill(geometry: BoardGeometry, mill: number): number | undefined {
+  let lookup = oppositeLines.get(geometry);
+  if (!lookup) {
+    const opposite = inversionOf(geometry);
+    lookup = geometry.mills.map((line, i) => {
+      const [a, b, c] = line.map(pos => opposite[pos]);
+      return geometry.millsAt[a].find(j => j !== i && geometry.mills[j].includes(b) && geometry.mills[j].includes(c)) ?? -1;
+    });
+    oppositeLines.set(geometry, lookup);
+  }
+  return lookup[mill] >= 0 ? lookup[mill] : undefined;
+}
 
 export function millsSharePosition(a: number, b: number, geometry: BoardGeometry = CLASSIC): boolean {
   const left = geometry.mills[a];

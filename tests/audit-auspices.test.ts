@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { AUSPICE_CONFIG, drawAuspices } from '../src/game/auspices';
 import { BOARD_IDS, boardOf, completeMillIds } from '../src/game/board';
 import type { BoardGeometry } from '../src/game/boards';
-import { affectedPoints, clearMeasure, closedPoints, lineAccepts, suppressionFor } from '../src/game/challenge';
+import { affectedPoints, clearMeasure, closedPoints, drawSchedule, lineAccepts, suppressionFor } from '../src/game/challenge';
 import { ORDINARY_COLORS } from '../src/game/color';
 import { AUSPICE_DEFS } from '../src/game/defs';
-import { challengeFor, chooseLiving, createRun, leaveShop, placeStone, restartRound, setTarget } from '../src/game/game';
+import { challengeFor, chooseLiving, createRun, leaveShop, placeStone, restartRound, setSchedule, setTarget } from '../src/game/game';
 import type { Auspice, BoardId, EngravingId, GameState, MeasureChallenge } from '../src/game/types';
 import { asOrdinary, stone } from './helpers';
 
@@ -20,7 +20,7 @@ const planned = (round: number) => (round > 9 ? AUSPICE_CONFIG.endless : AUSPICE
 /** The Measure as play draws it: the Attempt's own challenge and the Omens' rules. */
 function draw(board: BoardId, seed: number, round: number, engravings?: EngravingId[][]) {
   const geometry = boardOf(board);
-  const measure = challengeFor(createRun(seed, { board }), round);
+  const measure = challengeFor(setSchedule(createRun(seed, { board }), drawSchedule(seed).schedule), round);
   const rules = suppressionFor(measure);
   const auspices = drawAuspices({ seed, round, geometry, measure, engravings: engravings ?? bare(geometry), fixed: rules.fixed, division: rules.division });
   return { geometry, measure, auspices };
@@ -28,7 +28,7 @@ function draw(board: BoardId, seed: number, round: number, engravings?: Engravin
 
 /** Every board, a spread of seeds, Measures I to XII. */
 const samples = BOARD_IDS.flatMap((board) => Array.from({ length: 30 }, (_, i) => i + 1).flatMap((seed) => {
-  const run = createRun(seed, { board });
+  const run = setSchedule(createRun(seed, { board }), drawSchedule(seed).schedule);
   const geometry = boardOf(board);
   return Array.from({ length: 12 }, (_, r) => r + 1).map((round) => {
     const measure = challengeFor(run, round);
@@ -114,8 +114,8 @@ describe('no Confluence under The Narrow Door (K43)', () => {
     expect(rare).toBeGreaterThan(50);
   });
 
-  it('seed 45, Measure VI, as played: The Narrow Door, and no Confluence on the board', () => {
-    let state = createRun(45, { board: 'classic' });
+  it('draws no Confluence when a Workshop sends the player into The Narrow Door', () => {
+    let state = setSchedule(createRun(45, { board: 'classic' }), ['stillness', 'division', 'hollow']);
     while (state.round < 6) state = leaveShop(setTarget(state, 0));
     expect(state.challenge.measure?.omens).toContain('division');
     expect(state.auspices?.length).toBe(planned(6));
@@ -318,8 +318,8 @@ describe('what the README and the Codex say of the Auspices (K50, K51, K52)', ()
   it('the Codex lets an Auspice fall on an engraved point when nowhere else is free, and names the condition', () => {
     const view = read('src/view.ts');
     expect(view).not.toMatch(/An Auspice never falls on an engraved point/);
-    expect(view).toMatch(/falls on an engraved point only when the board leaves nowhere else/);
-    expect(view).toMatch(/first mill formed through its point that meets its condition/);
+    expect(view).toMatch(/use engraved points only if necessary/);
+    expect(view).toMatch(/first mill through that point that meets its condition/);
   });
 
   it('names every Auspice as the game does', () => {

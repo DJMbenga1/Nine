@@ -17,6 +17,7 @@
  * so a strong action in a modest build wakes the board, and the hundredth large action of a powerful
  * build does not shake it as hard as the first.
  */
+import { isDirectFormation } from './game/defs';
 import type { ActionScore, BoardAchievementId, DirectFormation } from './game/types';
 import type { Tempo } from './settings';
 import type { Tier } from './strain';
@@ -38,7 +39,7 @@ export interface ActionShape {
   /** Lines that scored directly. */
   mills: number;
   formations: DirectFormation[];
-  /** Spectrum, Equilibrium, Perfect Ring. */
+  /** Spectrum, Reflection, Perfect Ring. */
   board: BoardAchievementId[];
   /** The largest multiplier any one line carried, percentages included (×2 then +30% is 2.6). */
   factor: number;
@@ -86,7 +87,7 @@ export function shapeOf(score: ActionScore | null | undefined, extra: { kept?: b
   const depth = score.resonance.reduce((most, award) => Math.max(most, award.distance), 0);
   const kept = !!extra.kept
     || score.rubyGains.length > 0
-    || score.infusionGains.length > 0
+    || (score.orchardGains?.length ?? 0) > 0 || score.infusionGains.length > 0
     || score.aftermath.amber.length > 0
     || score.aftermath.jasper.length > 0
     || score.aftermath.crucible.length > 0
@@ -97,7 +98,7 @@ export function shapeOf(score: ActionScore | null | undefined, extra: { kept?: b
   return {
     points,
     mills: score.mills.length,
-    formations: score.mills.map((mill) => mill.formation),
+    formations: score.mills.map((mill) => mill.formation).filter(isDirectFormation),
     board: score.achievements.map((award) => award.id),
     factor,
     depth,
@@ -275,4 +276,15 @@ export type Crossing = 'narrow' | 'clear' | 'overwhelming';
 export function crossingOf(score: bigint, target: bigint): Crossing {
   const over = ratio(score, target);
   return over >= 2 ? 'overwhelming' : over >= 1.2 ? 'clear' : 'narrow';
+}
+
+/** Holds in milliseconds before tempo scaling. Reserve the longest finish
+ * for the last line of an exceptional action, even with many replays. */
+export function millTiming(level: Level, lastLine: boolean) {
+  return {
+    stone: [0, 180, 180, 220, 255, 270, 280][level],
+    subtotal: [0, 310, 310, 420, 490, 525, 550][level],
+    factor: [0, 410, 410, 480, 550, 600, 640][level],
+    finish: lastLine ? [0, 580, 580, 740, 940, 1140, 1340][level] : 760,
+  };
 }

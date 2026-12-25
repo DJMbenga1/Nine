@@ -1,0 +1,15 @@
+{
+  "name": "ninefold-desktop",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.1"
+  },
+  "scripts": {
+    "start": "electron main.cjs"
+  },
+  "dependencies": {
+    "steamworks.js": "0.4.0"
+  }
+}

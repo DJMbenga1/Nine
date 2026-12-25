@@ -16,9 +16,9 @@
  */
 @supports (--engraved: 1) {
   /* Off the sheet the leaf is not shown: ./table.css lays the table out on its own. */
-  :root.edition-engraved .table-leaf { display: none; }
+  :root.edition-engraved :is(.table-leaf, .table-foot, .table-pause) { display: none; }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved {
       --pu: calc(min(100vw, 160vh) / 480);
       --f-fell: 'IM Fell English', serif;
@@ -27,18 +27,47 @@
       --f-hand: 'Caveat', cursive;
     }
 
+    /* The lesson can use the empty space below the plate when no relic or Omen needs it. */
+    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note {
+      top: auto;
+      bottom: clamp(16px, 3vh, 30px);
+      width: min(74vw, 740px);
+      padding: 10px 16px;
+      font-size: clamp(16px, 1.4vw, 21px);
+      text-wrap: balance;
+    }
+    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note::before {
+      content: 'The First Lesson';
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      translate: -50% -60%;
+      background: var(--leaf);
+      color: var(--rubric);
+      padding-inline: .8em;
+      font: .85em var(--f-sc);
+      letter-spacing: .08em;
+    }
+
     /* The plate carries its own plate mark and number. */
     :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .world[data-at="table"])::before { visibility: hidden; }
     :root.edition-engraved #app:has(> :where(#screen) > .world[data-at="table"])::after { visibility: hidden; }
 
+    /* Focus can reach the next room while the veil is down. Keep the two
+       rooms fixed so focus cannot scroll the entire board off the page. */
+    :root.edition-engraved .world { overflow: clip; }
     :root.edition-engraved .track > .table { overflow: hidden; }
 
     /* ───────────── the sheet ───────────── */
 
     :root.edition-engraved .instrument {
+      /* Keep a fixed lane for ability controls so the board never jumps when an offer opens. */
+      --relic-space: clamp(88px, 10vh, 110px);
+      --pu: calc(min(100vw, 160vh - var(--relic-space) * 1.6) / 480);
       position: absolute;
       left: 50%;
-      top: 50%;
+      top: calc(50% - var(--relic-space) / 2);
       width: calc(480 * var(--pu));
       height: calc(300 * var(--pu));
       max-width: none;
@@ -56,6 +85,152 @@
       pointer-events: none;
     }
     :root.edition-engraved .table-leaf svg { display: block; width: 100%; height: 100%; }
+
+    /* The side panel already names the Omen. Keep the top groove clear. */
+    :root.edition-engraved .table[data-omen] .board-omen { display: none; }
+    /* The lower margin belongs first to the lesson, the Omen or a relic.
+       Otherwise it carries the current choice and the keys that apply to it. */
+    :root.edition-engraved body:not(:has(#lesson-note:not([hidden])))
+      .instrument:has(.relic-tray[hidden]) .table-foot:not([hidden]) {
+      position: absolute;
+      top: calc(100% + var(--relic-space) / 2);
+      translate: 0 -50%;
+      inset-inline: 3%;
+      display: flex;
+      align-items: center;
+      gap: 1em;
+      color: var(--print);
+      font: 400 clamp(15px, 7 * var(--pu), 21px)/1.2 var(--f-fell);
+    }
+    .table-foot.seal-foot { justify-content: space-between; }
+    .table-foot.seal-foot::before { display: none; }
+    .table-foot.seal-foot div { flex-direction: column; gap: .18em; align-items: start; }
+    .table-foot.seal-foot div:last-child { align-items: end; }
+    .table-foot::before {
+      content: "";
+      order: 1;
+      flex: 1;
+      border-top: 3px double var(--plate-edge);
+    }
+    .table-foot div { display: flex; align-items: center; gap: .9em; }
+    .table-foot b { font: 1.15em var(--f-sc); text-transform: capitalize; color: var(--rubric); }
+    .table-foot i { color: var(--hand-ink); }
+    .table-foot div:last-child { order: 2; }
+    .table-foot span { white-space: nowrap; }
+    .instrument:not(:has(.face :is(.seat, .piece):focus)) .point-key,
+    .instrument:not(:has(:is(#hand .card, .face .seat, .face .piece):focus)) .inspect-key { display: none; }
+    .table-foot kbd {
+      display: inline-block;
+      margin-right: .14em;
+      min-width: 1.6em;
+      padding: .14em .38em;
+      border: 1px solid var(--print);
+      box-shadow: 1px 2px var(--print);
+      text-align: center;
+      font: .9em/1.15 var(--f-sc);
+      background: var(--mark);
+    }
+
+    :root.edition-engraved .instrument .stage.record-open .frame { z-index: 20; }
+    /* Keep the score beside the settlement. Both columns turn together if
+       a long list of formations or rewards exceeds the available height. */
+    :root.edition-engraved .frame .measure-record:not(.folded) {
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      color: var(--print);
+    }
+    :root.edition-engraved .frame .measure-record:not(.folded)::before {
+      inset: 0;
+      background: #21190f66;
+      box-shadow: 0 0 0 100vmax #21190f66;
+    }
+    :root.edition-engraved .frame .kept-sheet {
+      --receipt: clamp(15px, calc(7 * var(--pu)), 21px);
+      width: min(88vw, 46 * var(--receipt));
+      max-width: none;
+      max-height: 80vh;
+      padding: 1.25em 1.65em 1.4em;
+      font-size: var(--receipt);
+      background: var(--leaf);
+      border: 1.5px solid var(--print);
+      outline: 1px solid var(--print);
+      outline-offset: -6px;
+      box-shadow: 4px 5px 0 #24190f59;
+      transform: none;
+    }
+    :root.edition-engraved .frame .kept-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 0 1.15em;
+      scrollbar-width: thin;
+    }
+    :root.edition-engraved .kept-body > :is(.hand-eyebrow, .hand-title, .kept-challenge) {
+      grid-column: 1 / -1;
+    }
+    :root.edition-engraved .kept-body .hand-eyebrow {
+      font: .85em var(--f-sc);
+      letter-spacing: .08em;
+      color: var(--rubric);
+      margin: 0 0 .45em;
+      padding-bottom: .35em;
+      border-bottom: 3px double var(--print);
+    }
+    :root.edition-engraved .kept-body .hand-title {
+      font: 2em/1.15 var(--f-fell);
+      margin-bottom: .22em;
+    }
+    :root.edition-engraved .kept-body .hand-title .underline { display: none; }
+    :root.edition-engraved .kept-challenge { font-size: 1em; margin-bottom: .85em; }
+    :root.edition-engraved .kept-result { min-width: 0; }
+    :root.edition-engraved .kept-score > b { font-size: 2.2em; }
+    :root.edition-engraved .kept-score > span { font-size: 1.3em; }
+    :root.edition-engraved .kept-score .kept-reading { max-width: 4em; }
+    :root.edition-engraved .kept-margin { font-size: 1.2em; }
+    :root.edition-engraved .kept-seal {
+      margin: .25em 0 .45em;
+      font: .94em/1.2 var(--f-fell);
+      color: var(--hand-ink);
+    }
+    :root.edition-engraved .kept-figures dt { font-size: .77em; letter-spacing: .02em; }
+    :root.edition-engraved .kept-figures dd { font-size: 1.23em; }
+    :root.edition-engraved .kept-forms { gap: .65em; }
+    :root.edition-engraved .kept-forms :is(ul,p) { font-size: 1em; }
+    :root.edition-engraved .kept-sheet h4 { font-size: .87em; letter-spacing: .06em; }
+    :root.edition-engraved .kept-payment {
+      border-left: 1px solid var(--plate-edge);
+      padding: 0 .2em 0 1.15em;
+    }
+    :root.edition-engraved .kept-payment .kept-purse-head { margin: 0 0 .5em; }
+    :root.edition-engraved .kept-purse-head b { font-size: 1.4em; color: var(--rubric); }
+    :root.edition-engraved .kept-purse { font: 1em/1.42 var(--f-fell); }
+    :root.edition-engraved .kept-purse b { font-size: 1em; }
+    :root.edition-engraved .kept-purse .kept-reward { font: 1.06em/1.12 var(--f-hand); margin-block: .35em; }
+    :root.edition-engraved .kept-purse .now {
+      margin-top: .45em;
+      padding-top: .3em;
+      border-top: 3px double var(--print);
+      font: 1.14em var(--f-sc);
+    }
+    :root.edition-engraved .kept-keys {
+      border-top: 1px solid var(--plate-edge);
+      margin-top: 1em;
+      padding-top: .85em;
+    }
+    :root.edition-engraved .kept-keys .key {
+      min-height: 40px;
+      padding-inline: 1.6em;
+      font-size: .94em;
+    }
+    :root.edition-engraved .frame .measure-record.folded {
+      inset: 100% auto auto 50%;
+      width: max-content;
+      translate: -50% 0;
+    }
+    :root.edition-engraved .frame .kept-slip {
+      margin-top: calc(5 * var(--pu));
+      transform: none;
+    }
 
     /* The case's rooms are only places now: what is in them is laid on the leaf. */
     :root.edition-engraved .instrument .pediment,
@@ -96,6 +271,29 @@
     :root.edition-engraved .instrument .frame::before,
     :root.edition-engraved .instrument .frame::after { content: none; }
 
+    :root.edition-engraved .table[data-omen] .instrument {
+      --pu: calc(min(84vw, 160vh - var(--relic-space) * 1.6 - 5vh) / 480);
+      top: calc(50% - var(--relic-space) / 2 + 1.5vh);
+    }
+    :root.edition-engraved .table[data-omen] .table-leaf {
+      box-shadow: 0 0 0 2px #98734e, 0 0 0 6px #17141a, 0 0 0 7px #806443;
+    }
+    :root.edition-engraved .table[data-omen] .omen-margin {
+      width: min(10vw, 14vh);
+      height: 116%;
+      top: -5%;
+    }
+
+    :root.edition-engraved .instrument:has(.relic-tray[hidden]):not(:has(.table-foot:not([hidden], .seal-foot))) .omen-foot {
+      display: block;
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 50%;
+      translate: -50% 0;
+      width: 66%;
+      height: calc(var(--relic-space) - 20px);
+    }
+
     /* What the plate prints is read from the page, not shown twice. */
     :root.edition-engraved .instrument .gauge-label,
     :root.edition-engraved .instrument .purse > .label,
@@ -112,7 +310,6 @@
     :root.edition-engraved .instrument .crest .plaque-art,
     :root.edition-engraved .instrument .crest .sunburst,
     :root.edition-engraved .instrument .crest .grille,
-    :root.edition-engraved .instrument .omen-ghost,
     :root.edition-engraved .instrument .coin-pile,
     :root.edition-engraved .instrument .cog,
     :root.edition-engraved .instrument .bag-key > svg,
@@ -141,7 +338,7 @@
       border: 0;
       background: none;
       box-shadow: none;
-      font: 500 calc(15 * var(--pu)) / 0 var(--f-bod);
+      font: 500 calc(60 * var(--pu) / var(--digits, 4)) / 0 var(--f-bod);
       letter-spacing: 0;
       white-space: nowrap;
       color: var(--print);
@@ -158,29 +355,77 @@
     }
     :root.edition-engraved .instrument .odometer > span i,
     :root.edition-engraved .instrument .odometer > span span { font: inherit; color: inherit; letter-spacing: 0; }
-    :root.edition-engraved .instrument .reckon-slip {
+    /* The last gain and the Degree flank the title (x 190–290).
+       Both are controls, even while the Seal is in progress. */
+    :root.edition-engraved .instrument .odometer .reckon-slip {
       position: absolute;
-      left: calc(112 * var(--pu));
-      top: calc(44.82 * var(--pu));
+      left: calc(121 * var(--pu));
+      top: calc(21 * var(--pu));
+      width: calc(60 * var(--pu));
+      height: calc(29 * var(--pu));
       margin: 0;
-      padding: 0;
-      border: 0;
-      background: none;
+      padding: 0 calc(5 * var(--pu)) 0 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: calc(1.5 * var(--pu));
+      border: 1px solid var(--hand-ink);
+      background: transparent;
+      color: var(--print);
       box-shadow: none;
-      rotate: -1.5deg;
-      transform-origin: 0 0;
       clip-path: none;
-      height: 0;
-      overflow: visible;
-      font: 400 calc(6.6 * var(--pu)) / 0 var(--f-hand);
+      transform: none;
       letter-spacing: 0;
       white-space: nowrap;
-      color: var(--hand-ink);
     }
-    :root.edition-engraved .instrument .reckon-slip[hidden] { display: none; }
-    :root.edition-engraved .instrument .reckon-slip i,
-    :root.edition-engraved .instrument .reckon-slip b { font: inherit; color: inherit; }
-    :root.edition-engraved .instrument .reckon-slip:hover { text-decoration: underline; text-decoration-thickness: calc(0.3 * var(--pu)); }
+    :root.edition-engraved .instrument .odometer .reckon-slip[hidden] { display: none; }
+    :root.edition-engraved .instrument .odometer .reckon-slip i {
+      display: block;
+      font: calc(7.5 * var(--pu))/1 var(--f-sc);
+    }
+    :root.edition-engraved .instrument .odometer .reckon-slip b {
+      font: 600 calc(9 * var(--pu))/1 var(--f-bod);
+      color: var(--rubric);
+      text-decoration: none;
+    }
+    :root.edition-engraved .instrument .odometer .reckon-slip::after {
+      content: '';
+      position: absolute;
+      right: calc(4 * var(--pu));
+      width: calc(2.6 * var(--pu));
+      height: calc(2.6 * var(--pu));
+      border-top: 1px solid;
+      border-right: 1px solid;
+      rotate: 45deg;
+    }
+    :root.edition-engraved .instrument .pediment .degree-live:not([hidden]) {
+      position: absolute;
+      left: calc(296 * var(--pu));
+      top: calc(20 * var(--pu));
+      width: calc(60 * var(--pu));
+      height: calc(31 * var(--pu));
+      font-size: calc(7 * var(--pu));
+      white-space: nowrap;
+      gap: .35em;
+      padding: 0;
+      pointer-events: auto;
+    }
+    :root.edition-engraved .degree-live .degree-sun { width: 3em; height: 3em; }
+    :root.edition-engraved .degree-live small {
+      display: block;
+      font: calc(6.8 * var(--pu))/1.2 var(--f-fell);
+      color: var(--print);
+      letter-spacing: 0;
+    }
+    :root.edition-engraved .instrument .odometer .reckon-slip:is(:hover, :focus-visible) {
+      background: var(--leaf);
+      border-color: var(--rubric);
+    }
+    :root.edition-engraved .instrument .pediment :is(.degree-live, .reckon-slip):focus-visible {
+      outline: 2px solid var(--rubric);
+      outline-offset: 2px;
+    }
 
     /* The board's name, under NINEFOLD on the title slip. */
     :root.edition-engraved .instrument .crest .maker {
@@ -307,6 +552,12 @@
       box-shadow: none;
       color: var(--mark);
     }
+    :root.edition-engraved .instrument .challenge-plate .plate-sign {
+      position: absolute;
+      left: calc(4 * var(--pu));
+      top: calc(4.5 * var(--pu));
+      width: calc(8 * var(--pu));
+    }
     :root.edition-engraved .instrument .challenge-plate[hidden] { display: none; }
     :root.edition-engraved .instrument .challenge-plate .plate-icons {
       position: absolute;
@@ -352,6 +603,21 @@
       text-transform: lowercase;
       white-space: nowrap;
       color: var(--mark);
+    }
+
+    :root.edition-engraved .instrument .challenge-plate.paired .plate-text b {
+      top: calc(1.8 * var(--pu));
+      width: calc(67 * var(--pu));
+      font-size: calc(4.2 * var(--pu));
+      line-height: 1;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
+    }
+    :root.edition-engraved .instrument .challenge-plate.paired .plate-text i {
+      top: calc(13.5 * var(--pu));
+      font-size: calc(3.4 * var(--pu));
+      letter-spacing: calc(0.15 * var(--pu));
     }
 
     /* ───────────── Fig. 3: the actions, beads in a tray ───────────── */
@@ -406,12 +672,31 @@
 
     /* ───────────── Fig. 4: the purse and the bag ───────────── */
 
-    :root.edition-engraved .instrument .money {
+    :root.edition-engraved .instrument .purse {
       position: absolute;
-      left: calc(60 * var(--pu));
-      top: calc(225.32 * var(--pu));
+      left: calc(70 * var(--pu));
+      top: calc(210 * var(--pu));
+      width: calc(50 * var(--pu));
+      height: calc(36 * var(--pu));
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: calc(3 * var(--pu));
+    }
+    :root.edition-engraved .instrument .purse > .label {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      font: 400 calc(6 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.55 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .instrument .money {
+      position: static;
       margin: 0;
-      font: 500 calc(13 * var(--pu)) / 0 var(--f-bod);
+      font: 500 calc(13 * var(--pu)) / 1 var(--f-bod);
       letter-spacing: 0;
       white-space: nowrap;
       color: var(--print);
@@ -419,10 +704,10 @@
     }
     :root.edition-engraved .instrument .bag-key {
       position: absolute;
-      left: calc(20 * var(--pu));
-      top: calc(206 * var(--pu));
-      width: calc(86 * var(--pu));
-      height: calc(40 * var(--pu));
+      left: calc(15 * var(--pu));
+      top: calc(205 * var(--pu));
+      width: calc(49 * var(--pu));
+      height: calc(42 * var(--pu));
       margin: 0;
       padding: 0;
       border: 0;
@@ -431,11 +716,12 @@
     }
     :root.edition-engraved .instrument .bag-key > span {
       position: absolute;
-      left: calc(41 * var(--pu));
-      top: calc(34.76 * var(--pu));
+      left: 50%;
+      bottom: calc(2 * var(--pu));
+      translate: -50% 0;
       margin: 0;
-      font: 400 calc(4.6 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: calc(0.3 * var(--pu));
+      font: 400 calc(5.4 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: calc(0.15 * var(--pu));
       text-transform: lowercase;
       white-space: nowrap;
       color: var(--print);
@@ -486,9 +772,13 @@
       position: absolute;
       left: calc(38 * var(--pu));
       top: calc(12.78 * var(--pu));
-      width: calc(40 * var(--pu));
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      width: calc(67 * var(--pu));
       margin: 0;
-      font: 400 calc(5.4 * var(--pu)) / calc(5.67 * var(--pu)) var(--f-hand);
+      font: 400 calc(6.6 * var(--pu)) / calc(6 * var(--pu)) var(--f-hand);
       letter-spacing: 0;
       color: var(--hand-ink);
     }
@@ -579,12 +869,17 @@
     :root.edition-engraved .instrument .bridge-count::after { content: " "; }
     :root.edition-engraved .instrument .bridge[data-grade="4"] :is(.bridge-label, .bridge-count, .bridge-unit),
     :root.edition-engraved .instrument .bridge[data-grade="5"] :is(.bridge-label, .bridge-count, .bridge-unit) { color: var(--rubric); }
+    :root.edition-engraved .instrument .bridge:is(.held,.slack):not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: .65em;
+    }
+    :root.edition-engraved .instrument .bridge.slack .bridge-plate { display: none; }
     :root.edition-engraved .instrument .bridge-held {
-      position: absolute;
-      left: 100%;
-      top: calc(-0.3 * var(--pu));
-      margin-left: calc(3 * var(--pu));
-      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-hand);
+      position: static;
+      transform: none;
+      margin: 0;
+      font: italic calc(6 * var(--pu)) / 1 var(--f-fell);
       letter-spacing: 0;
       color: var(--hand-ink);
     }
@@ -593,12 +888,30 @@
       position: absolute;
       left: calc(14 * var(--pu));
       top: calc(288.76 * var(--pu));
+      bottom: auto;
+      transform: none;
       margin: 0;
       font: italic 400 calc(4.6 * var(--pu)) / 0 var(--f-fell);
       white-space: nowrap;
       color: var(--print);
     }
     :root.edition-engraved .instrument .hurry-hint[hidden] { display: none; }
+
+    :root.edition-engraved .instrument .stage .relic-tray {
+      position: absolute;
+      inset: 100% auto auto 50%;
+      translate: -50% 0;
+      margin-top: 0;
+      width: min(100%, 720px);
+      max-height: calc(var(--relic-space) - 8px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--hand-ink) var(--mark);
+    }
+    :root.edition-engraved .relic-tray .tray-controls:has(> .book-pages):has(> .tray-row) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
 
     /* ───────────── Fig. 6: the hand, in a specimen tray ───────────── */
 
@@ -618,6 +931,7 @@
     :root.edition-engraved .instrument .trough::before,
     :root.edition-engraved .instrument .trough::after { content: none; }
     :root.edition-engraved .instrument .hand {
+      min-height: 0;
       position: absolute;
       left: calc(3.5 * var(--pu));
       top: calc(3.5 * var(--pu));
@@ -703,6 +1017,80 @@
       transform: none;
     }
 
+    /* A lifted card would put its value outside the tray. Mark its cell instead. */
+    :root.edition-engraved .instrument #hand .card:is(:hover, .selected) {
+      transform: none;
+      background: var(--leaf);
+    }
+    :root.edition-engraved .instrument #hand .card.selected {
+      box-shadow: inset 0 0 0 max(2px, .85 * var(--pu)) var(--rubric);
+    }
+
+    /* The Satchel inserts a fifth compartment. Cover the plate's fixed
+       dividers with a three-over-two tray inside the original outer rim. */
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) {
+      inset: calc(2 * var(--pu));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 0;
+      background: var(--print);
+      border: calc(.4 * var(--pu)) solid var(--print);
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card {
+      grid-column: span 2;
+      background: var(--mark);
+      box-shadow: inset 0 0 0 calc(.22 * var(--pu)) var(--print);
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5):last-child) .card:nth-child(n+4) {
+      grid-column: span 3;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card > svg {
+      left: calc(50% - 10 * var(--pu));
+      width: calc(20 * var(--pu));
+      height: calc(20 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .base-value {
+      left: calc(50% + 5.4 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .name {
+      left: 4%;
+      top: calc(23 * var(--pu));
+      width: 92%;
+      height: auto;
+      max-height: calc(9 * var(--pu));
+      line-height: 1.05;
+      letter-spacing: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+    /* The Letter Opener with a Satchel makes seven. Returns can push the hand higher. */
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) .card {
+      grid-column: span 3;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7):last-child) .card:nth-child(n+5) {
+      grid-column: span 4;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(7)) .base-value {
+      left: auto;
+      right: calc(.6 * var(--pu));
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(9)) {
+      grid-template-rows: none;
+      grid-auto-rows: 50%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    :root.edition-engraved .instrument .hand:has(> .card:nth-child(5)) .card:is(:hover, :focus-visible, .selected) {
+      transform: none;
+      background: var(--leaf);
+      outline: calc(.8 * var(--pu)) double var(--rubric);
+      outline-offset: calc(-1 * var(--pu));
+    }
+
     /* ───────────── keys: printed slips ───────────── */
 
     :root.edition-engraved .instrument :is(#discard, #pile-key, .flank-keys .key) {
@@ -720,8 +1108,8 @@
       border-image-repeat: stretch;
       background: none;
       box-shadow: none;
-      font: 400 calc(4.4 * var(--pu)) / calc(11.62 * var(--pu)) var(--f-sc);
-      letter-spacing: calc(0.4 * var(--pu));
+      font: 400 max(11px, 5.6 * var(--pu)) / calc(11.62 * var(--pu)) var(--f-sc);
+      letter-spacing: .025em;
       text-transform: none;
       text-align: center;
       white-space: nowrap;
@@ -746,11 +1134,18 @@
     :root.edition-engraved .instrument :is(#discard, #pile-key, .flank-keys .key)::before { left: calc(3.42 * var(--pu)); right: auto; }
     :root.edition-engraved .instrument :is(#discard, #pile-key, .flank-keys .key)::after { right: calc(3.42 * var(--pu)); left: auto; }
 
-    :root.edition-engraved .instrument #discard { left: calc(386 * var(--pu)); top: calc(154 * var(--pu)); width: calc(54 * var(--pu)); font-size: calc(5 * var(--pu)); line-height: calc(11.7 * var(--pu)); }
+    :root.edition-engraved .instrument #discard { left: calc(386 * var(--pu)); top: calc(154 * var(--pu)); width: calc(54 * var(--pu)); font-size: max(11px, 5.6 * var(--pu)); line-height: calc(11.7 * var(--pu)); }
     :root.edition-engraved .instrument .drawer:has(#pile-key:not([hidden])) #discard { left: calc(368 * var(--pu)); width: calc(44 * var(--pu)); }
-    :root.edition-engraved .instrument #pile-key { left: calc(416 * var(--pu)); top: calc(154 * var(--pu)); width: calc(42 * var(--pu)); }
+    :root.edition-engraved .instrument #pile-key { left: calc(416 * var(--pu)); top: calc(154 * var(--pu)); width: calc(42 * var(--pu)); font-size: calc(5 * var(--pu)); }
+    :root.edition-engraved .instrument #pile-key::before,
+    :root.edition-engraved .instrument #pile-key::after { content: none; }
     :root.edition-engraved .instrument #pile-key b { font: 500 calc(4.6 * var(--pu)) / 0 var(--f-bod); }
-    :root.edition-engraved .instrument .flank-keys .book-key { left: calc(378 * var(--pu)); top: calc(253 * var(--pu)); width: calc(70 * var(--pu)); font-size: calc(5.2 * var(--pu)); line-height: calc(11.73 * var(--pu)); }
+    :root.edition-engraved .instrument .flank-keys :is(.book-key, .table-pause) {
+      top: calc(253 * var(--pu));
+      width: calc(46 * var(--pu));
+    }
+    :root.edition-engraved .instrument .flank-keys .book-key { left: calc(364 * var(--pu)); }
+    :root.edition-engraved .instrument .flank-keys .table-pause { left: calc(416 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys [data-act="mute"] { left: calc(364 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys [data-act="pace"] { left: calc(416 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys #end-round { left: calc(378 * var(--pu)); top: calc(282 * var(--pu)); width: calc(70 * var(--pu)); font-size: calc(5.2 * var(--pu)); line-height: calc(11.73 * var(--pu)); }
@@ -790,7 +1185,9 @@
       border: calc(0.35 * var(--pu)) solid var(--print);
       background: var(--leaf);
       box-shadow: none;
-      font: italic 400 calc(4.4 * var(--pu)) / calc(8.82 * var(--pu)) var(--f-fell);
+      font: italic 400 calc(5.2 * var(--pu)) / calc(8.5 * var(--pu)) var(--f-fell);
+      overflow: hidden;
+      text-overflow: ellipsis;
       letter-spacing: 0;
       text-align: center;
       white-space: nowrap;
@@ -832,6 +1229,8 @@
       background: none;
       box-shadow: none;
     }
+    /* The printed rack has two rows. The full collection stays in the case. */
+    :root.edition-engraved .instrument #relics > :nth-child(n + 11) { display: none; }
     :root.edition-engraved .instrument .medal::before { content: none; }
     :root.edition-engraved .instrument .medal > svg { width: 100%; height: 100%; }
     :root.edition-engraved .instrument .medal.starter-medal { outline: calc(1 * var(--pu)) solid var(--print); outline-offset: calc(-0.5 * var(--pu)); }
@@ -839,15 +1238,18 @@
     :root.edition-engraved .instrument .rack-more {
       position: absolute;
       left: calc(413 * var(--pu));
-      top: calc(244.5 * var(--pu));
+      top: calc(241.5 * var(--pu));
       translate: -50% 0;
       margin: 0;
       padding: 0;
       border: 0;
       background: none;
-      font: 400 calc(4.8 * var(--pu)) / 0 var(--f-hand);
+      width: calc(84 * var(--pu));
+      font: 400 calc(5 * var(--pu)) / 1.75 var(--f-sc);
       white-space: nowrap;
-      color: var(--hand-ink);
+      color: var(--rubric);
+      text-decoration: underline;
+      text-underline-offset: 0.16em;
     }
     :root.edition-engraved .instrument .rack-more[hidden] { display: none; }
   }

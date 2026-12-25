@@ -3,8 +3,8 @@
  * ./table-sheet.css, whose measure it shares.
  *
  * The page is a book open across the leaf (src/art/engraved/plates/omen.ts). The leaf, its gutter, the
- * plate's hatched shadow and the note at the foot are drawn under the Omen's own plate, and the tissue
- * guard over it; the left page's type, its box and its key are set here, where the prototype set them,
+ * plate's hatched shadow and the note at the foot are drawn under the Omen's own plate.
+ * The left page's type, its box and its key are set here, where the prototype set them,
  * in the plate's units (--pu). A line's place is given by its baseline, as the prototype gives it: with
  * a line as high as L, a face's baseline lies L/2 + K x size below the line's top (K is 0.27 for IM Fell,
  * 0.35 for EB Garamond).
@@ -15,8 +15,8 @@
   /* The page over the table is not the table's plate: its number is not shown over it. */
   :root.edition-engraved #app:has(> :where(#screen) > .omen-intro:not([hidden]) > .eg-omen)::after { visibility: hidden; }
 
-  /* Off the sheet the leaf and its tissue are not shown, nor the note about them. */
-  :root.edition-engraved .eg-omen :is(.omen-under, .omen-over, .omen-fist, .omen-sub) { display: none; }
+  /* Off the sheet the leaf and its annotations are hidden. */
+  :root.edition-engraved .eg-omen :is(.omen-under, .omen-fist, .omen-sub) { display: none; }
   :root.edition-engraved .eg-omen .omen-does {
     margin: 12px 0 0;
     padding: 8px 12px 6px;
@@ -24,6 +24,19 @@
     text-align: left;
   }
   :root.edition-engraved .eg-omen .omen-does-head { margin: 0 0 4px; font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; }
+  :root.edition-engraved .eg-omen .seal-rule {
+    margin: .6em 0 0;
+    border-top: 1px solid var(--hand-ink);
+    padding-top: .42em;
+    font: 16px/1.2 var(--f-fell);
+  }
+  :root.edition-engraved .eg-omen .seal-rule b {
+    display: block;
+    font-weight: 400;
+    font-family: var(--f-sc);
+    color: var(--rubric);
+    margin-bottom: .15em;
+  }
   :root.edition-engraved .eg-omen .omen-does-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 0 0; font-size: 14px; }
   :root.edition-engraved .eg-omen .omen-does-foot .omen-target { margin: 0; }
   :root.edition-engraved .eg-omen .omen-go { margin: 14px 0 0; }
@@ -64,14 +77,13 @@
       color: var(--print);
       text-align: left;
     }
-    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) {
+    :root.edition-engraved .eg-omen .omen-under {
       display: block;
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
-    :root.edition-engraved .eg-omen :is(.omen-under, .omen-over) svg { display: block; width: 100%; height: 100%; }
-    :root.edition-engraved .eg-omen .omen-over { z-index: 2; }
+    :root.edition-engraved .eg-omen .omen-under svg { display: block; width: 100%; height: 100%; }
 
     /* The Omen's plate, tipped in on the right page where the prototype set it; two lie side by side. */
     :root.edition-engraved .eg-omen .omen-leaf {
@@ -240,6 +252,25 @@
       font: 500 calc(7.4 * var(--tp)) / 0 var(--f-bod);
       letter-spacing: 0;
       color: var(--print);
+    }
+
+    /* With a Degree Seal, reserve the lower rule for the changing target.
+       Use the full column for the legend, especially with several point seals. */
+    :root.edition-engraved .eg-omen .seal-rule {
+      font: calc(6.5 * var(--tp))/1.2 var(--f-gar);
+    }
+    :root.edition-engraved .eg-omen:has(.seal-rule) .omen-title {
+      font-size: calc(19 * var(--pu));
+      line-height: 1.02;
+      text-wrap: balance;
+    }
+    :root.edition-engraved .eg-omen:has(.seal-rule) .omen-rule { max-width: none; }
+    :root.edition-engraved .eg-omen:has(.seal-rule) .omen-board-note {
+      font: calc(6.25 * var(--tp))/1.15 var(--f-gar);
+    }
+    :root.edition-engraved .eg-omen:has(.seal-rule) .omen-does {
+      margin-top: calc(7 * var(--tp));
+      padding-bottom: calc(4 * var(--tp));
     }
 
     /* The key, twelve below the box, and the printer's fist pointing at it. */

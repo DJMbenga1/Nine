@@ -1,8 +1,10 @@
+import { endingLine, pointFeedback } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
-import { boardOf } from '../src/game/board';
+import { BOARD_IDS, boardOf } from '../src/game/board';
+import { closedNow, createRun, editMeasure, moveRefusals, moveTargets, placeBlock, placementTargets } from '../src/game/game';
 import { AFFLICTION_KINDS, SEAL_KINDS, clearMeasure, prepareMeasure } from '../src/game/challenge';
-import { BALANCE, ENGRAVING_DEFS, emptyFormationLevels, targetForRound } from '../src/game/defs';
+import { ENGRAVING_DEFS, emptyFormationLevels } from '../src/game/defs';
 import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
 import { RELIC_DEFS } from '../src/game/relics';
@@ -23,7 +25,7 @@ import {
   ruleContext,
   ruleKey,
 } from '../src/omens';
-import { boardLayer, discSigns, inspectMarkup, layerKey, legend, noticeMarkup, omenIntroMarkup, plateMarkup } from '../src/omenview';
+import { boardLayer, discSigns, inspectMarkup, layerKey, legend, markedTargets, noticeMarkup, omenIntroMarkup, plateMarkup, socketTip, tableMeasure } from '../src/omenview';
 import { BEYOND, DEFEAT, OPENING, TRADITIONS, VICTORY } from '../src/lore';
 
 const CLEAN = /NaN|undefined|Infinity|null/;
@@ -92,8 +94,8 @@ describe('what an Omen silences is written beside it', () => {
     expect(masteryNote(omenMeasure('false-geometry', 6), 1, 2)).toMatch(/^Effective mastery: level I, no breakthrough, during The False Geometry\. Your mastery: level I, breakthrough ×2\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 4, 3)).toMatch(/No formation bonus or breakthrough during The Great Forgetting\. Your mastery: level IV, breakthrough ×3\. Practice is still earned\./);
     expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
-    expect(instrumentNote(omenMeasure('closed-eye', 6))).toMatch(/^Inactive during The Closed Eye\./);
-    expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Halved during/);
+    expect(instrumentNote(omenMeasure('closed-eye', 6))).toBeNull();
+    expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Inactive during/);
     expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Unread Marks/);
     expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
   });
@@ -128,6 +130,83 @@ describe('the Measure\'s marks on the table', () => {
       expect(legend(measure).some((entry) => entry.kind === kind)).toBe(true);
     }
     expect(boardLayer(clearMeasure(4), geometry, empty)).toBe('');
+  });
+
+  it('rings a marked destination only when the selected stone can enter', () => {
+    const run = createRun(7, { challenges: true, keepsakes: false });
+    const state = editMeasure(run, () => ({
+      ...clearMeasure(1), kind: 'affliction', severity: 'minor',
+      stained: [{ pos: 0, color: 'red' }], locked: [{ pos: 1, color: 'blue' }],
+      sealed: [2], insulated: [3], dormant: [4], discord: [[5, 6]],
+    }));
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', intrinsic: 'stone', rarity: 'common', baseValue: 10 };
+    state.hand = [stone, { ...stone, color: 'blue', id: 'blue' }];
+    state.board[4] = { ...stone, id: 'held' };
+    const rings = (legal: number[]) => markedTargets(state.challenge.measure, state.board, legal);
+    expect(rings(placementTargets(state, 0))).toEqual([0, 3]);
+    expect(rings(placementTargets(state, 1))).toEqual([0, 1, 3]);
+    expect(rings([4])).toEqual([]); // A swap with an occupied point.
+    expect(rings([])).toEqual([]);
+  });
+
+  it.each(BOARD_IDS)('answers every empty point on %s, even under stacked marks', boardId => {
+    const run = createRun(7, { board: boardId, keepsakes: false });
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', baseValue: 10 };
+    run.board[6] = stone;
+    run.hand = [{ ...stone, id: 'in-hand' }, { ...stone, id: 'wild', color: 'prismatic' }];
+    for (const steps of [0, 1, 3, 6]) {
+      const state = editMeasure(run, () => ({
+        ...clearMeasure(1, boardId), kind: 'affliction', steps,
+        stained: [{ pos: 0, color: 'blue' }, { pos: 5, color: 'red' }],
+        locked: [{ pos: 1, color: 'blue' }], alternating: [2], unstable: [3], discord: [[5, 6]],
+        sealed: [4], vanished: [7], fracture: [8, 9], cracked: [9], severed: [[10, 11]],
+        dormant: [10], insulated: [11], bound: [12], seals: [{ pos: 13, kind: 'royal', open: steps > 0 }],
+      }));
+      for (const selectedHand of [0, 1]) {
+        const blocked = placementTargets(state).flatMap(pos => {
+          const reason = placeBlock(state, selectedHand, pos);
+          return reason ? [{ pos, text: reason.text }] : [];
+        });
+        const model = {
+          phase: state.phase, animating: false, board: state.board, selectedHand, selectedPos: null,
+          challenge: { closed: [...closedNow(state)] }, legal: placementTargets(state, selectedHand), blocked,
+        };
+        const feedback = state.board.map((_, pos) => pointFeedback(model, pos));
+        const refused = new Set([4, 7, 9]);
+        if (steps === 0) refused.add(13); // Seal
+        if (steps === 3) refused.add(3);  // Instability
+        if (selectedHand === 0) {
+          refused.add(1); // Color Lock
+          refused.add(5); // Discord across Stained Glass
+          if (steps === 1) refused.add(2); // Alternation
+        }
+        expect(feedback.map(f => f.cue)).toEqual(state.board.map((stone, pos) =>
+          stone ? '' : refused.has(pos) ? 'no' : 'yes'));
+        for (const block of blocked) expect(feedback[block.pos].status).toBe(block.text);
+      }
+    }
+  });
+
+  it('distinguishes slides, swaps and refusals, and clears cues when play stops', () => {
+    const run = createRun(7, { keepsakes: false });
+    const stone: Stone = { id: 'red', type: 'ordinary', color: 'red', baseValue: 10 };
+    run.board[1] = { ...stone, intrinsic: 'trickster' };
+    run.board[0] = { ...stone, id: 'left' };
+    run.board[2] = { ...stone, id: 'right', color: 'blue' };
+    const state = editMeasure(run, () => ({
+      ...clearMeasure(1), kind: 'affliction', locked: [{ pos: 2, color: 'blue' }], stained: [{ pos: 9, color: 'red' }],
+    }));
+    const model = {
+      phase: state.phase, animating: false, board: state.board, selectedHand: null, selectedPos: 1,
+      challenge: { closed: [] }, legal: moveTargets(state, 1), blocked: moveRefusals(state, 1),
+    };
+    expect(pointFeedback(model, 0)).toEqual({ cue: 'yes', status: 'Legal target' });
+    expect(pointFeedback(model, 2)).toMatchObject({ cue: 'no', status: expect.stringContaining('Color Lock') });
+    expect(pointFeedback(model, 9)).toEqual({ cue: 'yes', status: 'Move here' });
+    expect(pointFeedback(model, 10).cue).toBe('');
+    expect(pointFeedback({ ...model, animating: true }, 9).cue).toBe('');
+    expect(pointFeedback({ ...model, phase: 'shop' }, 9).cue).toBe('');
+    expect(pointFeedback({ ...model, legal: [], blocked: [], selectedPos: null }, 2).cue).toBe('');
   });
 
   it('shows the Instability countdown and the current Alternation color together', () => {
@@ -189,10 +268,30 @@ describe('the Measure\'s marks on the table', () => {
     expect(disc).toMatch(/disc-sign tier-lesser revealed kept/);
   });
 
+  it('shows the unknown sign and tip if a revealed slot has no scheduled Omen', () => {
+    const empty = { round: 9, tier: 'final' as const, omens: [], kept: false, now: true };
+    const hidden = { ...empty, omens: null };
+    expect(discSigns([empty], false)).toBe(discSigns([hidden], false));
+    expect(socketTip(empty, null)).toBe(socketTip(hidden, null));
+  });
+
+  it('announces the Greater Omen after IV and shows it beside Measure V', () => {
+    const tip = socketTip({ round: 6, tier: 'greater', omens: null, kept: false, now: false }, null);
+    expect(tip).toContain('after Measure IV.');
+    const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 5);
+    const notice = noticeMarkup(next, { round: 6, omens: ['fixed-form'], tier: 'greater' });
+    expect(notice).toContain('data-act="inspect" data-round="6"');
+    expect(notice).toContain('Measure VI: <b>The Fixed Stars</b>');
+  });
+
   it('pins the next Measure and the Final Omen in the Workshop', () => {
     const next = prepareMeasure({ seed: 11, boardId: 'classic', enabled: true, schedule: [], pale: 'gold', combinedFrom: null }, 7, { severity: 'minor', kinds: ['dormant'] });
     const notice = noticeMarkup(next, { round: 9, omens: ['eclipse'], tier: 'final' });
-    expect(notice).toMatch(/Recorded for Measure VII/);
+    expect(noticeMarkup(next, { round: 9, omens: [], tier: 'final' })).not.toContain('notice-later');
+    const [summary, rules] = notice.split('<div class="notice-rules"');
+    expect(summary).toContain('data-act="inspect" data-round="9"');
+    expect(rules).not.toContain('data-round="9"');
+    expect(notice).toMatch(/Next · Measure VII/);
     expect(notice).toMatch(/Dormancy/);
     expect(notice).toMatch(/Measure IX: <b>The Long Shadow<\/b>/);
     expect(notice).toMatch(/data-act="inspect" data-round="7"/);
@@ -205,10 +304,10 @@ describe('the Measure\'s marks on the table', () => {
 describe('the closing words', () => {
   const all = [...OPENING, ...TRADITIONS.map((t) => t.text), VICTORY.title, ...VICTORY.lines, DEFEAT.title, ...DEFEAT.lines, BEYOND.title, BEYOND.line].join('\n');
 
-  it('use the brief\'s titles', () => {
+  it('name the outcome and next destination', () => {
     expect(VICTORY.title).toBe('The Ninth Is Complete');
-    expect(DEFEAT.title).toBe('The Board Falls Quiet');
-    expect(BEYOND.line).toBe('The manuscripts end here. Your studies need not.');
+    expect(DEFEAT.title).toBe('Attempt Over');
+    expect(BEYOND.line).toBe('Your next stop is the Workshop. Prepare for Measure X.');
   });
 
   it('never break the fourth wall or fall back on game words', () => {
@@ -247,10 +346,10 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
     const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], mastery, 'reckoner');
     expect(omenRule('hollow', null, ctx)).toContain('The Returning Note and Flamel\'s Hourglass');
     expect(omenRule('erasure', null, ctx)).toContain('Gilded and Onyx, on two of your stones');
-    expect(omenRule('unwritten', null, ctx)).toContain('Royal and Echo, on two points');
+    expect(omenRule('unwritten', null, ctx)).toContain('Royal and The Echo, on two points');
     expect(omenRule('extinguished', null, ctx)).toContain('your Eternal stones, your Ember stones, the Echo engraving and The Returning Note');
     expect(omenRule('false-geometry', null, ctx)).toContain('Simple Mill (level III)');
-    expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner adds half of what it knows, rounded down, and learns half as much.');
+    expect(omenRule('dimmed-instrument', null, ctx)).toBe('The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.');
     expect(omenRule('pale-stone', 'gold', ctx)).toContain('One of your stones is Gold.');
     expect(omenRule('pale-stone', 'gold', ctx)).toContain('A Mirror cannot copy the lost ability.');
     expect(omenRule('eclipse', null, ctx)).toContain('including the Onyx inscription and the Royal engraving.');
@@ -258,10 +357,7 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
 
   it('says plainly when the Omen has nothing of yours to touch', () => {
     const ctx = ruleContext(plain, [], [[], []], emptyFormationLevels(1), 'astrolabe');
-    // The Ninth's lowered target and its standard one, as the balance in play sets them.
-    expect(BALANCE.hollowNinthTarget).not.toBeNull();
-    expect(BALANCE.hollowNinthTarget).toBeLessThan(targetForRound(9));
-    expect(omenRule('hollow', null, ctx)).toBe(`Every relic is inactive. You have none at present. When it falls on the Ninth, that Measure's target is ${BALANCE.hollowNinthTarget} instead of ${targetForRound(9)}.`);
+    expect(omenRule('hollow', null, ctx)).toBe('Every relic is inactive. You have none at present.');
     expect(omenRule('unwritten', null, ctx)).toBe('Every engraving on the board is inactive. None has been cut yet.');
     expect(omenRule('erasure', null, ctx)).toBe('Every inscription is inactive. None of your stones has one at present.');
     expect(omenRule('pale-stone', 'ruby', ctx)).toContain('None of your stones is Pearl at present.');
@@ -287,9 +383,46 @@ describe('each Omen\'s rule, as written for one Attempt', () => {
   });
 });
 
+it('keeps the Omen through the last move on a loss', () => {
+  const omen = omenMeasure('black-sun', 9);
+  expect(tableMeasure('playing', omen, null, false)).toBe(omen);
+  expect(tableMeasure('defeat', omen, null, true)).toBe(omen);
+  expect(tableMeasure('defeat', omen, null, false)).toBe(omen);
+});
+
+it.each(['shop', 'victory'] as const)('keeps the Omen through winning playback before %s and switches to the recorded board', phase => {
+  const omen = phase === 'shop' ? omenMeasure('broken-serpent', 6) : omenMeasure('black-sun', 9);
+  const recorded = { ...omen };
+  expect(tableMeasure(phase, omen, null, true)).toBe(omen);
+  expect(tableMeasure(phase, omen, recorded, false)).toBe(recorded);
+  expect(tableMeasure(phase, omen, null, false)).toBeNull();
+});
+
+it('reuses marks when moving elsewhere but redraws occupied fractures and unstable points', () => {
+  const measure: MeasureChallenge = { ...clearMeasure(3), kind: 'omen', fracture: [1], unstable: [2], steps: 3 };
+  const stone: Stone = { id: 'a', type: 'ordinary', color: 'red', baseValue: 10 };
+  const key = layerKey(measure, [null, null, null]);
+  expect(layerKey(measure, [stone, null, null])).toBe(key);
+  expect(layerKey(measure, [null, stone, null])).not.toBe(key);
+  expect(layerKey(measure, [null, null, stone])).not.toBe(key);
+});
+
 it('redraws when an Affliction moves or changes kind within a Measure', () => {
   const measure: MeasureChallenge = { ...clearMeasure(4), kind: 'affliction', bound: [2], afflictions: ['binding'] };
   const key = layerKey(measure, []);
   expect(layerKey({ ...measure, bound: [3] }, [])).not.toBe(key);
   expect(layerKey({ ...measure, bound: [], dormant: [2], afflictions: ['dormant'] }, [])).not.toBe(key);
+});
+
+describe('Attempt results', () => {
+  it('reports an action limit with the score, target and exact shortfall', () => {
+    expect(endingLine({ round: 5, ending: 'actions', lastScore: '379', lastTarget: '400' }))
+      .toBe('Measure V. You ran out of actions. You scored 379 of 400, 21 points short.');
+  });
+
+  it('distinguishes a blocked board and subtracts large scores before formatting', () => {
+    const message = endingLine({ round: 12, ending: 'stuck', lastScore: '9007199254740992', lastTarget: '9007199254740993' });
+    expect(message).toContain('could not place, move or discard');
+    expect(message).toContain('1 point short');
+  });
 });

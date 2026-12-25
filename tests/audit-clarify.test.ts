@@ -35,15 +35,15 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
   };
 
   it('says so, as The Miser does', () => {
-    expect(RELIC_DEFS['tax-rebate'].effect).toContain('Restocking does not count.');
+    expect(RELIC_DEFS['tax-rebate'].effect).toContain('first time it scores');
     expect(RELIC_DEFS['the-dividend'].effect).toContain('restocking do not count');
     expect(RELIC_DEFS.miser.effect).toContain('Restocking does not count as buying.');
   });
 
-  it('earns nothing for $6 of restocks, and $2 for $6 of purchases', () => {
+  it('records only the price of the bought stone, excluding restocks and culls', () => {
     const opened = visit('tax-rebate');
-    // $2, then $4: six dollars, and none of it a purchase.
-    const restocked = restockShop(restockShop(opened).state).state;
+    // Free, then $2 and $4. No purchases.
+    const restocked = restockShop(restockShop(restockShop(opened).state).state).state;
     expect(restocked.money).toBe(opened.money - 6);
     expect(restocked.memory.spent).toBe(0);
     expect(leaveShop(restocked).money).toBe(leaveShop({ ...restocked, relics: [] }).money);
@@ -54,7 +54,8 @@ describe('The Returned Tithe and The Piece of Eight count purchases, never a res
     const bought = buyService(stock.state, cull, stock.state.bag[0].id, null);
     expect(bought.ok).toBe(true);
     expect(bought.state.memory.spent).toBeGreaterThanOrEqual(6);
-    expect(leaveShop(bought.state).money).toBe(leaveShop({ ...bought.state, relics: [] }).money + 2);
+    expect(leaveShop(bought.state).money).toBe(bought.state.money);
+    expect(bought.state.tithes).toEqual({ [stock.state.reserved![0]]: opened.shop!.stock[0].price });
   });
 });
 
@@ -79,9 +80,9 @@ describe('The Rekindling: a rekindled Ember has not burned out', () => {
   });
 });
 
-describe('Echo scores a stone again once each action', () => {
+describe('Echo scores a stone twice more once each action', () => {
   it('says so, as scoring does (tests/synergy.test.ts holds the rule)', () => {
-    expect(ENGRAVING_DEFS.echo.effect).toContain('once each action, however many mills it scores in');
+    expect(ENGRAVING_DEFS.echo.effect).toContain('twice more on its first direct mill each action');
   });
 });
 
@@ -121,11 +122,11 @@ describe('Last Rites begins the Measure again, and what the failed try brought s
     expect(replayed.replayed).toBe(true);
     expect(replayed.state.score).toBe(0);
     expect(replayed.state.actions).toBe(state.openingActions + 5);
-    // The Gilded stone's pay and The Historian's +5 for a first Simple Mill are not lost.
+    // The Gilded stone's pay and The Historian's +8 for a first Simple Mill are not lost.
     expect(replayed.state.money).toBeGreaterThan(state.money);
     expect(replayed.state.money).toBe(lost.state.money);
-    expect(replayed.state.relicGrowth?.historian).toBe(5);
-    expect(lost.state.relicGrowth?.historian).toBe(5);
+    expect(replayed.state.relicGrowth?.historian).toBe(8);
+    expect(lost.state.relicGrowth?.historian).toBe(8);
     // And the replay is a fresh Measure: its once-a-Measure memory starts again.
     expect(replayed.state.memory.seen).toEqual([]);
     expect(allStones(replayed.state).length).toBe(allStones(state).length);

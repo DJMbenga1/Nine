@@ -154,8 +154,8 @@ function hatchSvg(): string {
 function wareWindowSvg(): string {
   const W = 55;
   const H = 76;
-  const ground = toneLines([0, 0, W, H], 90, 1.2, (x, y) => 0.12 + 0.3 * smooth(20, 46, Math.hypot(x - W / 2, (y - 38) * 1.1)), { r: rand(3309) });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 4}" height="${H * 4}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="none" stroke="${PRINT}">${ground.replace(/stroke="[^"]*"/g, '')}</g><rect x="0.25" y="0.25" width="${n2(W - 0.5)}" height="${n2(H - 0.5)}" fill="none" stroke="${PRINT}" stroke-width="0.5"/></svg>`;
+  const ground = toneLines([0, 0, W, H], 90, 2.8, (x, y) => 0.31 * smooth(28, 46, Math.hypot(x - W / 2, (y - 38) * 1.1)), { r: rand(3309), max: .88 });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 4}" height="${H * 4}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g fill="none" stroke="${PRINT}">${ground.replace(/stroke="[^"]*"/g, '')}</g><path d="M0 6V0H6M49 0H55V6M55 70V76H49M6 76H0V70" fill="none" stroke="${PRINT}" stroke-width=".9"/></svg>`;
 }
 
 /** The leaf: paper, with a few brown spots of age, on a tile large enough that they do not seem to repeat. */

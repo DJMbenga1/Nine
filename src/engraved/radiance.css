@@ -1,0 +1,156 @@
+/* The die and the fan share a nine-part brass wheel, cut in the inks of the table. */
+@supports (--engraved: 1) {
+  :root.edition-engraved .instrument {
+    --sun-leaf: var(--leaf);
+    --sun-ink: var(--print);
+    --sun-gold: #daa447;
+    --sun-red: #b63720;
+  }
+  :root.edition-engraved .table[data-omen] .instrument {
+    --sun-gold: #ffce70;
+    --sun-red: #db6344;
+  }
+  :root.edition-engraved .face .rose-hand {
+    fill: var(--rubric);
+    stroke: var(--print);
+    stroke-width: .16;
+  }
+  :root.edition-engraved .mill-seal[data-level="4"] { width: 54%; font-size: 54cqw; }
+  :root.edition-engraved .mill-seal[data-level="5"] { width: 59%; font-size: 59cqw; }
+  :root.edition-engraved .mill-seal[data-level="6"] { width: 64%; font-size: 64cqw; }
+  :root.edition-engraved .mill-seal.struck {
+    --seal-gold: #dfa73f;
+    --seal-band: #922414;
+  }
+  :root.edition-engraved .mill-seal .sun-work {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  :root.edition-engraved .mill-seal.struck .strike-rays { opacity: .38; }
+  :root.edition-engraved .mill-seal:has(> .formation-crest) {
+    width: 60%;
+    font-size: 60cqw;
+  }
+  :root.edition-engraved .mill-seal[data-formation] b { -webkit-text-stroke: .009em; }
+  :root.edition-engraved .mill-seal svg.formation-crest {
+    position: absolute;
+    width: 27%;
+    left: 36.5%;
+    top: -1.5%;
+  }
+  @container (max-width: 420px) {
+    :root.edition-engraved .mill-seal:has(> .formation-crest) { width: 68%; font-size: 68cqw; }
+  }
+  :root.edition-engraved .mill-seal .seal-relic {
+    position: absolute;
+    box-sizing: border-box;
+    top: 1%;
+    left: 38%;
+    width: 24%;
+    aspect-ratio: 1;
+    background: #f7e9c4;
+    color: #201811;
+    padding: 2.4%;
+    border: .01em solid #211914;
+    border-radius: 50%;
+    box-shadow: 0 0 0 .008em #f7e9c4, 0 0 0 .013em #211914;
+  }
+  :root.edition-engraved .seal-relic:is(.rare,.legendary) {
+    border-color: #a12619;
+    box-shadow: 0 0 0 .01em #edb852, 0 0 0 .017em #211914;
+  }
+  :root.edition-engraved .seal-relic.legendary::before,
+  :root.edition-engraved .seal-relic.legendary::after {
+    content: "✦";
+    position: absolute;
+    color: var(--sun-gold);
+    font-size: .11em;
+    line-height: 1;
+    top: 23%;
+    left: -64%;
+    -webkit-text-stroke: .015em var(--sun-ink);
+  }
+  :root.edition-engraved .seal-relic.legendary::after { left: 115%; }
+  :root.edition-engraved .mill-seal .seal-relic svg { height: 100%; }
+  :root.edition-engraved .mill-seal.still { animation: none; }
+  :root.edition-engraved .victory-sun {
+    position: absolute;
+    inset: 12%;
+    pointer-events: none;
+    z-index: 6;
+  }
+  :root.edition-engraved .victory-sun svg { display: block; width: 100%; overflow: visible; }
+  :root.edition-engraved :is(.victory-title, .victory-sun) { display: none; }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+    :root.edition-engraved .victory-sun:not([hidden]) { display: block; }
+    :root.edition-engraved .face .banner.celebrating {
+      font-size: calc(12 * var(--pu));
+      padding: .8em .84em .42em;
+      min-width: 62%;
+      max-width: 81%;
+      background: var(--leaf);
+      color: var(--print);
+      box-shadow: 0 0 0 2px var(--leaf), 0 0 0 4px var(--print), 0 6px 0 3px var(--rubric);
+    }
+    :root.edition-engraved .celebrating .victory-title {
+      display: block;
+      font: .76em/1.12 var(--f-sc);
+      letter-spacing: .08em;
+      padding-bottom: .24em;
+    }
+    :root.edition-engraved .victory-title .victory-crest {
+      position: absolute;
+      width: 77%;
+      max-width: calc(104 * var(--pu));
+      left: 50%;
+      bottom: calc(100% - .35em);
+      translate: -50% 0;
+      overflow: visible;
+    }
+    :root.edition-engraved .celebrating .shout { letter-spacing: .03em; }
+    :root.edition-engraved .celebrating .banner-note { letter-spacing: -.035em; }
+    :root.edition-engraved .celebrating .score-receipt:not([hidden]) { font-size: .65em; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) {
+      & .face .rose-hand { animation: rose-hand 48s steps(48) infinite; }
+      & .face .halo-notch { transform-origin: 50px 50px; animation: rose-notches 42s linear infinite; }
+      & :is(.mill-seal:not(.still), .victory-sun) {
+        & :is(.sun-dial, .sun-points, .sun-sparks) { transform-origin: 50% 50%; }
+        & .sun-dial { animation: dial-lock calc(590ms * var(--strike-time, 1)) cubic-bezier(.2,.75,.22,1.14) both; }
+        & .sun-points { animation: sun-open calc(670ms * var(--strike-time, 1)) cubic-bezier(.22,.7,.2,1.09) both; }
+        & .sun-sparks { animation: sun-scatter calc(840ms * var(--strike-time, 1)) ease-out both; }
+        & .formation-crest { animation: crest-lock calc(410ms * var(--strike-time, 1)) cubic-bezier(.2,.75,.22,1.2) both; }
+      }
+      & .victory-leaves { transform-origin: 50% 80%; animation: laurel-open 600ms cubic-bezier(.15,.62,.3,1.16) both; }
+      & .victory-sun .sun-points { animation: sun-open 680ms ease-out both, fan-turn 22s linear 680ms infinite; }
+      & .victory-sun .sun-sparks { animation-delay: 130ms; }
+    }
+  }
+  @keyframes rose-hand { to { rotate: 360deg; } }
+  @keyframes rose-notches { to { rotate: -360deg; } }
+  @keyframes dial-lock {
+    from { scale: .62; rotate: -53deg; }
+    to { scale: 1; rotate: 0deg; }
+  }
+  @keyframes crest-lock {
+    from { scale: .45; translate: 0 -50%; rotate: -25deg; }
+    to { scale: 1; translate: 0 0; rotate: 0deg; }
+  }
+  @keyframes sun-open {
+    0%, 21% { scale: .54; rotate: 23deg; }
+    65% { scale: 1.04; }
+    100% { scale: 1; rotate: 0deg; }
+  }
+  @keyframes fan-turn { to { rotate: 360deg; } }
+  @keyframes sun-scatter {
+    0%, 27% { scale: .54; opacity: 0; }
+    58% { opacity: 1; }
+    to { scale: 1.26; opacity: 0; }
+  }
+  @keyframes laurel-open {
+    from { scale: .4 .66; rotate: 15deg; }
+    to { scale: 1; rotate: 0deg; }
+  }
+}

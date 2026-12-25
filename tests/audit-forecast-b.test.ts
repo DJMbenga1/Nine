@@ -161,10 +161,10 @@ describe('K228: relic growth from an action is reported, played and written', ()
       board: { 0: s('r1'), 1: s('r2') },
     });
     const result = ok(placeStone(state, 0, 2));
-    expect(result.state.relicGrowth).toEqual({ apprentice: 2, historian: 5 });
+    expect(result.state.relicGrowth).toEqual({ apprentice: 8, historian: 8 });
     expect(result.relicGrowth).toEqual([
-      { relic: 'apprentice', amount: 2, total: 2 },
-      { relic: 'historian', amount: 5, total: 5 },
+      { relic: 'apprentice', amount: 8, total: 8 },
+      { relic: 'historian', amount: 8, total: 8 },
     ]);
     const beats = reckon(result);
     const growth = beats.find((beat): beat is GrowthBeat => beat.kind === 'growth' && !!beat.relicGains?.length);
@@ -183,7 +183,7 @@ describe('K228: relic growth from an action is reported, played and written', ()
       bag: [s('r4')],
       board: { 0: s('r1'), 1: s('r2') },
     }), relicGrowth: { apprentice: 6 } };
-    expect(ok(placeStone(state, 0, 2)).relicGrowth).toEqual([{ relic: 'apprentice', amount: 2, total: 8 }]);
+    expect(ok(placeStone(state, 0, 2)).relicGrowth).toEqual([{ relic: 'apprentice', amount: 8, total: 14 }]);
   });
 
   it('an action that grows nothing reports nothing', () => {
@@ -196,10 +196,10 @@ describe('K228: relic growth from an action is reported, played and written', ()
   it('a discard grows The Scavenger, and its beats carry it', () => {
     const state = table({ relics: ['scavenger'], hand: [s('a'), s('b', 'blue')], bag: [s('c')] });
     const result = ok(discardStone(state, 0));
-    expect(result.relicGrowth).toEqual([{ relic: 'scavenger', amount: 3, total: 3 }]);
+    expect(result.relicGrowth).toEqual([{ relic: 'scavenger', amount: 5, total: 5 }]);
     const beats = reckon(result);
     const growth = beats.find((beat): beat is GrowthBeat => beat.kind === 'growth');
-    expect(growth?.relicGains).toEqual([{ relic: 'scavenger', amount: 3, total: 3 }]);
+    expect(growth?.relicGains).toEqual([{ relic: 'scavenger', amount: 5, total: 5 }]);
     expect(growth?.relics).toEqual(['scavenger']);
     expect(totalOf(beats)).toBe(0n);
   });

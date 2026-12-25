@@ -1,9 +1,10 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
 
 /**
- * Drawer K: twin-crown, crown-of-rings, empty-throne, kings-decree, royal-blood, the-wild-court, the-empty-seat, trinity, threefold-pact, brotherhood, the-inheritance, the-unadorned.
+ * Drawer K: twin-crown, crown-of-rings, empty-throne, kings-decree, royal-blood, the-wild-court, the-empty-seat, trinity, threefold-pact, brotherhood, the-inheritance, accord, the-unadorned.
  */
 
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -66,36 +67,53 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const bandA = 'M6 40.5C12 42.6 26 42.6 32 40.5V50.5C26 52.6 12 52.6 6 50.5Z';
     const bandB = 'M32 44.5C38 46.6 52 46.6 58 44.5V54.5C52 56.6 38 56.6 32 54.5Z';
     const leaf = (x: number, y: number, r: number) => disc(x, y - r, r * 1.1) + disc(x - r, y, r) + disc(x + r, y, r) + box(x - 0.8, y, x + 0.8, y + 6.4);
+    // Keep the original drawing order while allowing each side to pivot at the rivets.
+    const left = ENGRAVED ? '<g class="left-crown">' : '';
+    const end = ENGRAVED ? '</g>' : '';
+    const right = ENGRAVED ? '</g><g class="right-crown">' : '';
     return [
+      left,
       k.part(capA, INK.oxblood),
       k.shade('M19 23.6C25.6 23.6 30.2 30.6 29.6 41.4H20.6C21 34 20.6 28 19 23.6Z', 65, 1.2, 0.55),
       k.line('M19 24.4C16 28 14.6 34 14.4 41M19 24.4C22 28 23.4 34 23.6 41M19 24.4C18.2 30 18.2 36 18.6 41', 0.5, INK.lacquer, 0.55),
       k.glint('M10 36C10 30 12.6 26 16 24.6', 0.8),
+      right,
       k.part(capB, INK.lapis),
       k.shade('M45 29.4C51.6 29.4 56.2 35.6 55.6 45.4H46.6C47 38 46.6 33 45 29.4Z', 65, 1.2, 0.55),
       k.line('M45 30.2C42 33.4 40.6 38.6 40.4 45M45 30.2C48 33.4 49.4 38.6 49.6 45', 0.5, INK.lacquer, 0.55),
       k.glint('M36 40C36 35 38.4 31.6 41.6 30.4', 0.8),
+      end,
       // Their finials, as unlike as the men who made them: a thorn on a gilt button, and a plain ball.
+      left,
       k.part('M19 16.4C20.2 18 20.4 19.4 19 20.8C17.6 19.4 17.8 18 19 16.4Z', INK.gilt, 0.9),
       k.part(disc(19, 22.4, 2), INK.gilt, 1),
+      right,
       k.part(disc(45, 27.4, 2.8), INK.brass, 1.1),
-      k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7),
+      ENGRAVED ? k.glint('M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7) : k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6M43.2 26.6C43.6 25.6 44.4 25.2 45.4 25.2', 0.7),
+      end,
+      left,
+      ENGRAVED ? k.glint('M17.6 21.8C17.9 21 18.5 20.6 19.2 20.6', 0.7) : '',
       k.part('M17.4 42.4L19 29.8L20.6 42.4ZM11.8 42L13.2 32.2L14.6 42ZM23.4 42L24.8 32.2L26.2 42ZM6.6 41.2L7.8 34.8L9 41.2ZM29 41.2L30.2 34.8L31.4 41.2Z', INK.brass, 0.9),
       k.inlay(disc(19, 29.2, 1.5) + disc(13.2, 31.6, 1.3) + disc(24.8, 31.6, 1.3) + disc(7.8, 34.2, 1.1) + disc(30.2, 34.2, 1.1), INK.bone, 0.6),
+      right,
       k.part(leaf(45, 39, 2.1) + leaf(36.6, 40.6, 1.7) + leaf(53.4, 40.6, 1.7), INK.brass, 0.9),
       k.fine(k.line('M45 37.6V43M36.6 39.4V44.4M53.4 39.4V44.4', 0.4, INK.lacquer, 0.6)),
       k.inlay(disc(40.8, 43.4, 1.1) + disc(49.2, 43.4, 1.1), INK.oxblood, 0.5),
+      end,
+      left,
       k.part(bandA, INK.brass),
       k.shade('M24 42C27 41.7 30 41.2 32 40.5V50.5C30 51.2 27 51.7 24 52Z', 90, 1.2, 0.5),
       k.inlay('M12.6 44.4L14.8 47.2L12.6 50L10.4 47.2ZM25.4 44.4L27.6 47.2L25.4 50L23.2 47.2Z', INK.lapis, 0.7),
       k.line('M6.6 42.4C12 44.2 26 44.2 31.4 42.4M6.6 48.8C12 50.6 26 50.6 31.4 48.8', 0.5, INK.lacquer, 0.6),
       k.glint('M8 42.6C12 43.6 16 44 20 44', 0.8),
+      right,
       k.part(bandB, INK.brass),
       k.shade('M50 46C53 45.7 56 45.2 58 44.5V54.5C56 55.2 53 55.7 50 56Z', 90, 1.2, 0.5),
       k.inlay(disc(43.8, 51.2, 2.1), INK.oxblood, 0.7),
       k.glint('M42.6 50.4C42.8 49.8 43.2 49.6 43.8 49.6', 0.6),
       k.line('M32.6 46.4C38 48.2 52 48.2 57.4 46.4M32.6 52.8C38 54.6 52 54.6 57.4 52.8', 0.5, INK.lacquer, 0.6),
       k.glint('M34 46.6C38 47.6 42 48 46 48', 0.8),
+      end,
       // Where they missed: a plate across the step, four rivets and a run of solder.
       k.odd([
         k.part('M29.2 41L34.8 44V54.4L29.2 51.4Z', INK.brass, 0.9),
@@ -331,10 +349,17 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.shade('M33 21.6H33.8C36 21.6 37 23.4 36.6 25.6C35.8 29.6 37.4 33 36.8 38H33Z', 80, 1.2, 0.5),
         k.part('M25.4 22.6L26.8 19.6L28.6 21.8L30.4 19.2L32 21.6L33.6 19.2L35.4 21.8L37.2 19.6L38.4 22.6C35 24.2 28.8 24.2 25.4 22.6Z', INK.bone, 0.9),
         k.part(disc(31.8, 14.6, 5.4), INK.bone, 1.1),
-        k.tone(disc(28.8, 16.4, 1.1) + disc(34.8, 16.4, 1.1), INK.oxblood, 0.45),
-        k.line('M29.2 16.8C30.6 18.4 33 18.4 34.4 16.8', 0.6),
-        k.tone(disc(29.8, 14.2, 0.6) + disc(33.8, 14.2, 0.6), INK.lacquer, 1),
-        k.inlay(disc(31.8, 15.8, 0.8), INK.oxblood, 0.4),
+        // The face of the court fool, carved like a mask on a misericord.
+        ENGRAVED ? [
+          k.line('M27.7 13.4Q29 12.4 31 13.4L30.7 15.6L32 15.7M32.6 13.3Q34.2 12.4 35.8 13.5M30.4 17.1Q31.8 16.6 33.2 17.2', .58),
+          k.tone('M28 14Q29 13.6 30.6 14.4Q29.1 15.5 28 14ZM32.9 14.4Q34.5 13.6 35.5 14Q34.4 15.5 32.9 14.4Z', INK.lacquer, 1),
+          k.fine(k.line('M33.9 15.5L35.9 14.9M34.2 16.4L36.1 15.5M34.1 17.3L35.5 16.6M33.5 18.4L34.7 17.7M30.7 18.5H32.2', .37)),
+        ].join('') : [
+          k.tone(disc(28.8, 16.4, 1.1) + disc(34.8, 16.4, 1.1), INK.oxblood, 0.45),
+          k.line('M29.2 16.8C30.6 18.4 33 18.4 34.4 16.8', 0.6),
+          k.tone(disc(29.8, 14.2, 0.6) + disc(33.8, 14.2, 0.6), INK.lacquer, 1),
+          k.inlay(disc(31.8, 15.8, 0.8), INK.oxblood, 0.4),
+        ].join(''),
         k.part(hornL + hornR, INK.oxblood, 0.9),
         k.part('M26.4 12.6C26.4 9 28.8 7.4 31.8 7.4C34.8 7.4 37.2 9 37.2 12.6C35.4 11.6 33.6 11.2 31.8 11.2C30 11.2 28.2 11.6 26.4 12.6Z', INK.oxblood, 0.9),
         k.part(disc(19.6, 11.2, 1.5) + disc(44, 11.2, 1.5), INK.lapis, 0.8),
@@ -396,7 +421,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       // The cat, asleep, who considers the matter settled.
       k.odd([
         k.part(tail, INK.umber, 1),
-        k.part(cat, INK.umber, 1.1),
+        k.part(cat, ENGRAVED ? INK.lacquer : INK.umber, 1.1),
+        ENGRAVED ? k.fine(k.line('M27.6 15Q31 18 27 23M32.4 22C32.4 15 40 14.5 44 18.6M31.2 21Q31.3 17 34.6 15M34.3 23.5Q39 22 42.7 23M19 23L18 22M26 22.6L25 23.4', .49, INK.vellum)) : '',
         k.shade('M47.4 21.2C47.4 24 45.6 25.8 43 25.8H22.6C20 25.8 18 24.8 17 23.2C24 24.4 38 24 47.2 19.6Z', 30, 1, 0.6),
         k.tone('M18.4 10.8L20.6 12.6L18.6 13.6ZM27.2 10.6L27 13.2L25.2 12.4Z', INK.oxblood, 0.6),
         k.inlay('M19.4 25.8C19.4 24.2 21.4 23.6 23.2 24C24.6 24.4 25.2 25.2 24.8 25.8Z', INK.umber, 0.6),
@@ -582,6 +608,80 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.glint(t('M30.6 27.4C31.8 27 33.6 27.6 35 28.8M37.4 28.2C38.6 27.4 40.4 26.8 41.6 27.4'), 0.5),
       ].join('')),
       k.pin(px, py),
+    ].join('');
+  },
+
+  // Accord. Two chased wings carry the smaller bells. The middle one hangs
+  // from the eyelid of the sun, with a star punched through its clapper.
+  accord: (k) => {
+    const { lacquer, brass, gilt, umber, bone, oxblood, lapis, verdigris } = INK;
+    const wing = (d: string) => d + flip(d);
+    const feathers = wing('M27 16C19 17 17 10 6 12C8 13 10 15 12 16L4 16C5 19 8 21 11 21L6 22C9 26 13 26 17 24C20 22 22 21 27 22Z');
+    const scroll = wing('M32 20C23 29 23 14 15 17C9 19 12 26 17 24C20 23 19 20 17 20C15 20 15 22 16 22C13 22 14 18 18 19C22 20 22 31 32 26Z');
+    const rays = Array.from({ length: 13 }, (_, i) => {
+      const a = 180 + i * 15;
+      return `M${pt(32, 17, 7, a-9)}L${pt(32, 17, i % 2 ? 10 : 13, a)}L${pt(32, 17, 7, a+9)}Z`;
+    }).join('');
+    const pearls = Array.from({ length: 18 }, (_, i) =>
+      `M${pt(32, 17, 7.6, i*20)}l.01 0`).join('');
+    const bell = (x: number, y: number, angle: number, scale: number, enamel: string) => {
+      // Put every contour in plate coordinates so the drawer cuts the same
+      // tilted silhouette as the bell and the hatched shadow follows it.
+      const p = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) =>
+        spin(x + scale * Number(a), y + scale * Number(b), angle, x, y).join(' '));
+      const body = p('M-10 23C-4 17 -9 7 0 5C9 7 4 17 10 23C7 26 -7 26 -10 23Z');
+      const dark = p('M1 6C9 8 4 17 10 23L3 22C1 19 4 11 1 6Z');
+      const lips = p('M-10.5 23C-10 20 10 20 10.5 23C12 28 -12 28 -10.5 23Z');
+      const ribs = p('M-3 8C-6 12 -3 17 -7 21M3 8C6 12 3 17 7 21M-5 10C-2 9 2 9 5 10M-6 19C-2 18 2 18 6 19');
+      const heart = p('M0 9C0 11 3 13 4 14C2 15 1 17 0 19C-1 17 -2 15 -4 14C-3 13 0 11 0 9Z');
+      return [
+        k.part(p(oval(0, 3, 2.5, 3.6) + oval(0, 3, 1, 2, true)), brass, .85),
+        k.part(body, gilt, 1.3),
+        k.tone(dark, umber, .62),
+        k.shade(dark, angle + 30, 1.2, .65),
+        k.line(ribs, .65),
+        k.fine(k.line(p('M-1 7C-3 12 -1 17 -3 20M1 7C3 12 1 17 3 20M-7 20C-2 18.8 2 18.8 7 20'), .38, umber)),
+        k.glint(p('M-3.5 9C-5.4 12 -3.8 16 -6.9 20'), 1.2),
+        k.inlay(p(oval(0, 6.3, 3.6, 1.4)), brass, .8),
+        k.inlay(heart, enamel, .85),
+        k.tone(p('M0 10L3.4 14L0 13.7ZM0 18L-3.4 14L0 14Z'), bone, .26),
+        k.tone(p('M0 18L3.4 14L0 14Z'), lacquer, .44),
+        k.glint(p('M-1.8 14L-.2 12'), .8),
+        k.fine(k.line(p('M-4 20L-3 19.9M-1 19.8L1 19.8M3 19.9L4 20M-1.5 7.9L1.5 7.9'), .68)),
+        k.fine(k.line(p('M-5.6 17L-4.6 16M-5.8 18L-4.8 17M4.5 14L5.3 13'), .4, umber)),
+        k.part(lips, brass, .95),
+        k.inlay(p(oval(0, 24, 9, 1.65)), lacquer, .45),
+        k.glint(p('M-9 22.8C-6 21.3 -2 21.6 1 21.6'), .85),
+        k.moves([
+          k.line(p('M0 24L0 27'), 1.9, gilt),
+          k.part(p(disc(0, 27.5, 2.6)), gilt, 1),
+          k.inlay(p('M0 25.4L.6 27L2 27.5L.6 28L0 29.6L-.6 28L-2 27.5L-.6 27Z'), enamel, .35),
+        ].join(''), x, y),
+      ].join('');
+    };
+    return [
+      k.part(feathers, verdigris, 1.05),
+      k.line(wing('M9 13C14 14 18 19 25 18M6 17C9 19 16 20 21 19M9 23L14 21'), .85, gilt),
+      k.fine(k.line(wing('M11 16L15 18M8 20L13 21M16 14L20 17'), .5)),
+      k.part(scroll, brass, 1),
+      k.glint(wing('M13 21C12 17 18 15 22 20C25 24 27 25 30 23'), .8),
+      bell(16, 22, 12, .79, oxblood),
+      bell(48, 22, -12, .79, verdigris),
+      k.part(rays, gilt, .8),
+      k.part(disc(32, 17, 8.4), brass, 1.1),
+      k.inlay(disc(32, 17, 6.9), lapis, .8),
+      k.fine(k.line(pearls, .76, gilt)),
+      k.glint(arc(32, 17, 7.6, 206, 268), .55),
+      k.odd([
+        k.inlay('M25.4 17C29 12 35 12 38.6 17C35 22 29 22 25.4 17Z', bone, .9),
+        k.line('M28.5 13.3L27.7 12M30.2 12.6L29.8 11.3M32 12.4V10.8M33.8 12.6L34.2 11.3M35.5 13.3L36.3 12', .52, gilt),
+        k.inlay(disc(32, 17, 2.8), oxblood, .7),
+        k.inlay(disc(32, 17, 1.4), lacquer, .5),
+        k.tone(disc(31.2, 16, .8), bone, 1),
+        k.line('M29 21L28 22M32 21.6V23M35 21L36 22', .65, gilt),
+      ].join('')),
+      bell(32, 24, 0, 1.16, lapis),
+      k.pin(32, 25),
     ].join('');
   },
 

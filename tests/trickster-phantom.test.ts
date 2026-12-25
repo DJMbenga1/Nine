@@ -59,11 +59,72 @@ describe('Trickster', () => {
 });
 
 describe('Phantom', () => {
+  it('scores the original and ghost independently with stacked inscriptions', () => {
+    const start = haunt();
+    const phantom = start.board[1]!;
+    phantom.type = 'sapphire';
+    phantom.enhancements = ['golden', 'golden', 'onyx'];
+    const result = moveStone(start, 1, 2);
+    expect(result.score).toEqual(previewMove(start, 1, 2));
+    const ghost = result.state.board[1]!;
+    expect(ghost).toMatchObject({ type: 'sapphire', enhancements: phantom.enhancements, ghostActions: 1 });
+    expect(ghost.enhancements).not.toBe(phantom.enhancements);
+    expect(ghost.intrinsic).toBeUndefined();
+    for (const position of [1, 2]) {
+      const part = result.score!.mills[0].parts.find(p => p.position === position)!;
+      expect(part.amount).toBe((24 + 25) * 3);
+      expect(result.score!.money.filter(m => m.stoneId === part.stoneId).reduce((n, m) => n + m.amount, 0)).toBe(2);
+    }
+  });
+
+  it('keeps Growth and legacy Amber gains local to the ghost until it fades', () => {
+    const start = haunt();
+    start.board[1]!.enhancements = ['amber', 'jasper'];
+    start.relics = ['haunted-ground'];
+    const next = moveStone(start, 1, 9).state;
+    const scored = placeStone(next, 0, 2).state;
+    expect(scored.board[1]?.baseValue).toBe(24 + 4 + 10);
+    expect(scored.board[9]?.baseValue).toBe(24 + 4);
+    expect(scored.memory.jasper).not.toContain('ghost-p-1:simple');
+    const faded = discardStone(discardStone(scored, 0).state, 0).state;
+    expect(faded.board[1]).toBeNull();
+    expect(faded.memory.jasper).not.toContain('ghost-p-1:simple');
+    expect(faded.board[9]?.baseValue).toBe(24 + 8);
+  });
+
+  it('allows a Prism ghost to complete a mill with Haunted Ground’s usual duration', () => {
+    const start = haunt();
+    Object.assign(start.board[1]!, { type: 'prism', color: 'blue' });
+    start.relics = ['haunted-ground'];
+    const next = moveStone(start, 1, 9).state;
+    expect(next.board[1]?.ghostActions).toBe(3);
+    const result = placeStone(next, 0, 2);
+    expect(result.score?.mills).toHaveLength(1);
+    expect(result.state.board[1]?.ghostActions).toBe(2);
+  });
+
+  it('shatters an Unstable ghost without losing the original or sending the ghost to the ashes', () => {
+    const start = haunt();
+    start.board[1]!.type = 'unstable';
+    start.relics = ['black-testament', 'haunted-ground'];
+    const next = moveStone(start, 1, 9).state;
+    const result = placeStone(next, 0, 2);
+    expect(result.score).toEqual(previewPlace(next, 0, 2));
+    expect(result.score?.mills[0].parts.find(p => p.position === 1)?.amount).toBe(24 * 7);
+    expect(result.score?.relics).not.toContain('black-testament');
+    expect(result.state.board[1]).toBeNull();
+    expect(result.state.board[9]?.id).toBe('p');
+    expect(result.state.ashes).toEqual([]);
+    const both = moveStone(start, 1, 2);
+    expect(both.state.ashes.map(s => s.id)).toEqual(['p']);
+    expect(both.score?.shattered).toEqual(['p']);
+  });
+
   it('keeps a stationary ghost through scoring, then removes the line', () => {
     const start = haunt();
     start.relics = ['spirit-lantern'];
     const next = moveStone(start, 1, 9).state;
-    expect(next.board[1]).toMatchObject({ color: 'red', baseValue: 24, spectral: true, type: 'ordinary' });
+    expect(next.board[1]).toMatchObject({ color: 'red', baseValue: 24, spectral: true, type: 'ruby' });
     expect(moveTargets(next, 1)).toEqual([]);
     expect(moveStone(next, 1, 2).ok).toBe(false);
     expect(allStones(next)).toHaveLength(allStones(start).length);
@@ -111,5 +172,5 @@ it('awards Exchange and Mercury to the stone moved back by a Trickster', () => {
   const plain = previewMove(start, 1, 9)!;
   expect(plain.mills[0].formation).toBe('exchange');
   start.board[9] = stone({ id: 'b9', color: 'blue', type: 'mercury' });
-  expect(previewMove(start, 1, 9)!.points).toBe(plain.points + 40);
+  expect(previewMove(start, 1, 9)!.points).toBe(plain.points + 50);
 });

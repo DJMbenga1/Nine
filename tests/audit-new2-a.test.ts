@@ -107,10 +107,10 @@ describe('K243: the reading sketched beside the record\'s figures gives way to t
     const rules = rulesFor(css, '.kept-score .kept-reading');
     expect(rules.length).toBeGreaterThanOrEqual(2);
     for (const rule of rules) {
-      // The shorthand's second length is the right margin: never pulled past the edge of the figures' box.
-      const margin = valueOf(rule, 'margin');
-      if (margin) expect(margin.split(/\s+/)[1], rule).not.toMatch(/^-/);
-      expect(valueOf(rule, 'margin-right') ?? '0', rule).not.toMatch(/^-/);
+      // Keep the sketch clear of the preceding challenge and the margin text below.
+      for (const property of ['margin', 'margin-top', 'margin-right', 'margin-bottom']) {
+        expect(valueOf(rule, property) ?? '0', rule).not.toMatch(/(?:^|\s)-/);
+      }
     }
     expect(valueOf(rules[0], 'min-width')).toMatch(/^0(px)?$/);
   });

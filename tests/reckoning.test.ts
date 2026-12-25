@@ -91,7 +91,9 @@ function check(result: ActionResult, seen: Map<string, number>) {
     for (const grown of beat.stones) {
       const after = allStones(result.state).find((stone) => stone.id === grown.stoneId)
         ?? result.state.board.find((stone) => stone?.id === grown.stoneId);
-      if (after) expect(after.baseValue).toBe(grown.after);
+      // A Geode opens after the growth is shown, and its beat names what it adds.
+      const opened = result.geodes?.find(geode => geode.stoneId === grown.stoneId)?.amount ?? 0;
+      if (after) expect(after.baseValue).toBe(grown.after + opened);
       expect(grown.after - grown.before).toBe(grown.sources.reduce((sum, source) => sum + source.amount, 0));
     }
   }
@@ -147,11 +149,15 @@ function play(state: GameState, seed: number, actions: number, seen: Map<string,
 }
 
 describe('the reckoning', () => {
-  it('adds up to every action\'s exact total, across boards, instruments and heavy collections', () => {
+  // The Cabinet doubles an already complete rack. Give each group of boards its own
+  // worker heartbeat and time budget while still exercising every original seed.
+  it.each([0, 1, 2, 3, 4, 5])('adds up to every action’s exact total across boards and heavy collections, group %i', async group => {
+    cascades.full = cascades.fallback = 0;
     const seen = new Map<string, number>();
     const boards: BoardId[] = ['classic', 'weaver', 'nexus', 'labyrinth', 'ascetic', 'fractured'];
     const instruments: InstrumentId[] = ['astrolabe', 'carillon', 'balance', 'automaton', 'prism', 'reckoner'];
-    for (let run = 0; run < 36; run++) {
+    for (let run = group * 6; run < group * 6 + 6; run++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
       const seed = 0x1000 + run * 7919;
       const pick = chooser(seed);
       // Every relic, in a few large overlapping hands, so each one is met somewhere.
@@ -161,7 +167,8 @@ describe('the reckoning', () => {
       play({ ...state, actions: 60 }, seed, 60, seen);
     }
     // Plain bags close lines more often: Spectrum, Perfect Ring, the instruments and the Pact.
-    for (let run = 0; run < 30; run++) {
+    for (let run = group * 5; run < group * 5 + 5; run++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
       const seed = 0x9000 + run * 104729;
       const pick = chooser(seed);
       const hand = run % 2 === 0 ? RELIC_IDS : [...RELIC_IDS].sort(() => pick(3) - 1).slice(0, 20);
@@ -259,7 +266,7 @@ describe('the reckoning', () => {
     const pact = taught[taught.length - 1];
     expect(pact.kind).toBe('mastery');
     expect(pact.kind === 'mastery' ? pact.granted.map((entry) => entry.id) : []).toEqual([...PACT_FORMATIONS]);
-    expect(pact.kind === 'mastery' ? pact.practice.map((gain) => gain.id) : []).toEqual(['simple', 'spectrum', 'equilibrium']);
+    expect(pact.kind === 'mastery' ? pact.practice.map((gain) => gain.id) : []).toEqual(['spectrum']);
     expect(pact.relics).toEqual(['threefold-pact']);
     expect(pointsOf(pact)).toBe(0n);
     // The Ninth Bell has no beat of its own: it is the ×4 on the mill it rang for, 30 × 4.
@@ -271,7 +278,7 @@ describe('the reckoning', () => {
     expect(pointsOf(rang)).toBe(120n);
     // The Returning Note's beat is five times the retriggered stone's 40, at that stone's point.
     const note = reckon(cases[3].result).find((beat) => beat.kind === 'bonus');
-    expect(note).toEqual({ kind: 'bonus', label: 'The Returning Note', points: 200n, count: 1, position: 0, relics: ['the-returning-note'] });
+    expect(note).toEqual({ kind: 'bonus', label: 'The Returning Note', returningBase: 40n, points: 200n, count: 1, position: 0, relics: ['the-returning-note'] });
   });
 
   it('plays the same beats for the same seed and moves', () => {

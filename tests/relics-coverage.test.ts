@@ -5,7 +5,7 @@ import {
   allStones,
   buyService,
   createRun,
-  discardStone,
+  discardStone, discardPockets,
   drawKeepsake,
   grantEngraving,
   grantRelic,
@@ -14,6 +14,7 @@ import {
   placeStone,
   previewMove,
   previewPlace,
+  restartRound,
   setTarget,
   upgradeStone,
 } from '../src/game/game';
@@ -88,31 +89,29 @@ function workshop(state: GameState): GameState {
 }
 
 describe('flat bonuses on a direct mill', () => {
-  it('Bookends: +45 when the two ends share a nature and the middle has another', () => {
+  it('Bookends: +90 when the two ends share a nature and the middle has another', () => {
     const plainEnds = lay(run(['bookends']), { 0: 'red', 2: 'red' }, [{ color: 'red', intrinsic: 'gold' }]);
     const score = placeStone(plainEnds, 0, 1).score;
-    expect(flat(score, 'bookends')).toBe(45);
-    expect(score?.points).toBe(placeStone(bare(plainEnds), 0, 1).score!.points + 45);
+    expect(flat(score, 'bookends')).toBe(90);
+    expect(score?.points).toBe(placeStone(bare(plainEnds), 0, 1).score!.points + 90);
     // Any shared nature: two Gold ends round a plain middle.
-    expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: { color: 'red', intrinsic: 'gold' } }, ['red']), 0, 1), 'bookends')).toBe(45);
-    // Three of one nature, or ends that differ, gain nothing.
-    expect(flat(previewPlace(lay(run(['bookends']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'bookends')).toBe(0);
+    expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: { color: 'red', intrinsic: 'gold' } }, ['red']), 0, 1), 'bookends')).toBe(90);
+    // Three of one nature get the smaller bonus. Different ends gain nothing.
+    expect(flat(previewPlace(lay(run(['bookends']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'bookends')).toBe(30);
     expect(flat(previewPlace(lay(run(['bookends']), { 0: { color: 'red', intrinsic: 'gold' }, 2: 'red' }, [{ color: 'red', intrinsic: 'ember' }]), 0, 1), 'bookends')).toBe(0);
   });
 
-  it('Crossroads: +15 for each point of the mill where four grooves meet', () => {
-    // Point 9 meets four grooves; 8 and 10 meet two.
-    const one = lay(run(['crossroads']), { 8: 'red', 10: 'red' }, ['red']);
-    const score = placeStone(one, 0, 9).score;
-    expect(flat(score, 'crossroads')).toBe(15);
-    expect(score?.points).toBe(placeStone(bare(one), 0, 9).score!.points + 15);
-    // No point of the outer side meets four.
-    expect(flat(previewPlace(lay(run(['crossroads']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'crossroads')).toBe(0);
-    // On the Weaver's board a middle-ring side meets four at all three points.
-    const weaver = boardOf('weaver');
-    const line = weaver.mills.find((mill) => mill.every((pos) => weaver.neighbors[pos].length === 4))!;
-    const three = lay(run(['crossroads'], 'weaver'), { [line[0]]: 'red', [line[2]]: 'red' }, ['red']);
-    expect(flat(previewPlace(three, 0, line[1]), 'crossroads')).toBe(45);
+  it('The Twin Roads repeats the shared stone once in each half of a Double Mill', () => {
+    const one = lay(run(['crossroads']), { 0: 'red', 2: 'red' }, ['red']);
+    expect(previewPlace(one, 0, 1)?.relics).not.toContain('crossroads');
+    const both = lay(run(['crossroads']), { 0: 'red', 2: 'red', 9: 'red', 17: 'red' }, ['red']);
+    const score = placeStone(both, 0, 1).score!;
+    expect(score).toEqual(previewPlace(both, 0, 1));
+    expect(score.mills).toHaveLength(2);
+    for (const mill of score.mills) {
+      expect(mill.parts.filter(p => p.notes.includes('The Twin Roads'))).toHaveLength(1);
+    }
+    expect(score.mills.flatMap(m => m.parts).filter(p => p.position === 1)).toHaveLength(3);
   });
 
   it('The Spindle: +80 for a mill that crosses all three rings', () => {
@@ -125,12 +124,12 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace(lay(run(['spindle']), { 8: 'red', 10: 'red' }, ['red']), 0, 9), 'spindle')).toBe(0);
   });
 
-  it('Steady Hand: +45 for a placement when the previous scoring action was a placement', () => {
+  it('Steady Hand: +90 for a placement when the previous scoring action was a placement', () => {
     let state = lay(run(['steady-hand']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue', 20: 'green' }, ['red', 'blue']);
     const [red, blue] = state.hand.map((entry) => entry.id);
     // The first scoring action of the Measure has no placement before it.
     const first = placeStone(state, held(state, red), 1);
-    expect(flat(first.score, 'steady-hand')).toBe(0);
+    expect(flat(first.score, 'steady-hand')).toBe(30);
     state = first.state;
     // A slide that scores nothing between them is no scoring action, and changes nothing.
     const idle = moveStone(state, 20, 21);
@@ -139,8 +138,8 @@ describe('flat bonuses on a direct mill', () => {
     state = idle.state;
     const second = placeStone(state, held(state, blue), 5);
     expect(second.score?.mills).toHaveLength(1);
-    expect(flat(second.score, 'steady-hand')).toBe(45);
-    expect(second.score?.points).toBe(placeStone(bare(state), held(state, blue), 5).score!.points + 45);
+    expect(flat(second.score, 'steady-hand')).toBe(90);
+    expect(second.score?.points).toBe(placeStone(bare(state), held(state, blue), 5).score!.points + 90);
     // A scoring slide is no placement, even straight after a scoring placement, and a placement
     // after a scoring slide gains nothing.
     const placed = placeStone(lay(run(['steady-hand']), { 0: 'red', 2: 'red', 9: 'red', 4: 'blue', 6: 'blue' }, ['blue']), 0, 5);
@@ -154,30 +153,54 @@ describe('flat bonuses on a direct mill', () => {
     after = { ...after, hand: [{ ...after.hand[0], color: 'green' }, ...after.hand.slice(1)] };
     const placedAfter = previewPlace(after, 0, 13);
     expect(placedAfter?.mills).toHaveLength(1);
-    expect(flat(placedAfter, 'steady-hand')).toBe(0);
+    expect(flat(placedAfter, 'steady-hand')).toBe(30);
   });
 
-  it('Empty Sleeve: +50 when no stone left in the hand has the mill\'s color', () => {
+  it('Empty Sleeve: +90 when no stone left in the hand has the mill\'s color', () => {
     const empty = lay(run(['empty-sleeve']), { 0: 'red', 2: 'red' }, ['red', 'blue', 'green']);
     const score = placeStone(empty, 0, 1).score;
-    expect(flat(score, 'empty-sleeve')).toBe(50);
-    expect(score?.points).toBe(placeStone(bare(empty), 0, 1).score!.points + 50);
+    expect(flat(score, 'empty-sleeve')).toBe(90);
+    expect(score?.points).toBe(placeStone(bare(empty), 0, 1).score!.points + 90);
     // The stone just played is not left in the hand; another red is.
     expect(flat(previewPlace(lay(run(['empty-sleeve']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue']), 0, 1), 'empty-sleeve')).toBe(0);
   });
 
-  it('Three Pockets: +40 while the hand left holds red, blue and green', () => {
-    const full = lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue', 'green']);
-    const score = placeStone(full, 0, 1).score;
-    expect(flat(score, 'three-pockets')).toBe(40);
-    expect(score?.points).toBe(placeStone(bare(full), 0, 1).score!.points + 40);
-    // The red that was played no longer counts toward the three, and any color missing is enough.
-    expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'blue', 'green', 'blue']), 0, 1), 'three-pockets')).toBe(0);
-    expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'green', 'green']), 0, 1), 'three-pockets')).toBe(0);
-    expect(flat(previewPlace(lay(run(['three-pockets']), { 0: 'red', 2: 'red' }, ['red', 'red', 'blue', 'blue']), 0, 1), 'three-pockets')).toBe(0);
+  it('Three Pockets discards all three colors in one action and cannot be repeated', () => {
+    const full = lay(run(['three-pockets']), {}, ['red', 'red', 'blue', 'green']);
+    expect(discardPockets(full, [0, 1, 2]).ok).toBe(false);
+    const { state } = discardPockets(full, [1, 2, 3]);
+    expect(state.hand[0]).toEqual(full.hand[0]);
+    expect(state.discard).toEqual(full.hand.slice(1));
+    expect(state.actions).toBe(full.actions - 1);
+    expect(state.memory.actionNumber).toBe(1);
+    expect(discardPockets({ ...state, hand: full.hand }, [1, 2, 3]).ok).toBe(false);
   });
 
-  it('Scarlet, Indigo and Jade Wax: +20 for each stone of the next color left in the hand', () => {
+  it('counts a held Prismatic once for each matching hand bonus and blocks Empty Sleeve', () => {
+    const cases: [Color, RelicId][] = [['red', 'scarlet-seal'], ['blue', 'indigo-seal'], ['green', 'jade-seal']];
+    for (const [color, wax] of cases) {
+      const state = lay(run(['empty-sleeve', 'the-unplayed', wax]), { 0: color, 2: color }, [color, 'prismatic']);
+      const score = previewPlace(state, 0, 1);
+      expect(flat(score, 'empty-sleeve')).toBe(0);
+      expect(flat(score, 'the-unplayed')).toBe(30);
+      expect(flat(score, wax)).toBe(60);
+      expect(placeStone(state, 0, 1).score).toEqual(score);
+    }
+  });
+
+  it('fills one missing pocket per Prismatic without reusing a slot or changing discarded colors', () => {
+    const state = lay(run(['three-pockets']), {}, ['red', 'red', 'prismatic', 'prismatic']);
+    expect(discardPockets(state, [0, 1, 2]).ok).toBe(false);
+    expect(discardPockets(state, [0, 2, 2]).ok).toBe(false);
+    expect(discardPockets(state, [0, 2, 9]).ok).toBe(false);
+    const result = discardPockets(state, [0, 2, 3]);
+    expect(result.ok).toBe(true);
+    expect(result.state.discard.map(s => s.color)).toEqual(['red', 'prismatic', 'prismatic']);
+    const short = lay(run(['three-pockets']), {}, ['red', 'red', 'prismatic']);
+    expect(discardPockets(short, [0, 1, 2]).ok).toBe(false);
+  });
+
+  it('Scarlet, Indigo and Jade Wax: +60 for each stone of the next color left in the hand', () => {
     const cases: [RelicId, Color, Color, Color][] = [
       ['scarlet-seal', 'red', 'blue', 'green'],
       ['indigo-seal', 'blue', 'green', 'red'],
@@ -186,9 +209,9 @@ describe('flat bonuses on a direct mill', () => {
     for (const [relic, mill, wanted, other] of cases) {
       const state = lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, other]);
       const score = placeStone(state, 0, 1).score;
-      expect(flat(score, relic)).toBe(40);
-      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 40);
-      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(60);
+      expect(flat(score, relic)).toBe(120);
+      expect(score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 120);
+      expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, wanted, wanted, wanted]), 0, 1), relic)).toBe(180);
       // None of that color left, or a mill of either other color: nothing.
       expect(flat(previewPlace(lay(run([relic]), { 0: mill, 2: mill }, [mill, other, other, mill]), 0, 1), relic)).toBe(0);
       for (const elsewhere of [wanted, other]) {
@@ -199,23 +222,23 @@ describe('flat bonuses on a direct mill', () => {
     }
   });
 
-  it('Mortar: +10 for each stone next to the middle point, the two ends included', () => {
+  it('Mortar: +20 for each stone next to the middle point, the two ends included', () => {
     // Point 1 neighbors 0, 2 and 9.
     const ends = lay(run(['mortar']), { 0: 'red', 2: 'red' }, ['red']);
     const score = placeStone(ends, 0, 1).score;
-    expect(flat(score, 'mortar')).toBe(20);
-    expect(score?.points).toBe(placeStone(bare(ends), 0, 1).score!.points + 20);
-    expect(flat(previewPlace(lay(run(['mortar']), { 0: 'red', 2: 'red', 9: 'blue' }, ['red']), 0, 1), 'mortar')).toBe(30);
+    expect(flat(score, 'mortar')).toBe(40);
+    expect(score?.points).toBe(placeStone(bare(ends), 0, 1).score!.points + 40);
+    expect(flat(previewPlace(lay(run(['mortar']), { 0: 'red', 2: 'red', 9: 'blue' }, ['red']), 0, 1), 'mortar')).toBe(60);
     // Point 9 neighbors 1, 8, 10 and 17; a stone two points away does not count.
-    expect(flat(previewPlace(lay(run(['mortar']), { 1: 'red', 17: 'red', 8: 'blue', 10: 'green', 16: 'blue' }, ['red']), 0, 9), 'mortar')).toBe(40);
+    expect(flat(previewPlace(lay(run(['mortar']), { 1: 'red', 17: 'red', 8: 'blue', 10: 'green', 16: 'blue' }, ['red']), 0, 9), 'mortar')).toBe(80);
   });
 
-  it('Low Tide: +35 while exactly one other mill is standing', () => {
+  it('Low Tide: +65 while exactly one other mill is standing', () => {
     const one = lay(run(['low-tide']), { 0: 'red', 2: 'red', 8: 'blue', 9: 'blue', 10: 'blue' }, ['red']);
     expect(one.completedMills).toEqual([4]);
     const score = placeStone(one, 0, 1).score;
-    expect(flat(score, 'low-tide')).toBe(35);
-    expect(score?.points).toBe(placeStone(bare(one), 0, 1).score!.points + 35);
+    expect(flat(score, 'low-tide')).toBe(65);
+    expect(score?.points).toBe(placeStone(bare(one), 0, 1).score!.points + 65);
     // None standing, or two.
     expect(flat(previewPlace(lay(run(['low-tide']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'low-tide')).toBe(0);
     const two = lay(run(['low-tide']), { 0: 'red', 2: 'red', 8: 'blue', 9: 'blue', 10: 'blue', 16: 'green', 17: 'green', 18: 'green' }, ['red']);
@@ -224,7 +247,7 @@ describe('flat bonuses on a direct mill', () => {
     // Two mills formed together with none before: each is the other's one other mill.
     const pair = previewPlace(lay(run(['low-tide']), { 0: 'red', 2: 'red', 9: 'red', 17: 'red' }, ['red']), 0, 1);
     expect(pair?.mills).toHaveLength(2);
-    expect([flat(pair, 'low-tide', 0), flat(pair, 'low-tide', 1)]).toEqual([35, 35]);
+    expect([flat(pair, 'low-tide', 0), flat(pair, 'low-tide', 1)]).toEqual([65, 65]);
   });
 
   it('The Beggar\'s Bowl: +55 while the purse holds $3 or less', () => {
@@ -236,24 +259,18 @@ describe('flat bonuses on a direct mill', () => {
     expect(flat(previewPlace({ ...state, money: 4 }, 0, 1), 'penny-pincher')).toBe(0);
   });
 
-  it('Sundial: +12 for each engraved point on the board, in the first scoring action of each Measure only', () => {
-    // Two engraved points away from the mill; two marks on one point count it once.
-    let state = lay(run(['sundial']), { 0: 'red', 2: 'red', 4: 'blue', 6: 'blue' }, ['red', 'blue']);
-    state = grantEngraving(grantEngraving(grantEngraving(state, 20, 'empowered'), 22, 'empowered'), 22, 'gilded');
+  it('Sundial pays the first mill again every three actions, including a discard', () => {
+    const state = lay(run(['sundial']), { 0: 'red', 2: 'red' }, ['red']);
     const first = placeStone(state, 0, 1);
-    expect(flat(first.score, 'sundial')).toBe(24);
-    expect(first.score?.points).toBe(placeStone(bare(state), 0, 1).score!.points + 24);
-    // The second scoring action of the Measure gains nothing.
-    const later = first.state;
-    const second = previewPlace(later, held(later, state.hand[1].id), 5);
-    expect(second?.mills).toHaveLength(1);
-    expect(flat(second, 'sundial')).toBe(0);
-    // Each Measure: the first scoring action of the next Measure gains it again.
-    const measure2 = lay(leaveShop(workshop(later)), { 0: 'red', 2: 'red' }, ['red']);
-    expect(measure2.round).toBe(2);
-    expect(flat(placeStone(measure2, 0, 1).score, 'sundial')).toBe(24);
-    // No engraving, no bonus.
-    expect(flat(previewPlace(lay(run(['sundial']), { 0: 'red', 2: 'red' }, ['red']), 0, 1), 'sundial')).toBe(0);
+    const opening = first.score!.mills[0].total;
+    let next = first.state;
+    for (let i = 1; i <= 6; ++i) {
+      const result = discardStone(next, 0);
+      expect(result.score?.points).toBe(i % 3 === 0 ? opening : 0);
+      expect(result.state.score).toBe(first.state.score + Math.floor(i / 3) * opening);
+      next = result.state;
+    }
+    expect(leaveShop(workshop(next)).memory.sundial).toBeUndefined();
   });
 });
 
@@ -376,15 +393,17 @@ describe('the Workshop and the start of a Measure', () => {
     expect(kept.actions).toBe(createRun(seed, { keepsakes: false, challenges: false }).actions + 4);
   });
 
-  it('The Morning Token: a Measure completed with 3 or more actions left gives the next 1 more', () => {
-    for (const [left, extra] of [[3, 1], [7, 1], [2, 0]] as const) {
+  it('The Morning Token carries unused actions once, capped at two even on a replay', () => {
+    for (const [left, extra] of [[0, 0], [1, 1], [2, 2], [3, 2], [7, 2]] as const) {
       const shop = workshop({ ...run(['rain-check']), actions: left });
       expect(shop.actions).toBe(left);
-      expect(leaveShop(shop).actions).toBe(leaveShop(bare(shop)).actions + extra);
+      const next = leaveShop(shop);
+      expect(next.actions).toBe(leaveShop(bare(shop)).actions + extra);
+      expect(restartRound({ ...next, actions: 0 }).actions).toBe(next.actions);
     }
   });
 
-  it('The Returned Tithe: $2 on leaving a Workshop visit that spent $6 or more', () => {
+  it('The Returned Tithe grants no exit money for Workshop spending', () => {
     const stocked = (state: GameState): GameState => ({
       ...state,
       money: 30,
@@ -395,7 +414,7 @@ describe('the Workshop and the start of a Measure', () => {
     // Polish and carve: $3 and $3.
     const six = buyService(buyService(shop, 0, target, null).state, 1, null, 'green').state;
     expect(six.memory.spent).toBe(6);
-    expect(leaveShop(six).money).toBe(six.money + 2);
+    expect(leaveShop(six).money).toBe(six.money);
     expect(leaveShop(bare(six)).money).toBe(six.money);
     // One visit: the next visit, which spends nothing, earns nothing.
     const next = workshop(leaveShop(six));

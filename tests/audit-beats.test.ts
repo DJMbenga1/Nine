@@ -52,33 +52,30 @@ const masteryOf = (beats: Beat[]): MasteryBeat => {
 
 describe('a level a relic grants moves the practice line on with it (K104)', () => {
   it('counts a Bridge The Keystone raised from I to II toward III, its practice kept', () => {
-    const state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { relics: ['the-keystone'] });
+    const state = table(paint([0, 1, 2, 4, 5, 6]), ['red'], { relics: ['the-keystone'], reflectionAwarded: true });
     const result = placeStone(state, 0, 3);
     const beat = masteryOf(reckon(result));
-    // One practice of two, still at I by practice; The Keystone then grants II.
-    expect(beat.practice).toEqual([{ id: 'bridge', earned: 1, practice: 1, need: 2, from: 1, to: 1 }]);
+    // Bridge stays at I with one of three practice before The Keystone grants II.
+    expect(beat.practice).toEqual([{ id: 'bridge', earned: 1, practice: 1, need: 3, from: 1, to: 1 }]);
     expect(beat.granted).toEqual([{ id: 'bridge', from: 1, to: 2, relic: 'the-keystone' }]);
     expect(result.state.mastery.bridge).toBe(2);
     expect(progressOf(result.state).practice.bridge).toBe(1);
     expect(practiceToward(beat, beat.practice[0])).toBe(3);
   });
 
-  it('counts a formation the Threefold Pact raised toward the level after its new one', () => {
-    const state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17], 'green') }, ['green'], {
-      relics: ['threefold-pact'], equilibriumAwarded: true,
+  it('keeps Spectrum’s practice apart from the levels the Threefold Pact grants', () => {
+    const state = table({ ...paint([0, 1, 2]), ...paint([8, 9, 10], 'blue'), ...paint([16, 17, 19, 20], 'green') }, ['green'], {
+      relics: ['threefold-pact'], reflectionAwarded: true,
     });
+    // Spectrum names both lines, and the Pact raises the direct formations beneath it.
     const result = placeStone(state, 0, 18);
+    expect(result.score?.mills.map(m => m.formation)).toEqual(['spectrum', 'spectrum']);
+    expect(reckon(result).filter(b => b.kind === 'mill').map(b => b.name)).toEqual(['Stone Score', 'Stone Score']);
     const beat = masteryOf(reckon(result));
-    // The line the action made earned practice without a level of its own; the Pact raised it after.
-    const quiet = beat.practice.filter((gain) => gain.to === gain.from && beat.granted.some((grant) => grant.id === gain.id));
-    expect(quiet.length).toBeGreaterThan(0);
-    for (const gain of quiet) {
-      expect(practiceToward(beat, gain)).toBe(result.state.mastery[gain.id] + 1);
-      expect(practiceToward(beat, gain)).toBe(gain.to + 2);
-    }
-    // Practice nothing granted still counts toward the level after its own.
-    const spectrum = beat.practice.find((gain) => gain.id === 'spectrum');
-    if (spectrum && spectrum.to === spectrum.from) expect(practiceToward(beat, spectrum)).toBe(spectrum.to + 1);
+    // Only Spectrum was practised. The Pact's levels belong to formations the action did not score.
+    expect(beat.practice).toEqual([{ id: 'spectrum', earned: 1, practice: 1, need: 2, from: 1, to: 1 }]);
+    expect(beat.granted.map(grant => grant.id).sort()).toEqual(['double', 'linked', 'restoration', 'simple']);
+    expect(practiceToward(beat, beat.practice[0])).toBe(2);
   });
 
   it('leaves a formation nothing granted counting toward the level after its own', () => {
@@ -186,10 +183,12 @@ describe('the table\'s own staging keeps its corrections (K106, K110, K113)', ()
   it('runs Spectrum\'s figure over every line it gathered, worked out before the figure is drawn (K106)', () => {
     const play = body(/async function playBeat\(/);
     const formation = play.slice(play.indexOf("case 'formation':"), play.indexOf("case 'resonance':"));
-    const gathered = formation.indexOf("const gathered = beat.id === 'spectrum' ? (at.result.score?.highlight ?? []) : [];");
-    const figure = formation.indexOf('view.figure(beat.id, gathered.length ? gathered.map((line) => line.millId) : lines);');
+    const gathered = formation.indexOf('const lines = ring ? [...ring] : beat.mills.length ? beat.mills');
+    const glow = formation.indexOf('session.glow = beat.mills.map(');
+    const figure = formation.indexOf('view.figure(beat.id, lines);');
     expect(gathered).toBeGreaterThan(0);
-    expect(figure).toBeGreaterThan(gathered);
+    expect(glow).toBeGreaterThan(gathered);
+    expect(figure).toBeGreaterThan(glow);
     expect(formation).not.toMatch(/lines\.splice\(/);
   });
 
@@ -207,7 +206,9 @@ describe('the table\'s own staging keeps its corrections (K106, K110, K113)', ()
     expect(debug).toMatch(/const local = command\.kind === 'mark' \|\| command\.kind === 'sever' \|\| command\.kind === 'step' \|\| command\.kind === 'open-seals';\s+if \(local && game\.phase !== 'playing'\) return;/);
     const head = "if (command.kind === 'omen' || command.kind === 'affliction' || command.kind === 'clear') {";
     expect(debug).toContain(head);
-    const reset = debug.slice(debug.lastIndexOf(head));
+    expect(debug.slice(debug.lastIndexOf(head))).toContain('resetMeasureReckoning();');
+    const reset = body(/function resetMeasureReckoning\(/);
+    expect(reset).toContain('session.bestReckoning = session.bestBeforeMeasure;');
     expect(reset).toContain('session.reckoning = null;');
     expect(reset).toContain('session.sheetOpen = false;');
   });

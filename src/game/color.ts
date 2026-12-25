@@ -7,7 +7,7 @@ import type { ColorPoint, Color, EngravingId, MeasureChallenge, MillColor, Ordin
  * A stone has three separate attributes, and nothing here ever merges them:
  * - its own color, `stone.color`, which only the Workshop changes (a dye, say). No Affliction writes it;
  * - its effective color at a point: the color of Stained Glass while it stands there, else its own;
- * - whether it is wild at a point: by nature (its own color is prismatic), by a Prism inscription, by
+ * - whether it is wild at a point: by nature (its own color is prismatic), by a Tourmaline inscription, by
  *   the Prismatic engraving under it, or for now (the Prism instrument's grant, The Limner's Brush).
  *
  * A naturally prismatic stone on Stained Glass takes the glass's color for everything that reads
@@ -25,8 +25,13 @@ export function isOrdinaryColor(color: string | null | undefined): color is Ordi
   return color === 'red' || color === 'blue' || color === 'green';
 }
 
+// In-hand color checks leave the stone's own color intact for inventory and discard effects.
+export function matchesHandColor(stone: Stone, color: OrdinaryColor): boolean {
+  return stone.color === color || stone.color === 'prismatic';
+}
+
 export function isWildStone(stone: Stone, positional = false, wildId = false, inscriptions = true): boolean {
-  return positional || wildId || stone.color === 'prismatic' || (inscriptions && hasEnhancement(stone, 'prism'));
+  return positional || wildId || stone.color === 'prismatic' || (hasEnhancement(stone, 'prism') && (inscriptions || hasEnhancement(stone, 'hematite')));
 }
 
 // Dormancy silences the point and its inscriptions. Natural color and instrument gifts remain.
@@ -34,7 +39,7 @@ export function wildAtPoint(
   stone: Stone | null, marks: readonly EngravingId[] | undefined, wildIds: readonly string[],
   inscriptions: boolean, dormant: boolean,
 ): boolean {
-  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), inscriptions && !dormant);
+  return !!stone && isWildStone(stone, !dormant && !!marks?.includes('prismatic'), wildIds.includes(stone.id), (inscriptions || !!marks?.includes('sanctuary')) && !dormant);
 }
 
 /**
@@ -123,6 +128,8 @@ export interface EntryContext {
   engravings?: readonly (readonly EngravingId[])[];
   /** Stones wild for now: the Prism instrument's grants and The Limner's Brush. */
   wildIds: readonly string[];
+  /** The Veil follows the face that enters, even when the stone is absent from the board. */
+  wildColor?: OrdinaryColor;
   /** Whether inscriptions answer (The Unread Marks and The Alchemist's Folly silence them). */
   inscriptions: boolean;
 }
@@ -141,6 +148,7 @@ export interface EntryBlock {
 
 /** Whether a stone would be wild standing at `pos`. */
 export function wildAt(stone: Stone, pos: number, ctx: EntryContext): boolean {
+  if (ctx.wildColor && stone.color === ctx.wildColor) return true;
   const dormant = !!ctx.measure?.dormant.includes(pos);
   return wildAtPoint(stone, ctx.engravings?.[pos], ctx.wildIds, ctx.inscriptions, dormant);
 }

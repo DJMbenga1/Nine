@@ -190,7 +190,7 @@ function tintOf(el: Element, c: Rgba): Tint | null {
 }
 
 /** Prints one element's fill and stroke, from its original colors. */
-function cutElement(el: Element, gi: number) {
+function cutElement(el: Element, gi: number, scenery = false) {
   const tag = el.tagName.toLowerCase();
   if (!SHAPES.has(tag)) return;
   // A mask or a clipping path is read for its shape and its lightness, not its color: left as painted.
@@ -220,7 +220,11 @@ function cutElement(el: Element, gi: number) {
     else if (tint && prop === 'fill' && !TEXTS.has(tag) && c.a * alpha > 0.3) cut = cutTint(tint);
     else if (tint && (prop === 'stroke' || TEXTS.has(tag)) && colored(c)) cut = { kind: 'solid', color: PIGMENT_LINE[tint], alpha: Math.min(1, c.a * alpha + 0.2) };
     else cut = prop === 'stroke' ? cutStroke(c, alpha) : TEXTS.has(tag) ? cutText(c, alpha) : cutFill(c, alpha);
-    apply(el, prop, cut, gi);
+    // Space background cuts about 1.68 times farther apart and reduce their
+    // weight. Leave the outlines, lettering and the merchant at full strength.
+    if (scenery && cut.kind === 'lines' && !cut.tint) {
+      apply(el, prop, { ...cut, tone: Math.floor(cut.tone * .38) }, gi + 3);
+    } else apply(el, prop, cut, gi);
   }
 }
 
@@ -243,6 +247,8 @@ interface Reading {
   svg: SVGSVGElement;
   /** A plate drawn for the engraved edition: marked, and left as drawn. */
   plate: boolean;
+  /** The room behind the Workshop or the stage: its lines drawn as scenery. */
+  scenery: boolean;
   exact: number;
   gi: number;
   parts: Element[];
@@ -259,12 +265,13 @@ interface Reading {
  */
 function readDrawing(svg: SVGSVGElement, recut: boolean): Reading | null {
   if (!recut && svg.hasAttribute('data-eg')) return null;
-  const none = { exact: 0, gi: 0, parts: [], spacing: [], plates: [], inks: new Map<Element, string>() };
+  const none = { scenery: false, exact: 0, gi: 0, parts: [], spacing: [], plates: [], inks: new Map<Element, string>() };
   if (svg.hasAttribute('data-engraved') || svg.closest('[data-engraved]')) return { svg, plate: true, ...none };
   const exact = scaleOf(svg);
   const scale = exact || guessScale(svg);
   const gi = gapIndex(scale);
   if (recut && svg.getAttribute('data-eg') === String(gi)) return null;
+  const scenery = svg.matches('.theme-back, .stage-back, .theme-keep');
   const parts: Element[] = [];
   const spacing: number[] = [];
   const plates: Element[] = [];
@@ -285,11 +292,11 @@ function readDrawing(svg: SVGSVGElement, recut: boolean): Reading | null {
     spacing.push(own);
     if (readsInk(el)) inks.set(el, getComputedStyle(el).color);
   }
-  return { svg, plate: false, exact, gi, parts, spacing, plates, inks };
+  return { svg, plate: false, scenery, exact, gi, parts, spacing, plates, inks };
 }
 
 /** Prints a drawing from what was read of it. */
-function printDrawing({ svg, plate, exact, gi, parts, spacing, plates, inks }: Reading) {
+function printDrawing({ svg, plate, scenery, exact, gi, parts, spacing, plates, inks }: Reading) {
   if (plate) {
     svg.setAttribute('data-eg', 'plate');
     for (const inner of svg.querySelectorAll('svg')) inner.setAttribute('data-eg', 'plate');
@@ -299,7 +306,7 @@ function printDrawing({ svg, plate, exact, gi, parts, spacing, plates, inks }: R
   for (const el of plates) el.setAttribute('data-eg', 'plate');
   inkAhead = inks;
   try {
-    parts.forEach((el, i) => cutElement(el, spacing[i]));
+    parts.forEach((el, i) => cutElement(el, spacing[i], scenery));
   } finally {
     inkAhead = null;
   }

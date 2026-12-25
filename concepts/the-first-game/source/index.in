@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebddbd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23982e20'/%3E%3Cpath fill='%23fff0c3' d='M16 6L24 16L16 26L8 16Z'/%3E%3C/svg%3E">
+<title>The First Game · Nine Men’s Morris</title>
+<style>%%fonts%%
+%%css%%</style>
+</head>
+<body>
+<svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 3.8 5 4 2 4v15c3 0 7-.4 10 1 3-1.4 7-1 10-1V4c-3 0-7-.2-10 2v14M5 8h4M5 11h4M15 8h4M15 11h4"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2ZM16 9q3 3 0 6M19 5q7 7 0 14"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2ZM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="door" viewBox="0 0 24 24"><path d="M6 22V3h12v19M3 22h18M15 12v2"/></symbol>
+ <symbol id="undo" viewBox="0 0 24 24"><path d="M4 8h10a6 6 0 1 1 0 12H9M9 3 4 8l5 5"/></symbol>
+ <symbol id="hint" viewBox="0 0 24 24"><path d="M1 12Q12 -3 23 12Q12 27 1 12Z"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
+ <symbol id="new" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
+ <symbol id="logo" viewBox="0 0 32 32"><path d="M2 2H30V30H2ZM7 7H25V25H7ZM12 12H20V20H12ZM16 2V12M16 20V30M2 16H12M20 16H30"/><circle cx="16" cy="16" r="1" fill="currentColor"/></symbol>
+ </defs>
+</svg>
+<div class="rim" aria-hidden="true"></div>
+<main>
+ <header>
+   <div class="brand"><svg class="icon"><use href="#logo"/></svg>Ninefold</div>
+   <div class="title">
+     <div class="mast">%%twig%%<h1>The First Game</h1>%%twig%%</div>
+     <div class="subtitle">Nine Men’s Morris</div>
+   </div>
+   <div class="tools"><button data-action="leave" title="Return to the study" hidden><svg class="icon"><use href="#door"/></svg><span>Study</span></button><button data-action="rules" title="Rules"><svg class="icon"><use href="#book"/></svg><span>Rules</span></button><button data-action="sound" title="Mute sound" aria-label="Mute sound"><svg class="icon"><use id="volume" href="#bell"/></svg></button></div>
+ </header>
+ <section class="play">
+   <aside class="opponent">
+     <div id="portrait">%%portrait%%</div>
+     <div class="ribbon blue">%%banner%%<h2>The Shopkeeper</h2></div>
+     <blockquote id="line"></blockquote>
+     <div class="rack rival"><div class="rackLabels"><span>In hand <b id="left1"></b></span><span>On board <b id="live1"></b></span></div><div class="stones" id="hand1"></div></div>
+   </aside>
+   <section class="center">
+     <div id="table">%%board%%</div>
+   </section>
+   <aside class="player">
+    <div class="call" role="status" aria-live="polite">
+     <div class="ribbon red" id="yourBanner">%%banner%%<h2 id="turn">Your turn</h2></div>
+     <p id="prompt">Place a stone on an open point.</p>
+    </div>
+    <div class="rack yours"><div class="rackLabels"><span>In hand <b id="left0"></b></span><span>On board <b id="live0"></b></span></div><div class="stones" id="hand0"></div></div>
+    <button class="record" data-action="log" title="Full move record" aria-label="View the full move record">
+      <div class="heading"><i></i>Moves<i></i></div><div id="notes"></div>
+    </button>
+    <div class="actionBar"><button data-action="undo" title="Undo turn (U)"><svg class="icon"><use href="#undo"/></svg>Undo</button><button data-action="hint" title="Ask for a hint (H)"><svg class="icon"><use href="#hint"/></svg>Hint</button></div>
+   </aside>
+ </section>
+ <footer>
+   <div class="skill"><label for="level">Opponent</label><div><select id="level" aria-label="Shopkeeper difficulty"><option value="0">Apprentice</option><option value="1">Adept</option><option value="2" selected>Master</option></select><span>▾</span></div></div>
+   <div class="phase" id="phase"><span>Phase I</span>Placing</div>
+   <button class="primary" data-action="new"><svg class="icon"><use href="#new"/></svg>New game</button>
+ </footer>
+</main>
+<dialog id="sheet" aria-labelledby="caption">
+  <button class="dismiss" data-action="back" aria-label="Close">×</button>
+  <div class="orn">%%rule%%</div>
+  <h2 id="caption"></h2>
+  <section id="body"></section>
+</dialog>
+<template id="emptyNotes"><div class="empty">
+  <svg viewBox="0 0 220 100" aria-hidden="true"><g transform="translate(76 3) scale(1.52)">%%quill%%</g>
+    <path d="M8 85Q25 78 43 84T69 80T43 87Q23 101 32 90T82 85Q110 92 123 86M149 92H194M94 96L208 94" stroke="currentColor" stroke-width="1.1" fill="none"/>
+  </svg></div></template>
+<template id="instructions">
+ <div class="rules">
+ <p>Make a <strong>mill</strong> by lining up three of your stones along one straight groove. Form one to take an opposing stone.</p>
+ <figure><svg viewBox="0 0 258 54"><path d="M22 27H236M22 27V50M129 27V50M236 27V50" stroke="#231711" stroke-width="3" fill="none"/><g transform="scale(.62)"><use href="#man0" x="36" y="42"/><use href="#man0" x="208" y="42"/><use href="#man0" x="380" y="42"/></g></svg></figure>
+ <p><strong>I. Place.</strong> Take turns placing your nine stones on empty points. You play red. The Shopkeeper plays blue.</p>
+ <p><strong>II. Slide.</strong> Once both hands are empty, move one stone along a groove to a neighboring empty point.</p>
+ <p><strong>III. Fly.</strong> When you have just three stones left, you may move one to any empty point.</p>
+ <p><strong>Taking.</strong> Leave stones in completed mills alone unless all your opponent’s stones are in mills. Take one stone even if you form two mills. A mill can be broken and formed again.</p>
+ <p><strong>Winning.</strong> Leave your opponent with fewer than three stones, or block every move. The game is drawn on the third repetition of a position with the same side to move, or after 50 full moves without a capture during movement.</p>
+ </div>
+ <button data-action="back" class="primary">Return to the table</button>
+</template>
+<script id="worker-code" type="text/plain">%%worker%%</script>
+<script>%%game%%
+%%app%%</script>
+</body></html>

@@ -9,13 +9,26 @@ const fs = require('fs');
   const [html, outDir, fpsArg, scaleArg, ...times] = process.argv.slice(2);
   const fps = Number(fpsArg || 30);
   fs.mkdirSync(outDir, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: Number(scaleArg || 1.5) });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('file://' + path.resolve(html));
+  // Serve only the bundled stage and its fonts inside Playwright. No server
+  // or permission to navigate to local files is needed.
+  const origin = 'http://prelude.localhost';
+  await page.route('**/*', route => {
+    const { pathname, origin: host } = new URL(route.request().url());
+    if (host !== origin) return route.abort();
+    if (pathname === '/film.html') return route.fulfill({ path: html });
+    if (pathname === '/film.js') return route.fulfill({ path: path.join(path.dirname(html), 'film.js') });
+    if (pathname.startsWith('/@fontsource/')) {
+      return route.fulfill({ path: path.join(__dirname, '../../node_modules', pathname) });
+    }
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(origin + '/film.html');
   await page.evaluate(() => window.ready);
   const duration = await page.evaluate(() => window.DURATION);
   const list = times.length ? times.map(Number) : Array.from({ length: Math.round(duration * fps) }, (_, i) => i / fps);

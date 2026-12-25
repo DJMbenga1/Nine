@@ -1,10 +1,6 @@
 /**
- * The prelude's beats, and the motion timed to them, shared by both editions of the film:
- * film.ts (the painted edition) and film-engraved.ts (the engraved edition). Each draws the same film
- * in its own art, on these beats, so one score fits both. Motion is given in the painted stage's terms
- * (its 1600 × 900 pixels, or the Shopkeeper's own 320-wide measure, which both films draw him in), and
- * each film only scales it to its own units. score.py copies the beats from here: change one and
- * change the other.
+ * The painted prelude uses stage coordinates (1600 × 900) and the Shopkeeper's
+ * own 320-wide figure. Keep its beats in sync with score.py.
  */
 
 export const DURATION = 11.2;
@@ -173,7 +169,7 @@ export const lidOf = (t: number, left: boolean) => lid(t - (left ? 0 : 0.03));
 export const rock = (t: number) => (t > REVEAL ? 1.3 * Math.sin(((t - REVEAL) / 3.8) * Math.PI * 2) : 0);
 
 /**
- * His brows, in his figure's units (both films draw him 320 across): up in delight at the reveal, then
+ * His brows, in his figure's units: up in delight at the reveal, then
  * arched at the grin, the left more than the right. How far each is lifted, and turned in degrees.
  */
 export function brow(t: number, left: boolean): { dy: number; deg: number } {

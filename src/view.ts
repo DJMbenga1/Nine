@@ -1,3 +1,10 @@
+import type { Finale } from './finale';
+import { cutsceneMarkup, playCutscene } from './cutscene';
+import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
+import { relicNatureGift } from './game/relics';
+import { contributions, oddities } from './keeperBook';
+import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
+import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
   boardPlate,
@@ -11,7 +18,7 @@ import {
   breakthroughSeal,
   engravingMark,
   faceArt,
-  formationSketch,
+  formationSketch, studySketch,
   grabHand,
   instrumentArt,
   intrinsicSigil,
@@ -41,61 +48,108 @@ import {
 import { emblem, plaqueRays, plateArt, plateJewel, studyScene, titleChain, type PlateTone } from './art/study';
 import { egBeyondPlate, egLeaveLeaf, egOpeningPlate, egPauseLeaf } from './art/engraved/plates/pages';
 import type { StudyToy } from './audio';
-import { studyLayout, studyLit, wireStudy } from './study-toys';
+import { studyDoor, studyLayout, studyLit, wireStudy } from './study-toys';
+import { studyBells } from './art/bellwork';
+import { quillDrop } from './art/copywork';
+import { copyFinds } from './copyists';
+import { showBest, showBinding, showDisputes, showHand, showLaying } from './copyistView';
+import { studyHands, quillButton, askAboutChair, downstairsMarkup, showCabinet, showExamination, showFigure, showTag, wireDownstairs } from './bellView';
+import { NINTH_STEP, bellFinds } from './fourthBell';
 import { wireLab, wireOddities } from './lab-toys';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from './art/workshops';
 import { THEME_INFO, type WorkshopTheme } from './themes';
+import { omenNight } from './art/omen-night';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { boardWear, denWear, frameWear, wearOf } from './art/wear';
 import { caseLight, caseProps, measureDial, tableProps } from './art/props';
 import { odditiesCase } from './art/oddities';
 import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
+import { STROKE_WORDS, recordKey, showCounter, showLetters, showRecordBack, strokeMarkup } from './practitionerView';
+import { counterState } from './practitioner';
+import { cabinetIds, foundBoards, foundDevices, isLocked } from './found';
+import { allLit, skyFinds } from './constellation';
+import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
+import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, showMeasures, type MemoMark } from './automatonView';
+import { portraitState } from './automaton';
+import { STROKE_NUMERALS } from './art/headwork';
+import { discMark, starMark } from './art/skywork';
+import { RING_NAMES, inkMarkup, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
+import { openLedger } from './ledgerPage';
+import { UNKNOWN, lockedSlot } from './unlockView';
+import { nineLamp } from './art/secretArt';
+import { showLeaves } from './secretView';
+import { showCredits } from './creditsView';
+import { desktop } from './desktop';
+import type { Opened } from './game/unlocks';
+import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
+import { linePins, previewLines, scoreStage } from './art/engraved/score';
+import { millSeal } from './art/engraved/mill';
+import { radiance, victoryCrest } from './art/engraved/radiance';
 import { egTablePlate } from './art/engraved/plates/table';
+import { habit, react } from './art/engraved/shopkeeper';
+import type { MotionId } from './art/engraved/motions';
+import { handleWare, wareVoice, type WareVoice } from './art/engraved/handling';
+import { breakthroughArt } from './art/engraved/breakthrough';
+import { dealPrint, dealWares } from './art/engraved/deal';
+import { shelfBookmark } from './art/engraved/finishes';
 import { egDevice } from './art/engraved/devices';
-import { egKeeper, egWorkshopPlate } from './art/engraved/plates/workshop';
+import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plates/workshop';
+import { badge, degreeKey, degreeName, sealLabel, showDegrees, type DegreeDisplay } from './degreeView';
+import { bestMark } from './degrees';
+import { LAST_DEGREE, openingTarget, sealSize } from './game/degrees';
+import { figureTarget, type Figure, type Loan } from './game/ash';
+import { ashMarks, loanLine } from './ashTable';
+import { morningStudy } from './art/school';
+import { showCompose } from './composeView';
+import { morning } from './lastSchool';
+import { firstGameNews, spokenOf } from './firstGame';
+import { coldFloorMarkup, concessionButton, concessionNews, liftLastStone, showConcession, showLamplight } from './coldFloorView';
+import { firstGameMarkup, wireFirstGame } from './firstGameView';
+import { schoolButton, schoolMarkup, schoolNews, showArchive, showComposition, showFires, showSchoolEnding, showTablet, toggleMorning } from './schoolView';
+import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
-import { egCaseLeaf, egLedgerLeaf } from './art/engraved/plates/ledger';
+import { egCaseLeaf, egLedgerLeaf, egLedgerSketch } from './art/engraved/plates/ledger';
 import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
 import type { CodexArtId } from './art/codex';
-import { codexArtArrived, readyCodexArt as codexArt } from './art/codex/shelf';
-import { relicBook } from './art/relics/shelf';
+import { readyCodexArt as codexArt } from './art/codex/shelf';
 import { readingSketch } from './art/reading';
 import { fetchPlates, platesArrived } from './art/plates/shelf';
+import { takeAhead } from './art/ahead';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
-import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
-import { box, joinParts, preparer, typeset, type Part, type Setting } from './typeset';
+import { openCodex } from './reader';
 import { TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
-import { curatorMarkup, historyMarkup, markMarkup, marksKey, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
+import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type CuratorOffer, type DiscardSlip, type RelicMark } from './discardview';
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
-import { pointsOf, practiceToward, type Beat, type Reckoned } from './reckoning';
+import type { RelicLink } from './reliclinks';
+import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { BOARD_IDS, boardOf, completeMillIds, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
+import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, measureTargetExact, relicPrice } from './game/defs';
-import { DISCARD_RELICS } from './game/relics';
-import { practiceNeeded } from './game/mastery';
-import { INTRINSIC_DEFS, INTRINSIC_IDS, intrinsicOf, moonFactor, rarityOf } from './game/intrinsic';
-import { baysOf, restockCost } from './game/workshop';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
+import { practiceNeeded, studyBonuses } from './game/mastery';
+import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
+import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceCounts, carriedKnowledge, emptyInstrument } from './game/instruments';
+import { INSTRUMENT_DEFS, INSTRUMENT_IDS, balanceBonus, carriedKnowledge, emptyInstrument } from './game/instruments';
 import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
-import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, Stone, StoneType } from './game/types';
+import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, ShopServiceOffer, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
-import { crossingOf } from './intensity';
+import { crossingOf, type Level } from './intensity';
 import { gradeOf, MILESTONES, type Grade } from './crescendo';
 import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
 
@@ -112,8 +166,7 @@ const CANVAS_INK = ENGRAVED
  * stylesheets' media query); a window narrower or taller than this reads the screen as a page instead.
  */
 const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4)';
-/** How long the find goes on through the Codex in a frame, after the pages in sight. */
-const FIND_MS = 5;
+const TABLE_SHEET = SHEET + ' and ((min-height: 561px) or (min-width: 1061px))';
 
 export interface RunStats {
   round: number;
@@ -132,7 +185,7 @@ export interface RunStats {
   /** Omen Measures kept, and whether the Ninth's was one of them. */
   omens: number;
   finalOmen: boolean;
-  /** What the last Measure scored, and what it asked. */
+  /** Score and target for the last Measure. */
   lastScore: string;
   lastTarget: string;
   /** Why an Attempt that was not won ended: its actions were spent, or nothing more could be done. */
@@ -145,9 +198,22 @@ export interface RunStats {
 }
 
 export interface Model {
-  screen: 'title' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'victory' | 'beyond' | 'defeat';
+  /** What is open to the player. Absent in the complete edition, where nothing is locked. */
+  open?: Opened;
+  /** The Borrowed Shelf: what has come back, and how many may be chosen now. */
+  loan?: Loan;
+  /** The Unfinished Figure: its lines, and those drawn over. */
+  figure?: Figure;
+  /** The Afterimage: what is written on each line. */
+  afterimage?: Readonly<Record<number, string>>;
+  parting?: string;
+  finale?: Finale;
+  degrees?: DegreeDisplay;
+  canContinue: boolean;
+  screen: 'title' | 'downstairs' | 'cold-floor' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
+  quickStart: boolean;
   /** How a scoring action is played out: Measured, Brisk or Immediate. */
   tempo: Tempo;
   /** The room the Workshop is set out in, and every room with whether it has been earned (themes.ts). */
@@ -155,8 +221,9 @@ export interface Model {
   workshops: { id: WorkshopTheme; earned: boolean }[];
   /** A long action is playing out: a quiet line says it can be hurried. */
   hurryHint: boolean;
-  /** The last action that scored, for the reckoning sheet; and whether the sheet is open. */
+  /** The latest scoring action during play, or the best action on the closing record. */
   reckoning: Reckoned | null;
+  personalBest?: boolean;
   sheetOpen: boolean;
   /** The menu raised with Escape over the table, and which of its pages is showing. */
   menu: MenuPage | null;
@@ -187,14 +254,31 @@ export interface Model {
   freeService: boolean;
   startingRelic?: RelicId;
   relics: RelicId[];
+  relicsSpent?: readonly RelicId[];
   millUpgrade: number;
   engravings: EngravingId[][];
+  contrastColors?: (OrdinaryColor | null)[];
   /** The Wormholes cut so far, each the two points it joins. */
   wormholes: [number, number][];
+  aqueducts?: [number, number][];
+  /** The Firmament: how its rings stand, in eighths. While `turnHeld`, a stone has landed and its ring has yet to turn. */
+  turns?: readonly number[];
+  turnHeld?: boolean;
+  /** What the placement under the pointer would do to the rings. */
+  turning: TurnPreview | null;
+  /** The Scribe's ink still to be drawn this Measure. */
+  ink: (InkMark & { in: number })[];
+  /** The Automaton's strip, as much of it as is unanswered. */
+  memo: MemoMark[];
+  /** The Other Practitioner's strokes this Attempt, a point for each Measure so far. The last is this Measure's. */
+  strokes: number[];
   /** What each Looking Glass shows now: on an empty glass point, the stone opposite it. */
   reflections: { pos: number; from: number; stone: Stone }[];
   /** The charges each Moonstone has gathered this Measure, by stone id. */
+  understudies?: string[];
   moon: Record<string, number>;
+  tithes?: Record<string, number>;
+  compassStone?: string;
   lit: number[];
   /** This Measure's Auspices, spent ones included so they can fade. */
   auspices: Auspice[];
@@ -236,12 +320,15 @@ export interface Model {
   hotStone: string | null;
   liftId: string | null;
   popId: string | null;
+  flight?: { id: string; ms: number };
   flash: RelicId[];
   /** Relics whose contribution is large enough to be felt: a multiplier, or most of a line. */
   flashMajor: RelicId[];
   banner: string | null;
   /** Beneath the banner: the formation's mastery, bonus and breakthrough as the line scored. */
   bannerNote: string | null;
+  celebrating: boolean;
+  receipt?: { marked: boolean; details: string };
   /** The Ledger's key glows: the action just played taught something. */
   ledgerGlow: boolean;
   quip: string | null;
@@ -254,13 +341,23 @@ export interface Model {
   /** Practice, studies, grants and breakthroughs, every entry filled (src/game/mastery.ts). */
   progress: FormationProgress;
   formationCounts: FormationLevels;
+  /** Board bonuses already collected in the active Measure. */
+  boardAwards?: { spectrum: number; reflection: number; rings: readonly boolean[] };
   holdRound: boolean;
   canEndRound: boolean;
   shop: Shop | null;
+  /** Reservation, if he offers it in this Attempt. */
+  reservation?: Reservation;
+  /** What his lamp would find on this visit. Empty when Lamplight is not offered or is used. */
+  lamplit?: readonly RelicId[];
+  /** The best Degree kept: the flames of the lamp on his counter. */
+  fires?: number;
   /** He has taken the case away to fill it again; it comes back with the next paint. */
   restocking: boolean;
   leaving: boolean;
-  picking: null | { kind: 'stone'; offer: number } | { kind: 'engraving'; offer: number; pos: number | null; pair?: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
+  picking: null | { kind: 'stone'; offer: number }
+    | (NatureGift & { kind: 'nature'; selected: string[]; focused?: string; purchase?: { offer: number; bonus: boolean } })
+    | { kind: 'engraving'; offer: number; pos: number | null; pair?: number | null } | { kind: 'service'; offer: number; stoneId: string | null; color: Color | null; crucible?: { inscription: StoneType | null; to: string | null } };
   eligible: Stone[];
   lastReward: number;
   roundScore: number;
@@ -295,7 +392,7 @@ export interface Model {
   challenge: ChallengeModel;
   /** The record of the Measure just kept, laid over its board while the table holds on it; null otherwise. */
   record: RecordModel | null;
-  /** In the Workshop: the Measure just kept has a record that can be looked at again. */
+  /** In the Workshop or on the closing record, the last board can be revisited. */
   recordable: boolean;
   /** The debug panel's account of the challenge state. Empty unless debugging. */
   challengeDump: string;
@@ -323,10 +420,11 @@ export interface Model {
 
 /** Lines drawn over the board for the relics that change what a line is. */
 export interface RelicLines {
+  links?: RelicLink[];
   /** Each line's three points, its color, and whether it stands or is only foreseen. */
   lines: { points: number[]; color: MillColor; kind: 'crooked' | 'seat'; preview: boolean }[];
-  /** The Scraped Leaf: each line's remembered colors, as small notches beside it. */
-  notches: { points: number[]; colors: OrdinaryColor[] }[];
+  /** The Scraped Leaf keeps a tally of colors. The Philosopher's Stone marks the last one. */
+  notches: { points: number[]; colors: OrdinaryColor[]; diamond?: boolean }[];
 }
 
 /** The record of a kept Measure, as the table shows it over the board it was kept on. */
@@ -336,9 +434,10 @@ export interface RecordModel {
   folded: boolean;
   /** Where its gilt key leads: up to the Workshop, back up to it, or on to the closing record after the Ninth. */
   onward: 'workshop' | 'return' | 'victory';
+  waiting?: boolean;
   /** The purse as it stands now. */
   purse: number;
-  /** Its largest action was the largest of the Attempt so far, by a clear stretch. */
+  /** Its largest action was Best this Attempt, by a clear stretch. */
   attemptBest?: boolean;
 }
 
@@ -360,15 +459,22 @@ export type MenuPage = 'main' | 'settings' | 'leave';
 
 export interface Hooks {
   newRun(seed?: number): void;
+  continueAttempt(): void;
+  saveAndQuit(): void;
+  chooseDegree(level: number): void;
   chooseBoard(id: BoardId): void;
   chooseInstrument(id: InstrumentId): void;
   beginRun(): void;
+  keeperBook(): void;
+  counsel(): void;
+  firstLesson(): void;
   /** From the opening pages on to the preparation of the board. */
   beginStudies(): void;
   codex(): void;
   settings(): void;
   setLevel(kind: 'music' | 'effects', level: number): void;
   toggleStill(): void;
+  toggleQuickAttempts(): void;
   title(): void;
   /** Opens the Escape menu at a page, or closes it with null. */
   menu(page: MenuPage | null): void;
@@ -386,6 +492,9 @@ export interface Hooks {
   closeReckoning(): void;
   openCase(): void;
   closeCase(): void;
+  /** The Borrowed Shelf: bring one relic back. */
+  returnRelic(id: RelicId): void;
+  setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
   seat(pos: number): void;
@@ -406,6 +515,8 @@ export interface Hooks {
   buyStone(offer: number): void;
   buyStock(offer: number): void;
   chooseStone(id: string): void;
+  chooseNatureStone(id: string): void;
+  confirmNature(): void;
   /** A relic from the case, or with `bonus` one the Omen earned (or The Appraiser's), kept apart from it. */
   buyRelic(offer: number, bonus?: boolean): void;
   buyEngraving(offer: number): void;
@@ -426,16 +537,28 @@ export interface Hooks {
   idle(): void;
   /** From the record of a completed Attempt to the page that leads past the Ninth. */
   beyond(): void;
+  advanceFinale(): void;
+  prizeCue: PrizeCue;
   /** One of the small things of the study behind the main menu, or of the laboratory behind the Shopkeeper, pressed: its sound (`step` counts the sign's letters). */
   toy(kind: StudyToy, step?: number): void;
+  /** Down the stair behind the study's desk. */
+  downstairs(): void;
+  school(): void;
+  coldFloor(): void;
+  firstGame(): void;
+  firstGameRoom: Parameters<typeof wireFirstGame>[1];
+  /** Reservation: set a ware apart for the next Workshop. */
+  reserve(kind: WareKind, offer: number): void;
+  /** Lamplight: stand one of his own relics beside the others. */
+  holdLamp(id: RelicId): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
   fiddle(thing: Touch): void;
-  /** A small sound the scene itself makes: the door bell, the Measure dial, the stair, a page of the Codex. */
-  cue(kind: 'arrive' | 'measure' | 'page' | 'rare-ware' | 'legendary-ware' | 'climb' | 'descend'): void;
+  wareArrival(rank: Rarity, index: number, voice?: WareVoice, id?: MotionId): void;
+  inspectWare(voice: WareVoice, id: MotionId, action: 'hover' | 'select'): void;
+  cue(kind: 'page' | 'enter-workshop' | 'leave-workshop'): void;
   leave(): void;
   dragStart(token: string): void;
   dragHover(pos: number | null): void;
-  canDrop(pos: number): boolean;
   drop(pos: number): void;
   dragEnd(): void;
   endless(): void;
@@ -479,6 +602,11 @@ export interface Forecast {
   headline: string | null;
   /** The multipliers it would carry, largest first: "Crown ×2", "Lamp ×2". */
   mults: string[];
+  linked?: boolean;
+  effects?: string[];
+  lines?: MillBeat[];
+  peal?: string;
+  notes?: string[];
   /** It would reach the Measure's target. */
   completes: boolean;
 }
@@ -494,6 +622,9 @@ export interface Tally {
 }
 
 export interface View {
+  revealAll(): boolean;
+  ledgerPage(entries: LedgerEntry[], first: boolean, brisk: boolean): ReturnType<typeof openLedger> | null;
+  millSeal(beat: MillBeat | FormationBeat, level: Level, motion: number, index?: number, count?: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
   /**
@@ -504,6 +635,7 @@ export interface View {
   /** The score figures and needle only, for each frame of the score rolling up. Exact digits. */
   roll(shown: string): void;
   /** A figure or word over the board. `life` is how long it stays, in milliseconds. */
+  glowIncome(positions: Set<number>, duration: number): void;
   floatAt(x: number, y: number, text: string, tone: string, life?: number): void;
   /**
    * Clear the board's figures for what comes next: each fades out quickly. `only` limits it to figures
@@ -521,7 +653,7 @@ export interface View {
   /** The pouch flares gilt: The Phoenix returned the discard pile to it. */
   flareBag(): void;
   /** The trader's arm shoots out, takes the coins, and the ware drops to the device. */
-  snatch(kind: WareKind, offer: number): void;
+  snatch(kind: WareKind, offer: number, service?: ShopServiceOffer): void;
   /** The Shopkeeper says something. */
   say(line: string, hold?: number): void;
   /** The burin bites into a point on the engraving tray's miniature board. */
@@ -583,6 +715,7 @@ export interface LearnedCard {
 }
 
 export interface CrescendoHit {
+  trace?: boolean;
   mills: number[];
   color: MillColor;
   chain: number;
@@ -638,6 +771,7 @@ const DARK_MS = 90;
 const LIFT_MS = 460;
 /** The whole passage, from the first shade to the last. */
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
+const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
   root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
@@ -646,8 +780,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const debug = root.querySelector('#debug') as HTMLElement;
   const tip = root.querySelector('#tip') as HTMLElement;
   tip.setAttribute('role', 'tooltip');
+  tip.tabIndex = -1;
   debug.innerHTML = debugMarkup();
 
+  let revealAll: (() => boolean) | undefined;
+  let stopFilm: (() => void) | undefined;
   let mounted: Model['screen'] | null = null;
   let mountKey = '';
   /** The board and instrument the cabinet shows as chosen. */
@@ -655,6 +792,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let model: Model | null = null;
   let geometry: BoardGeometry = boardOf('classic');
   let millEls: SVGGElement[] = [];
+  let ringAngles = [0, 0, 0];
+  let turnKey = '';
+  let turnGhostKey = '';
+  let inkKey = '';
   let millClass: string[] = [];
   let strainLevel = '';
   let revealKey = '';
@@ -664,10 +805,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let lookFrame = 0;
   let tipW = 0;
   let tipH = 0;
+  let tipPoint: DOMRect | null = null;
+  let tipFrame: DOMRect | null = null;
+  let previewBottom = 0;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
   let handIds: string[] = [];
+  let prismIds: readonly string[] = [];
   let relicKey = '';
   let markKey = '';
   /** The discard relics' marks on their medallions, apart from the engravings' `markKey`. */
@@ -694,6 +839,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let denRestocks = 0;
   /** The ware picked out on the stand, and the stand it was picked on: a fresh stand picks again. */
   let pick: WarePick | null = null;
+  let firstWareClick: HTMLElement | null = null;
   let pickStand = '';
   /** Whether the next Measure's rules are folded out. Folded again on every visit. */
   let rulesOpen = false;
@@ -775,9 +921,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const act = actEl.dataset.act;
     lastAct = act ?? '';
     if (act === 'sheet') return;
+    if ((act === 'degrees' || act === 'mastery') && model.degrees) {
+      showDegrees(model.degrees, model.screen === 'select' ? hooks.chooseDegree : undefined, act === 'mastery');
+      return;
+    }
     if (act === 'choose-board') hooks.chooseBoard((actEl.dataset.board ?? 'classic') as BoardId);
     else if (act === 'choose-instrument') hooks.chooseInstrument((actEl.dataset.instrument ?? 'astrolabe') as InstrumentId);
+    else if (act === 'keeper-book') hooks.keeperBook();
+    else if (act === 'counsel') hooks.counsel();
+    else if (act === 'first-lesson') hooks.firstLesson();
     else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'continue-attempt') hooks.continueAttempt();
+    else if (act === 'save-quit') hooks.saveAndQuit();
     else if (act === 'new-run') {
       const raw = (root.querySelector('#title-seed-input') as HTMLInputElement | null)?.value ?? '';
       const parsed = Number(raw);
@@ -786,8 +941,78 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'settings') hooks.settings();
     else if (act === 'begin-studies') hooks.beginStudies();
     else if (act === 'title') hooks.title();
+    else if (act === 'ending-9' || act === 'ending-18') showLeaves([act]);
+    else if (act === 'bell-tag') showTag(hooks.toy);
+    else if (act === 'bell-figure') showFigure(hooks.toy);
+    else if (act === 'downstairs') hooks.downstairs();
+    else if (act === 'school') hooks.school();
+    else if (act === 'first-game') hooks.firstGame();
+    else if (act === 'cold-floor') hooks.coldFloor();
+    else if (act === 'concession') showConcession(hooks.toy, hooks.coldFloor);
+    else if (act === 'last-stone') liftLastStone(screen, hooks.toy, hooks.firstGameRoom.still);
+    else if (act === 'lamplight') showLamplight(hooks.toy, model?.lamplit ?? [], model?.degrees?.level, hooks.holdLamp);
+    else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
+    else if (act === 'school-fire') {
+      showFires(hooks.toy, Number(actEl.dataset.n), () => {
+        if (model?.screen === 'school') screen.innerHTML = schoolMarkup();
+      });
+    } else if (act === 'school-compose') showCompose(hooks.toy);
+    else if (act === 'school-archive') showArchive(hooks.toy, (code) => showComposition(hooks.toy, code));
+    else if (act === 'school-ending') showSchoolEnding(hooks.toy);
+    else if (act === 'school-morning') {
+      toggleMorning(hooks.toy);
+      screen.innerHTML = schoolMarkup();
+      screen.querySelector<HTMLElement>('[data-act="school-morning"]')?.focus({ preventScroll: true });
+    }
+    else if (act === 'lost-things') showCabinet(hooks.toy);
+    else if (act === 'examination') showExamination(hooks.toy);
+    else if (act === 'copy-hand') {
+      const { ink } = copyFinds();
+      if (ink !== 'all') showHand(hooks.toy, ink);
+    } else if (act === 'copy-lay') showLaying(hooks.toy);
+    else if (act === 'copy-bound') showBinding(hooks.toy);
+    else if (act === 'disputes') showDisputes(hooks.toy);
+    else if (act === 'best-actions') showBest(hooks.toy);
+    else if (act === 'sky') showSky(hooks.toy);
+    else if (act === 'sky-astrolabe') showAstrolabe(hooks.toy);
+    else if (act === 'sky-chart') showChart(hooks.toy);
+    else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
+    else if (act === 'automaton') showAutomaton(hooks.toy, { blackKey: model.relics.includes('the-black-key'), workshop: model.phase === 'shop' });
+    else if (act === 'measures') showMeasures(hooks.toy);
+    else if (act === 'tenth-moth') showMark(hooks.toy);
+    else if (act === 'tenth-picture') showPicture(hooks.toy);
+    else if (act === 'tenth-omens') showOmens(hooks.toy);
+    else if (act === 'tenth-sight') {
+      const words = toggleSight(hooks.toy);
+      const said = root.querySelector<HTMLElement>('.study-news');
+      if (said) said.textContent = words;
+      if (model.screen === 'codex') actEl.textContent = sightWords();
+    } else if (act === 'tenth-still') {
+      showStill(hooks.toy, () => {
+        if (model?.screen === 'downstairs') screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+      });
+    } else if (act === 'record-back') showRecordBack(hooks.toy, model.boardId, model.strokes);
+    else if (act === 'letters') showLetters(hooks.toy);
+    else if (act === 'other-counter') {
+      const again = () => {
+        if (model?.screen !== 'downstairs') return;
+        screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        screen.querySelector<HTMLElement>('nav [data-act="other-counter"]')?.focus({ preventScroll: true });
+      };
+      if (!showCounter(hooks.toy, model.open, again)) {
+        hooks.toy('creak');
+        askAboutChair(screen);
+      }
+    } else if (act === 'ninth-bell') {
+      hooks.toy('bell', NINTH_STEP);
+      const swing = screen.querySelector('.below-bell .swing');
+      swing?.classList.remove('ringing');
+      void swing?.getBoundingClientRect();
+      swing?.classList.add('ringing');
+    }
+    else if (act === 'reserve-ware') hooks.reserve((actEl.dataset.kind ?? 'relic') as WareKind, Number(actEl.dataset.offer));
     else if (act === 'menu-resume') hooks.menu(null);
-    else if (act === 'menu-main') hooks.menu('main');
+    else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
     else if (act === 'menu-leave') hooks.menu('leave');
     else if (act === 'menu-leave-confirm') hooks.abandon();
@@ -797,17 +1022,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'set-workshop') hooks.setWorkshop((actEl.dataset.workshop ?? 'lab') as WorkshopTheme);
     else if (act === 'reckoning') hooks.openReckoning();
     else if (act === 'close-reckoning') hooks.closeReckoning();
-    else if (act === 'case') hooks.openCase();
+    else if (act === 'case') {
+      hooks.openCase();
+      const id = actEl.dataset.relic;
+      if (id) {
+        const entry = root.querySelector<HTMLElement>(`.case-entry[data-specimen="${id}"]`);
+        entry?.classList.add('indicated');
+        entry?.scrollIntoView({ block: 'nearest' });
+      }
+    }
     else if (act === 'close-case') hooks.closeCase();
+    else if (act === 'return-relic') hooks.returnRelic(actEl.dataset.relic as RelicId);
+    else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
     else if (act === 'record-unfold') hooks.record('unfold');
     else if (act === 'record-onward') hooks.record('onward');
     else if (act === 'record-open') hooks.record('open');
     else if (act === 'codex-go') {
-      // A part not yet set is set now, and everything before it, so the page turns to where it will stay.
-      codexSetting?.finish();
-      finishFind();
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
       hooks.cue('page');
       page?.scrollIntoView({ behavior: motionStill() ? 'auto' : 'smooth', block: 'start' });
@@ -829,9 +1061,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'crucible-heir') hooks.crucible('heir', actEl.dataset.id ?? '');
     else if (act === 'restock') hooks.restock();
     else if (act === 'pick-ware') {
-      pickWare({ kind: actEl.dataset.kind as WareKind, offer: Number(actEl.dataset.offer) });
-      // Shift and a click: the experienced hand's way to buy what it picks out, at once.
-      if (event.shiftKey) quickBuy();
+      // Use the browser's double-click interval, but never pair clicks across cards or restocks.
+      const twice = ENGRAVED && event.detail === 2 && firstWareClick === actEl;
+      firstWareClick = ENGRAVED && event.detail === 1 && !event.shiftKey &&
+        (!('pointerType' in event) || event.pointerType !== 'touch') ? actEl : null;
+      if (!twice || actEl.getAttribute('aria-pressed') !== 'true') {
+        pickWare({ kind: actEl.dataset.kind as WareKind, offer: Number(actEl.dataset.offer) });
+      }
+      if (event.shiftKey || twice) quickBuy();
     }
     else if (act === 'den-rules') foldRules(!rulesOpen);
     else if (act === 'buy-ware') {
@@ -845,18 +1082,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (kind === 'engraving') hooks.buyEngraving(offer);
       else if (kind === 'mastery') hooks.buyMastery(offer);
     }
+    else if (act === 'service-back') hooks.buyService(Number(actEl.dataset.offer));
     else if (act === 'service-stone') hooks.chooseServiceStone(actEl.dataset.id ?? '');
     else if (act === 'service-color') hooks.chooseServiceColor((actEl.dataset.color ?? 'red') as Color);
     else if (act === 'confirm-service') hooks.confirmService();
-    else if (act === 'reveal' || act === 'begin-run') hooks.advanceReveal();
+    else if (act === 'begin-run' || (act === 'reveal' && event.detail <= 1)) hooks.advanceReveal();
     else if (act === 'engrave-pos') hooks.chooseEngraving(Number(actEl.dataset.pos));
     else if (act === 'confirm-engraving') hooks.confirmEngraving();
     else if (act === 'leave') hooks.leave();
     else if (act === 'endless') hooks.endless();
+    else if (act === 'reveal-all') revealAll?.();
+    else if (act === 'advance-finale') hooks.advanceFinale();
+    else if (act === 'credits') void showCredits();
+    else if (act === 'set-fullscreen') hooks.setFullscreen(!desktop()?.isFullscreen());
+    else if (act === 'quit-game') desktop()?.quit();
     else if (act === 'beyond') hooks.beyond();
     else if (act === 'copy-playlog') hooks.copyPlaylog();
     else if (act === 'cancel-pick') hooks.cancelPick();
     else if (act === 'choose-stone') hooks.chooseStone(actEl.dataset.id ?? '');
+    else if (act === 'nature-stone') hooks.chooseNatureStone(actEl.dataset.id ?? '');
+    else if (act === 'confirm-nature') hooks.confirmNature();
     else if (act === 'debug-seed') hooks.debugSeed(readNumber('#dbg-seed'));
     else if (act === 'debug-money') hooks.debugMoney(readNumber('#dbg-money'));
     else if (act === 'debug-relic') {
@@ -926,6 +1171,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.dragStart(pointerDrag.token);
       const source = root.querySelector(`[data-drag="${pointerDrag.token}"]`);
       dragGhost.innerHTML = source?.querySelector('svg.stone-art')?.outerHTML ?? '';
+      dragGhost.classList.toggle('wild', !!source?.classList.contains('wild'));
       dragGhost.hidden = false;
     }
     // Moved by transform alone, so following the pointer never asks for a layout.
@@ -939,14 +1185,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (pointerDrag?.id !== event.pointerId) return;
     if (!cancelDrag()) return;
     const seat = nearestDropSeat(event.clientX, event.clientY);
-    if (seat) {
-      const pos = Number(seat.dataset.pos);
-      if (hooks.canDrop(pos)) hooks.drop(pos);
-    }
+    if (seat) hooks.drop(Number(seat.dataset.pos));
+    pressTold();
     hooks.dragEnd();
   });
 
-  /** A release counts when it is clearly closer to a legal point than to any other point. */
+  /** Include refused points so dragging can explain them too. The drop handler checks legality. */
   function nearestDropSeat(clientX: number, clientY: number): HTMLElement | null {
     const seats = [...root.querySelectorAll<HTMLElement>('.face > .seats > .seat')];
     const centers = seats.map((seat) => {
@@ -955,8 +1199,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
     let best: { seat: HTMLElement; dist: number } | null = null;
     for (const entry of centers) {
-      const pos = Number(entry.seat.dataset.pos);
-      if (!hooks.canDrop(pos)) continue;
       let neighbor = Infinity;
       for (const other of centers) {
         if (other === entry) continue;
@@ -981,8 +1223,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = `${boardId}|${instrumentId}`;
     if (key === looking) return;
     looking = key;
-    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board);
-    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument);
+    boardNote.innerHTML = cabinetNote('board', boardId, boardId !== model.choice.board, model.open);
+    deviceNote.innerHTML = cabinetNote('instrument', instrumentId, instrumentId !== model.choice.instrument, model.open);
   }
   root.addEventListener('pointerover', (event) => {
     const slot = (event.target as HTMLElement).closest?.('.cabinet .slot') as HTMLElement | null;
@@ -1009,31 +1251,89 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
   const pressTold = swallowToldPress(root);
+  // A hurry consumes just its own release. A new press can select a stone immediately.
+  root.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !model?.animating || model.menu ||
+        !(event.target as Element)?.closest('.table')) return;
+    event.stopImmediatePropagation();
+    pressTold();
+    hooks.hurry();
+  }, true);
   // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
     ?? (el?.matches?.('button') ? el.querySelector<HTMLElement>('[data-tip]') : null);
+  let linkHost: HTMLElement | null = null;
+  function inspectLinks(host: HTMLElement | null) {
+    linkHost = host;
+    const pos = host?.dataset.tip === 'position' ? Number(host.dataset.pos) : -1;
+    const relic = host?.closest('#relics') ? host.dataset.relic : null;
+    root.querySelectorAll<SVGGElement>('#relic-lines .relic-link:not(.paying)').forEach((el) => {
+      const link = model?.relicLines.links?.[Number(el.dataset.index)];
+      if (!link) return;
+      const id = link.kind === 'thread' ? 'the-invisible-thread' : 'the-' + link.kind;
+      el.classList.toggle('inspected', id === relic || link.from.includes(pos) || link.to.includes(pos));
+    });
+  }
   const hideTip = () => {
+    if (linkHost) inspectLinks(null);
     tip.hidden = true;
     tipBy = null;
   };
-  root.addEventListener('focusin', (event) => {
-    const target = event.target as HTMLElement;
-    if (!target.matches?.(':focus-visible')) return;
+  function describeFocus(target: HTMLElement) {
     const host = tipHostOf(target);
     if (!host) return;
     const rect = host.getBoundingClientRect();
-    showTip(host, rect.left + rect.width / 2, rect.bottom - 8);
+    showTip(host, rect.left + rect.width / 2, rect.bottom - 8, false, true);
     tipBy = 'focus';
+  }
+  // The table moves focus after every move. Keep the score and legal destinations
+  // clear until the player asks to inspect the focused stone or point.
+  root.addEventListener('focusin', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.matches('.face .seat, .face .piece')) {
+      const cursor = root.querySelector<HTMLElement>('.point-cursor')!;
+      const point = geometry.points[Number(target.dataset.pos)];
+      cursor.style.left = `${point.x}%`;
+      cursor.style.top = `${point.y}%`;
+      cursor.dataset.ring = String(point.ring);
+    }
+    if (target.matches?.(':focus-visible') && !target.closest('#hand, .face')) describeFocus(target);
+  });
+  root.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'i' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement;
+    if (!target.matches('#hand .card, .face .seat, .face .piece')) return;
+    event.preventDefault();
+    if (tipBy === 'focus') hideTip();
+    else describeFocus(target);
   });
   root.addEventListener('focusout', () => {
     if (tipBy === 'focus') hideTip();
   });
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || tip.hidden) return;
+    if (tip.hidden) return;
+    if (tip.classList.contains('scrollable') && (event.key === 'PageUp' || event.key === 'PageDown')
+        && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      tip.scrollTop += (event.key === 'PageUp' ? -1 : 1) * tip.clientHeight * .8;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key !== 'Escape') return;
     hideTip();
+    if ((event.target as Element)?.closest?.('#hand, .face')) return;
     event.stopPropagation();
     event.preventDefault();
   }, true);
+  // Mouse tips let clicks through to the stone. Keep the wheel on the list
+  // while the pointer is over that stone, then let the page scroll as usual.
+  root.addEventListener('wheel', (event) => {
+    if (tip.hidden || !tip.classList.contains('scrollable') || event.ctrlKey || event.metaKey) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? tip.clientHeight : 1;
+    const before = tip.scrollTop;
+    tip.scrollTop += event.deltaY * unit;
+    if (tip.scrollTop !== before) event.preventDefault();
+  }, { passive: false });
   function cancelGesture(id?: number) {
     if (press && (id == null || press.id === id)) {
       window.clearTimeout(pressTimer);
@@ -1075,7 +1375,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     pressTimer = window.setTimeout(() => {
       if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
-      showTip(press.host, press.x, press.y - 60);
+      showTip(press.host, press.x, press.y - 60, true);
       tipBy = 'touch';
       pressTold();
       press = null;
@@ -1095,24 +1395,38 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     window.clearTimeout(pressTimer);
     // A tap on something that only has words to give (a relic, an Omen's mark, a record) shows them at once.
     if (!press.host.closest('[data-act], [data-drag], button')) {
-      showTip(press.host, press.x, press.y - 60);
+      showTip(press.host, press.x, press.y - 60, true);
       tipBy = 'touch';
     }
     press = null;
   });
 
+  // Closing a sheet can fire pointerover on a stone or plate behind it.
+  // Let the pointer move before showing a new tip under a stationary cursor.
+  let awaitTipMotion = false;
+  function pointerTip(event: PointerEvent) {
+    const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
+    // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
+    if (host && (!!host.closest('.den') === atDen || !!host.closest('#overlay'))) {
+      if (tipBy === 'pointer' && !tip.hidden && host.contains(event.relatedTarget as Node | null)) return;
+      showTip(host, event.clientX, event.clientY);
+      tipBy = 'pointer';
+    }
+  }
+
   root.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
     if (performance.now() < panUntil || pointerDrag?.active) return;
-    const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
-    // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
-    if (host && (!!host.closest('.den') === atDen || !!host.closest('#overlay'))) {
-      showTip(host, event.clientX, event.clientY);
-      tipBy = 'pointer';
-    }
+    if (!awaitTipMotion) pointerTip(event);
     if (atDen) {
       noticeWare(event.target as HTMLElement);
+      if (ENGRAVED && !event.buttons) {
+        const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
+        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) {
+          pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
+        }
+      }
       return;
     }
     const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
@@ -1134,6 +1448,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointermove', (event) => {
+    if (awaitTipMotion && event.pointerType !== 'touch') {
+      awaitTipMotion = false;
+      if (!pointerDrag?.active && performance.now() >= panUntil) pointerTip(event);
+    }
     if (!tip.hidden && tipBy === 'pointer') placeTip(event.clientX, event.clientY);
   });
 
@@ -1164,470 +1482,39 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * Finding in the Codex: every entry, tradition, paragraph and figure that holds the words stays; the
    * rest of the page steps back, and pages with nothing to show are passed over. Clearing the box puts
    * the whole Codex back. The margins are not read: a box with a note written into it is read without it.
-   *
-   * What each passage says is read once and kept while the Codex is open. A find begun changes the whole
-   * Codex at once; after that each change goes through the pages from the top, those in sight at once and
-   * the rest between frames, below where anyone is reading, and a page that was not on show is put back a
-   * part at a time. Clearing the box holds the pages below out of the Codex until they are put back, so
-   * they are not all laid out again in one frame.
    */
-  let findBook: { codex: Element; pages: { page: HTMLElement; units: { unit: HTMLElement; words: string }[] }[] } | null = null;
-  let findPass: (() => void) | null = null;
-  let findFrame = 0;
-  /** Goes through whatever pages the find has not yet reached. */
-  function finishFind() {
-    cancelAnimationFrame(findFrame);
-    findFrame = 0;
-    findPass?.();
-  }
   root.addEventListener('input', (event) => {
     const input = event.target as HTMLInputElement;
     if (input.id !== 'codex-find') return;
     const codex = root.querySelector('.codex') as HTMLElement | null;
     if (!codex) return;
-    cancelAnimationFrame(findFrame);
-    findFrame = 0;
-    findPass = null;
-    // The find reads the whole Codex: whatever is not yet set is set now, and printed (in the engraved
-    // edition) as the page lays it out, before the find takes any of it away.
-    if (codexSetting?.busy) {
-      codexSetting.finish();
-      queueMicrotask(() => runFind(input, codex));
-    } else runFind(input, codex);
-  });
-  /** The find itself, once the whole Codex is set. */
-  function runFind(input: HTMLInputElement, codex: HTMLElement) {
-    if (!codex.isConnected) return;
     const query = input.value.trim().toLowerCase();
-    let book = findBook?.codex === codex ? findBook : null;
-    if (!book) {
-      book = {
-        codex,
-        pages: [...codex.querySelectorAll<HTMLElement>('.codex-page')].map((page) => ({
-          page,
-          units: [...page.querySelectorAll<HTMLElement>(CODEX_UNITS)].map((unit) => ({
-            unit,
-            words: unit.querySelector('.margin') ? findable(unit.innerHTML) : (unit.textContent ?? '').toLowerCase(),
-          })),
-        })),
-      };
-      // A place still kept for a picture is filled when the picture comes, and the passages read again.
-      findBook = codex.querySelector('[data-codex-art], [data-relic-wait], [data-relic-stand]') ? null : book;
-    }
-    const { pages } = book;
-    let found = 0;
-    const hits = pages.map(({ units }) => units.map(({ words }) => {
-      const hit = query.length > 0 && words.includes(query);
-      if (hit) found += 1;
-      return hit;
-    }));
-    const label = root.querySelector('#codex-found') as HTMLElement | null;
-    if (label) label.textContent = !query ? '' : found === 0 ? 'Nothing in the Codex says that.' : found === 1 ? 'one place' : `${found} places`;
-    // On the engraved plate the text is read through a frame of its own, wherever the find box is: what
-    // was found is read from its top, as it is on the page below the box.
-    const frame = codex.querySelector('.codex-reading') as HTMLElement | null;
-    if (frame) frame.scrollTop = 0;
-    // The pages in sight run down to the foot of the frame on the plate, of the window on the page. A
-    // reader partway down keeps their place as the page changes around what they were reading: so that
-    // it is kept as it was when the whole Codex changed at once, every page shown above the foot then is
-    // gone through at once.
-    const sheet = frame !== null && window.matchMedia(SHEET).matches;
-    const foot = sheet ? frame.getBoundingClientRect().bottom : window.innerHeight;
-    let seen = 0;
-    // A find begun restyles the whole Codex whichever way it is gone through, and a page with nothing
-    // found taken off and put back costs more than the change itself: the Codex changes at once.
-    if (query && !codex.classList.contains('searching')) seen = pages.length;
-    else if (!sheet && window.scrollY > 0) {
-      pages.forEach(({ page }, i) => {
-        if (page.getClientRects().length && page.getBoundingClientRect().top < foot) seen = i + 1;
-      });
-    }
-    // A loop on a page held back and put back takes up its motion where it would have been, had the page
-    // stayed; one begun by the find begins as the find does, though it is put back frames later.
-    const began = screen.animate(null, 1);
-    const kept = new Map<Element, Map<string, number>>();
-    const loopName = (anim: CSSAnimation) => `${(anim.effect as KeyframeEffect | null)?.pseudoElement ?? ''} ${anim.animationName}`;
-    const clearing = !query && codex.classList.contains('searching');
-    if (clearing) {
-      for (const { page } of pages.slice(seen)) {
-        for (const anim of page.getAnimations({ subtree: true })) {
-          if (!(anim instanceof CSSAnimation)) continue;
-          const target = (anim.effect as KeyframeEffect | null)?.target;
-          const start = loopsHeld.get(anim) ?? anim.startTime;
-          if (!target || start === null) continue;
-          let names = kept.get(target);
-          if (!names) kept.set(target, (names = new Map()));
-          names.set(loopName(anim), Number(start));
-        }
-        page.classList.add('cx-held');
-      }
-    }
     codex.classList.toggle('searching', query.length > 0);
-    const inStep = (els: readonly Element[]) => {
-      for (const el of els) {
-        for (const anim of el.getAnimations({ subtree: true })) {
-          if (!(anim instanceof CSSAnimation) || anim.startTime !== null || anim.playState !== 'running') continue;
-          const target = (anim.effect as KeyframeEffect | null)?.target;
-          const start = (target && kept.get(target)?.get(loopName(anim))) ?? began.startTime;
-          if (start !== null && start !== undefined) anim.startTime = start;
-        }
-      }
-    };
-    const mark = (at: number) => {
-      const { page, units } = pages[at];
+    let found = 0;
+    codex.querySelectorAll<HTMLElement>('.codex-page').forEach((page) => {
       let any = false;
-      units.forEach(({ unit }, i) => {
-        const hit = hits[at][i];
+      page.querySelectorAll<HTMLElement>(CODEX_UNITS).forEach((unit) => {
+        const words = unit.querySelector('.margin') ? findable(unit.innerHTML) : (unit.textContent ?? '').toLowerCase();
+        const hit = query.length > 0 && words.includes(query);
         unit.classList.toggle('found', hit);
-        if (hit) any = true;
+        if (hit) {
+          any = true;
+          found += 1;
+        }
       });
       page.classList.toggle('has-hit', any);
-      return any;
-    };
-    // A page not on show before is put back a part at a time, in order, so nothing below a part still
-    // held back moves up into its place.
-    const release = (el: Element) => {
-      el.classList.remove('cx-held');
-      if (!el.classList.length) el.removeAttribute('class');
-    };
-    const unhold = (el: Element) => {
-      release(el);
-      for (const held of el.querySelectorAll('.cx-held')) release(held);
-    };
-    // Each step is what it put back, with how much of the page that was.
-    function* putBack(el: Element): Generator<[Element, number]> {
-      const parts = [...el.children];
-      for (const part of parts) part.classList.add('cx-held');
-      release(el);
-      yield [el, 1];
-      for (const part of parts) {
-        if (part.childElementCount > 1 && part.matches('.c-entries, .traditions, .noted, .resistance')) yield* putBack(part);
-        else {
-          unhold(part);
-          yield [part, part.getElementsByTagName('*').length + 1];
-        }
-      }
-    }
-    function* steps(): Generator<[Element, number]> {
-      for (let at = seen; at < pages.length; at++) {
-        const { page, units } = pages[at];
-        const shown = !page.classList.contains('cx-held') && !page.querySelector('.cx-held') && (!query || page.classList.contains('has-hit'));
-        const shows = mark(at) || !query;
-        if (!shows) unhold(page);
-        else if (shown) yield [page, units.length + 1];
-        else yield* putBack(page);
-      }
-    }
-    for (let at = 0; at < seen; at++) {
-      mark(at);
-      unhold(pages[at].page);
-    }
-    const pass = steps();
-    // Parts are put back a batch at a time, the batch as large as the time left allows at the pace the
-    // page has been laying them out, and laid out before the next: the frame then holds what it can.
-    let pace = 0;
-    let ended = false;
-    let size = 0;
-    let moved: Element[] = [];
-    const batch = (budget: number): Element | null => {
-      size = 0;
-      let last: Element | null = null;
-      while (size < budget) {
-        const step = pass.next();
-        if (step.done) { ended = true; break; }
-        last = step.value[0];
-        moved.push(last);
-        size += step.value[1];
-      }
-      return last;
-    };
-    const timed = (budget: number): Element | null => {
-      const t0 = performance.now();
-      const last = batch(budget);
-      const box = last?.getBoundingClientRect();
-      const took = Math.max(0.05, performance.now() - t0);
-      if (last) pace = pace ? pace * 0.7 + (size / took) * 0.3 : size / took;
-      inStep(moved);
-      moved = [];
-      return box && box.height > 0 && box.bottom > foot ? null : last;
-    };
-    // Once a cleared find has put every page back, the loops out of sight hold still again.
-    const settled = () => {
-      followReading?.();
-      if (clearing) holdUnseenLoops();
-    };
-    while (!ended && timed(pace ? Math.max(40, pace * FIND_MS) : 150) !== null);
-    if (ended) { settled(); return; }
-    followReading?.();
-    findPass = () => {
-      findPass = null;
-      for (let step = pass.next(); !step.done; step = pass.next()) moved.push(step.value[0]);
-      inStep(moved);
-      moved = [];
-      settled();
-    };
-    const more = () => {
-      findFrame = 0;
-      if (!codex.isConnected) { findPass = null; return; }
-      const t0 = performance.now();
-      do timed(Math.max(40, pace * (FIND_MS - (performance.now() - t0))));
-      while (!ended && performance.now() - t0 < FIND_MS - 0.5);
-      if (!ended) {
-        findFrame = requestAnimationFrame(more);
-        return;
-      }
-      findPass = null;
-      settled();
-    };
-    findFrame = requestAnimationFrame(more);
-  }
-
-  /**
-   * The Codex is set a few parts at a time as it opens (src/typeset.ts): what the reader can see at once,
-   * the rest between frames below it. Before the pictures have come it is set whole, so that every place
-   * kept for one is on the page when they come and is filled where it stands.
-   */
-  let codexSetting: Setting | null = null;
-  function setCodex(met: readonly string[]) {
-    codexSetting?.cancel();
-    codexSetting = null;
-    const { head, pages, tail } = codexParts(met);
-    if (!LOOK_NEW || !codexArtArrived() || !relicBook()) {
-      screen.innerHTML = head + joinParts(pages) + tail;
-      requestAnimationFrame(holdUnseenLoops);
-      return;
-    }
-    // The pages' place is kept by a mark, taken away once they are all set.
-    screen.innerHTML = `${head}<!---->${tail}`;
-    const menu = screen.querySelector('.codex > .menu.left');
-    const mark = ENGRAVED ? screen.querySelector('.codex-reading')?.firstChild : menu?.previousSibling?.previousSibling;
-    if (!mark || mark.nodeType !== Node.COMMENT_NODE || !mark.parentNode) {
-      screen.innerHTML = head + joinParts(pages) + tail;
-      requestAnimationFrame(holdUnseenLoops);
-      return;
-    }
-    // What is set later moves in step with what was set as the Codex opened, as it would had the whole
-    // Codex been set at once: an empty animation begun now keeps the time the Codex's own begin at.
-    const opened = screen.animate(null, 1);
-    const section = screen.querySelector<HTMLElement>('.page.single.codex');
-    const frame = screen.querySelector<HTMLElement>('.codex .codex-reading');
-    // The pages still to come keep their room, as long as the Codex was last at this size, so the reader's
-    // scrollbar stands as it will when they are all set.
-    const scroller = () => (frame && window.matchMedia(SHEET).matches ? frame : document.scrollingElement);
-    const roomKey = `${scroller() === frame ? 'sheet' : 'page'} ${window.innerWidth}x${window.innerHeight} ${met.join(' ')}`;
-    let room: HTMLElement | null = null;
-    const keepRoom = () => {
-      const full = codexRoom.get(roomKey);
-      const el = scroller();
-      if (!room || full === undefined || !el) return;
-      room.style.height = `${Math.max(0, full - (el.scrollHeight - room.offsetHeight))}px`;
-    };
-    codexSetting = typeset(pages, mark.parentNode, mark as ChildNode, {
-      reach: () => window.innerHeight,
-      placed: (nodes) => {
-        keepRoom();
-        if (opened.startTime === null) return;
-        for (const node of nodes) {
-          if (!(node instanceof Element)) continue;
-          for (const anim of node.getAnimations({ subtree: true })) if (anim instanceof CSSAnimation) anim.startTime = opened.startTime;
-        }
-      },
-      done: () => {
-        room?.remove();
-        room = null;
-        section?.removeAttribute('aria-busy');
-        frame?.removeAttribute('aria-busy');
-        const el = scroller();
-        if (el && section?.isConnected) codexRoom.set(roomKey, el.scrollHeight);
-        holdUnseenLoops();
-      },
     });
-    if (!codexSetting.busy) return;
-    // A reader is told the pages are still coming.
-    section?.setAttribute('aria-busy', 'true');
-    frame?.setAttribute('aria-busy', 'true');
-    if (codexRoom.has(roomKey) && mark.isConnected) {
-      room = document.createElement('div');
-      room.setAttribute('aria-hidden', 'true');
-      mark.after(room);
-      keepRoom();
-    }
-  }
-  /** How tall the Codex was, all set, at a size of window and with the Omens met: its scroll height. */
-  const codexRoom = new Map<string, number>();
-  /** Whatever the reader is going down to is set before they come to it. */
-  function readAheadOfCodex() {
-    if (!codexSetting?.busy) return;
-    const frame = screen.querySelector<HTMLElement>('.codex .codex-reading');
-    const foot = frame && window.matchMedia(SHEET).matches ? frame.getBoundingClientRect().bottom : window.innerHeight;
-    codexSetting.reach(foot + window.innerHeight);
-  }
-  document.addEventListener('scroll', readAheadOfCodex, { capture: true, passive: true });
-  // A reader who goes to the end, or searches the page with the browser's own find, has the whole Codex at once.
-  document.addEventListener('keydown', (event) => {
-    if (!codexSetting?.busy) return;
-    const find = (event.ctrlKey || event.metaKey) && (event.key === 'f' || event.key === 'F' || event.key === 'g' || event.key === 'G');
-    if (event.key === 'End' || find) codexSetting.finish();
-  }, { capture: true });
+    const label = root.querySelector('#codex-found') as HTMLElement | null;
+    if (label) label.textContent = !query ? '' : found === 0 ? 'No matches' : found === 1 ? '1 match' : `${found} matches`;
+  });
 
-  /**
-   * The Codex's drawings that move (the instruments at work, a stone turning) hold still while they are
-   * well out of sight, and take up their motion where it would have been by then as they come near again,
-   * so no one sees one stop. A loop out of sight still has its drawing restyled and its paint worked out
-   * on every frame. On the engraved sheet what is in sight is what the reading frame shows.
-   */
-  let loopWatch: IntersectionObserver | null = null;
-  let loopSheetWatch = false;
-  const loopsHeld = new Map<Animation, number>();
-  const loopsOf = (el: Element) => el.getAnimations({ subtree: true }).filter((anim) => anim instanceof CSSAnimation && anim.effect?.getTiming().iterations === Infinity);
-  function releaseCodexLoops() {
-    loopWatch?.disconnect();
-    loopWatch = null;
-    for (const [anim, start] of loopsHeld) if (anim.playState === 'paused') anim.startTime = start;
-    loopsHeld.clear();
-  }
-  function holdUnseenLoops() {
-    releaseCodexLoops();
-    const codex = screen.querySelector('.page.single.codex');
-    if (!codex || typeof IntersectionObserver !== 'function') return;
-    const sheet = window.matchMedia(SHEET);
-    if (ENGRAVED && !loopSheetWatch) {
-      loopSheetWatch = true;
-      sheet.addEventListener('change', () => { if (loopWatch && screen.querySelector('.page.single.codex')) holdUnseenLoops(); });
-    }
-    const frame = ENGRAVED && sheet.matches ? codex.querySelector('.codex-reading') : null;
-    const drawings = new Set<Element>();
-    for (const anim of loopsOf(codex)) {
-      let drawing = (anim.effect as KeyframeEffect | null)?.target ?? null;
-      while (drawing instanceof SVGElement && drawing.ownerSVGElement) drawing = drawing.ownerSVGElement;
-      if (drawing) drawings.add(drawing);
-    }
-    if (!drawings.size) return;
-    loopWatch = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        for (const anim of loopsOf(target)) {
-          const start = loopsHeld.get(anim);
-          if (!isIntersecting) {
-            if (anim.playState === 'running' && anim.startTime !== null) {
-              loopsHeld.set(anim, Number(anim.startTime));
-              anim.pause();
-            }
-          } else if (start !== undefined) {
-            loopsHeld.delete(anim);
-            if (anim.playState === 'paused') anim.startTime = start;
-          }
-        }
-      }
-    }, { root: frame, rootMargin: '50% 0px' });
-    for (const drawing of drawings) loopWatch.observe(drawing);
-  }
-
-  /**
-   * In the engraved edition the Codex is read through a frame on its right page (src/engraved/codex-sheet.css).
-   * The part whose text has come up to the frame's running head is the part being read: its line in the
-   * contents is marked as the reader's place, where the fist points, and the parts below it, not yet
-   * reached, show no running head of their own until they are. Only on the sheet; off it the window is
-   * read down instead, nothing is marked, and the frame, which is then no frame, is not a stop for the
-   * keyboard.
-   *
-   * The reader's place is noted as they read, in whichever of the two is read down, as the passage at the
-   * reading line and how far down it the line falls. A window turned or narrowed from the sheet to the
-   * page (or back) opens the Codex at the same passage, as the painted page does.
-   */
-  let followReading: (() => void) | null = null;
-  let followWatch = false;
-  /** The passage last read on the sheet and off it, and how far down it the reader was. */
-  let codexPlace: Record<'sheet' | 'page', { unit: Element; at: number } | null> = { sheet: null, page: null };
-  let notePlace: (() => void) | null = null;
-  let findPlace: (() => void) | null = null;
-  function followCodex(host: HTMLElement) {
-    const frame = host.querySelector('.codex-reading') as HTMLElement | null;
-    const leaf = host.querySelector('.page.single.codex') as HTMLElement | null;
-    if (!frame || !leaf) return;
-    const sheet = window.matchMedia(SHEET);
-    const links = [...host.querySelectorAll<HTMLElement>('.codex-link')];
-    // The parts as they are set: the Codex is set a few at a time as it opens.
-    const parts = frame.getElementsByClassName('codex-page') as HTMLCollectionOf<HTMLElement>;
-    codexPlace = { sheet: null, page: null };
-    let pending = 0;
-    // The running head stands 17 of the plate's 300 deep at the top of the frame; off the sheet the line is the window's top.
-    const readingLine = () => (sheet.matches ? frame.getBoundingClientRect().top + (leaf.getBoundingClientRect().height / 300) * 17 : 0);
-    const follow = () => {
-      pending = 0;
-      if (!frame.isConnected) return;
-      frame.tabIndex = sheet.matches ? 0 : -1;
-      const line = readingLine();
-      let reading = -1;
-      Array.prototype.forEach.call(parts, (part: HTMLElement, i: number) => {
-        const reached = sheet.matches && part.getClientRects().length > 0 && part.getBoundingClientRect().top <= line + 0.5;
-        part.classList.toggle('reached', reached);
-        if (reached) reading = i;
-      });
-      links.forEach((link, i) => {
-        if (i !== reading) link.removeAttribute('aria-current');
-        else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
-      });
-    };
-    /** The passage at the reading line, and how far down it the line falls. */
-    const place = (): { unit: Element; at: number } | null => {
-      const line = readingLine();
-      const down = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return box.height ? Math.min(1, Math.max(0, (line - box.top) / box.height)) : 0;
-      };
-      for (const part of parts) {
-        if (!part.getClientRects().length || part.getBoundingClientRect().bottom <= line) continue;
-        for (const unit of part.querySelectorAll(CODEX_UNITS)) {
-          if (unit.getClientRects().length && unit.getBoundingClientRect().bottom > line) return { unit, at: down(unit) };
-        }
-        return { unit: part, at: down(part) };
-      }
-      return null;
-    };
-    let noting = 0;
-    notePlace = () => {
-      noting ||= requestAnimationFrame(() => {
-        noting = 0;
-        if (frame.isConnected) codexPlace[sheet.matches ? 'sheet' : 'page'] = place();
-      });
-    };
-    // The layout has changed under the reader: the place last noted in the other layout is found in this one.
-    findPlace = () => {
-      if (!frame.isConnected) return;
-      const was = codexPlace[sheet.matches ? 'page' : 'sheet'];
-      if (!was?.unit.isConnected || !was.unit.getClientRects().length) return;
-      const box = was.unit.getBoundingClientRect();
-      const off = box.top + was.at * box.height - readingLine();
-      if (sheet.matches) frame.scrollTop += off;
-      else window.scrollBy(0, off);
-    };
-    frame.addEventListener('scroll', () => {
-      pending ||= requestAnimationFrame(follow);
-      notePlace?.();
-    }, { passive: true });
-    if (!followWatch) {
-      followWatch = true;
-      window.addEventListener('scroll', () => notePlace?.(), { passive: true });
-      sheet.addEventListener('change', () => {
-        findPlace?.();
-        followReading?.();
-      });
-    }
-    followReading = follow;
-    follow();
-  }
-
-  /**
-   * The frame a long text is read through on the engraved sheet, where the window never scrolls: the
-   * case's list of specimens, or the Codex's page. None off the sheet, where the window is read down as
-   * in the painted edition, and none where everything already shows.
-   */
+  /** The case's long list of specimens scrolls independently on the engraved sheet. */
   function readingFrame(): HTMLElement | null {
     if (!ENGRAVED || !window.matchMedia(SHEET).matches) return null;
     const overlay = root.querySelector<HTMLElement>('#overlay');
     const frame = overlay && !overlay.hidden
       ? overlay.querySelector<HTMLElement>('.case-sheet .case-list')
-      : pause.hidden ? screen.querySelector<HTMLElement>('.codex .codex-reading') : null;
+      : null;
     return frame && frame.scrollHeight > frame.clientHeight + 1 ? frame : null;
   }
 
@@ -1694,12 +1581,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   /** Entering a different ware on the counter: he may say something about it. */
+  let nextBrush = 0;
   function noticeWare(target: HTMLElement) {
-    const ware = target.closest?.('.den .ware') as HTMLElement | null;
+    const ware = target.closest?.(ENGRAVED ? '.den .ware,.den .cull-tool.ware-tool' : '.den .ware') as HTMLElement | null;
     if (!ware || ware === lastWare) return;
     lastWare = ware;
+    if (ENGRAVED && !ware.matches('.sold,.dealing') && performance.now() >= nextBrush) {
+      const voice = wareVoice(ware);
+      if (ware.matches('.cull-tool') && !prefersStill()) handleWare(ware, voice);
+      hooks.inspectWare(voice, ware.dataset.motionId as MotionId, 'hover');
+      nextBrush = performance.now() + 210;
+    }
     const kind = ware.dataset.kind as WareKind | undefined;
-    if (kind) hooks.examine(kind);
+    if (kind && !ware.matches('.cull-tool')) hooks.examine(kind);
   }
 
   // The Shopkeeper's eyes follow the pointer, at most once a frame, unless they are busy elsewhere.
@@ -1707,6 +1601,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!atDen) return;
     lookX = event.clientX;
     lookY = event.clientY;
+    if (ENGRAVED && event.pointerType !== 'touch' && !prefersStill()) {
+      const mount = (event.target as Element)?.closest?.('.ware:not(.sold,.dealing) .ware-mount');
+      const light = mount?.querySelector<HTMLElement>('.ware-reflection');
+      if (mount && light) {
+        const rect = mount.getBoundingClientRect();
+        if (rect.width && rect.height) {
+          light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
+          light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
+        }
+      }
+    }
     if (lookFrame || performance.now() < gazeUntil) return;
     lookFrame = requestAnimationFrame(() => {
       lookFrame = 0;
@@ -1732,13 +1637,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function paint(next: Model) {
+    const selectionChanged = next.selectedHand !== model?.selectedHand || next.selectedPos !== model?.selectedPos;
+    if ((next.animating && !model?.animating) || selectionChanged) hideTip();
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
-    const key = next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
+    const key = next.screen === 'title' ? String(next.canContinue)
+      : next.screen === 'play' ? next.boardId
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
+      revealAll?.();
+      revealAll = undefined;
+      stopFilm?.();
+      stopFilm = undefined;
       if (mounted === 'play') {
         ambience(false);
         window.clearTimeout(speechTimer);
@@ -1763,6 +1675,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // Attempt's stone ids, Auspices and stand repeat in the next, and would be taken as drawn already.
       handKey = '';
       handIds = [];
+      prismIds = [];
       relicKey = '-';
       overlayKey = '';
       socketStamp = '';
@@ -1800,21 +1713,49 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       millClass = [];
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
-      codexSetting?.cancel();
-      codexSetting = null;
-      releaseCodexLoops();
+      ringAngles = [0, 0, 0];
+      turnKey = '0,0,0';
+      turnGhostKey = inkKey = '';
       if (next.screen === 'title') {
-        screen.innerHTML = titleMarkup(next.choice.instrument);
+        screen.innerHTML = titleMarkup(next.choice.instrument, next.canContinue);
         wireTitle(screen);
-        wireStudy(screen, hooks.toy);
+        wireStudy(screen, hooks.toy, hooks.firstGame);
+      }
+      else if (next.screen === 'downstairs') {
+        screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        wireDownstairs(screen);
+      }
+      else if (next.screen === 'cold-floor') {
+        screen.innerHTML = coldFloorMarkup();
+        wireDownstairs(screen);
+      }
+      else if (next.screen === 'school') {
+        screen.innerHTML = schoolMarkup(++schoolVisits);
+        wireDownstairs(screen);
+      }
+      else if (next.screen === 'first-game') {
+        screen.innerHTML = firstGameMarkup();
+        wireFirstGame(screen, hooks.firstGameRoom);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
-        setCodex(next.metOmens);
-        if (ENGRAVED) followCodex(screen);
+        // The original painted look has no illustrated plates and keeps its text-only reference.
+        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'), next.open);
+        else screen.innerHTML = codexMarkup(next.metOmens, next.open);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
+      else if (next.screen === 'cutscene') {
+        const won = next.phase === 'victory';
+        screen.innerHTML = cutsceneMarkup(won, next.degrees?.level ?? 0);
+        stopFilm = playCutscene(screen, won, next.settings.effects, next.muted, hooks.advanceFinale);
+      }
+      else if (next.screen === 'rewards') {
+        const over = next.phase === 'victory' || next.phase === 'defeat';
+        const onward = keyButton('advance-finale', over ? 'To the closing record' : 'To the boards and devices', 'gilt');
+        screen.innerHTML = rewardsMarkup(next.finale!, next.instrumentId, onward);
+        revealAll = playRewards(screen, next.finale!, hooks.prizeCue);
+      }
       else if (next.screen === 'beyond') screen.innerHTML = beyondMarkup();
       else if (next.screen === 'play') {
         screen.innerHTML = playMarkup(next);
@@ -1830,7 +1771,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         panSerial++;
         requestAnimationFrame(() => { if (!atDen) holdLoops('den'); });
       } else screen.innerHTML = endMarkup(next);
-      cabinetKey = next.screen === 'select' ? `${next.choice.board}:${next.choice.instrument}` : '';
+      cabinetKey = '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
         screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
@@ -1868,15 +1809,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       updatePlay(next);
       updateReveal(next);
       updateInstrument(next);
+    } else if (next.screen === 'defeat' || next.screen === 'victory') {
+      updateSheets(next, screen.querySelector<HTMLElement>('.end-screen')!);
     }
     updateDebug(next);
   }
 
   /** The cabinet marks a new choice where it stands: its slots and card change, and the page stays where it was scrolled. */
   function updateCabinet(next: Model) {
-    const key = `${next.choice.board}:${next.choice.instrument}`;
+    const key = `${next.choice.board}:${next.choice.instrument}:${next.degrees?.level}`;
     if (key === cabinetKey) return;
     cabinetKey = key;
+    const keyEl = screen.querySelector('.degree-key');
+    if (keyEl && next.degrees) keyEl.innerHTML = degreeKey(next.degrees);
     geometry = boardOf(next.choice.board);
     screen.querySelectorAll<HTMLElement>('.cabinet .slot').forEach((slot) => {
       const chosen = slot.dataset.board ? slot.dataset.board === next.choice.board : slot.dataset.instrument === next.choice.instrument;
@@ -1904,6 +1849,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.innerHTML = revealMarkup(next.stones, next.boardId, next.instrumentId, next.startingRelic, next.challenge.measure);
     }
     host.classList.toggle('settled', next.reveal.settled);
+    const begin = host.querySelector<HTMLButtonElement>('[data-act="begin-run"]');
+    if (begin) begin.tabIndex = next.reveal.settled ? 0 : -1;
   }
 
   /** The device fitted to the side of the case, and a little card of what it is doing. */
@@ -1913,8 +1860,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('awake', next.awake);
     const note = instrumentNote(next.challenge.measure);
     host.classList.toggle('inactive', !!note && note.startsWith('Inactive'));
-    host.classList.toggle('dimmed', !!note && note.startsWith('Halved'));
-    const text = note ? `${instrumentStatus(next)} · ${note.split('.')[0]}` : instrumentStatus(next);
+    const statusText = instrumentStatus(next, ENGRAVED);
+    const warning = note?.split('.')[0];
+    const text = !warning ? statusText : ENGRAVED ? `${warning} · ${statusText}` : `${statusText} · ${warning}`;
     const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
     const key = `${next.instrumentId}:${text}:${chimes}`;
     if (key === instrumentKey) return;
@@ -1925,7 +1873,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.dataset.instrument = next.instrumentId;
       host.setAttribute('aria-label', `${def.name}, your device`);
       host.innerHTML = `<div class="fitting">${ENGRAVED ? egDevice(next.instrumentId) : instrumentArt(next.instrumentId, 7)}</div>
-        <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"></span></div>`;
+        <div class="fitting-card"><b>${def.name}</b><span class="fitting-status"${next.instrumentId === 'prism' ? ' aria-live="polite" aria-atomic="true"' : ''}></span></div>`;
     }
     const status = host.querySelector('.fitting-status') as HTMLElement;
     const bells = chimes >= 0
@@ -1943,9 +1891,27 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const show = !!last && !next.animating;
       setHidden(slip, !show);
       if (show && last) {
-        const text = `<i>last action</i> <b>+${formatPoints(last.total)}</b>`;
-        if (slip.innerHTML !== text) slip.innerHTML = text;
-        slip.title = `How the last scoring action reached +${fullPoints(last.total)}. Opens the reckoning.`;
+        const mills = last.beats.filter(beat => beat.kind === 'mill');
+        const label = ENGRAVED && mills.length > 1 && mills.every(m => m.formation === 'double' && m.name === mills[0].name)
+          ? mills[0].name : mills.length > 1 ? mills.length + ' mills'
+          : mills[0] && BOARD_FORMATIONS.includes(mills[0].formation) ? FORMATION_DEFS[mills[0].formation].name
+          : mills[0]?.name ?? 'last action';
+        slip.classList.toggle('best-strike', !!next.personalBest);
+        const scored = last.total !== '0';
+        const heading = scored ? 'Last score' : last.motion.kind === 'discard' ? 'Discard' : 'Last action';
+        const amount = ENGRAVED && !scored ? 'Details' : '+' + formatPoints(last.total);
+        const text = `<i>${ENGRAVED ? heading : label}</i> <b>${amount}</b>`;
+        if (slip.dataset.action !== String(last.action) || slip.innerHTML !== text) {
+          slip.dataset.action = String(last.action);
+          slip.innerHTML = text;
+          if (!prefersStill()) slip.animate([
+            { opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 2px', offset: .65 },
+            { opacity: 1, translate: '0 0' },
+          ], { duration: 270, easing: 'ease-out' });
+        }
+        const detail = scored ? `${label} · +${fullPoints(last.total)}` : heading + ' · No points';
+        slip.title = (next.personalBest ? 'Best action this Attempt. ' : '') + detail + ' · View breakdown';
+        slip.setAttribute('aria-label', (scored ? 'Last score, ' : '') + slip.title);
         slip.setAttribute('aria-expanded', String(next.sheetOpen));
       }
     }
@@ -1953,19 +1919,43 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(hint, !next.hurryHint);
   }
 
+  // Fit the fixed window in plate II without forcing layout during the count.
+  function setScoreFigure(score: HTMLElement, text: string) {
+    if (score.textContent === text) return;
+    score.textContent = text;
+    if (ENGRAVED) score.style.setProperty('--digits', String(Math.max(4, text.length)));
+  }
+
   function updatePlay(next: Model) {
+    const turned = moveRings(next);
     const score = root.querySelector('#score') as HTMLElement;
     const liveScore = liveFigure(next);
     const targetExact = next.targetExact || String(next.target);
     const shown = formatPoints(liveScore);
     const pulse = next.scorePulse && score.textContent !== shown;
-    if (score.textContent !== shown) score.textContent = shown;
+    setScoreFigure(score, shown);
     score.title = fullPoints(liveScore);
     if (pulse) restart(score, 'bump');
     const target = root.querySelector('#target') as HTMLElement;
     target.textContent = formatPoints(targetExact);
     target.title = fullPoints(targetExact);
-    updateMeasure(next);
+    const degree = root.querySelector<HTMLButtonElement>('.degree-live');
+    if (degree && next.degrees) {
+      const { level, lines } = next.degrees;
+      const size = sealSize(next.round, level);
+      degree.hidden = !level;
+      const stamp = `${level}-${size}-${Math.min(size, lines)}`;
+      if (degree.dataset.stamp !== stamp) {
+        degree.dataset.stamp = stamp;
+        degree.innerHTML = level ? sealLabel(next.round, level, lines) : '';
+      }
+      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(drawn(next, openingTarget(next.round, level, lines + 1)))}` : degreeName(level) + ' · Review rules';
+      degree.setAttribute('aria-label', degree.title);
+    }
+    // The table is still visible as the Workshop fades in. Leave its lighting
+    // alone until we have a new Measure or return to the record.
+    const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
+    if (!inDen) updateMeasure(next);
     updateRoom(next);
     updateWear(next);
     updateOmens(next);
@@ -1990,11 +1980,22 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     updateSeats(next);
     updateMarks(next);
     updateAuspices(next);
+    updateInk(next);
     updatePieces(next);
     updateGhost(next);
+    updateTurning(next);
+    turned?.();
     const frame = root.querySelector('.frame') as HTMLElement;
     frame.classList.toggle('shake', next.shake);
     const banner = root.querySelector('.banner') as HTMLElement;
+    if (ENGRAVED && next.celebrating !== banner.classList.contains('celebrating')) {
+      const sun = root.querySelector<HTMLElement>('.victory-sun')!;
+      const heading = banner.querySelector<HTMLElement>('.victory-title')!;
+      sun.hidden = heading.hidden = !next.celebrating;
+      sun.innerHTML = next.celebrating ? radiance(true) : '';
+      heading.innerHTML = next.celebrating ? victoryCrest + 'Measure ' + roman(next.round) + ' complete' : '';
+    }
+    banner.classList.toggle('celebrating', next.celebrating);
     setHidden(banner, !next.banner);
     const shout = banner.querySelector('.shout') as HTMLElement;
     if (shout.textContent !== (next.banner ?? '')) {
@@ -2004,6 +2005,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const bannerNote = banner.querySelector('.banner-note') as HTMLElement;
     setHidden(bannerNote, !next.bannerNote);
     if (bannerNote.textContent !== (next.bannerNote ?? '')) bannerNote.textContent = next.bannerNote ?? '';
+    const receipt = banner.querySelector('.score-receipt') as HTMLElement;
+    setHidden(receipt, !next.receipt);
+    if (next.receipt) {
+      setHidden(receipt.querySelector('i')!, !next.receipt.marked);
+      const details = receipt.querySelector('span')!;
+      if (details.textContent !== next.receipt.details) details.textContent = next.receipt.details;
+    }
     root.querySelector('.book-key')?.classList.toggle('taught', next.ledgerGlow);
     const quip = root.querySelector('.quip') as HTMLElement;
     setHidden(quip, !next.quip || !next.banner);
@@ -2016,30 +2024,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const discard = root.querySelector('#discard') as HTMLButtonElement;
     discard.disabled = next.animating || next.phase !== 'playing' || next.selectedHand == null || next.bagCount === 0;
     updateDiscard(next, discard);
+    if (ENGRAVED) updateTableFoot(next, !discard.disabled);
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
     bag.disabled = next.animating || next.phase !== 'playing';
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateRecord(next);
-    updateDen(next);
-    updateOverlay(next);
-    // A sheet covers both floors. Off-screen controls must also leave the tab order.
-    const world = root.querySelector<HTMLElement>('#world')!;
-    const overlay = root.querySelector<HTMLElement>('#overlay')!;
-    world.inert = !overlay.hidden || !!next.reveal || next.challenge.intro;
-    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
-    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
-    if (reopen) {
-      const from = opener;
-      reopen = false;
-      opener = null;
-      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
-        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
-        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
-        const stand = root.querySelector<HTMLElement>('#den-wares');
-        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
-      }
-    }
+    updateDen(next, inDen);
+    updateSheets(next, root.querySelector<HTMLElement>('#world')!, !!next.reveal || next.challenge.intro);
     // Loops that begin while a long crescendo plays (a tier rising mid-action) are hushed with the rest;
     // once the action has played out, they all play on.
     if (hushing) {
@@ -2072,16 +2064,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     const record = next.record;
     const key = record ? `${record.measure.round}:${record.measure.endless}:${record.folded}:${record.onward}:${record.purse}:${next.boardId}` : '';
-    if (key === recordKey) return;
+    // Keep focus on the same button as the guard lifts, including after a fold.
+    const readiness = () => {
+      const button = host.querySelector<HTMLButtonElement>('.kept-onward');
+      if (!button) return;
+      if (record?.waiting) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    };
+    if (key === recordKey) {
+      if (record) readiness();
+      return;
+    }
     const wasFolded = recordKey.split(':')[2] === 'true';
     const opened = !recordKey && !!record;
     recordKey = key;
     host.hidden = !record;
     host.classList.toggle('folded', !!record?.folded);
     host.classList.toggle('arriving', opened && !prefersStill());
-    host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name) : '';
-    // On a phone the open record runs past the board over the hand, so the stage is lifted above the
-    // flanks; the folded slip sits below the board, and the stage makes room for it.
+    host.innerHTML = record ? keptMarkup(record, boardOf(next.boardId).name, next.degrees) : '';
+    readiness();
+    // On phones the open record shares a grid cell with the board. The folded slip sits below it.
     const stage = root.querySelector('.stage');
     stage?.classList.toggle('record-open', !!record && !record.folded);
     stage?.classList.toggle('record-folded', !!record?.folded);
@@ -2089,14 +2091,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tip.hidden = true;
     // The key that keeps the place: on to the Workshop when it first appears, back to the fold or the slip after.
     const focus = record.folded ? '[data-act="record-unfold"]' : wasFolded ? '[data-act="record-fold"]' : '[data-act="record-onward"]';
-    requestAnimationFrame(() => (host.querySelector(focus) as HTMLElement | null)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const button = host.querySelector<HTMLElement>(focus);
+      if (!button) return;
+      button.focus({ preventScroll: true });
+      if (window.matchMedia('(max-width: 659px)').matches)
+        host.parentElement?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   /**
    * Picks out a ware on the stand: its card is ringed and the panel beneath tells it in full, with the
    * key that buys it. Nothing else on the stand is drawn again.
    */
-  function pickWare(chosen: WarePick, focus = false) {
+  function pickWare(chosen: WarePick, source: 'click' | 'keyboard' | 'hover' = 'click') {
     if (!model?.shop) return;
     const host = root.querySelector('#den-wares') as HTMLElement | null;
     if (!host) return;
@@ -2105,12 +2113,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.querySelectorAll<HTMLElement>('.ware').forEach((card) => {
       const on = card.dataset.kind === chosen.kind && Number(card.dataset.offer) === chosen.offer;
       card.classList.toggle('picked', on);
+      if (ENGRAVED && on && !card.matches('.sold, .dealing')) {
+        const voice = wareVoice(card);
+        if (!prefersStill() && (changed || source === 'keyboard')) {
+          // Keep the mount flat. Tilting it resamples the moving SVG a second time,
+          // softening the engraving during the first beats of the inspection.
+          handleWare(card, voice);
+        }
+        if (source !== 'hover') {
+          // Keyboard selection also moves focus. Count it as a single touch.
+          if (source === 'keyboard') nextBrush = performance.now() + 210;
+          hooks.inspectWare(voice, card.dataset.motionId as MotionId, 'select');
+        }
+      }
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
     const detail = host.querySelector('#ware-detail');
     if (detail && changed) detail.outerHTML = detailFor(model, chosen);
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
-    if (focus) (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
+    if (source === 'hover') return;
+    if (source === 'keyboard') (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
     // On a narrow screen the panel is under the cards: it is brought up into view, clear of the counter.
     const panel = host.querySelector('#ware-detail') as HTMLElement | null;
     const till = host.querySelector('.till') as HTMLElement | null;
@@ -2144,6 +2166,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * while a tray, a sheet or the menu is over the stand.
    */
   window.addEventListener('keydown', (event) => {
+    if (document.querySelector('dialog[open]')) return;
     if (!atDen || !model?.shop || model.screen !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
     if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     if (model.bagOpen || model.caseOpen || model.ledgerOpen || model.sheetOpen || model.picking || model.curating || model.challenge.inspect || model.menu || model.leaving || model.restocking) return;
@@ -2159,43 +2182,64 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const choose = (card: HTMLElement | undefined) => {
       if (!card) return;
       event.preventDefault();
-      pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, true);
+      pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'keyboard');
     };
     if (/^[1-9]$/.test(event.key)) choose(cards[Number(event.key) - 1]);
     else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && (event.target as HTMLElement | null)?.closest?.('.ware-pick')) {
       const at = cards.findIndex((card) => card.classList.contains('picked'));
       choose(cards[(at + (event.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length]);
+    } else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {
+      event.preventDefault();
+      root.querySelector<HTMLElement>('#ware-detail .ware-buy')?.focus();
+    } else if (event.key === 'ArrowUp' && document.activeElement?.matches('.ware-buy')) {
+      event.preventDefault();
+      root.querySelector<HTMLElement>('.ware.picked .ware-pick')?.focus();
     } else if (event.key === 'b' || event.key === 'B') {
       event.preventDefault();
       quickBuy();
     }
   }, true);
 
-  /** The cards of a fresh stand come up one after another, quickly; the rarest is heard as it does. */
-  function revealStand(stand: HTMLElement, after: number) {
+  /** One soft note per item. Save the sound of handling it for a deliberate restock. */
+  function revealStand(stand: HTMLElement, after: number, restocked: boolean) {
     const cards = [...stand.querySelectorAll<HTMLElement>('.ware:not(.sold)')];
+    const land = (card: HTMLElement, index: number, rank: Rarity, delay: number, voice?: WareVoice) => {
+      // Check at contact, since the player can leave or replace this stand mid-deal.
+      window.setTimeout(() => {
+        if (!card.isConnected || !atDen || model?.leaving || model?.restocking) return;
+        if (voice && restocked) hooks.wareArrival(rank, index, voice, card.dataset.motionId as MotionId);
+        else hooks.wareArrival(rank, index);
+      }, delay);
+    };
+    const still = prefersStill();
+    if (ENGRAVED && !still) {
+      dealWares(cards, after, (rank, index, voice, card) => {
+        land(card, index, rank, rank === 'legendary' ? 950 : rank === 'rare' ? 290 : 150, voice);
+        glanceAt(card, rank === 'legendary' ? 1550 : 385);
+        if (rank === 'legendary') react(root, card.dataset.motionId as MotionId);
+      });
+      return;
+    }
     const rank = (card: HTMLElement) => (card.dataset.rarity === 'legendary' ? 2 : card.dataset.rarity === 'rare' ? 1 : 0);
     const rarest = cards.reduce<HTMLElement | null>((best, card) => (rank(card) > (best ? rank(best) : 0) ? card : best), null);
-    const still = prefersStill();
+    // Painted and reduced motion have no individual landing events. Roll the
+    // notes into a short chord instead of starting the whole stand at once.
+    cards.forEach((card, index) => land(card, index, (card.dataset.rarity ?? 'common') as Rarity, after + 180 + index * 120));
     if (!still) {
       stand.style.setProperty('--rb', `${after}ms`);
       stand.classList.add('revealing');
       window.setTimeout(() => stand.classList.remove('revealing'), after + 70 * cards.length + 600);
     }
-    if (!rarest) return;
+    if (!rarest || still) return;
     const index = Number(rarest.style.getPropertyValue('--i')) || 0;
     window.setTimeout(() => {
-      if (!stand.isConnected) return;
-      hooks.cue(rank(rarest) === 2 ? 'legendary-ware' : 'rare-ware');
-      if (!still) restart(rarest, 'glint');
-    }, still ? 0 : after + 70 * index + 180);
+      if (rarest.isConnected) restart(rarest, 'glint');
+    }, after + 70 * index + 180);
   }
 
-  function updateDen(next: Model) {
+  function updateDen(next: Model, inDen: boolean) {
     const world = root.querySelector('.world') as HTMLElement | null;
     if (!world) return;
-    // While the record of the Measure just kept lies over its board, the table stays in view.
-    const inDen = !!next.shop && next.phase === 'shop' && !next.animating && !next.record;
     const host = root.querySelector('#den-wares') as HTMLElement;
     // Restocking puts the stand out of reach while he fills it, and the focus falls from the key that was
     // pressed: it is kept as the stand goes, to come back to once the stand is drawn again.
@@ -2222,6 +2266,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const again = keySelector(had) ?? (host.inert ? null : heldFocus);
         if (!host.inert) heldFocus = null;
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
+        const restocked = visit === denVisit && restocks > denRestocks;
+        if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
+          const room = host.closest('.den');
+          if (room) restart(room, 'ink-stirred');
+        }
         if (justSold) {
           const [kind, offer] = justSold.split(':');
           host.querySelector(`.ware.sold[data-kind="${kind}"][data-offer="${offer}"]`)?.classList.add('just-sold');
@@ -2231,23 +2280,32 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // far below the cards, so the cards are brought back into view.
         let shown = false;
         const wares = host.querySelector('.wares') as HTMLElement | null;
-        const restocked = visit === denVisit && restocks > denRestocks;
         if (wares && restocked) {
           if (wares.getBoundingClientRect().top < 0) {
             wares.scrollIntoView({ block: 'start', behavior: prefersStill() ? 'auto' : 'smooth' });
             shown = true;
           }
-          if (!prefersStill()) wares.classList.add('presenting');
+          if (!ENGRAVED && !prefersStill()) wares.classList.add('presenting');
         }
-        // A fresh stand, on a new visit or a restock, is laid out card by card in quick order, and the
-        // rarest thing on it is heard as its card comes into the light. A purchase redraws without it.
-        if (wares && (restocked || visit !== denVisit)) revealStand(host, restocked ? 260 : DIM_MS + DARK_MS + 60);
+        if (wares && (restocked || visit !== denVisit)) {
+          const delay = ENGRAVED ? (restocked ? 45 : DIM_MS + DARK_MS + 220) : (restocked ? 260 : DIM_MS + DARK_MS + 60);
+          revealStand(host, delay * passageScale(next), restocked);
+        }
         denVisit = visit;
         denRestocks = restocks;
         if (again) standKey(host, again)?.focus({ preventScroll: shown });
       }
       // While he fills it again, the cards are taken off the stand and he bends to the shelves behind.
-      host.querySelector('.wares')?.classList.toggle('stowing', next.restocking);
+      const shelf = host.querySelector('.wares');
+      if (ENGRAVED && next.restocking && shelf && !shelf.classList.contains('stowing') && !prefersStill()) {
+        const costly = [...host.querySelectorAll<HTMLElement>('.ware:not(.sold)')].find(item => Number(item.dataset.price?.slice(1)) >= 8);
+        if (costly) {
+          glanceAt(costly, 315);
+          react(root, 'regret');
+        }
+        root.querySelector('.eg-keeper .arm-point')?.animate([{}, { rotate: '19deg' }, { rotate: '-8deg' }, {}], { duration: 510, easing: 'ease-in-out' });
+      }
+      shelf?.classList.toggle('stowing', next.restocking);
       root.querySelector('.trader')?.classList.toggle('rummaging', next.restocking && !prefersStill());
     }
     if (inDen !== atDen) {
@@ -2263,11 +2321,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       tip.hidden = true;
       lastWare = null;
       ambience(inDen);
-      hooks.cue(inDen ? 'climb' : 'descend');
+      // Looking back at the record already has a page turn.
+      if (inDen || next.phase === 'playing') hooks.cue(inDen ? 'enter-workshop' : 'leave-workshop');
       const serial = ++panSerial;
       const greeting = inDen ? next.greeting ?? '' : '';
       const still = prefersStill();
-      panUntil = performance.now() + (still ? 0 : PAN_MS) + 120;
+      const scale = passageScale(next);
+      panUntil = performance.now() + (PAN_MS + 120) * scale;
       // The storey being gone to is drawn again now, while the room dims: it is laid out and painted
       // under the veil, and by the time the light comes back there is nothing left to do but show it.
       const table = root.querySelector('.track > .table') as HTMLElement | null;
@@ -2293,6 +2353,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
           (den.querySelector('.ware-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
         }
+        if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert)
+          table?.querySelector<HTMLElement>('#hand .card')?.focus({ preventScroll: true });
         if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
         if (inDen && greeting) say(greeting, 3600);
       };
@@ -2308,11 +2370,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const from = Number(getComputedStyle(veil).opacity) || 0;
         for (const anim of veil.getAnimations()) anim.cancel();
         veil.hidden = false;
-        const dim = veil.animate([{ opacity: from }, { opacity: 1 }], { duration: DIM_MS * (1 - from), easing: 'ease-in', fill: 'forwards' });
+        const dim = veil.animate([{ opacity: from }, { opacity: 1 }], { duration: DIM_MS * scale * (1 - from), easing: 'ease-in', fill: 'forwards' });
         dim.finished.then(() => {
           if (!current()) return;
           swap();
-          const lift = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS, delay: DARK_MS, easing: 'ease-out', fill: 'backwards' });
+          const lift = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LIFT_MS * scale, delay: DARK_MS * scale, easing: 'ease-out', fill: 'backwards' });
           dim.cancel();
           return lift.finished.then(() => {
             if (!current()) return;
@@ -2321,8 +2383,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           });
         }).catch(() => { /* a cancelled passage was overtaken by another */ });
       }
-      // The bell over the door rings as the room comes into view.
-      if (inDen) window.setTimeout(() => { if (current() && atDen) hooks.cue('arrive'); }, still ? 0 : DIM_MS + DARK_MS);
     }
   }
 
@@ -2402,7 +2462,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     restart(speech, 'speak');
     // He tilts his head while he talks, and his face goes with what he says.
     trader?.classList.add('speaking');
-    wear(moodFor(line), hold);
+    const mood = oddities.includes(line) ? 'ancient' :
+      line.startsWith('I had to rule') || line.startsWith('The ink went') ? 'delighted' :
+      line.startsWith('I left a fold') ? 'concerned' : moodFor(line);
+    wear(mood, hold);
     speechTimer = window.setTimeout(() => {
       speech.hidden = true;
       trader?.classList.remove('speaking');
@@ -2469,6 +2532,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     seat.insertAdjacentHTML('beforeend', `<span class="burr" aria-hidden="true">${sparks}<b class="curl"></b></span>`);
   }
 
+  function glanceAt(subject: Element, hold: number) {
+    // Orrery and Séance cards are zero-size anchors around visible mounts.
+    const rect = (subject.querySelector('.ware-mount') ?? subject).getBoundingClientRect();
+    if (!atDen || !rect.width || prefersStill()) return;
+    gaze('you', hold);
+    lookAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
   function gaze(where: Gaze, hold = 2600) {
     const art = root.querySelector('.trader-art') as SVGSVGElement | null;
     const trader = root.querySelector('.trader') as HTMLElement | null;
@@ -2505,8 +2576,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const den = root.querySelector('.den') as HTMLElement | null;
     if (den) delete den.dataset.eerie;
     if (!on) return;
+    let routine = ENGRAVED ? Math.floor(Math.random() * 3) : 0;
     const idle = () => {
-      hooks.idle();
+      const keeper = ENGRAVED && den?.querySelector('.eg-keeper');
+      const watch = ENGRAVED && den?.querySelector('.eg-keeper .pocket-dial');
+      if (keeper && watch && !den?.matches('[inert],.grabbing') && !document.hidden && !prefersStill() && performance.now() > gazeUntil && Math.random() < .72) {
+        routine = (routine + 1) % 3;
+        if (routine) {
+          habit(keeper, routine === 2);
+        } else {
+          glanceAt(watch, 1680);
+          watch.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '0deg' }]
+            .map(frame => ({ ...frame, transformOrigin: '62px 266px' })), { duration: 1420, easing: 'ease-in-out' });
+        }
+      } else hooks.idle();
       idleTimer = window.setTimeout(idle, 15000 + Math.random() * 12000);
     };
     idleTimer = window.setTimeout(idle, 17000 + Math.random() * 9000);
@@ -2527,7 +2610,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * A paper slip by the purse after each purchase: what was bought, what it cost, and where it went,
    * read off the ware itself so it always agrees with the counter.
    */
-  function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect) {
+  function receipt(den: HTMLElement, ware: HTMLElement | null, purse: HTMLElement, box: DOMRect, service?: ShopServiceOffer) {
     if (!ware) return;
     const name = ware.dataset.name ?? '';
     const price = ware.dataset.price ?? '';
@@ -2541,13 +2624,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     slip.style.left = `${(pr.left - box.left + pr.width / 2).toFixed(0)}px`;
     slip.style.top = `${(pr.top - box.top).toFixed(0)}px`;
     slip.innerHTML = `<b>${name}</b> <span class="sale-price">${price === 'free' ? 'free' : `−${price}`}</span>${where ? `<i>${where}</i>` : ''}`;
+    const split = butcherNote(service?.butcher?.map(entry => entry.amount));
+    if (split) {
+      slip.classList.add('butcher-slip');
+      slip.style.left = '50%';
+      slip.innerHTML += split;
+    }
     den.appendChild(slip);
-    window.setTimeout(() => slip.remove(), prefersStill() ? 2600 : 2900);
+    window.setTimeout(() => slip.remove(), split ? 5200 : prefersStill() ? 2600 : 2900);
   }
 
   /** Bumped by every purchase's reach, so an arm overtaken by the next does not take that one away as it ends. */
   let snatchSerial = 0;
-  function snatch(kind: WareKind, offer: number) {
+  function snatch(kind: WareKind, offer: number, service?: ShopServiceOffer) {
     const den = root.querySelector('.den') as HTMLElement | null;
     const svg = root.querySelector('#snatch') as SVGSVGElement | null;
     const art = root.querySelector('.trader-art') as SVGSVGElement | null;
@@ -2557,10 +2646,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const box = den.getBoundingClientRect();
     justSold = ware?.classList.contains('ware') ? `${kind}:${offer}` : null;
     if (ware) {
-      receipt(den, ware, purse, box);
+      receipt(den, ware, purse, box, service);
       // It falls from its place on the stand.
       const source = ware.querySelector('.object') as HTMLElement | null;
-      if (source) drop(source, box);
+      if (source) drop(source, box, kind);
+      if (ENGRAVED && !prefersStill() && Number(ware.dataset.price?.slice(1)) >= 8) {
+        glanceAt(purse, 850);
+        react(root, 'sale');
+        den.querySelector('.sale-slip')?.classList.add('fine-sale');
+        purse.animate([{}, { filter: 'brightness(1.32)', scale: '1.04' }, {}],
+          { duration: 510, delay: 340, easing: 'ease-in-out' });
+      }
     }
     const traderEl = root.querySelector('.trader') as HTMLElement;
     traderEl.classList.remove('pleased');
@@ -2645,7 +2741,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     frame(start);
   }
 
-  function drop(source: HTMLElement, box: DOMRect) {
+  function drop(source: HTMLElement, box: DOMRect, kind: WareKind) {
     const layer = root.querySelector('#drops') as HTMLElement | null;
     if (!layer) return;
     const rect = source.getBoundingClientRect();
@@ -2658,6 +2754,35 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     ghost.style.height = `${rect.height}px`;
     layer.appendChild(ghost);
     if (prefersStill()) { ghost.remove(); return; }
+    if (ENGRAVED) {
+      if (kind === 'engraving' || kind === 'service') {
+        ghost.animate([{ opacity: 1 }, { scale: '.86', opacity: 0 }], { duration: 280 }).onfinish = () => ghost.remove();
+        return;
+      }
+      const destination = kind === 'relic' || kind === 'bonus' ? 'case' : kind === 'mastery' ? 'ledger' : 'bag';
+      // The sale repaints the toolbar. Measure the new button after that paint.
+      requestAnimationFrame(() => {
+        const key = root.querySelector<HTMLElement>(`.den:not(.offstage) .den-tools [data-act="${destination}"]`);
+        if (!key || !key.offsetWidth || !ghost.isConnected || prefersStill()) { ghost.remove(); return; }
+        const end = key.getBoundingClientRect();
+        const x = end.left + end.width / 2 - (rect.left + rect.width / 2);
+        const y = end.top + end.height / 2 - (rect.top + rect.height / 2);
+        const flight = ghost.animate([
+          { transform: 'none', easing: 'ease-out' },
+          { transform: 'translateY(-14px) rotate(-5deg) scale(1.07)', offset: .23, easing: 'ease-in' },
+          { transform: `translate(${x*.64}px,${y*.64-30}px) rotate(9deg) scale(.54)`, offset: .72 },
+          { transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 0 },
+        ], { duration: 625, fill: 'both' });
+        flight.oncancel = () => ghost.remove();
+        flight.onfinish = () => {
+          ghost.remove();
+          if (key.isConnected && !prefersStill()) key.animate([
+            { scale: '1' }, { scale: '1.065', filter: 'brightness(1.38)' }, { scale: '1' },
+          ], { duration: 320, easing: 'ease-out' });
+        };
+      });
+      return;
+    }
     const fall = box.height - (rect.top - box.top) + 60;
     ghost.animate([
       { transform: 'translate(0, 0) rotate(0)', offset: 0 },
@@ -2672,9 +2797,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const still = prefersStill();
     const grade = gradeOf(hit.chain);
     const standing = model ? standingMills(model, geometry) : [];
-    hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false));
+    hit.mills.forEach((id) => vibrate(id, hit.chain, 1, false, hit.trace));
     if (hit.chain >= 8) standing.filter((id) => !hit.mills.includes(id)).forEach((id) => vibrate(id, hit.chain, 0.4, true));
-    if (hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
+    if (!ENGRAVED && hit.chain >= 2) callout(hit.chain, hit.milestone, grade, calloutLow(hit.mills));
     const bridge = root.querySelector('#bridge') as HTMLElement | null;
     if (bridge && hit.chain >= 2) {
       bridge.hidden = false;
@@ -2705,7 +2830,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bridge.hidden = false;
     bridge.classList.remove('punch', 'held', 'resolved');
     restart(bridge, 'slack');
-    (bridge.querySelector('#held') as HTMLElement).textContent = held >= 3 ? `A crescendo of ${held} notes. ${line}` : line;
+    (bridge.querySelector('#held') as HTMLElement).textContent = line;
     window.clearTimeout(slackTimer);
     slackTimer = window.setTimeout(() => {
       bridge.classList.remove('slack');
@@ -2718,7 +2843,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * on one canvas under the stones in one shared frame: as SVG paths, each string re-rasterised its
    * layer every frame and was the dearest thing left in a long crescendo.
    */
-  function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean) {
+  function vibrate(millId: number, chain: number, strength: number, sympathetic: boolean, trace = false) {
     const canvas = root.querySelector('#strings') as HTMLCanvasElement | null;
     const mill = geometry.mills[millId];
     const surface = canvas && surfaceOf(canvas);
@@ -2729,7 +2854,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       surface.canvas.width = size;
       surface.canvas.height = size;
     }
-    const [a, , c] = mill.map((id) => geometry.points[id]);
+    const [a, middle, c] = mill.map((id) => geometry.points[id]);
+    // An arc of The Firmament's rings: the string lies along it.
+    const arc = geometry.id === 'firmament' && a.ring === c.ring
+      ? { radius: Math.hypot(middle.x - 50, middle.y - 50), from: Math.atan2(a.y - 50, a.x - 50) } : undefined;
     const dx = c.x - a.x;
     const dy = c.y - a.y;
     const length = Math.hypot(dx, dy) || 1;
@@ -2741,6 +2869,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (chain >= 8) modes.push([3, 0.3, 2.1]);
     strings.push({
       a,
+      arc,
       dx,
       dy,
       nx: -dy / length,
@@ -2751,6 +2880,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       base: 2 * Math.PI * (7 + level * 0.5),
       modes,
       start: performance.now(),
+      trace: trace && !still ? (model?.settings.tempo === 'brisk' ? 280 : 490) : 0,
       sympathetic,
     });
     if (!stringFrame) stringFrame = requestAnimationFrame(ringStrings);
@@ -2789,27 +2919,48 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const side = s < 0.5 ? 1 : -1;
         let offset = 0;
         for (let m = 0; m < weights.length; m++) offset += weights[m] * SINES[m][i];
-        const bx = w.a.x + w.dx * s;
-        const by = w.a.y + w.dy * s;
+        const { x: bx, y: by, nx, ny } = stringAt(w, s);
         const o = side * offset;
         const reach = SINES[0][i] * envelope;
         if (i) {
-          wire.lineTo(bx + w.nx * o, by + w.ny * o);
-          ghost.lineTo(bx + w.nx * reach, by + w.ny * reach);
+          wire.lineTo(bx + nx * o, by + ny * o);
+          ghost.lineTo(bx + nx * reach, by + ny * reach);
         } else {
-          wire.moveTo(bx + w.nx * o, by + w.ny * o);
-          ghost.moveTo(bx + w.nx * reach, by + w.ny * reach);
+          wire.moveTo(bx + nx * o, by + ny * o);
+          ghost.moveTo(bx + nx * reach, by + ny * reach);
         }
       }
       for (let i = steps; i >= 0; i--) {
         const s = i / steps;
         const reach = SINES[0][i] * envelope;
-        ghost.lineTo(w.a.x + w.dx * s - w.nx * reach, w.a.y + w.dy * s - w.ny * reach);
+        const { x, y, nx, ny } = stringAt(w, s);
+        ghost.lineTo(x - nx * reach, y - ny * reach);
       }
       ghost.closePath();
       const fade = Math.min(1, 3.2 * (1 - elapsed / w.life));
       const thin = w.sympathetic;
       ctx.setTransform(k, 0, 0, k, 0, 0);
+      // A bead of light runs down the engraved groove, beneath the vibrating string.
+      if (elapsed < w.trace) {
+        const u = Math.max(0, elapsed / w.trace);
+        const start = Math.max(0, u * 1.35 - .35);
+        const end = Math.min(1, u * 1.35);
+        ctx.beginPath();
+        const pieces = w.arc ? 12 : 1;
+        for (let i = 0; i <= pieces; i++) {
+          const { x, y } = stringAt(w, start + (end - start) * i / pieces);
+          if (i) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = '#e8a03d';
+        ctx.globalAlpha = .48;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = '#fff1a1';
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
       // The wire's blur of travel is a wash; a print has none.
       if (envelope > 0.05 && !ENGRAVED) {
         ctx.globalAlpha = fade * (thin ? 0.12 : 0.24);
@@ -3057,16 +3208,23 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   function updateRelics(next: Model) {
     const host = root.querySelector('#relics') as HTMLElement;
+    const starter = root.querySelector<HTMLElement>('#rack-starter')!;
+    const opening = next.startingRelic;
+    const active = ENGRAVED && !next.animating && next.forecast
+      ? next.relics.filter(id => next.foretold.includes(id)).length : 0;
+    const caption = active ? `${active} ${active === 1 ? 'relic' : 'relics'} in this move`
+      : opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
+    if (starter.textContent !== caption) starter.textContent = caption;
+    starter.hidden = !caption;
+    starter.classList.toggle('previewing', active > 0);
     const key = [next.startingRelic, ...next.relics].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
-      const starter = root.querySelector<HTMLElement>('#rack-starter')!;
-      const opening = next.startingRelic;
-      starter.hidden = !opening;
-      starter.textContent = opening ? 'Starting relic · ' + RELIC_DEFS[opening].name : '';
+      const tag = ENGRAVED ? 'button' : 'span';
+      const attrs = ENGRAVED ? 'type="button" data-act="case" aria-haspopup="dialog"' : 'tabindex="0" role="img"';
       host.innerHTML = next.relics
-        .map((id, i) => `<span class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</span>`)
+        .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</${tag}>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
@@ -3077,6 +3235,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const asleep = !!relicsQuiet(next);
     host.classList.toggle('inactive', asleep);
+    host.classList.toggle('owed', !!next.loan?.owed);
+    const loanKey = root.querySelector<HTMLElement>('#loan-key');
+    if (loanKey) {
+      const owed = !next.animating && next.loan?.owed ? next.loan.owed : 0;
+      const words = owed ? `Bring back ${owed === 1 ? 'a relic' : `${owed} relics`}` : '';
+      if (loanKey.textContent !== words) loanKey.textContent = words;
+      setHidden(loanKey, !owed);
+    }
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       const id = chip.dataset.relic as RelicId;
       const lit = next.flash.includes(id);
@@ -3085,6 +3251,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (major && !chip.classList.contains('major')) restart(chip, 'major');
       else if (!major) chip.classList.remove('major');
       chip.classList.toggle('flash', lit);
+      chip.classList.toggle('lent', !!next.loan && !next.loan.back.includes(id));
       chip.classList.toggle('foretold', !next.animating && next.foretold.includes(id));
     });
     // Progress on held relics: small stepped marks at the medallion's foot, never on the board.
@@ -3094,6 +3261,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
         const id = chip.dataset.relic as RelicId;
         const mark = next.relicMarks[id];
+        if (id === 'shopkeepers-ledger') {
+          const filled = parseInt(mark?.figure ?? '0', 10);
+          chip.querySelectorAll<SVGElement>('[data-silk]').forEach((ribbon, i) => {
+            ribbon.style.opacity = i < filled ? '1' : '.48';
+            ribbon.style.transform = i < filled ? 'translateY(2px)' : 'translateY(-3px)';
+          });
+        }
         chip.querySelector('.medal-mark')?.remove();
         if (mark) chip.insertAdjacentHTML('beforeend', markMarkup(mark));
         chip.setAttribute('aria-label', medalLabel(id, id === next.startingRelic, mark?.note));
@@ -3101,14 +3275,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
-  /**
-   * However many relics there are, the rack shows every one. It starts from a density that suits
-   * the count and packs closer while the medallions would not fit, the way a collector re-hangs a
-   * wall. Empty sockets only round out the last row. If even the closest packing cannot fit (a very
-   * short window), the rack scrolls with a visible bar, and the case lists them all regardless.
-   */
+  /** Plate II has ten engraved cells. Other racks pack the medals into rows and scroll if needed. */
   function fitRelics(host: HTMLElement, count: number) {
+    const more = host.parentElement?.querySelector<HTMLButtonElement>('#rack-more');
+    if (!more || !host.isConnected) return;
     host.querySelectorAll('.medal.empty').forEach((socket) => socket.remove());
+    if (ENGRAVED && window.matchMedia(SHEET).matches) {
+      const extra = Math.max(0, count - 10);
+      host.classList.remove('overflowing');
+      more.hidden = !extra;
+      more.textContent = `+${extra} more · Open case`;
+      return;
+    }
+    more.textContent = 'the rest are in the case';
     let step = RACK.findIndex((density) => count <= density.upTo);
     const apply = () => {
       const density = RACK[step];
@@ -3124,11 +3303,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const over = host.clientHeight > 0 && host.scrollHeight > host.clientHeight + 2;
     host.classList.toggle('overflowing', over);
-    const more = root.querySelector('#rack-more') as HTMLElement | null;
-    if (more) more.hidden = !over;
+    more.hidden = !over;
   }
 
   window.addEventListener('resize', () => {
+    // A tray can reflow into new columns on rotation. Drop the old screen coordinates.
+    if (!tip.hidden && root.querySelector('.inscription-tray')) hideTip();
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
     const tray = root.querySelector('#relic-tray') as HTMLElement | null;
@@ -3143,7 +3323,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function fitTray(host: HTMLElement) {
     host.style.removeProperty('--tray-lift');
     host.classList.remove('cramped');
-    if (host.hidden) return;
+    if (host.hidden || ENGRAVED) return;
     const box = host.getBoundingClientRect();
     let foot = -Infinity;
     root.querySelectorAll<HTMLElement>('.face > .seats > .seat').forEach((seat) => {
@@ -3188,8 +3368,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = tray ? JSON.stringify(tray) : '';
     if (key === trayKey) return;
     trayKey = key;
+    const focused = ENGRAVED && host.contains(document.activeElement)
+      ? (document.activeElement as HTMLButtonElement)
+      : null;
+    const scroll = host.scrollTop;
+    const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
     setHidden(host, !tray);
+    host.classList.toggle('stone-picker', !!tray?.choices.some(key => key.relic === 'three-pockets' || key.relic === 'needle'));
     host.innerHTML = tray ? trayMarkup(tray) : '';
+    if (ENGRAVED && tray) {
+      const newPrompt = !!tray.prompt && tray.prompt !== previousPrompt;
+      host.scrollTop = newPrompt ? 0 : scroll;
+      if (focused) {
+        const keys = [...host.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+        const same = keys.find((button) => button.dataset.relic === focused.dataset.relic && button.dataset.arg === focused.dataset.arg);
+        const choice = newPrompt ? keys.find((button) => button.matches('.tray-choice, .book-page')) : null;
+        (choice ?? same ?? keys[0])?.focus({ preventScroll: newPrompt && !choice });
+      }
+    }
     fitTray(host);
   }
 
@@ -3206,7 +3402,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (key === relicLinesKey) return;
     relicLinesKey = key;
     const at = (pos: number) => geometry.points[pos];
-    const ink = (color: MillColor) => (color === 'red' ? 'var(--oxblood)' : color === 'blue' ? 'var(--lapis)' : color === 'green' ? 'var(--verdigris)' : 'var(--gilt)');
+    const ink = (color: MillColor) => ENGRAVED
+      ? `var(--pigment-${color === 'trinity' ? 'gold' : color})`
+      : color === 'red' ? 'var(--oxblood)' : color === 'blue' ? 'var(--lapis)' : color === 'green' ? 'var(--verdigris)' : 'var(--gilt)';
     const lines = next.relicLines.lines.map((line) => {
       const [a, b, c] = line.points.map(at);
       if (!a || !b || !c) return '';
@@ -3217,6 +3415,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const notches = next.relicLines.notches.map((entry) => {
       const [a, b, c] = entry.points.map(at);
       if (!a || !b || !c) return '';
+      if (entry.diamond) {
+        const x = (b.x + c.x) / 2;
+        const y = (b.y + c.y) / 2;
+        return `<path class="last-line-color" transform="translate(${x} ${y})" d="M0 -1.2L1.2 0 0 1.2 -1.2 0Z" fill="${ink(entry.colors[0])}" stroke="var(--bone)" stroke-width=".23"/>`;
+      }
       // Tally marks cut beside the open stretch between the first end and the middle point, clear of
       // the stones, one per color remembered.
       const dx = b.x - a.x;
@@ -3233,7 +3436,84 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         return `<line class="line-notch" x1="${(x - nx * 0.8).toFixed(2)}" y1="${(y - ny * 0.8).toFixed(2)}" x2="${(x + nx * 0.8).toFixed(2)}" y2="${(y + ny * 0.8).toFixed(2)}" stroke="${ink(color)}"/>`;
       }).join('');
     }).join('');
-    layer.innerHTML = `${lines}<g class="notches">${notches}</g>`;
+    const links = (next.relicLines.links ?? []).map((link, index) => {
+      const path = (points: readonly number[]) => 'M' + points.map(pos => `${at(pos).x} ${at(pos).y}`).join(' L');
+      const a = at(link.from[1]), b = at(link.to[1]);
+      const color = ink(link.color);
+      const thread = link.kind === 'thread';
+      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+      // Bow the thread consistently, whichever mill sends the pulse.
+      const bow = a.id < b.id ? .24 : -.24;
+      const arc = `M${a.x} ${a.y} Q${x + (a.y-b.y)*bow} ${y + (b.x-a.x)*bow} ${b.x} ${b.y}`;
+      const ends = [a, b].map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.7"/>`).join('');
+      const trace = thread ? `<path class="silk" d="${arc}"/>` : link.to.map(pos => {
+        const p = at(pos);
+        return `<path class="facet" d="M${p.x} ${p.y-5.2}l5.2 5.2-5.2 5.2-5.2-5.2Z"/>`;
+      }).join('');
+      return `<g class="relic-link ${link.kind}${link.active ? ' paying' : ''}" data-index="${index}" stroke="${color}">
+        <path d="${path(link.from)}"/><path class="partner" d="${path(link.to)}"/>${thread ? ends : ''}${trace}</g>`;
+    }).join('');
+    layer.innerHTML = `${lines}<g class="notches">${notches}</g>${links}`;
+    if (linkHost) inspectLinks(linkHost);
+  }
+
+  /**
+   * The Firmament's rings stand as `next` has them: everything placed by point is moved to where its socket
+   * now is. Returns the motion to play once the rest of the table has been drawn there, if any ring turned.
+   */
+  function moveRings(next: Model): (() => void) | null {
+    const key = next.turns?.join() ?? '0,0,0';
+    if (next.boardId !== 'firmament' || key === turnKey) return null;
+    const from = turnKey.split(',').map(Number);
+    turnKey = key;
+    geometry = boardOf(next.boardId, next.turns);
+    root.querySelectorAll<HTMLElement>('.face :is(.seat, .piece)').forEach((node) => {
+      const point = geometry.points[Number(node.dataset.pos)];
+      node.style.left = `${point.x}%`;
+      node.style.top = `${point.y}%`;
+    });
+    root.querySelectorAll<SVGSVGElement>('.face .point-cue').forEach((cue, pos) => {
+      cue.style.left = `${geometry.points[pos].x}%`;
+      cue.style.top = `${geometry.points[pos].y}%`;
+    });
+    const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.face :is(.seat, .piece)');
+    const cursor = root.querySelector<HTMLElement>('.point-cursor');
+    if (focused && cursor) {
+      cursor.style.left = focused.style.left;
+      cursor.style.top = focused.style.top;
+    }
+    // Whatever else is drawn by point is drawn again.
+    markKey = auspiceKey = layerStamp = relicLinesKey = reflectionKey = inkKey = '-';
+    const note = root.querySelector('#turn-note');
+    const ring = next.turns!.findIndex((turn, i) => turn !== from[i]);
+    if (note && next.animating && ring >= 0) note.textContent = turnLine({ ring, direction: RING_DIRECTION[ring] }, true);
+    const face = root.querySelector<HTMLElement>('.face');
+    return face && (() => turnRings(face, ringAngles, from, next.turns!, prefersStill() || !next.animating));
+  }
+
+  /** Before a placement on The Firmament: which ring it would turn, and where that ring's stones would rest. */
+  function updateTurning(next: Model) {
+    const host = root.querySelector<HTMLElement>('#turn-ghosts');
+    if (!host) return;
+    const turn = next.animating ? null : next.turning;
+    const key = turn ? `${turn.turns}:${turn.board.map((stone) => stone?.id ?? '')}` : '';
+    if (key === turnGhostKey) return;
+    turnGhostKey = key;
+    setHidden(host, !turn);
+    host.innerHTML = turn ? turnPreviewMarkup(turn) : '';
+    const note = root.querySelector('#turn-note');
+    if (note && turn) note.textContent = turnLine(turn);
+  }
+
+  /** The Scribe's ink still to come, pale on its points. */
+  function updateInk(next: Model) {
+    const host = root.querySelector<HTMLElement>('#ink');
+    if (!host) return;
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join() + `/${next.strokes.at(-1) ?? ''}` + JSON.stringify([next.figure?.done, next.afterimage]);
+    if (key === inkKey) return;
+    inkKey = key;
+    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS) + strokeMarkup(next.phase === 'playing' ? next.strokes.at(-1) ?? null : null, geometry.points)
+      + ashMarks(next.figure, next.afterimage, geometry);
   }
 
   let inversionKey = '';
@@ -3263,15 +3543,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function updateSeats(next: Model) {
-    const blocked = new Map(next.blocked.map((entry) => [entry.pos, entry.text]));
+    const marked = markedTargets(next.challenge.measure, next.board, next.legal);
+    const cues = root.querySelectorAll<SVGSVGElement>('.point-cue');
     root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
       const pos = Number(seat.dataset.pos);
-      seat.classList.toggle('legal', next.legal.includes(pos));
+      const { cue, status } = pointFeedback(next, pos);
+      seat.classList.toggle('legal', cue === 'yes');
+      seat.classList.toggle('marked-target', marked.includes(pos));
       seat.classList.toggle('scores', next.scoring.includes(pos));
       seat.classList.toggle('origin', next.selectedPos === pos);
-      seat.classList.toggle('blocked', blocked.has(pos));
-      // The keyboard and screen readers hear the same reason the pointer sees.
-      const label = blocked.has(pos) ? `Point ${pos + 1}: ${blocked.get(pos)}` : `Point ${pos + 1}`;
+      seat.classList.toggle('blocked', cue === 'no');
+      const marker = cues[pos];
+      if (marker.dataset.cue !== cue) marker.dataset.cue = cue;
+      marker.classList.toggle('occupied', !!next.board[pos]);
+      marker.classList.toggle('scores', next.scoring.includes(pos));
+      const label = `Point ${pos + 1}` + (status ? `: ${status}` : '');
       if (seat.getAttribute('aria-label') !== label) seat.setAttribute('aria-label', label);
     });
     const note = root.querySelector<HTMLElement>('#entry-note');
@@ -3284,6 +3570,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (note.textContent !== next.entryNote.text) note.textContent = next.entryNote.text;
     note.style.left = `${point.x}%`;
     note.style.top = `${point.y}%`;
+    note.style.setProperty('--anchor', `-${point.x}%`);
     note.classList.toggle('below', point.y < 18);
     setHidden(note, false);
   }
@@ -3319,39 +3606,57 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
           if (!faceSize) faceSize = layer.clientWidth;
           const dx = ((from.x - point.x) / 100) * faceSize;
           const dy = ((from.y - point.y) / 100) * faceSize;
-          node.animate(
-            [{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }, { translate: '0px 0px' }],
-            { duration: 210, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' },
-          );
+          const path = [{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }, { translate: '0px 0px' }];
+          if (next.flight?.id === stone.id) {
+            // The shadow follows the board while the stone rises and falls above it.
+            const duration = next.flight.ms;
+            const height = Math.min(faceSize * 0.065, Math.hypot(dx, dy) * 0.28);
+            const ground = { transform: 'translate(-50%, -50%)', filter: 'none', zIndex: 5 };
+            node.animate(path, duration);
+            node.animate([
+              { ...ground, easing: 'ease-out' },
+              {
+                transform: `translate(-50%, calc(-50% - ${height}px)) scale(1.12)`,
+                filter: `drop-shadow(0 ${height / 1.12}px 3px ${INK.lacquer}70)`,
+                zIndex: 5, easing: 'ease-in',
+              },
+              ground,
+            ], duration);
+          } else {
+            node.animate(path, { duration: 210, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+          }
         }
       }
       node.classList.toggle('spectral', !!stone.spectral);
       node.classList.toggle('charged', !!next.moon[stone.id]);
-      node.classList.toggle('swap-target', next.legal.includes(pos));
+      const { cue, status } = pointFeedback(next, pos);
+      node.classList.toggle('swap-target', cue === 'yes');
       // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
-      node.classList.toggle('swap-refused', next.blocked.some((entry) => entry.pos === pos));
+      node.classList.toggle('swap-refused', cue === 'no');
+      if (node.ariaDescription !== (status || null)) node.ariaDescription = status || null;
       if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
-      const stamp = `${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}`;
+      const wild = wildSource(next, stone, pos, rules);
+      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + moonMark(charges);
+        node.innerHTML = stoneSvg(stone) + mysteryMark(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
-        node.setAttribute('aria-label', `${stone.spectral ? `Ghost, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}`);
+        node.setAttribute('aria-label', `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
       }
       node.classList.toggle('lift', next.liftId === stone.id);
       node.classList.toggle('hot', next.hotStone === stone.id);
       node.classList.toggle('pop', next.popId === stone.id);
       const measure = next.challenge.measure;
       const dormant = !!measure?.dormant.includes(pos);
-      node.classList.toggle('wild', wildAtPoint(stone, rules.engravings ? undefined : next.engravings[pos],
-        next.wilds, !rules.inscriptions, dormant));
-      node.classList.toggle('dormant', dormant);
+      node.classList.toggle('wild', !!wild);
+      node.classList.toggle('dormant', dormant && !hasEnhancement(stone, 'hematite'));
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
-      markSilence(node, stone, measure);
+      const protectedHere = !stone.chalk && !stone.reflection && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
+      markSilence(node, stone, protectedHere ? null : measure);
     });
     for (const [id, node] of pieces) {
       if (!seen.has(id)) {
@@ -3368,14 +3673,21 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#reflections') as HTMLElement | null;
     if (!host) return;
     const key = next.reflections.map(({ pos, stone }) => `${pos}:${stone.color}:${stone.baseValue}`).join(',');
-    if (key === reflectionKey) return;
-    reflectionKey = key;
-    host.innerHTML = next.reflections.map(({ pos, stone }) => {
-      const point = geometry.points[pos];
-      return point ? `<i class="reflection" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</i>` : '';
-    }).join('');
+    if (key !== reflectionKey) {
+      reflectionKey = key;
+      host.innerHTML = next.reflections.map(({ pos, stone }) => {
+        const point = geometry.points[pos];
+        return point ? `<i class="reflection" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${stoneSvg(stone)}</i>` : '';
+      }).join('');
+    }
+    // A reflection scores under its own id. Its face stays the same while
+    // the highlight moves between scoring stones and returns on a replay.
+    next.reflections.forEach(({ stone }, i) => {
+      host.children[i]?.classList.toggle('hot', next.hotStone === stone.id);
+    });
   }
 
+  let lastPreview = '';
   function updateGhost(next: Model) {
     const ghost = root.querySelector('.preview-stone') as HTMLElement;
     const forecast = root.querySelector('.forecast') as HTMLElement;
@@ -3385,27 +3697,60 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(ghost, false);
       ghost.style.left = `${point.x}%`;
       ghost.style.top = `${point.y}%`;
+      ghost.classList.toggle('wild', !!wildSource(next, next.ghost.stone, next.ghost.pos));
       const stamp = `${next.ghost.stone.id}:${stoneLabel(next.ghost.stone)}:${next.ghost.stone.color}`;
       if (ghost.dataset.stamp !== stamp) {
         ghost.innerHTML = stoneSvg(next.ghost.stone);
         ghost.dataset.stamp = stamp;
       }
     }
+    if (ENGRAVED) {
+      const card = root.querySelector<HTMLElement>('.score-preview')!;
+      const pins = root.querySelector<HTMLElement>('.score-pins')!;
+      const f = next.forecast;
+      if (f?.lines?.length && window.matchMedia(TABLE_SHEET).matches) {
+        const point = 'Point ' + roman(f.pos + 1) + ' · ' + (pointFeedback(next, f.pos).status || 'Preview');
+        const html = previewLines(f.lines, f.points, f.notes ?? [], f.completes, point, f.peal);
+        if (card.hidden || lastPreview !== html) {
+          lastPreview = html;
+          card.innerHTML = html;
+          pins.innerHTML = linePins(f.lines, geometry, f.pos);
+          card.hidden = false;
+          card.classList.toggle('short', f.lines.length === 1);
+          card.classList.remove('dense');
+          if (card.scrollHeight > card.clientHeight) card.classList.remove('short');
+          if (card.scrollHeight > card.clientHeight) card.classList.add('dense');
+          // An exceptional list of consequences needs the original free-size slip.
+          if (card.scrollHeight > card.clientHeight) card.hidden = true;
+        }
+        pins.hidden = card.hidden;
+        if (tipFrame && tipPoint && !tip.hidden) {
+          previewBottom = card.hidden ? 0 : card.getBoundingClientRect().bottom;
+          placeTip(0, 0);
+        }
+      } else {
+        card.hidden = pins.hidden = true;
+        previewBottom = 0;
+      }
+    }
     if (!next.forecast) setHidden(forecast, true);
     else {
       const point = geometry.points[next.forecast.pos];
       setHidden(forecast, false);
-      forecast.style.left = `${point.x}%`;
-      forecast.style.top = `${point.y}%`;
+      // A named relic may take several lines. Keep the slip inside the face
+      // and away from the stone under the pointer, even at a corner.
+      forecast.style.left = `${next.forecast.linked ? (point.x < 40 ? 69 : 31) : point.x}%`;
+      forecast.style.top = `${next.forecast.linked ? (point.y < 45 ? 65 : 35) : point.y}%`;
       // The payoff first: a notable action names itself and is drawn larger; its multipliers follow on one
       // line, and an action that would complete the Measure says so. Ordinary ones stay a small tag.
       const f = next.forecast;
-      const cls = `forecast lv${Math.min(6, Math.max(1, f.level))}${f.completes ? ' completes' : ''}`;
+      const cls = `forecast lv${Math.min(6, Math.max(1, f.level))}${f.completes ? ' completes' : ''}${f.linked ? ' relic-forecast' : ''}`;
       if (forecast.className !== cls) forecast.className = cls;
       const head = f.headline ? `<em class="fc-head">${f.headline}</em>` : '';
       const mults = f.mults.length ? `<i class="fc-mults">${f.mults.join(' · ')}</i>` : '';
+      const effects = f.effects?.length ? `<strong>${f.effects.join('<br>')}</strong>` : '';
       const done = f.completes ? '<i class="fc-done">completes the Measure</i>' : '';
-      const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
+      const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${effects}${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
       if (forecast.innerHTML !== html) forecast.innerHTML = html;
     }
   }
@@ -3421,6 +3766,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       key.dataset.tip = 'discard';
       key.setAttribute('aria-label', `Discard. If you discard it: ${next.discardSlip!.lines.map((line) => line.text).join('. ')}`);
     } else {
+      if (key.dataset.tip === 'discard') hideTip();
       delete key.dataset.tip;
       key.removeAttribute('aria-label');
     }
@@ -3434,11 +3780,52 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
+  /** The free margin under plate II. Use the engine's existing previews,
+   * including swaps, rather than scoring again when the pointer moves. */
+  function updateTableFoot(next: Model, canDiscard: boolean) {
+    const pauseKey = root.querySelector<HTMLButtonElement>('.table-pause')!;
+    pauseKey.disabled = next.animating;
+    const foot = root.querySelector<HTMLElement>('.table-foot')!;
+    foot.hidden = next.phase !== 'playing' || next.animating || !!next.menu || !!next.reveal || next.challenge.intro;
+    if (foot.hidden) return;
+    const stone = next.selectedHand != null ? next.hand[next.selectedHand]
+      : next.selectedPos != null ? next.board[next.selectedPos] : null;
+    const remaining = toBig(next.targetExact) - toBig(next.scoreExact);
+    const points = remaining > 0n
+      ? formatPoints(String(remaining)) + (remaining === 1n ? ' point' : ' points') + ' to go'
+      : 'Target reached';
+    const count = next.legal.length;
+    const moves = count ? count + (count === 1 ? ' legal point' : ' legal points') : 'No legal points';
+    const scores = next.scoring.length;
+    const name = stone ? colorName(stone.color) + ' ' + natureName(stone)
+      : 'Measure ' + roman(next.round);
+    const detail = stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
+    const size = sealSize(next.round, next.degrees?.level);
+    const lines = next.degrees?.lines ?? 0;
+    const seal = size && !stone && next.challenge.measure?.kind === 'omen';
+    foot.classList.toggle('seal-foot', !!seal);
+    if (seal) {
+      const change = lines >= size ? 'Seal broken' :
+        'Next distinct line lowers target to ' + formatPoints(drawn(next, openingTarget(next.round, next.degrees?.level, lines + 1)));
+      const html = `<div><b>${name}</b><i>${points}</i></div><div><b>Seal ${roman(next.round / 3)}</b><i>${change}</i></div>`;
+      if (foot.innerHTML !== html) foot.innerHTML = html;
+      return;
+    }
+    const slots = Math.min(9, next.hand.length);
+    const pick = slots ? '<span><kbd data-pad="A">' + (slots === 1 ? '1' : '1–' + slots) + '</kbd> Choose stone</span>' : '';
+    const shortcuts = (stone ? '<span class="point-key"><kbd data-pad="A">Enter</kbd> Confirm</span>' : pick)
+      + '<span class="inspect-key"><kbd data-pad="Y">I</kbd> Inspect</span>'
+      + (canDiscard ? '<span><kbd data-pad="X">D</kbd> Discard</span>' : '')
+      + '<span><kbd data-pad="B">Esc</kbd> ' + (stone ? 'Cancel' : 'Pause') + '</span>';
+    const html = '<div><b>' + name + '</b><i>' + detail + '</i></div><div>' + shortcuts + '</div>';
+    if (foot.innerHTML !== html) foot.innerHTML = html;
+  }
+
   function updateHand(next: Model) {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
-    const wilds = next.wilds;
-    const key = next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}`).join('|');
+    host.classList.toggle('prism-hand', next.instrumentId === 'prism');
+    const key = (next.compassStone ?? '') + '/' + next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -3451,18 +3838,63 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const drawnClass = (stone: Stone, index: number) => (order[index] < 0 ? '' : ` drawn ${stone.rarity ?? rarityOf(intrinsicOf(stone))}`);
       host.innerHTML = next.hand.length
         ? next.hand.map((stone, index) => handCard(next, stone, index, drawnClass(stone, index), Math.max(0, order[index]))).join('')
-        : '<p class="quiet">The drawer is empty</p>';
+        : '<p class="quiet">Your hand is empty.</p>';
     }
     host.querySelectorAll<HTMLElement>('.card').forEach((card, index) => {
       card.classList.toggle('selected', index === next.selectedHand);
+      card.setAttribute('aria-pressed', String(index === next.selectedHand));
       const stone = next.hand[index];
       if (stone) {
-        card.classList.toggle('wild', wildAtPoint(stone, undefined, wilds, !rules.inscriptions, false));
+        card.classList.toggle('draw-focus', next.hotStone === stone.id);
+        // A grant can change without a draw. Update the existing button so focus stays put.
+        const source = wildSource(next, stone, undefined, rules);
+        if (source !== (card.dataset.wild ?? '')) {
+          if (source === 'prism' && !prismIds.includes(stone.id)) {
+            // A large hand may scroll. Reveal the new grant without moving the page or stealing focus.
+            if (host.scrollHeight > host.clientHeight || host.scrollWidth > host.clientWidth) {
+              const slot = card.getBoundingClientRect();
+              const tray = host.getBoundingClientRect();
+              host.scrollLeft += Math.min(0, slot.left - tray.left) + Math.max(0, slot.right - tray.right);
+              host.scrollTop += Math.min(0, slot.top - tray.top) + Math.max(0, slot.bottom - tray.bottom);
+            }
+            if (!prefersStill()) card.animate([
+              { boxShadow: 'inset 0 0 0 2px #24466f, inset 0 0 18px 6px #ffdf8a' },
+              { boxShadow: 'inset 0 0 0 3px #24466f, inset 0 0 9px 3px #ffdf8a', offset: .4 },
+              {},
+            ], { duration: 1050, easing: 'ease-out' });
+          }
+          card.classList.toggle('wild', !!source);
+          if (source) card.dataset.wild = source;
+          else delete card.dataset.wild;
+          card.setAttribute('aria-label', handLabel(stone, index, source, next.moon[stone.id], next.tithes?.[stone.id], next.compassStone === stone.id));
+        }
         markSilence(card, stone, next.challenge.measure);
       }
       if (next.phase === 'playing' && !next.animating) card.dataset.drag = `hand:${index}`;
       else delete card.dataset.drag;
     });
+    prismIds = next.instrumentId === 'prism' ? next.instrument.wilds : [];
+  }
+
+  function updateSheets(next: Model, world: HTMLElement, blocked = false) {
+    updateOverlay(next);
+    // A sheet covers both floors. Off-screen controls must also leave the tab order.
+    const overlay = root.querySelector<HTMLElement>('#overlay')!;
+    world.inert = !overlay.hidden || blocked;
+    // A sheet closed gives the focus back to what opened it, now that the floors can take it again; a key
+    // on the stand that is gone with a purchase gives it to the key that buys, or the ware picked out.
+    if (reopen) {
+      awaitTipMotion = true;
+      const from = opener;
+      reopen = false;
+      opener = null;
+      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
+        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+        const stand = root.querySelector<HTMLElement>('#den-wares');
+        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
+      }
+    }
   }
 
   function updateOverlay(next: Model) {
@@ -3478,7 +3910,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${relicsQuiet(next) ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.owed}` : ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -3531,6 +3963,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     if (next.bagOpen) return page('tray-mode', bagMarkup(next));
     if (next.ledgerOpen && !next.picking) return page('book-mode', ledgerMarkup(next));
+    if (next.picking?.kind === 'nature') {
+      const { focused } = next.picking;
+      const scroll = overlay.querySelector('.felt-grid')?.scrollTop ?? 0;
+      show('tray-mode service-mode', naturePickMarkup(next));
+      const grid = overlay.querySelector('.felt-grid');
+      if (grid && focused) grid.scrollTop = scroll;
+      const target = focused ? `[data-act="nature-stone"][data-id="${CSS.escape(focused)}"]` : '#nature-title';
+      overlay.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+      return;
+    }
     if (next.picking?.kind === 'stone') {
       show('tray-mode', stonePickMarkup(next));
       overlay.querySelector<HTMLButtonElement>('.pick')?.focus({ preventScroll: true });
@@ -3545,11 +3987,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     if (next.picking?.kind === 'service') {
-      const active = overlay.contains(document.activeElement) ? document.activeElement : null;
-      const selector = active?.matches('.pot') ? '.pot.chosen:enabled' : '.pick.chosen';
-      show('tray-mode', servicePickMarkup(next));
-      const selected = overlay.querySelector<HTMLButtonElement>(selector);
-      (selected ?? overlay.querySelector<HTMLButtonElement>('.pick:enabled, .pot:enabled'))?.focus({ preventScroll: true });
+      const previous = overlay.querySelector<HTMLElement>('[data-act="service-back"]')?.dataset.id;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement.dataset : {};
+      const scroll = overlay.querySelector('.felt-grid')?.scrollTop ?? 0;
+      hideTip();
+      show('tray-mode service-mode', servicePickMarkup(next));
+      const grid = overlay.querySelector('.felt-grid');
+      const returning = previous && !next.picking.stoneId;
+      const target = returning ? `[data-act="service-stone"][data-id="${CSS.escape(previous)}"]`
+        : active.act === 'crucible-heir' && active.id ? `[data-act="crucible-heir"][data-id="${CSS.escape(active.id)}"]`
+        : active.act === 'crucible-type' ? '[data-act="crucible-type"][aria-pressed="true"]'
+        : '[data-act="service-color"][aria-pressed="true"]';
+      const focus = overlay.querySelector<HTMLElement>(target)
+        ?? overlay.querySelector<HTMLElement>('[data-act="service-color"]')
+        ?? overlay.querySelector<HTMLElement>('#service-title');
+      if (grid && active.act === 'crucible-heir') grid.scrollTop = scroll;
+      if (previous !== next.picking.stoneId) overlay.scrollTop = 0;
+      focus?.focus({ preventScroll: true });
+      if (returning) focus?.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (!overlay.hidden) reopen = true;
@@ -3560,7 +4015,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.musicSupplied}:${next.workshop}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -3596,6 +4051,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (current) select.value = current;
   }
 
+  function glowIncome(positions: Set<number>, duration: number) {
+    for (const piece of pieces.values()) {
+      if (!positions.has(Number(piece.dataset.pos))) continue;
+      const dim = { opacity: 0, transform: 'scale(.84)' };
+      const ring = document.createElement('i');
+      ring.className = 'income-glow';
+      piece.append(ring);
+      const pulse = ring.animate([dim, { opacity: 1, transform: 'scale(1)' }, dim], { duration, easing: 'ease-in-out' });
+      pulse.onfinish = pulse.oncancel = () => ring.remove();
+    }
+  }
+
   function floatAt(x: number, y: number, text: string, tone: string, life = 1100) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
@@ -3619,6 +4086,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function fade(only?: string) {
     const layer = root.querySelector('.floats');
     if (!layer) return;
+    if (ENGRAVED) {
+      layer.querySelectorAll('.float, .hit').forEach((el) => el.remove());
+      return;
+    }
     const still = prefersStill();
     for (const el of layer.querySelectorAll<HTMLElement>('.float')) {
       if (el.classList.contains('fading') || el.matches(KEPT_FLOATS) || (only && !el.matches(only))) continue;
@@ -3716,7 +4187,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (stage) stage.innerHTML = stageBack(next.workshop);
       wearStamp = '';
       denKey = '';
-      if (next.workshop === 'lab') wireLab(den, hooks.toy, hooks.fiddle);
+      if (next.workshop === 'lab') {
+        if (ENGRAVED && !den.querySelector('.den-leaf')) stage?.insertAdjacentHTML('beforebegin', workshopLeaf());
+        wireLab(den, hooks.toy, hooks.fiddle);
+      }
     }
     if (stageDen !== den) {
       stageFit?.disconnect();
@@ -3763,12 +4237,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const turned = !!disc.dataset.key && disc.dataset.round !== String(next.round);
     disc.dataset.key = key;
     disc.dataset.round = String(next.round);
-    if (turned) {
-      // The dial turns as the table comes back into view.
-      window.setTimeout(() => {
-        if (disc.isConnected && disc.dataset.round === String(next.round)) hooks.cue('measure');
-      }, DIM_MS + DARK_MS + 120);
-    }
     const numeral = roman(next.round);
     (disc.querySelector('#round') as HTMLElement).textContent = numeral;
     const beyond = next.round > 9;
@@ -3777,17 +4245,33 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // the inner ring. Its width is reckoned in Xs: an I is about half as wide.
     const narrow = numeral.split('I').length - 1;
     disc.style.setProperty('--len', String(numeral.length - narrow + narrow * 0.55));
-    // The room keeps time too: the candle burns lower each Measure and the corners darken a little.
-    // When the Measure turns, that happens once the table is back in view: it is meant to be seen, and
-    // every frame of it redraws the candle, which the passage should not have to wait on.
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
       const round = next.round;
+      // Set the inks and torches before the table is uncovered, even in still mode.
+      table.dataset.measure = String(round);
+      if (omenTier) table.dataset.omen = omenTier;
+      else delete table.dataset.omen;
+      // Use the same key for the room art and the named table effects.
+      const omens = live?.kind === 'omen' ? live.omens : [];
+      const omenKey = omens.join(' ');
+      if ((table.dataset.omens ?? '') !== omenKey) {
+        const scene = table.querySelector('.omen-scene');
+        const [first, ...others] = omens;
+        if (first) {
+          if (scene) scene.innerHTML = omenNight([first, ...others]);
+          table.dataset.omens = omenKey;
+        } else {
+          scene?.replaceChildren();
+          delete table.dataset.omens;
+        }
+      }
+      table.classList.toggle('beyond', beyond);
+
+      // Only the candle waits for the passage to finish. Its burn redraws on every frame.
       // Under an Omen the candle burns a little lower and the shadows deepen. Nothing jumps.
       const dim = omenTier === 'final' ? 0.16 : omenTier === 'greater' ? 0.1 : omenTier ? 0.06 : 0;
       const keep = () => {
-        // Held for the pan, it yields to any later change to the Measure (an Omen forced just after the
-        // turn), which has set the table already and would otherwise be undone.
         if (!table.isConnected || disc.dataset.key !== key) return;
         const step = Math.min(round, 9) - 1;
         // Set on the props, the only things that read them: custom properties are inherited, and set
@@ -3798,15 +4282,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // The new look: the candle's light across the case draws in as the candle burns down, and further under an Omen.
         (table.querySelector('.case-light') as SVGElement | null)?.style.setProperty('--light', Math.max(0.4, 1 - step * 0.035 - dim * 2).toFixed(2));
         props?.style.setProperty('--dusk', ((beyond ? 0.3 : step * 0.03) + dim * 0.6).toFixed(2));
-        table.dataset.measure = String(round);
-        if (omenTier) table.dataset.omen = omenTier;
-        else delete table.dataset.omen;
-        // Which Omens, by name: each has its own small answer on the table (see style.css).
-        if (live?.kind === 'omen') table.dataset.omens = live.omens.join(' ');
-        else delete table.dataset.omens;
-        table.classList.toggle('beyond', beyond);
       };
-      if (turned) window.setTimeout(keep, PAN_MS + 150);
+      if (turned) window.setTimeout(keep, (PAN_MS + 150) * passageScale(next));
       else keep();
     }
     disc.setAttribute('aria-label', beyond ? `Measure ${next.round}, beyond the Ninth` : `Measure ${next.round} of nine, ${next.roundsKept} complete`);
@@ -3816,28 +4293,84 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
+  // Prefer the diagonals away from the stone's flag (upper left) and shadow (lower right).
+  // At the frame turn inward, and on the Labyrinth's last ring keep the center clear.
+  function markCorners(point: Point, auspice: boolean): number[] {
+    const corners = auspice ? [135, -45, 45] : [-45, 135, 45];
+    const fits = (angle: number) => {
+      const x = point.x + (angle === 135 ? -5 : 5);
+      const y = point.y + (angle < 0 ? -5 : 5);
+      if (point.ring === 3) return Math.max(Math.abs(x - 50), Math.abs(y - 50)) > 7;
+      // Leave space for the central sun on the three-ring boards.
+      if (point.ring === 2 && geometry.id !== 'labyrinth' && Math.hypot(x - 50, y - 50) < 13) return false;
+      return x >= 5 && x <= 95 && y >= 5 && y <= 95;
+    };
+    const preferred = corners.filter(fits);
+    // The bottom right corner only has room above the stone, just to the right of its crown.
+    if (!preferred.length) return [-65, 135, 45, -135];
+    return [...preferred, ...corners.filter(angle => !fits(angle)), -135];
+  }
+
+  function markRadius(): number {
+    return geometry.id === 'labyrinth' ? 5.45 : geometry.id === 'ascetic' ? 7.4 : 7;
+  }
+
+  function engravingLayout(point: Point, count: number, favored: boolean) {
+    const goldAngle = markCorners(point, true)[0];
+    const slots = count + Number(favored);
+    const single = geometry.id === 'labyrinth' ? 3.9 : 4.6;
+    const size = single / (1 + .06 * (count - 1));
+    if (slots <= 4) {
+      const angles = markCorners(point, false).filter(angle => !favored || angle !== goldAngle);
+      return { angles, radius: markRadius(), width: size, pulse: 1.5 };
+    }
+
+    // Keep a full-size Auspice in its own gap. At the frame, leave half a mark at the edge.
+    const gap = favored ? Math.max(55, 360 / slots) : 0;
+    const step = favored ? (360 - 2 * gap) / (count - 1) : 360 / count;
+    // On a square ring, face the inward diagonal. For multiples of four keep
+    // the horizontal and vertical lines midway between neighboring symbols.
+    const quadrant = 90 * Math.floor(point.slot / 2);
+    const start = favored ? goldAngle + gap : quadrant + (count % 4 === 0 ? step / 2 : 45);
+    const angles = Array.from({ length: count }, (_, i) => start + i * step);
+    const edge = Math.min(point.x, point.y, 100 - point.x, 100 - point.y);
+    const radius = Math.min(markRadius(), edge - size / 2);
+    // Even at the peak of a scoring pulse, the square's diagonal must fit between centers.
+    const chord = 2 * radius * Math.sin(step * Math.PI / 360);
+    const limit = chord * .94 / Math.SQRT2;
+    const width = Math.min(size, limit);
+    // Use a little of the freed space to clear a stone's highlight on roomy rings.
+    const clearance = geometry.id === 'labyrinth' ? 0 : (single - width) / 4;
+    return { angles, radius: Math.min(radius + clearance, edge - width / 2), width, pulse: Math.min(1.5, limit / width) };
+  }
+
+  function markPosition(point: Point, angle: number, radius = markRadius()): string {
+    const radians = angle * Math.PI / 180;
+    return `left:${point.x + Math.cos(radians) * radius}%;top:${point.y + Math.sin(radians) * radius}%`;
+  }
+
   function updateMarks(next: Model) {
     const host = root.querySelector('#marks') as HTMLElement | null;
     if (!host) return;
     const tunnels = next.wormholes.filter(([a, b]) => next.engravings[a]?.includes('wormhole') && next.engravings[b]?.includes('wormhole'));
-    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.map((pair) => pair.join('-')).join(',')}`;
+    const channels = (next.aqueducts ?? []).filter(([a, b]) => next.engravings[a]?.includes('aqueduct') && next.engravings[b]?.includes('aqueduct'));
+    const favored = new Set(next.auspices.map(a => a.pos));
+    const key = `${next.engravings.map((marks) => marks.join('.')).join('|')}/${tunnels.join('|')}/${channels.join('|')}/${[...favored]}`;
     if (key !== markKey) {
       markKey = key;
-      // Each Wormhole is drawn as a faint dotted path between its two ends, bowed so that it never runs along a groove.
-      const links = tunnels.length
-        ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${tunnels.map(([a, b]) => wormholePath(geometry.points[a], geometry.points[b])).join('')}</svg>`
+      // Dots represent movement through Wormholes, dashes represent resonance through Aqueducts.
+      const links = tunnels.length || channels.length
+        ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${tunnels.map(([a, b]) => pairPath(geometry.points[a], geometry.points[b])).join('')}${channels.map(([a, b]) => pairPath(geometry.points[a], geometry.points[b], true)).join('')}</svg>`
         : '';
       host.innerHTML = links + next.engravings.map((marks, pos) => {
         if (!marks.length) return '';
         const point = geometry.points[pos];
         if (!point) return '';
-        const icons = marks.map((id, index) => {
-          const angle = ((-90 + 45 + (index * 360) / Math.max(4, marks.length)) * Math.PI) / 180;
-          const x = 50 + Math.cos(angle) * 40;
-          const y = 50 + Math.sin(angle) * 40;
-          return `<i class="engrave" data-tip="position" data-pos="${pos}" style="left:${x}%;top:${y}%;--i:${pos + index}">${engravingMark(id, pos * 13 + index)}</i>`;
-        }).join('');
-        return `<div class="mark-cluster${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="left:${point.x}%;top:${point.y}%">${icons}</div>`;
+        const { angles, radius, width, pulse } = engravingLayout(point, marks.length, favored.has(pos));
+        const icons = marks.map((id, index) =>
+          `<i class="engrave" data-tip="position" data-pos="${pos}" style="${markPosition(point, angles[index], radius)};--i:${pos + index}">${engravingMark(id, pos * 13 + index, 'board')}</i>`
+        ).join('');
+        return `<div class="mark-cluster${marks.length >= 4 ? ' stacked' : ''}${pos === next.freshMark ? ' fresh' : ''}" data-pos="${pos}" style="--cut-width:${width}%;--cut-pulse:${pulse}">${icons}</div>`;
       }).join('');
     }
     host.classList.toggle('inactive', !!engravingNote(next.challenge.measure));
@@ -3862,7 +4395,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const point = geometry.points[auspice.pos];
         if (!point) return '';
         const name = AUSPICE_DEFS[auspice.kind].name;
-        return `<i class="auspice kind-${auspice.kind}" data-tip="position" data-pos="${auspice.pos}" aria-label="${name}" style="left:${point.x}%;top:${point.y}%">${auspiceMark(auspice.kind, auspice.pos)}</i>`;
+        return `<i class="auspice kind-${auspice.kind}" data-tip="position" data-pos="${auspice.pos}" aria-label="${name}" style="${markPosition(point, markCorners(point, true)[0])}">${auspiceMark(auspice.kind, auspice.pos, 'board')}</i>`;
       }).join('');
     }
     host.querySelectorAll<HTMLElement>('.auspice').forEach((mark) => {
@@ -3870,11 +4403,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const auspice = shown.find((entry) => entry.pos === pos);
       mark.classList.toggle('spent', !!auspice?.spent);
       mark.classList.toggle('waking', next.waking.includes(pos) && !auspice?.spent);
-      mark.classList.toggle('covered', !!next.board[pos]);
     });
   }
 
-  /** The Omens and Afflictions on the table: the disc's sockets, the plate, the marks on the board, the faint sign behind the case, the Omen's page. */
+  /** The Omens and Afflictions on the table: the disc's sockets, the plate, the board's marks and sign, the Omen's page. */
   function updateOmens(next: Model) {
     const challenge = next.challenge;
     const live = challenge.measure;
@@ -3896,13 +4428,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         plate.innerHTML = live && key ? plateMarkup(live) : '';
         plate.dataset.round = String(live?.round ?? '');
         plate.className = `challenge-plate${live?.kind === 'omen' ? ` tier-${live.tier ?? 'final'}` : ' affliction'}`;
+        plate.classList.toggle('paired', live?.kind === 'omen' && live.omens.length > 1);
         if (turned) restart(plate, 'shift');
       }
     }
     const layer = root.querySelector('#challenge-layer') as SVGSVGElement | null;
     if (layer) {
       const key = layerKey(live, next.board);
-      if (key !== layerStamp) {
+      // A groove between rings is renamed as the ring turns: it is drawn again once it has.
+      if (key !== layerStamp && !(next.turnHeld && layerStamp)) {
         layerStamp = key;
         layer.innerHTML = boardLayer(live, geometry, next.board);
       }
@@ -3912,7 +4446,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const key = live?.kind === 'omen' ? live.omens.join('+') : '';
       if (key !== ghostStamp) {
         ghostStamp = key;
-        ghost.innerHTML = live?.kind === 'omen' ? omenSign(live.omens[0], 'omen-sign ghost-sign') : '';
+        const legend = root.querySelector<HTMLElement>('#board-omen');
+        if (live?.kind === 'omen') {
+          ghost.innerHTML = omenSign(live.omens[0], 'omen-sign ghost-sign');
+          if (legend) {
+            legend.innerHTML = `<span>Under ${live.omens.length > 1 ? 'two Omens' : 'an Omen'}</span><b>${omenNames(live.omens)}</b>`;
+          }
+        } else {
+          ghost.replaceChildren();
+          legend?.replaceChildren();
+        }
+        setHidden(legend, !key);
       }
     }
     // Points closed under the Measure's marks, and stones the marks hold.
@@ -3933,7 +4477,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         introStamp = key;
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
-        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules) : '';
+        intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, next.degrees?.level) : '';
         if (show && ENGRAVED) fitOmenPage(intro);
         if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
       }
@@ -3966,18 +4510,65 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
   }
 
-  function showTip(host: HTMLElement, x: number, y: number) {
+  function showTip(host: HTMLElement, x: number, y: number, touch = false, inspect = false) {
+    // Placing a stone creates a fresh pointer target right under the cursor.
+    if (model?.animating && !host.closest('#overlay')) return;
+    if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
+    const stone = host.dataset.tip === 'stone' || host.dataset.tip === 'position';
+    tip.classList.toggle('stone-tip', stone);
+    tip.classList.toggle('plain-point', host.matches('.face .seat') && tip.childElementCount === 2 && !touch && !inspect);
+    tip.classList.toggle('many-cuts', stone && !!tip.querySelector('.cut-list > :nth-child(5)'));
+    tip.classList.toggle('touch-tip', touch);
+    // Fit point details beside the engraved board, leaving the grooves and
+    // forecast clear. Measure the frame once, never on pointer movement.
+    tipFrame = null;
+    previewBottom = 0;
+    tip.style.removeProperty('width');
+    if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
+      const frame = host.closest('.frame')!.getBoundingClientRect();
+      if (frame.left >= 260) {
+        tip.style.width = Math.min(326, frame.left - 28) + 'px';
+        tipFrame = frame;
+        const preview = root.querySelector('.score-preview:not([hidden])');
+        if (preview) previewBottom = preview.getBoundingClientRect().bottom;
+      }
+    }
     tip.hidden = false;
+    tip.scrollTop = 0;
+    tip.classList.toggle('scrollable', stone && tip.scrollHeight > tip.clientHeight);
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
+    const anchor = host.closest('#hand') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"]') ? host : null);
+    tipPoint = anchor?.getBoundingClientRect() ?? null;
     placeTip(x, y);
   }
 
   function placeTip(x: number, y: number) {
-    const left = Math.max(8, Math.min(x + 16, window.innerWidth - tipW - 8));
-    const top = Math.max(8, Math.min(y + 20, window.innerHeight - tipH - 8));
+    let left = x + 16;
+    let top = y + 20;
+    if (tipPoint && tipFrame) {
+      // Short inspections fit below a single line. A longer inscription or
+      // two-line preview leaves the other margin free for the tip.
+      const right = previewBottom > 0 && previewBottom + 8 + tipH > tipFrame.bottom;
+      left = right ? tipFrame.right + 14 : tipFrame.left - tipW - 14;
+      const center = (tipPoint.top + tipPoint.bottom - tipH) / 2;
+      const start = previewBottom && !right ? previewBottom + 8 : tipFrame.top;
+      top = Math.max(start, Math.min(center, tipFrame.bottom - tipH));
+    } else if (tipPoint) {
+      // Leave the whole hand visible. A long inscription list can sit beside
+      // the tray on desktop and above it on a narrow screen.
+      const a = tipPoint;
+      if (a.bottom + tipH + 16 <= innerHeight) top = a.bottom + 8;
+      else if (a.top >= tipH + 16) top = a.top - tipH - 8;
+      else if (a.left >= tipW + 16 || a.right + tipW + 16 <= innerWidth) {
+        left = a.left >= tipW + 16 ? a.left - tipW - 8 : a.right + 8;
+        top = (a.top + a.bottom - tipH) / 2;
+      } else top = a.top > innerHeight - a.bottom ? a.top - tipH - 8 : a.bottom + 8;
+    }
+    left = Math.max(8, Math.min(left, innerWidth - tipW - 8));
+    top = Math.max(8, Math.min(top, innerHeight - tipH - 8));
     tip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
@@ -4033,7 +4624,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function figure(kind: FormationId, lines: number[], from: number[] = []) {
-    const life = kind === 'perfect-ring' ? 1500 : kind === 'equilibrium' || kind === 'spectrum' ? 1300 : 1000;
+    const life = kind === 'perfect-ring' ? 1500 : kind === 'reflection' || kind === 'spectrum' ? 1300 : 1000;
     markLines(from, `fig-${kind}-from`, life);
     markLines(lines, `fig-${kind}`, life);
   }
@@ -4167,7 +4758,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   function tether(relic: RelicId, x: number, y: number) {
-    if (prefersStill()) return;
+    if (prefersStill() || (ENGRAVED && root.querySelector('.score-live'))) return;
     const medal = root.querySelector(`.track > .table .medal[data-relic="${relic}"]`) as HTMLElement | null;
     const to = facePoint(x, y);
     if (!medal || !to) return;
@@ -4256,7 +4847,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     bridge.hidden = false;
     bridge.classList.remove('punch', 'slack', 'resolved');
     bridge.classList.add('held');
-    (bridge.querySelector('#held') as HTMLElement).textContent = line;
+    // The engraved caption already includes the count.
+    (bridge.querySelector('#held') as HTMLElement).textContent = ENGRAVED ? 'Score next to continue' : line;
   }
 
   function resolveChain(chain: number) {
@@ -4314,7 +4906,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const score = root.querySelector('#score') as HTMLElement | null;
     if (!score) return;
     const text = formatPoints(shown);
-    if (score.textContent !== text) score.textContent = text;
+    setScoreFigure(score, text);
     const title = fullPoints(shown);
     if (score.title !== title) score.title = title;
     const ratio = needleRatio(shown, model.targetExact || model.target);
@@ -4324,7 +4916,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   return {
-    cancelDrag, paint, readOn, roll, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    revealAll: () => revealAll?.() ?? false,
+    ledgerPage(entries, first, brisk) {
+      const layer = root.querySelector('.face .floats');
+      return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
+    },
+    millSeal(beat, level, motion, index = 1, count = 1) {
+      const stage = beat.kind === 'mill' && window.matchMedia(TABLE_SHEET).matches
+        ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
+      const positions = beat.kind === 'mill' && motion ? new Set(beat.touches.map(touch => touch.position)) : null;
+      const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
+      return millSeal(root.querySelector('.face .floats')!, beat, prefersStill() ? 0 : motion, stage, level, points);
+    },
+    cancelDrag, paint, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
@@ -4476,9 +5080,13 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     // Only the relics on the rack sleep; the ones on the counter are just for sale.
     const held = !!host.closest('#relics');
     const note = held && model ? relicsQuiet(model) : null;
-    const state = held ? (note ? ' · <span class="quiet-state">inactive this Measure</span>' : ' · in effect') : '';
+    const spent = held && model?.relicsSpent?.includes(id);
+    const lent = held && !!model?.loan && !model.loan.back.includes(id);
+    const state = held
+      ? lent ? ' · <span class="quiet-state">out on loan</span>' : note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
+      : '';
     const progress = held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${relic.name}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model && !note ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -4490,11 +5098,15 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   const type = host.dataset.type as StoneType;
   const extras = (host.dataset.extra ?? '').split(',').filter(Boolean) as StoneType[];
-  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId };
+  const stone = { type, enhancements: extras, intrinsic: (host.dataset.intrinsic || 'stone') as IntrinsicId,
+    chimera: !!host.dataset.chimera, cracks: Number(host.dataset.cracks ?? 0) };
   const color = host.dataset.color as Color;
+  if (extras.length && host.closest('.record-stone')) {
+    return `<b>Most valuable stone</b><div class="meta">${colorName(color)} · base ${Number(host.dataset.base)}</div><p>${stoneLabel(stone)}</p>`;
+  }
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
+  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -4502,7 +5114,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
  * and still, the way a lamp looks when it is not lit. Inspection says why.
  */
 function markSilence(node: HTMLElement, stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']) {
-  const live = measure?.kind === 'omen' ? measure : null;
+  const live = measure?.kind === 'omen' && !hasEnhancement(stone, 'hematite') ? measure : null;
   node.classList.toggle('nature-quiet', !!natureNote(live, intrinsicOf(stone)));
   node.classList.toggle('cuts-quiet', enhancementsOf(stone).length > 0 && !!inscriptionNote(live));
 }
@@ -4510,23 +5122,75 @@ function markSilence(node: HTMLElement, stone: Pick<Stone, 'type' | 'enhancement
 /** What an Omen is silencing in this stone, if anything. */
 function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, measure: Model['challenge']['measure']): string {
   if (!measure || measure.kind !== 'omen') return '';
+  if (hasEnhancement(stone, 'hematite')) return '';
   const notes = [natureNote(measure, intrinsicOf(stone)), enhancementsOf(stone).length ? inscriptionNote(measure) : null].filter(Boolean);
   return notes.map((note) => `<p class="omen-note">${note}</p>`).join('');
 }
 
-function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, color: Color, base: number): string {
+function stoneAbility(innate: IntrinsicId, color: Color): string {
+  const ability = INTRINSIC_DEFS[innate].ability;
+  if (color !== 'prismatic') return ability;
+  const wild = 'Counts as any color.';
+  return innate === 'stone' ? wild : `${wild} ${ability}`;
+}
+
+const WILD_LABEL = {
+  prism: 'Wild from the Prism',
+  temporary: 'Temporarily wild',
+  natural: 'Naturally wild',
+  point: 'Wild on this point',
+  tourmaline: 'Wild from Tourmaline',
+};
+type WildSource = keyof typeof WILD_LABEL | '';
+
+// Read the same exemptions as scoring, including Sanctuary and Dormancy.
+export function wildSource(model: Model, stone: Stone, pos?: number, rules = suppressionFor(model.challenge?.measure)): WildSource {
+  const marks = pos == null || rules.engravings ? undefined : model.engravings?.[pos];
+  const dormant = pos != null && !!model.challenge?.measure?.dormant.includes(pos);
+  const granted = model.wilds ?? [];
+  if (!wildAtPoint(stone, marks, granted, !rules.inscriptions, dormant)) return '';
+  if (granted.includes(stone.id) && model.instrumentId === 'prism' && rules.instrument !== 'closed' && model.instrument.wilds.includes(stone.id)) return 'prism';
+  if (stone.color === 'prismatic') return 'natural';
+  if (granted.includes(stone.id)) return 'temporary';
+  if (hasEnhancement(stone, 'prism') && (!rules.inscriptions || hasEnhancement(stone, 'hematite') || marks?.includes('sanctuary'))) return 'tourmaline';
+  return 'point';
+}
+
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = ''): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
+  const grant = wild === 'prism'
+    ? '<p class="wild-note"><b>Wild from the Prism</b> Counts as any color in a mill until played, discarded or the Measure ends.</p>'
+    : wild && wild !== 'natural' ? `<p class="wild-note"><b>${WILD_LABEL[wild]}</b> Counts as any color in a mill.</p>` : '';
   const inscriptions = cuts.length
-    ? `<p class="meta">Inscribed</p>${cuts.map((id) => `<p><b>${STONE_DEFS[id].name}.</b> ${STONE_DEFS[id].ability}</p>`).join('')}`
+    ? `<p class="meta">${cuts.length} ${cuts.length === 1 ? 'inscription' : 'inscriptions'}</p><div class="cut-list">${[...new Set(cuts)].map(id => {
+        const count = copies(cuts, id);
+        return `<p><b>${stackName(STONE_DEFS[id].name, count)}.</b> ${cutRule(id, count)}</p>`;
+      }).join('')}</div>`
     : '';
-  return `<b>${def.name}</b><div class="meta"><i class="swatch ${color}">${colorName(color)}</i> · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div><p>${def.ability}</p>${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
+  const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
+  const mystery = stone.chimera ? `<p>This Chimera is ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name} until the Measure ends.</p>`
+    : stone.cracks ? `<p>It has scored ${stone.cracks} of ${GEODE.cracks} times.</p>` : '';
+  return `<b>${natureName(stone)}</b><div class="meta">${colorSwatch(color)} · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${mystery}${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
 
 /** A line of lore, set apart below the rules in its own voice. It never states a rule. */
 function flavor(text: string | undefined): string {
   return text ? `<p class="flavor">${text}</p>` : '';
+}
+
+// Print the word in three inks, keeping one continuous text label.
+function colorSwatch(color: Color, capitalized = false, count?: number): string {
+  const name = colorName(color);
+  const label = capitalized ? name[0].toUpperCase() + name.slice(1) : name;
+  const ink = color === 'prismatic'
+    ? `<span class="red">${label.slice(0, 3)}</span><span class="blue">${label.slice(3, 6)}</span><span class="green">${label.slice(6)}</span>`
+    : label;
+  const tally = count != null && color === 'prismatic'
+    ? `<span class="prism-count"><span class="red">${count}</span><span class="blue" aria-hidden="true" data-count="${count}"></span><span class="green" aria-hidden="true" data-count="${count}"></span></span>`
+    : count;
+  return `<i class="swatch ${color}">${tally == null ? '' : tally + ' '}${ink}</i>`;
 }
 
 function colorName(color: Color): string {
@@ -4542,44 +5206,93 @@ export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
   return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
 }
 
+type TargetModel = Pick<Model, 'phase' | 'animating' | 'board' | 'selectedHand' | 'selectedPos' | 'legal' | 'blocked'>
+  & { challenge: Pick<ChallengeModel, 'closed'> };
+
+/** Use the same answer for the foreground sign, tooltip and accessible button.
+ * Occupied targets include swaps and relic choices. Leave distant points quiet during a move. */
+export function pointFeedback(model: TargetModel, pos: number): { cue: 'yes' | 'no' | ''; status: string } {
+  const idle = { cue: '', status: '' } as const;
+  if (model.phase !== 'playing' || model.animating) return idle;
+  const occupied = !!model.board[pos];
+  if (model.legal.includes(pos)) {
+    const status = occupied ? 'Legal target' : model.selectedHand != null ? 'Place here'
+      : model.selectedPos != null ? 'Move here' : 'Legal target';
+    return { cue: 'yes', status };
+  }
+  const block = model.blocked.find(entry => entry.pos === pos);
+  if (block) return { cue: 'no', status: block.text };
+  if (model.selectedHand == null && model.selectedPos == null && !model.legal.length) return idle;
+  if (occupied) return { cue: '', status: pos === model.selectedPos ? 'Selected' : 'Occupied' };
+  if (model.challenge.closed.includes(pos)) return { cue: 'no', status: 'Closed' };
+  return { cue: model.selectedHand != null ? 'no' : '', status: 'Unavailable' };
+}
+
 export function positionTip(model: Model, pos: number): string {
   const stone = model.board[pos];
   const marks = model.engravings[pos] ?? [];
   const measure = model.challenge.measure;
   const closed = model.challenge.closed.includes(pos);
-  const head = stone?.spectral
-    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
+  const { status } = pointFeedback(model, pos);
+  const protectedHere = marks.includes('sanctuary') && !suppressionFor(measure).engravings && !measure?.dormant.includes(pos);
+  const silence = stone && !protectedHere ? stoneNotes(stone, measure) : '';
+  const head = stone?.chalk
+    ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
+    : stone?.spectral
+    ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue) + stoneNotes(stone, measure)
+    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + silence
+      + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
-    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${closed ? 'sealed for now' : 'empty'}</div>`;
+    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
+  const target = stone && status ? `<div class="meta">${status}</div>` : '';
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
+  const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
   const quiet = engravingNote(measure);
+  const prior = model.contrastColors?.[pos];
+  const contrast = prior ? ` Last scoring color here: <b>${colorName(prior)}</b>.` : ' No scoring color yet.';
   const markBlock = marks.length
-    ? `<p class="meta">Cut into this point</p>${marks.map((id) => `<p><b>${ENGRAVING_DEFS[id].name}.</b> ${ENGRAVING_DEFS[id].effect}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
+    ? `<p class="meta">Cut into this point</p>${[...new Set(marks)].map((id) => `<p><b>${stackName(ENGRAVING_DEFS[id].name, copies(marks, id))}.</b> ${markRule(id, copies(marks, id))}${id === 'chromatic-seal' ? contrast : ''}</p>`).join('')}${quiet ? `<p class="omen-note">${quiet}</p>` : ''}`
     : '';
-  const geometry = boardOf(model.boardId);
+  const geometry = boardOf(model.boardId, model.turns);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
-  const secondSun = model.relics.includes('the-second-sun') && !suppressionFor(measure).relics;
+  const secondSun = atWork(model).includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
   const favor = auspice
     ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
-  return `${head}${moon}${glass}${markBlock}${favor}${challenge}`;
+  const swap = stone && model.understudies?.includes(stone.id) ? '<p>The Understudy · Can swap with a neighboring stone this Measure.</p>' : '';
+  const related = (model.relicLines?.links ?? []).flatMap(link => {
+    if (link.active) return [];
+    const points = link.from.includes(pos) ? link.to : link.to.includes(pos) ? link.from : null;
+    if (!points) return [];
+    const name = link.kind === 'thread' ? 'Thread' : 'Opposite';
+    return [`${name} · ${points.map(p => roman(p + 1)).join(' – ')}`];
+  });
+  for (const [a, b] of model.aqueducts ?? []) {
+    if (pos !== a && pos !== b) continue;
+    const rules = suppressionFor(measure);
+    const blocked = rules.engravings || rules.resonance || [a, b].some(end =>
+      measure?.dormant.includes(end) || measure?.insulated.includes(end));
+    related.push(`The Aqueduct · Point ${roman((pos === a ? b : a) + 1)}${blocked ? ' · inactive' : ''}`);
+  }
+  const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
+  return `${head}${target}${ring}${due}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
- * A Wormhole's path between its two ends, bowed toward the board's center so it reads apart from the
+ * The path of a paired engraving, bowed toward the board's center so it reads apart from the
  * grooves and never leaves the face.
  */
-function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y: number } | undefined): string {
+function pairPath(a: { x: number; y: number } | undefined, b: { x: number; y: number } | undefined, aqueduct = false): string {
   if (!a || !b) return '';
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
@@ -4591,55 +5304,100 @@ function wormholePath(a: { x: number; y: number } | undefined, b: { x: number; y
   const cx = mx - dy * bow * toward;
   const cy = my + dx * bow * toward;
   const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  if (aqueduct) return `<path class="aqueduct-link" d="${d}"/>`;
   return `<path class="wormhole-halo" d="${d}"/><path class="wormhole-link" d="${d}"/>`;
 }
 
 /** What the device on the case is counting, in a few words. */
-export function instrumentStatus(model: Model): string {
+export function instrumentStatus(model: Model, compact = false): string {
   const state = model.instrument ?? emptyInstrument();
   if (model.instrumentId === 'astrolabe') return `Discovery +${state.discovery}`;
   if (model.instrumentId === 'carillon') {
     const left = 3 - state.chimes;
+    if (compact) return left === 1 ? 'Peal on next score' : `${left} scores to peal`;
     return left === 1 ? 'one scoring action to the peal' : `${left} scoring actions to the peal`;
   }
   if (model.instrumentId === 'balance') {
     // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
-    const counts = balanceCounts(tintBoard(model.board, model.challenge.measure?.stained ?? []));
-    const even = counts.red > 0 && counts.red === counts.blue && counts.blue === counts.green;
-    return `${counts.red} · ${counts.blue} · ${counts.green}${even ? `, level: +${counts.red * 10}` : ''}`;
+    const board = tintBoard(model.board, model.challenge.measure?.stained ?? []);
+    const { counts, amount, perfect } = balanceBonus(board);
+    const bonus = amount ? `, +${amount}${perfect ? ' then ×2' : ''}` : '';
+    return `${counts.red} · ${counts.blue} · ${counts.green}${bonus}`;
   }
   if (model.instrumentId === 'automaton') {
     const left = 3 - state.placements;
     return left === 1 ? 'one placement to an action' : `${left} placements to an action`;
   }
+  if (model.instrumentId === 'scribe') {
+    const next = model.ink[0];
+    if (!next) return compact ? 'Writing' : 'writing down your placements';
+    return `${next.in === 1 ? 'Next action' : `In ${next.in} actions`} · ${colorName(next.color)} ink`;
+  }
   if (model.instrumentId === 'prism') {
-    const count = state.wilds.length;
-    if (count === 0) return 'no stone wild';
-    return count === 1 ? 'one stone wild' : `${count} stones wild`;
+    const rules = suppressionFor(model.challenge?.measure);
+    const slots = model.hand.flatMap((stone, index) =>
+      wildSource(model, stone, undefined, rules) === 'prism' ? [index + 1] : []);
+    if (!slots.length) return 'No wilds granted';
+    if (slots.length === 1) return `Slot ${slots[0]} is wild`;
+    if (slots.length === model.hand.length) return 'All slots wild';
+    return `Wild · ${slots.join(', ')}`;
   }
   const known = state.known.length ? state.known.map((id) => FORMATION_DEFS[id].name).join(', ') : 'nothing yet';
   // Only part of what it knows may carry into the next Measure.
   const carried = carriedKnowledge(state.knowledge);
+  if (compact) {
+    const carry = carried < state.knowledge ? ` · +${carried} next Measure` : '';
+    const found = state.known.length > 1 ? `${state.known.length} formations` : known;
+    return `+${state.knowledge}${carry} · ${found}`;
+  }
   const keeps = carried < state.knowledge ? ` (+${carried} carries into the next Measure)` : '';
   return `+${state.knowledge}${keeps} · found ${known}`;
 }
 
 /** A stone's whole name: its innate type, then whatever has been cut into it. */
-function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>): string {
-  const innate = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+function stoneLabel(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera'>): string {
+  const innate = natureName(stone);
   const cuts = enhancementsOf(stone);
   if (!cuts.length) return innate;
-  return `${innate} · ${cuts.map((type) => STONE_DEFS[type].name).join(' · ')}`;
+  return `${innate} · ${stoneTitle(stone)}`;
 }
 
+// One line in the tray. Inspection and the accessible name always give every cut.
+function handCaption(stone: Stone): string {
+  // The mark beside a Chimera says that the nature is borrowed. The full name would not fit the tag.
+  const nature = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  const cuts = enhancementsOf(stone);
+  if (!cuts.length) return nature;
+  const single = cuts.every(type => type === cuts[0]);
+  const title = single ? stoneTitle(stone) : '';
+  const summary = title && title.length <= 10 ? title : `${cuts.length} cuts`;
+  const label = `<span class="cut-label">${summary}</span>`;
+  return (intrinsicOf(stone) === 'stone' && single) || nature.length + summary.length > 16 ? label : `<span class="stone-kind">${nature}</span>${label}`;
+}
+
+function chipLabel(stone: Stone): string {
+  const cuts = enhancementsOf(stone);
+  return new Set(cuts).size > 2 ? `${natureName(stone)} · ${cuts.length} cuts` : stoneLabel(stone);
+}
+
+function handLabel(stone: Stone, index: number, wild: WildSource, charges = 0, tithe = 0, free = false): string {
+  const details = [free && 'Free placement from The Compass', wild && WILD_LABEL[wild], charges && `${charges} ${charges === 1 ? 'charge' : 'charges'}`, tithe && `$${tithe} back on first score`];
+  return [`${index + 1}. ${pickName(stone)}`, ...details].filter(Boolean).join(', ');
+}
 
 function stoneAttrs(stone: Stone, charges = 0): string {
-  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${charges ? ` data-charges="${charges}"` : ''}`;
+  return `data-tip="stone" data-type="${stone.type}" data-extra="${(stone.enhancements ?? []).join(',')}" data-intrinsic="${intrinsicOf(stone)}" data-color="${stone.color}" data-base="${stone.baseValue}"${stone.chimera ? ' data-chimera="1"' : ''}${stone.cracks ? ` data-cracks="${stone.cracks}"` : ''}${charges ? ` data-charges="${charges}"` : ''}`;
 }
 
 /** A Moonstone's charges, as small crescents at its foot. */
 function moonMark(charges: number): string {
   return charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '';
+}
+
+/** A Chimera's sign beside the nature it wears, or how far a sealed Geode has cracked. */
+function mysteryMark(stone: Stone): string {
+  if (stone.chimera) return '<i class="mystery-mark" aria-hidden="true">?</i>';
+  return stone.cracks ? `<i class="mystery-mark" aria-hidden="true">${stone.cracks}/${GEODE.cracks}</i>` : '';
 }
 
 /** What a Moonstone's charges will do, in its tip. */
@@ -4651,13 +5409,22 @@ function chargeNote(charges: number): string {
  * One stone in the hand, on its card. A Moonstone brought back to the hand keeps its charges until the
  * Measure ends, so they show at its foot and in its tip as they do on the board.
  */
-export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+function titheMark(amount?: number): string {
+  if (!amount) return '';
+  const note = `The Returned Tithe · $${amount} back on first score`;
+  return `<span class="tithe-coin" title="${note}" aria-label="${note}">$${amount}</span>`;
+}
+
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes' | 'compassStone'>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
+  const free = next.compassStone === stone.id;
   return `
-            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
-              ${stoneSvg(stone)}${moonMark(charges)}
-              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${stone.baseValue}</span>
-              <span class="name">${stoneLabel(stone)}</span>
+            <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id], free)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
+              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${mysteryMark(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
+              <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${formatPoints(stone.baseValue)}</span>
+              <span class="wild-flag" aria-hidden="true">Wild</span>
+              ${free ? '<span class="compass-flag" aria-hidden="true">Free</span>' : ''}
+              <span class="name">${handCaption(stone)}</span>
             </button>`;
 }
 
@@ -4683,6 +5450,7 @@ function standKey(host: HTMLElement, selector: string | null): HTMLElement | nul
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
+  if (picking.kind === 'nature') return `nature:${picking.relic}:${picking.nature}:${picking.count}:${picking.purchase?.offer ?? 'gift'}:${picking.selected.join(',')}`;
   if (picking.kind === 'service') return `service:${picking.offer}:${picking.stoneId}:${picking.color}:${picking.crucible?.inscription ?? ''}:${picking.crucible?.to ?? ''}`;
   if (picking.kind === 'engraving') return `engraving:${picking.offer}:${picking.pos}:${picking.pair ?? ''}`;
   return `stone:${picking.offer}`;
@@ -4752,13 +5520,33 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
   </button>`;
 }
 
+/** The stars in the window and the ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
+function withQuill(scene: string, more = ''): string {
+  const { matched, dipped, ink } = copyFinds();
+  // The study's own svg ends where its nesting does: the painted room lays its lights in another after it.
+  let depth = 0;
+  let end = -1;
+  for (const { 0: tag, index } of scene.matchAll(/<svg\b|<\/svg>/g)) {
+    depth += tag === '</svg>' ? -1 : 1;
+    if (!depth) { end = index; break; }
+  }
+  return end < 0 ? scene : scene.slice(0, end) + windowSky() + more + quillDrop(ink, matched && !dipped) + scene.slice(end);
+}
+
+/** How often the schoolroom has been entered while the game is open: he does not say the same thing twice running. */
+let schoolVisits = 0;
+
 /**
  * The title: a lacquer plaque hung on two chains on the study's wall, stepped at its crown like the
- * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the three plates below it.
+ * case's crest, rays fanned behind NINEFOLD in the devices' gold, and the plates below it.
  */
-function titleMarkup(instrument: InstrumentId): string {
-  return `<div class="screen study">
-    <div class="study-stage">${studyScene(instrument, 7, studyLayout())}</div>
+function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
+  const plates = [...TITLE_PLATES];
+  if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
+  const day = morning() ? morningStudy() : { front: '', him: '' };
+  const dated = (scene: string) => (day.front ? scene.replace('The Study, after dark.', 'The Study, in the morning.') : scene);
+  return `<div class="screen study${day.front ? ' day' : ''}" data-portrait="${portraitState()}">
+    <div class="study-stage">${dated(withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor()) + day.him), day.front))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -4766,16 +5554,23 @@ function titleMarkup(instrument: InstrumentId): string {
         <div class="title-plaque" aria-hidden="true"><div class="plaque-frame"><div class="plaque-field"><div class="plaque-rule"><div class="plaque-inner">${plaqueRays()}</div></div></div></div></div>
         <h1 class="study-wordmark" aria-label="Ninefold">${wordmark('NINEFOLD', 9, 'wordmark', true)}</h1>
         <nav class="study-menu" aria-label="Main menu">
-          ${TITLE_PLATES.map(titlePlate).join('')}
+          ${plates.map(titlePlate).join('')}
         </nav>
       </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
+    ${studyHands(studyLayout())}
+    ${quillButton()}
+    ${skyButton()}
+    ${portraitButton()}
+    ${tenthButton()}
+    ${concessionButton() || schoolButton()}
+    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : concessionNews() || portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 
 /**
- * Arrow keys step the focus round the title's three plates, as Tab does. The listener lives on the
+ * Arrow keys step the focus round the title's plates, as Tab does. The listener lives on the
  * title's own menu and goes with it when the screen is redrawn.
  */
 function wireTitle(screen: HTMLElement): void {
@@ -4804,7 +5599,7 @@ function openingMarkup(): string {
     <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
     <div class="opening-emblem">${emblem(6)}</div>
     ${ENGRAVED ? `<div class="opening-text">${lines}</div>` : lines}
-    <div class="menu">${keyButton('begin-studies', 'Prepare the board', 'gilt')}</div>
+    <div class="menu">${keyButton('first-lesson', 'The First Lesson', 'gilt')}${keyButton('begin-studies', 'Skip lesson')}</div>
   </section></div>`;
 }
 
@@ -4824,6 +5619,11 @@ const CODEX_SECTIONS: [string, string][] = [
 ];
 
 /** One illustrated entry: a drawing, a name, the rule, and (apart from the rule) a line of flavor. */
+function collectionMedal(id: RelicId) {
+  const art = relicMedallion(id);
+  return id === 'shopkeepers-ledger' ? `${art}<small class="ledger-number">No. CC</small>` : art;
+}
+
 function codexEntry(art: string, name: string, rule: string, note = '', aside = ''): string {
   return `<div class="c-entry"><span class="c-art" aria-hidden="true">${art}</span><div class="c-text">
     <h4>${name}${aside ? ` <small>${aside}</small>` : ''}</h4>
@@ -4917,72 +5717,43 @@ function afflictionRhythm(): string {
   const always = steps.filter((entry) => entry.step!.chance == null || entry.step!.chance >= 1).map((entry) => entry.round);
   const sometimes = steps.filter((entry) => entry.step!.chance != null && entry.step!.chance < 1).map((entry) => entry.round);
   if (!always.length && !sometimes.length) return '';
-  const fixed = always.length ? `Afflictions fall on Measure${always.length === 1 ? '' : 's'} ${list(always)}` : 'Afflictions fall only by chance';
+  const fixed = always.length ? `Afflictions appear in Measure${always.length === 1 ? '' : 's'} ${list(always)}` : 'Afflictions can appear';
   const chance = sometimes.length ? `${always.length ? ', and sometimes on' : ', on'} ${list(sometimes)}` : '';
-  return ` ${fixed}${chance}, and grow heavier as the Attempt goes on.`;
-}
-
-/**
- * The Codex's parts, each written once and kept: the Codex is set a few parts at a time as it opens
- * (src/typeset.ts), and the parts are written while the game is idle beforehand, so opening it is
- * quick. A part that still keeps a place for a picture to come is written afresh the next time.
- */
-const codexKept = new Map<string, string>();
-const AWAITED = /data-(?:codex-art|relic-wait|relic-stand)=/;
-function kept(key: string, make: () => string): () => string {
-  return () => {
-    let text = codexKept.get(key);
-    if (text === undefined) {
-      text = make();
-      if (!AWAITED.test(text)) codexKept.set(key, text);
-    }
-    return text;
-  };
-}
-
-/** A list of entries, set a few entries at a time. */
-const entryList = (entries: Part, className = 'c-entries') => box(`<div class="${className}">`, '</div>', entries);
-
-/** `noted` in parts: the note kept with the passage it answers, the passage in parts of its own. */
-function notedParts(at: string, passage: Part): Part {
-  if (!LOOK_NEW || !CODEX_MARGINS.some((note) => note.at === at)) return passage;
-  return box('<div class="noted">', '</div>', [kept(`margin:${at}`, () => margin(at)), passage]);
+  return ` ${fixed}${chance}. Later Afflictions can affect more points and grooves.`;
 }
 
 /** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
-function codexOmens(met: readonly string[]): Part {
+function codexOmens(met: readonly string[]): string {
   const known = new Set(met);
   // A color Affliction says when it is first met; the older kinds can fall from the first Affliction on.
   const introduced = CHALLENGE_CONFIG.introduced as Partial<Record<AfflictionKind, number>>;
-  const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => kept(`affliction:${kind}`, () => codexEntry(
+  const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
     kindIcon(kind, 'crimson', { color: kind === 'locked' ? 'blue' : 'red' }), AFFLICTION_DEFS[kind].name,
-    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])));
-  const seals = SEAL_KINDS.map((kind) => kept(`seal:${kind}`, () => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
-    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)));
+    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])).join('');
+  const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
+    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)).join('');
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
     const pool = OMEN_POOLS[tier];
     const seen = pool.filter((id) => known.has(id));
     const entries = pool.map((id) => known.has(id)
-      ? kept(`omen:${id}`, () => codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation))
-      : kept(`omen-unmet:${id}`, () => codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'The page is blank until the Omen has been seen.')));
-    return [`<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4>`, entryList(entries)];
-  });
-  return [
-    `
-      `, kept('omens-resistance', () => noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)), `
-      <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
-      <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
+      ? codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation)
+      : codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'Encounter this Omen to see its rules here.')).join('');
+    return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
+  }).join('');
+  return `
+      ${noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)}
+      <p>An Affliction changes specific points or grooves for one Measure. An Omen changes a rule for the whole Measure. For example, The Short Night gives you three fewer actions.</p>
+      <p>Each Omen is drawn when revealed, taking your play so far into account. After Measure II, the Workshop reveals the Lesser Omen for III. After IV, it reveals the Greater Omen for VI, giving you two Workshop visits to prepare. After VI, it reveals the Final Omen for IX, giving you three visits. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} In the Workshop, inspect the next Measure’s Afflictions before you buy.</p>
       <p>${omenRewards()}</p>
       <p>Whatever an Omen makes inactive works again, unchanged, when its Measure ends. Every mark an Affliction lays is lifted when its Measure ends. Neither ever removes a stone, a relic, an inscription or an engraving.</p>
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
       <h4 class="codex-sub">Afflictions</h4>
-      `, entryList(afflictions), `
-      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a Prism, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
+      <div class="c-entries">${afflictions}</div>
+      <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a stone inscribed with Tourmaline, a stone on The Prism Cut, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
-      `, entryList(seals), `
-      `, notedParts('omens-tiers', tiers),
-  ];
+      <div class="c-entries">${seals}</div>
+      ${noted('omens-tiers', tiers)}`;
 }
 
 /**
@@ -4992,76 +5763,55 @@ function codexOmens(met: readonly string[]): Part {
  */
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
-export function codexMarkup(met: readonly string[] = []): string {
-  const { head, pages, tail } = codexParts(met);
-  return head + joinParts(pages) + tail;
-}
-
-/**
- * The Codex in three: its leaf, front matter and contents (`head`), its pages, in parts to be set a few
- * at a time (src/typeset.ts), and what closes it (`tail`). Joined, they are the Codex's whole markup.
- */
-export function codexParts(met: readonly string[] = []): { head: string; pages: Part; tail: string } {
+export function codexMarkup(met: readonly string[] = [], open?: Opened): string {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
-  const page = (id: string, body: Part): Part => {
+  const page = (id: string, body: string) => {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
     const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
-    const top = kept(`top:${id}`, () => {
-      const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
-      // The engraved edition prints the part's name over its text as a running head, and its picture as a figure in a ruled box.
-      if (ENGRAVED) {
-        const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
-        const figure = head ? `<div class="cx-fig">${head}</div>` : '';
-        return `${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}`;
-      }
-      return `<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}`;
-    });
-    return box(`<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}">`, '</article>', [top, body]);
+    const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
+    return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
   const colors: Color[] = ['red', 'blue', 'green'];
-  const natures = INTRINSIC_IDS.map((id, i) => kept(`nature:${id}`, () => codexEntry(
+  const natures = INTRINSIC_IDS.filter((id) => open?.pool.natures?.includes(id) ?? true).map((id, i) => codexEntry(
     stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
-    INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)));
-  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => kept(`inscription:${type}`, () => codexEntry(
+    INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
+  const listed = (kind: 'relics' | 'inscriptions' | 'engravings', id: string) => !open || (open.pool[kind] as readonly string[]).includes(id);
+  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special && listed('inscriptions', type)).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
-    STONE_DEFS[type].name, STONE_DEFS[type].ability, INSCRIPTION_FLAVOR[type])));
-  const engravings = ENGRAVING_IDS.map((id) => kept(`engraving:${id}`, () => codexEntry(
-    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect, ENGRAVING_FLAVOR[id])));
-  const auspices = AUSPICE_KINDS.map((kind) => kept(`auspice:${kind}`, () => codexEntry(
-    `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])));
-  const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => kept(`service:${id}`, () => codexEntry(
-    serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])));
-  const relics = RELIC_IDS.map((id) => kept(`relic:${id}`, () => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)));
-  const boards = BOARD_IDS.map((id) => kept(`board:${id}`, () => {
+    STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type], '$' + inscriptionPrice(type))).join('');
+  const engravings = ENGRAVING_IDS.filter((id) => listed('engravings', id)).map((id) => codexEntry(
+    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect + (stacking() && !repeatMark(id) ? ' Once per point.' : ''), ENGRAVING_FLAVOR[id], '$' + ENGRAVING_DEFS[id].price)).join('');
+  const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
+    `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
+  const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
+    serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIS_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
-  }));
-  const instruments = INSTRUMENT_IDS.map((id, i) => kept(`instrument:${id}`, () => codexEntry(
-    instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])));
-  const formations = FORMATION_IDS.map((id, i) => kept(`formation:${id}`, () => codexEntry(
-    formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)));
-  const lineage = LINEAGE.map((school, i) => kept(`lineage:${i}`, () => `<div class="tradition">
+  }).join('');
+  const instruments = [...open?.devices ?? INSTRUMENT_IDS, ...foundDevices()].map((id, i) => codexEntry(
+    ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
+  const formations = FORMATION_ROWS.flat().map((id, i) => codexEntry(
+    formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
+  const lineage = LINEAGE.map((school, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       <h4>${school.name}</h4>
       <p class="tradition-concern">${school.when[0].toUpperCase()}${school.when.slice(1)}.</p>
       <p>${school.text}</p>
       ${LINEAGE_NOTED[school.name] ? margin(`lineage-${LINEAGE_NOTED[school.name]}`) : ''}
-    </div>`));
-  const traditions = TRADITIONS.map((t, i) => kept(`tradition:${i}`, () => `<div class="tradition">
+    </div>`).join('');
+  const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       ${LOOK_NEW ? codexArt(TRADITION_EMBLEM[i], 'cx-tradition') : ''}
       <h4>${t.name}</h4>
       <p class="tradition-concern">Concerned with ${t.concern}.</p>
       <p>${t.text}</p>
       ${margin(`tradition-${i}`)}
-    </div>`));
+    </div>`).join('');
 
-  // The engraved edition lays the Codex open on its plate VIII: the front matter on the left page, the text
-  // read through a frame on the right (src/engraved/codex-sheet.css). The fist the contents points with is
-  // given to the stylesheet here, as the plate draws it.
-  const sheet = ENGRAVED ? ` style="--cx-fist:${kept('fist', egCodexFist)()}"` : '';
-  const head = `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${kept('leaf', egCodexPlate)()}</div>` : ''}
+  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title">
     <p class="hand-eyebrow">Copied out by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
@@ -5070,111 +5820,105 @@ export function codexParts(met: readonly string[] = []): { head: string; pages: 
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}`;
-  const pages: Part = [
-    page('opening', OPENING.map((line, i) => kept(`opening:${i}`, () => noted(`opening-${i}`, `<p>${line}</p>`)))), `
-    `, page('lineage', [`
+    ${page('opening', '<p>' + keyButton('first-lesson', 'Play The First Lesson', 'gilt') + ' ' + keyButton('keeper-book', 'Shopkeeper’s Ledger') + '</p>' + OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
+    ${page('lineage', `
       <p>${LINEAGE_NOTE}</p>
-      `, box('<div class="traditions lineage">', '</div>', lineage)]), `
-    `, page('practice', [kept('practice:a', () => `
-      <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
-      <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
+      <div class="traditions lineage">${lineage}</div>`)}
+    ${page('practice', `
+      <p>Complete nine Measures to win an Attempt. In each Measure, form mills to reach the target score before you run out of actions.</p>
+      <p>Spend an action to place a stone on an empty point, move a stone already on the board, or discard a stone from your hand and draw a replacement. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
       ${slip('slip-mill')}${noted('practice-mill', `
-      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>`)}`), kept('practice:b', () => `
+      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once. A shared stone scores once before any repeats.</p>`)}
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
-      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. A click does the same. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
+      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
-      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
+      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The Bell sends the full score to every other standing mill, even on a repeat. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
-      <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
-      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)]), `
-    `, page('terms', kept('terms', () => `
-      <p>Every rule in Ninefold uses these words, and each word means one thing.</p>
-      ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)), `
-    `, page('traditions', [`
-      <p>The old records return again and again to three broad interests. They are themes rather than factions: nothing in the practice depends on them.</p>
-      `, box('<div class="traditions">', '</div>', traditions), `
-      <p class="codex-note">${TRADITIONS_NOTE}</p>`]), `
-    `, page('stones', [`
-      `, kept('stones', () => noted('stones', `
-      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)), `
-      `, kept('slip-three-views', () => slip('slip-three-views')), notedParts('stones-natures', [`
-      `, entryList(natures)])]), `
-    `, page('inscriptions', [`
+      <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
+      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
+    ${page('terms', `
+      <p>Use this glossary to look up rules and scoring terms.</p>
+      ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)}
+    ${page('traditions', `
+      <p>These three traditions inspired the illustrations and notes. They have no effect on play.</p>
+      <div class="traditions">${traditions}</div>
+      <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
+    ${page('stones', `
+      ${noted('stones', `
+      <p>Every stone has a color, red, blue or green, or now and then prismatic, which counts as any color in your hand and in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
+      ${slip('slip-three-views')}${noted('stones-natures', `
+      <div class="c-entries">${natures}</div>`)}`)}
+    ${page('inscriptions', `
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      `, entryList(inscriptions), `
+      ${stacking() ? '<p>Cut the same inscription into a stone or the same engraving into a point again unless marked otherwise. Two copies of The Echo give four extra scores on the first direct mill each action. Two Unstable cuts multiply by 49 and shatter the stone after the action. Only The Black Testament brings it back.</p>' : ''}
+      <div class="c-entries">${inscriptions}</div>
       <h4 class="codex-sub">Engravings</h4>
-      `, kept('engravings', () => noted('engravings', `
-      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)), `
-      `, entryList(engravings), `
+      ${noted('engravings', `
+      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
+      <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on a point an Affliction touches, and falls on an engraved point only when the board leaves nowhere else. Each acts once, for the first mill formed through its point that meets its condition, and is then used up. The next Measure brings new ones.</p>
-      `, entryList(auspices), `
+      <p>Look for the gold marks beside two or three points each Measure. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
+      <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">Services of the Workshop</h4>
-      `, kept('services', () => noted('services', `
-      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)), `
-      `, entryList(services)]), `
-    `, page('relics', [`
-      `, kept('relics', () => noted('relics', `
-      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>`)), `
-      `, notedParts('relics-entries', [`
-      `, entryList(relics)]), kept('relics:discarding', () => `
+      ${noted('services', `
+      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}
+      <div class="c-entries">${services}</div>`)}
+    ${page('relics', `
+      ${noted('relics', `
+      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>
+      ${stacking() ? '<p>Relics may return on a later shelf. Each copy adds its bonus, multiplier or use. Two Twin Crowns multiply both lines by 16. A unique rule applies once, even if copied.</p>' : ''}`)}
+      ${noted('relics-entries', `
+      <div class="c-entries">${relics}</div>`)}
       <h4 class="codex-sub">Discarding</h4>
-      <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
-      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)]), `
-    `, page('boards', [`
-      `, kept('boards', () => noted('boards', `
-      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>`)), `
-      `, kept('slip-tenth-board', () => slip('slip-tenth-board')), `
-      `, entryList(boards), `
+      <p>A discard normally costs one action. The top stone in your bag replaces the discarded stone in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Even a free discard advances effects that count actions. With Three Pockets, choose a red, a blue and a green stone in order. Each counts as a discard, and the clock advances once. ${RELIC_DEFS['the-phoenix'].name} resolves last, before the check for success or failure.</p>
+      <p>${RELIC_DEFS['the-undertaker'].name} counts only stones still in the discard pile. ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} track the colors you discarded this Measure, even for stones returned by ${RELIC_DEFS['the-phoenix'].name}.</p>
+      <p>Select a stone in your hand, then hover over, focus or long-press Discard to preview its effects. The preview does not reveal the replacement stone.</p>`)}
+    ${page('boards', `
+      ${noted('boards', `
+      <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
+      ${slip('slip-tenth-board')}
+      <div class="c-entries">${boards}</div>
+      <h4 class="codex-sub">The eighteen Degrees</h4>
+      <p>Keep the Ninth to open Degree I. A victory on your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
+      <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
       <h4 class="codex-sub">Devices</h4>
-      `, kept('devices', () => noted('devices', `
-      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)), `
-      `, entryList(instruments)]), `
-    `, page('formations', [kept('formations', () => `
-      <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
+      ${noted('devices', `
+      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
+      <div class="c-entries">${instruments}</div>`)}
+    ${page('formations', `
+      <p>Each formation starts at mastery I. A formation earns one practice each time it scores. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
+      <p>Each action scores one formation, the highest it completes. A new Perfect Ring comes first, then Spectrum, then Reflection. The award pays once for the whole pattern. Any other line you close still scores its stones and sends resonance, but adds no formation bonus or practice. Every closing line uses the winning formation’s mastery for resonance. The award itself stays out of the pulse. Some relics make exceptions.</p>
+      <p>Count each stone once. A Simple Mill, Restoration or Exchange scores its three stones. A Linked Mill includes the first touching mill in board order, for five stones. A Double Mill normally scores five, Reflection six, Bridge seven, Perfect Ring eight and Spectrum up to nine. Empty seats add no stones.</p>
+      <p>Close a ring with an Eternal anywhere on it and the other seven stones each score again once. Gold on an older side pays $1 each time it scores. Crown, Moonstone and Eclipse need a newly formed line through them. Resonance alone gives no extra stone scores.</p>
       ${noted('formations-breakthrough', `
-      <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
-      <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
-      <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
-      `), entryList(formations)]), `
-    `, page('omens', codexOmens(met)),
-  ];
-  const tail = `${ENGRAVED ? '</div>' : ''}
+      <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
+      <p>Without one of those three, check Double Mill, Restoration, Exchange, Bridge, Linked Mill and Simple Mill in that order. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
+      <p>To make an Exchange, slide a stone out of a standing mill to complete a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
+      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
+      <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
+      <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it.</p>
+      <div class="c-entries">${formations}</div>`)}
+    ${page('omens', codexOmens(met))}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
-  return { head, pages, tail };
-}
-
-/**
- * Writes the Codex's parts while the game is idle, a part at a time and only while there is time to
- * spare in the frame, so that the Codex opens without waiting on them.
- */
-export function prepareCodex(met: readonly string[] = []): void {
-  if (typeof window === 'undefined' || typeof window.requestIdleCallback !== 'function') return;
-  const { pages } = codexParts(met);
-  const writer = preparer(pages);
-  const next = (deadline: IdleDeadline) => {
-    // The longest parts take a good share of a frame to write: one is begun only when nothing on the page
-    // is moving, so that no frame is waiting on it.
-    while (deadline.timeRemaining() > 16) {
-      if (!writer.step()) return;
-    }
-    window.requestIdleCallback(next);
-  };
-  window.requestIdleCallback(next);
 }
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
+/** Desktop only: the browser has a key of its own for it. */
+function fullscreenKey(): string {
+  const shell = desktop();
+  return shell ? keyButton('set-fullscreen', `Full screen: ${shell.isFullscreen() ? 'on' : 'off'}`) : '';
+}
+
 function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied)}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
-    ${editionSetting()}
+    ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
+    <div class="menu left extras">${keyButton('credits', 'Credits')}${fullscreenKey()}${desktop() ? keyButton('quit-game', 'Quit') : ''}</div>
   </section></div>`;
 }
 
@@ -5203,7 +5947,7 @@ export function pauseMarkup(model: Model): string {
   </section>`;
   if (model.menu === 'settings') {
     return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${settingsControls(model)}
-    <div class="menu left">${keyButton('menu-main', 'Back')}</div>`);
+    <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {
     return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
@@ -5212,7 +5956,8 @@ export function pauseMarkup(model: Model): string {
   return page('pause-main', 'Paused', `${ENGRAVED ? `<div class="pause-leaf" aria-hidden="true">${egPauseLeaf()}</div>` : ''}<div class="menu">
       ${keyButton('menu-resume', 'Resume', 'gilt')}
       ${keyButton('menu-settings', 'Settings')}
-      ${keyButton('menu-leave', 'Return to the study')}
+      ${model.phase === 'playing' || model.phase === 'shop' ? keyButton('save-quit', 'Save and Quit') : ''}
+      ${keyButton('menu-leave', 'Abandon Attempt')}
     </div>`);
 }
 
@@ -5240,8 +5985,9 @@ function settingsControls(model: Model): string {
     <div class="setting">
       <span class="setting-label" id="tempo-label">Tempo</span>
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
-      <p class="setting-note">${TEMPO_NOTES[model.tempo]} Whatever the tempo, Space, Enter or a press on the table hurries an action already playing out. The result is always the same.</p>
+      <p class="setting-note">Space, Enter or a tap on the table finishes scoring.</p>
     </div>
+    ${toggle('set-quick', 'Quick attempts', model.settings.quickAttempts, 'On', 'Off', 'Skip repeat openings and shorten Workshop transitions.')}
     ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
     ${workshopSetting(model)}`;
 }
@@ -5256,7 +6002,7 @@ function workshopSetting(model: Model): string {
     const on = model.workshop === id;
     return earned
       ? `<button type="button" class="room-choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="set-workshop" data-workshop="${id}"><b>${info.name}</b><span>${info.place}</span></button>`
-      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" disabled><b>${info.name}</b><span>${info.earn}</span></button>`;
+      : `<button type="button" class="room-choice closed" role="radio" aria-checked="false" aria-disabled="true" aria-label="Locked room" disabled><b>${UNKNOWN}</b></button>`;
   }).join('');
   return `<div class="setting workshop-setting">
       <span class="setting-label" id="workshop-label">Workshop</span>
@@ -5273,8 +6019,12 @@ function tableLeaf(): string {
 }
 
 function playMarkup(model: Model): string {
+  // Drawn at rest: `moveRings` carries The Firmament's sockets to where they stand.
   const geometry = boardOf(model.boardId);
-  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+  const seats = geometry.points.map((point) => `<button type="button" class="seat" data-act="seat" data-tip="position" data-pos="${point.id}" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" aria-label="Point ${point.id + 1}">${seatArt(point.id)}</button>`).join('');
+  const cues = geometry.points.map(point => `<svg class="point-cue" data-cue="" data-ring="${point.ring}" style="left:${point.x}%;top:${point.y}%" viewBox="0 0 20 20">
+    <circle cx="10" cy="10" r="9"/><path class="yes" d="M5 10l3.4 3.5L15 6.4"/><path class="no" d="M6 6l8 8M6 14l8-8"/>
+  </svg>`).join('');
   const rivets = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((at, i) => `<i class="rivet ${at}" style="--d:${(i * 0.37) % 1.9}s">${rivet(i)}</i>`).join('');
   // The new look: the case is a fitted box, and each flank holds three compartments that line up across the board.
   const well = (name: string, inner: string) => (LOOK_NEW ? `<div class="well well-${name}">${inner}</div>` : inner);
@@ -5282,14 +6032,14 @@ function playMarkup(model: Model): string {
   ${denMarkup(model.workshop)}
   <div class="table" data-strain="0">
     ${tableProps(12, LOOK_NEW)}
-    ${LOOK_NEW ? '' : '<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>'}
     <div class="instrument">
       ${ENGRAVED ? `<div class="table-leaf" aria-hidden="true">${tableLeaf()}</div>` : ''}
-      ${LOOK_NEW ? `${caseLight()}${caseProps()}<div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>` : ''}
+      ${LOOK_NEW ? `${caseLight()}${caseProps()}` : ''}
+      <div class="omen-scene" aria-hidden="true"></div>
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
-          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" hidden></button></div>
+          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" aria-haspopup="dialog" hidden></button></div>
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
@@ -5300,9 +6050,10 @@ function playMarkup(model: Model): string {
         </div>
         <div class="gauge composure">
           ${composureDial()}
-          <span class="gauge-label">Phenomena</span>
-          <b id="composure" class="composure-word">Quiet</b>
+          <span class="gauge-label" title="Music and animation intensity. This does not affect scoring.">Intensity</span>
+          <b id="composure" class="composure-word">Minimal</b>
         </div>
+        <button type="button" class="degree-live" data-act="degrees" aria-haspopup="dialog" hidden></button>
       </header>
       <div class="works">
         <aside class="flank left">
@@ -5316,6 +6067,7 @@ function playMarkup(model: Model): string {
         </aside>
         <div class="stage">
           <div class="frame">
+            <div class="board-omen" id="board-omen" aria-hidden="true" hidden></div>
             <div class="frame-wear" id="frame-wear" aria-hidden="true"></div>
             ${LOOK_NEW ? bezelRub() : ''}
             ${crackArt()}
@@ -5324,6 +6076,7 @@ function playMarkup(model: Model): string {
             <canvas class="ripples" id="ripples" aria-hidden="true"></canvas>
             <div class="hitflash" id="hitflash" aria-hidden="true"></div>
             <div class="face board-${geometry.id}">
+              <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
@@ -5332,13 +6085,20 @@ function playMarkup(model: Model): string {
               <div class="auspices" id="auspices"></div>
               <svg class="relic-lines" id="relic-lines" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="reflections" id="reflections" aria-hidden="true"></div>
+              <div class="ink" id="ink" aria-hidden="true"></div>
+              <button type="button" class="loan-key" id="loan-key" data-act="case" aria-haspopup="dialog" hidden></button>
               <div class="pieces"></div>
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
+              <div class="turn-ghosts" id="turn-ghosts" aria-hidden="true" hidden></div>
+              ${model.boardId === 'firmament' ? '<p class="hush-text" id="turn-note" role="status"></p>' : ''}
               <svg class="challenge-layer" id="challenge-layer" viewBox="0 0 100 100" aria-hidden="true"></svg>
+              ${ENGRAVED ? '<div class="score-pins" aria-hidden="true"></div>' : ''}
               <div class="preview-stone" hidden></div>
+              <div class="point-cues" data-engraved aria-hidden="true"><i class="point-cursor"></i>${cues}</div>
               <div class="forecast" hidden></div>
               <div class="floats"></div>
-              <div class="banner" hidden><span class="shout"></span><span class="banner-note" hidden></span></div>
+              ${ENGRAVED ? '<div class="victory-sun" aria-hidden="true" hidden></div>' : ''}
+              <div class="banner" hidden>${ENGRAVED ? '<span class="victory-title" hidden></span>' : ''}<span class="shout"></span><span class="banner-note" hidden></span><span class="score-receipt" hidden><i>“That one goes in the book.”</i><span></span></span></div>
               <p class="quip" hidden></p>
             </div>
             <div class="measure-record" id="measure-record" hidden></div>
@@ -5353,15 +6113,17 @@ function playMarkup(model: Model): string {
             ${keyButton('discard', 'Discard', '', 'discard')}
             <button type="button" class="pile-key" id="pile-key" data-act="pile" hidden title="Open the bag at the discard pile"><span>Discard pile <b id="pile-count">0</b></span></button>
           </div>`)}
-          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" hidden>the rest are in the case</button></div>`)}
+          ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
+            ${ENGRAVED ? keyButton('pause', 'Pause', 'table-pause') : ''}
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
             <button type="button" class="key quiet-key" data-act="pace" title="How quickly each turn is played out"><span>Tempo</span></button>
             <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End Measure</span></button>
           </div>`)}
         </aside>
       </div>
+      ${ENGRAVED ? '<div class="score-card score-preview" hidden></div><div class="table-foot" hidden></div>' : ''}
     </div>
   </div>
   </div><div class="veil" id="veil" aria-hidden="true" hidden></div></div>
@@ -5378,32 +6140,40 @@ function playMarkup(model: Model): string {
  * choosing either. Every alternative is stacked in the same cell, so the longest sizes the line and
  * nothing below it moves; only the one shown is read aloud.
  */
-function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean): string {
-  const ids: readonly string[] = kind === 'board' ? BOARD_IDS : INSTRUMENT_IDS;
+function cabinetNote(kind: 'board' | 'instrument', shown: string, previewing: boolean, open?: Opened): string {
+  const { boards, devices } = cabinetIds();
+  const ids: readonly string[] = kind === 'board' ? boards.filter(id => !isLocked(open?.boards, id)) : devices.filter(id => !isLocked(open?.devices, id));
   return ids.map((id) => {
     const active = id === shown;
     const name = kind === 'board' ? boardOf(id as BoardId).name : INSTRUMENT_DEFS[id as InstrumentId].name;
-    const body = kind === 'board'
-      ? `${boardOf(id as BoardId).points.length} points · ${boardOf(id as BoardId).mills.length} lines`
+    const board = kind === 'board' ? boardOf(id as BoardId) : null;
+    const body = board
+      ? `${board.points.length} points · ${board.mills.length} lines${id === 'ascetic' || id === 'fractured' || id === 'firmament' ? ' · ' + board.blurb : ''}`
       : INSTRUMENT_DEFS[id as InstrumentId].ability;
     return `<p class="drawer-note${active && previewing ? ' looking' : ''}" aria-hidden="${!active}"><b>${name}</b> ${body}</p>`;
   }).join('');
 }
 
-/** Before a run: two drawers, six board plates and six devices, each in its own felt slot. */
+/** Before a run: two drawers, the board plates and the devices, each in its own felt slot. */
 function cabinetMarkup(model: Model): string {
-  const plates = BOARD_IDS.map((id, i) => {
+  const { boards, devices } = cabinetIds();
+  const plates = boards.map((id, i) => {
+    if (isLocked(model.open?.boards, id)) return lockedSlot({ board: id }, i);
     const chosen = id === model.choice.board;
     return `<button type="button" class="slot plate-slot${chosen ? ' chosen' : ''}" data-act="choose-board" data-board="${id}" aria-pressed="${chosen}" style="--i:${i}">
       <span class="slot-art">${boardPlate(boardOf(id), i + 2)}</span>
-      <b>${boardOf(id).name}</b>
+      <b>${boardOf(id).name}</b>${model.degrees ? badge(bestMark(model.degrees.book, id)) : ''}
     </button>`;
   }).join('');
-  const tools = INSTRUMENT_IDS.map((id, i) => {
+  // All nine stars lit, there is something behind the six boards.
+  const disc = allLit() && !boards.includes('firmament');
+  const back = disc ? `<button type="button" class="slot plate-slot disc-slot" data-act="sky-disc" style="--i:${boards.length}"><span class="slot-art">${discMark()}</span><b>A brass disc</b></button>` : '';
+  const tools = devices.map((id, i) => {
+    if (isLocked(model.open?.devices, id)) return lockedSlot({ device: id }, i);
     const chosen = id === model.choice.instrument;
     return `<button type="button" class="slot tool-slot${chosen ? ' chosen' : ''}" data-act="choose-instrument" data-instrument="${id}" aria-pressed="${chosen}" style="--i:${i}">
-      <span class="slot-art">${instrumentArt(id, i + 3)}</span>
-      <b>${INSTRUMENT_DEFS[id].name}</b>
+      <span class="slot-art">${ENGRAVED ? egDevice(id) : instrumentArt(id, i + 3)}</span>
+      <b>${INSTRUMENT_DEFS[id].name}</b>${model.degrees ? badge(bestMark(model.degrees.book, undefined, id)) : ''}
     </button>`;
   }).join('');
   // The engraved edition lays the preparation on its plate V, the running head and the title set apart.
@@ -5415,17 +6185,18 @@ function cabinetMarkup(model: Model): string {
     <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
-        <div class="slots plates">${plates}</div>
-        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false)}</div>
+        <div class="slots plates${boards.length > 6 || disc ? ' more' : ''}">${plates}${back}</div>
+        <div class="drawer-notes" id="board-note" aria-live="polite">${cabinetNote('board', model.choice.board, false, model.open)}</div>
       </div>
       <div class="drawer-col" role="group" aria-label="Device">
-        <div class="slots tools">${tools}</div>
-        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false)}</div>
+        <div class="slots tools${devices.length > 6 ? ' more' : ''}">${tools}</div>
+        <div class="drawer-notes" id="device-note" aria-live="polite">${cabinetNote('instrument', model.choice.instrument, false, model.open)}</div>
       </div>
     </div>
     <div class="menu">
-      ${keyButton('begin-chosen', 'Open the bag', 'gilt')}
       ${keyButton('title', 'Return to the study')}
+      <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
+      ${keyButton('begin-chosen', model.quickStart ? 'Begin Measure I' : 'Open the bag', 'gilt')}
     </div>
   </section></div>`;
 }
@@ -5472,8 +6243,8 @@ function revealMarkup(stones: Stone[], boardId: BoardId, instrumentId: Instrumen
   const counts = groups.map((group) => `<p class="heap-count" style="left:${group.anchor}%"><b>${group.count}</b><span>${colorName(group.color)}</span></p>`).join('');
   const rare = stones.filter((stone) => (stone.rarity ?? rarityOf(intrinsicOf(stone))) !== 'common');
   const notable = rare.length
-    ? `Of note: ${rare.map((stone) => `${INTRINSIC_DEFS[intrinsicOf(stone)].name.toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
-    : 'Nothing rare in this bag. Most practitioners begin with plain stones.';
+    ? `Of note: ${rare.map((stone) => `${natureName(stone).toLowerCase()} (${colorName(stone.color)})`).join(', ')}.`
+    : 'All your starting stones are common.';
   // The engraved edition lays the bag opened on a leaf of its own, over plate II.
   return `<div class="baize">
     ${ENGRAVED ? `<div class="reveal-leaf" aria-hidden="true">${egRevealLeaf(Boolean(keepsake))}</div>` : ''}
@@ -5526,7 +6297,7 @@ function standingMills(model: Model, geometry: BoardGeometry): number[] {
   const stain = measure?.stained ?? [];
   const wilds = stain.length ? [...model.wilds, ...stainedWilds(model.board, stain)] : model.wilds;
   return completeMillIds(tintBoard(model.board, stain), rules.engravings ? undefined : model.engravings, geometry,
-    wilds, !rules.relics && model.relics.includes('trinity'),
+    wilds, !rules.relics && atWork(model).includes('trinity'),
     !rules.inscriptions, measure?.dormant);
 }
 
@@ -5540,6 +6311,7 @@ interface Ring {
 }
 
 interface Wire {
+  trace: number;
   a: { x: number; y: number };
   dx: number;
   dy: number;
@@ -5552,6 +6324,17 @@ interface Wire {
   modes: [number, number, number][];
   start: number;
   sympathetic: boolean;
+  /** Set for an arc of a ring: a quarter of the circle, clockwise from its first point. */
+  arc?: { radius: number; from: number };
+}
+
+/** A place along a string, from its first pin to its last, and the way it is plucked there. */
+function stringAt(w: Wire, s: number): { x: number; y: number; nx: number; ny: number } {
+  if (!w.arc) return { x: w.a.x + w.dx * s, y: w.a.y + w.dy * s, nx: w.nx, ny: w.ny };
+  const angle = w.arc.from + s * Math.PI / 2;
+  const nx = Math.cos(angle);
+  const ny = Math.sin(angle);
+  return { x: 50 + nx * w.arc.radius, y: 50 + ny * w.arc.radius, nx, ny };
 }
 
 /** Points along a string. Fewer than before: the eye reads 28 segments as a curve at this size. */
@@ -5565,7 +6348,7 @@ const SINES: number[][] = [1, 2, 3].map((m) => Array.from({ length: STRING_STEPS
 
 function chainTitle(chain: number): string {
   const reached = MILESTONES.filter((milestone) => chain >= milestone.at);
-  return reached.length ? reached[reached.length - 1].name : 'Unplucked';
+  return reached.length ? reached[reached.length - 1].name : '';
 }
 
 /**
@@ -5587,16 +6370,23 @@ export function recordMarkup(model: Model, stats: RunStats): string {
     ['Engravings cut', String(stats.engravings)],
   ];
   if (stats.victory) ledger.push(['The Final Omen', stats.finalOmen ? 'Overcome' : '—']);
+  const best = stats.bestStone;
+  const cuts = best ? enhancementsOf(best).length : 0;
+  // Keep the full stone available on inspection. A single stack can have dozens of cuts.
+  const name = !best ? '' : cuts < 2 ? stoneLabel(best)
+    : `${natureName(best)} · ${cuts} inscriptions`;
   const notes = [
     `<p class="record-note cert-resonance"><span>Longest crescendo</span> <b>${stats.chain} ${stats.chain === 1 ? 'note' : 'notes'}</b> <i>${chainTitle(stats.chain)}</i></p>`,
-    stats.bestStone && stats.bestStone.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(stats.bestStone)} tabindex="0">${stoneSvg(stats.bestStone)}<p><span>Most valuable stone</span><b>${stoneLabel(stats.bestStone)}</b> <i>base ${stats.bestStone.baseValue}</i></p></div>` : '',
+    best && best.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(best)} tabindex="0" aria-label="Most valuable stone, ${pickName(best)}">${stoneSvg(best)}<p><span>Most valuable stone</span><b>${name}</b> <i>base ${best.baseValue}</i></p></div>` : '',
     omenRecord(model, stats),
   ].filter(Boolean).join('');
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
       <div class="stats record-figures">
         <div><span>Measure reached</span><strong>${measure}</strong></div>
         <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
-        <div><span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></div>
+        <div>${model.reckoning
+          ? `<button type="button" class="best-action" data-act="reckoning" aria-haspopup="dialog" aria-label="Inspect best action, ${fullPoints(stats.highest)} points"><span>Best action · View</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></button>`
+          : `<span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong>`}</div>
         <div><span>Omens overcome</span><strong>${stats.omens}</strong></div>
       </div>
       <dl class="record-ledger">${ledger.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -5605,13 +6395,11 @@ export function recordMarkup(model: Model, stats: RunStats): string {
 }
 
 /** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
-function endingLine(stats: RunStats): string {
-  const measure = `Measure ${roman(stats.round)}`;
-  const target = toBig(stats.lastTarget);
-  const short = target - toBig(stats.lastScore);
-  const gap = short > 0n ? `${formatPoints(short.toString())} short of the ${formatPoints(stats.lastTarget)} it asked` : `at ${formatPoints(stats.lastScore)} of ${formatPoints(stats.lastTarget)}`;
-  if (stats.ending === 'stuck') return `${measure} failed with actions left: no stone could be placed, moved or discarded. It ended ${gap}.`;
-  return `${measure} failed when its last action was used, ${gap}.`;
+export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending'>): string {
+  const reason = stats.ending === 'stuck' ? 'You had actions left but could not place, move or discard a stone.' : 'You ran out of actions.';
+  const short = toBig(stats.lastTarget) - toBig(stats.lastScore);
+  const gap = short > 0n ? `, ${formatPoints(short.toString())} ${short === 1n ? 'point' : 'points'} short` : '';
+  return `Measure ${roman(stats.round)}. ${reason} You scored ${formatPoints(stats.lastScore)} of ${formatPoints(stats.lastTarget)}${gap}.`;
 }
 
 /** What the last Measure of the Attempt carried, for its record: the Omen or the Affliction it was played under. */
@@ -5631,33 +6419,38 @@ function omenRecord(model: Model, stats: RunStats): string {
 function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
-  // On a loss, one supporting line, chosen by the Attempt's seed so it stays put; it never touches the game's own draws.
-  const lines = stats.victory ? VICTORY.lines : [DEFEAT.lines[hash(`${stats.seed}:${stats.round}`) % DEFEAT.lines.length]];
+  const lines = stats.victory ? VICTORY.lines : DEFEAT.lines;
   const keys = stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
     : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
   // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
-  const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : ['closing-bell', 'closing-candle'];
-  const corners = LOOK_NEW ? `<div class="cert-pictures" aria-hidden="true">${codexArt(pictures[0], 'cert-picture cert-left')}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
+  const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : [bellFinds().open ? 'closing-bell-free' : 'closing-bell', 'closing-candle'];
+  const first = stats.victory ? codexArt(pictures[0], 'cert-picture cert-left')
+    : `<button type="button" class="cert-picture cert-left bell-tag-key" data-act="bell-tag" aria-label="The bell by the board. Read its tag.">${codexArt(pictures[0])}</button>`;
+  const corners = LOOK_NEW ? `<div class="cert-pictures">${first}${codexArt(pictures[1], 'cert-picture cert-right')}</div>` : '';
   // The engraved edition lays the record on its plate VI.
   return `<div class="screen desk end-screen"><section class="certificate ${stats.victory ? 'won' : 'lost'}${corners ? ' pictured' : ''}" aria-labelledby="end-title">
     ${ENGRAVED ? `<div class="record-leaf" aria-hidden="true">${egRecordPlate(stats.victory)}</div>` : ''}
     <div class="cert-border">
       <header class="cert-head">
         ${corners}
-        <p class="cert-eyebrow">A record of the Attempt</p>
+        <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === LAST_DEGREE ? ' · All eighteen kept' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
         <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
-        <p class="cert-line">${lines.join(' ')}</p>
+        <p class="cert-line">${model.parting ?? lines.join(' ')}
+          ${stats.victory && model.recordable ? '<button type="button" class="review-ninth" data-act="record-open">Study the final board</button>' : ''}</p>
       </header>
       ${recordMarkup(model, stats)}
       <div class="menu record-keys">
         ${keys}
+        ${keyButton('keeper-book', stats.victory ? 'Read the ledger' : 'Review &amp; retry')}
         ${playlogButton(model)}
       </div>
+      ${recordKey(model.strokes)}
       <p class="fine record-seed">Seed ${stats.seed}${balanceSeal()}</p>
     </div>
-  </section></div>`;
+  </section></div>
+  <div class="overlay" id="overlay" data-act="backdrop" hidden></div>`;
 }
 
 /** Offered on a playtest's record: copies a table of every Measure for the playtest report. */
@@ -5682,8 +6475,8 @@ function beyondMarkup(): string {
     <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
     <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
     <p class="opening-line">${BEYOND.line}</p>
-    <p class="opening-line aside">The Measures go on. Each target is half again the last, and the Attempt ends when one is not met.</p>
-    <div class="menu">${keyButton('endless', 'Climb to the Workshop', 'gilt')}</div>
+    <p class="opening-line aside">Targets rise by 50% for X to XII, then each rise is 5 points steeper than the last (55%, 60% and so on). Your Attempt ends if you miss a target.</p>
+    <div class="menu">${keyButton('endless', 'Go to the Workshop', 'gilt')}</div>
   </section></div>`;
 }
 
@@ -5708,6 +6501,8 @@ function figure(value: bigint | string | number, sign = '+'): string {
 function stoneName(stone: Stone | null | undefined): string {
   if (!stone) return 'a stone';
   // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
+  if (stone.chalk) return 'the wild Chalk stone';
+  if (stone.ink) return `the ${colorName(stone.color)} ink stone`;
   if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
@@ -5737,6 +6532,12 @@ export function relicsQuiet(model: Pick<Model, 'phase' | 'challenge'>): string |
   return model.phase === 'playing' ? relicNote(model.challenge.measure) : null;
 }
 
+/** A target as The Unfinished Figure has it, when that is the Omen. */
+const drawn = (model: Pick<Model, 'figure'>, target: string): string => (model.figure ? figureTarget(target, model.figure.count) : target);
+
+/** The relics that can do anything now: all of them, or what The Borrowed Shelf has given back. */
+export const atWork = (model: Pick<Model, 'relics' | 'loan'>): readonly RelicId[] => (model.loan ? model.relics.filter((id) => model.loan!.back.includes(id)) : model.relics);
+
 /** The case, opened: every relic held, in the order it came, each with its rarity and state. */
 export function caseMarkup(model: Model): string {
   const quiet = relicsQuiet(model);
@@ -5746,11 +6547,20 @@ export function caseMarkup(model: Model): string {
     .filter((rarity) => counts[rarity] > 0)
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
     .join(' · ');
-  const entries = model.relics.map((id) => {
+  const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
-    return `<li class="case-entry${quiet ? ' quiet' : ''}">
-      <span class="case-medal">${relicMedallion(id)}</span>
-      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}<h3>${def.name} <span class="rarity ${def.rarity}">${def.rarity}</span></h3><p>${def.effect}</p>${flavor(RELIC_FLAVOR[id])}</div>
+    const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
+    const lent = !!model.loan && !model.loan.back.includes(id);
+    return `<li class="case-entry${quiet || lent ? ' quiet' : ''}" data-specimen="${id}">
+      <span class="case-medal">${collectionMedal(id)}</span>
+      <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}
+        <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
+        <p>${quiet ? def.effect : relicRule(id, model)}</p>
+        ${progress ? `<p class="case-progress">${progress}</p>` : ''}
+        ${lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" data-act="return-relic" data-relic="${id}">Bring ${def.name} back</button>` : ''}` : ''}
+        ${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}
+        ${flavor(RELIC_FLAVOR[id])}
+      </div>
     </li>`;
   }).join('');
   const count = model.relics.length;
@@ -5760,9 +6570,18 @@ export function caseMarkup(model: Model): string {
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
+    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
     ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
+}
+
+function explainTouch(touch: ScoreTouch): string {
+  const notes = touch.notes.join(' · ');
+  const steps = stoneSteps(touch);
+  if (!steps.length) return notes;
+  const sums = steps.map(step => `×${step.factor} = ${figure(step.value, '')}`).join(' → ');
+  return `${notes}<br><strong>${figure(steps[0].before, '')} ${sums}</strong>`;
 }
 
 export function reckoningMarkup(record: Reckoned): string {
@@ -5776,53 +6595,126 @@ export function reckoningMarkup(record: Reckoned): string {
   // The Returning Note plays a stone the scorer read there; an empty point on the board kept can only be a reflection.
   const playedName = (pos: number) => (stoneAt(pos) ? stoneName(stoneAt(pos)) : `the reflection in the ${glass}`);
   const rows: string[] = [];
+  const lines = record.beats.filter(beat => beat.kind === 'mill');
+  let lineIndex = 0;
   const kept: string[] = [];
+  const temporary: string[] = [];
   const purse: string[] = [];
+  let investment: Extract<Beat, { kind: 'growth' }>['investmentPaid'];
   const fates: string[] = [];
   const measure: string[] = [];
   const actions: string[] = [];
   for (const beat of record.beats) {
     switch (beat.kind) {
       case 'mill': {
-        const parts = beat.touches.length > 14 ? gatherTouches(beat) : beat.touches;
-        const stones = parts.map((touch) => `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}${touch.count > 1 ? ` <i>${touch.count} plays</i>` : ''}</td><td class="how">${touch.count > 1 ? 'every play together' : touch.notes.join(' · ')}</td><td class="sum">${figure(touch.amount)}</td></tr>`).join('');
-        const flats = beat.flats.filter((flat) => flat.amount !== 0).map((flat) => `<tr class="flat"><td colspan="2">${flat.label}</td><td class="sum">${figure(flat.amount)}</td></tr>`).join('');
-        const factor = beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${mult.label}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
+        const stones = gather(beat.touches, 14).map(touch => {
+          const sum = `<td class="sum">${figure(touch.amount)}</td>`;
+          if (touch.count === 1) return `<tr class="${touch.quiet ? 'quiet' : ''}"><td class="who">${touchName(touch)}</td><td class="how">${explainTouch(touch)}</td>${sum}</tr>`;
+          const plays = beat.touches.filter(play => play.stoneId === touch.stoneId)
+            .map(play => `<li><span>${explainTouch(play)}</span>${figure(play.amount)}</li>`).join('');
+          return `<tr><td colspan="2"><details class="r-plays"><summary>Point ${touch.position + 1} · ${touchName(touch)} · ${touch.count} plays</summary><ol>${plays}</ol></details></td>${sum}</tr>`;
+        }).join('');
+        const flats = beat.flats.filter(flat => flat.amount !== 0).map(flat => {
+          const source = flat.relic ? 'Relic' : flat.label === beat.name || flat.label === FORMATION_DEFS[beat.formation].name
+            ? 'Formation' : '';
+          const tag = ENGRAVED && source ? `<small>${source}</small>` : '';
+          return `<tr class="flat"><td colspan="2">${tag} ${flat.label}</td><td class="sum">${figure(flat.exact ?? flat.amount)}</td></tr>`;
+        }).join('');
+        const steps = cascadeOf(beat);
+        const explain = ENGRAVED && steps.length > 1 && !beat.multipliers.some(mult => mult.factor === 1);
+        const arithmetic = !explain && steps.length > 2
+          ? `<tr class="sub"><td colspan="3">${figure(steps[0].value, '')} ${steps.slice(1).map(step => step.mark + ' ' + figure(step.value, '=')).join(' ')}</td></tr>`
+          : '';
+        const factor = explain ? steps.slice(1).map((step, i) => {
+          const source = step.relic ? 'Relic' : step.breakthrough ? 'Formation' : step.kind === 'penalty' ? 'Omen' : '';
+          const tag = source ? `<small>${source}</small>` : '';
+          const round = step.kind === 'percent' ? ', rounded down' : '';
+          return `<tr class="mult"><td colspan="2">${tag} ${step.label === beat.name + ' Breakthrough' ? 'Breakthrough' : step.label}${round}
+            <b>${figure(steps[i].value, '')} ${step.mark}</b></td><td class="sum">${figure(step.value, '=')}</td></tr>`;
+        }).join('') : beat.multipliers.map((mult) => `<tr class="mult"><td colspan="2">${bareLabel(mult.label)}</td><td class="sum">×${mult.factor}</td></tr>`).join('')
           + (beat.boost ? `<tr class="mult"><td colspan="2">${beat.boost.label}, rounded down</td><td class="sum">+${beat.boost.percent}%</td></tr>` : '')
           + beat.penalties.map((penalty) => `<tr class="mult"><td colspan="2">${penalty.replace(/ ×½$/, '')}</td><td class="sum">×½</td></tr>`).join('');
         const sub = factor ? `<tr class="sub"><td colspan="2">before multipliers</td><td class="sum">${figure(beat.raw, '=')}</td></tr>` : '';
+        const number = ENGRAVED && lines.length > 1 ? `Line ${roman(++lineIndex)}` : '';
+        const heading = number && BOARD_FORMATIONS.includes(beat.formation)
+          ? number : [number, millHeading(beat)].filter(Boolean).join(' · ');
+        const mastery = ENGRAVED && beat.mastery ? ` · Mastery ${roman(beat.mastery)}` : '';
         const shape = beat.formation === 'exchange' ? ', a stone slid from a standing mill' : beat.formation === 'bridge' ? ', joining two mills' : '';
-        rows.push(`<li class="r-mill"><h3>${beat.name} <span>${lineName(beat.color)}${beat.reformed ? ', formed again' : ''}${shape}</span></h3>
-          <table>${stones}${flats}${sub}${factor}<tr class="total"><td colspan="2">the line</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
+        const again = beat.formation === 'restoration' ? ', formed again' : '';
+        rows.push(`<li class="r-mill"><h3>${heading} <span>${lineName(beat.color)}${again}${shape}${mastery}</span></h3>
+          <table>${stones}${flats}${sub}${factor}${arithmetic}<tr class="total"><td colspan="2">${BOARD_FORMATIONS.includes(beat.formation) ? STONE_SCORE : 'the line'}</td><td class="sum">${figure(beat.points)}</td></tr></table></li>`);
         break;
       }
-      case 'formation':
-        rows.push(`<li class="r-plain"><span>${beat.name}${beat.id === 'equilibrium' ? ': three lines, no stone shared' : ''}</span>${figure(beat.points)}</li>`);
+      case 'formation': {
+        const shape = beat.id !== 'reflection' ? '' : beat.mills.length === 3
+          ? ': three lines, no stone shared' // A pre-Reflection receipt kept in an older Attempt.
+          : beat.relics.includes('the-dichroscope') ? ' · The Dichroscope · opposite mills of different colors'
+          : ': opposite mills of one color';
+        const level = beat.mastery == null ? '' : `Mastery ${roman(beat.mastery)} · `;
+        const math = beat.breakthrough > 1
+          ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>`
+          : beat.mastery == null ? '' : ` · Mastery ${roman(beat.mastery)}`;
+        const relics = ENGRAVED && beat.relics.length ? `<small>${beat.relics.map(id => RELIC_DEFS[id].name).join(' · ')}</small>` : '';
+        rows.push(`<li class="r-plain"><span>${beat.name} bonus${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
         break;
+      }
       case 'resonance':
-        rows.push(`<li class="r-plain"><span>Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.aqueduct ? 'The Aqueduct · ' : beat.relics.includes('the-invisible-thread') ? 'The Invisible Thread · ' : ''}Resonance to ${lineName(beat.color)}, ${beat.distance} ${beat.distance === 1 ? 'step' : 'steps'} on, ${beat.retention}% retention</span>${figure(beat.points)}</li>`);
         if (beat.road > 0n) rows.push(`<li class="r-plain r-sub"><span>${RELIC_DEFS['the-long-road'].name}, on that line only</span>${figure(beat.road)}</li>`);
         break;
       case 'aftershock':
         rows.push(`<li class="r-plain"><span>${RELIC_DEFS.aftershock.name}: the farthest line again</span>${figure(beat.points)}</li>`);
         break;
-      case 'bonus':
-        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null ? `: ${playedName(beat.position)} plays once more` : ''}</span>${figure(beat.points)}</li>`);
+      case 'equilibrium':
+        measure.push(`<li>Equilibrium reached. Later scores this Measure are multiplied by ${EQUILIBRIUM_FACTOR}.</li>`);
         break;
+      case 'bonus': {
+        if (beat.relics.includes('equilibrium')) {
+          const base = beat.points / BigInt(EQUILIBRIUM_FACTOR - 1);
+          rows.push(`<li class="r-plain"><span>${beat.label}<small>${fullPoints(String(base))} ×${EQUILIBRIUM_FACTOR} = ${fullPoints(String(base + beat.points))} for the whole action</small></span>${figure(beat.points)}</li>`);
+          break;
+        }
+        let replay = '';
+        if (beat.label === RELIC_DEFS['the-returning-note'].name && beat.position != null) {
+          // Older saved breakdowns carry only the exact award, always five times the replay.
+          const base = beat.returningBase ?? beat.points / BigInt(RETURNING_NOTE_FACTOR);
+          replay = `: ${playedName(beat.position)} plays once more<small>${fullPoints(String(base))} ×${RETURNING_NOTE_FACTOR} · outside the mill multipliers</small>`;
+        }
+        rows.push(`<li class="r-plain"><span>${beat.label}${beat.count > 1 ? `, ${beat.count} lines` : ''}${replay}</span>${figure(beat.points)}</li>`);
+        break;
+      }
       case 'instrument':
         rows.push(`<li class="r-plain"><span>${beat.label}, ${beat.mills.length} ${beat.mills.length === 1 ? 'line' : 'lines'}</span>${figure(beat.points)}</li>`);
         break;
       case 'growth':
+        if (beat.investmentPaid) investment = beat.investmentPaid;
         for (const grown of beat.stones) {
-          const who = grown.slot != null ? 'The drawn stone' : stoneName(stoneById(grown.stoneId));
-          kept.push(`<li><span>${who}: base ${grown.before} → <b>${grown.after}</b></span><i>${grown.sources.map((source) => `${source.label} +${source.amount}`).join(', ')}</i></li>`);
+          let who = stoneName(stoneById(grown.stoneId));
+          if (grown.slot != null) {
+            if (record.motion.kind !== 'discard') who = `Hand slot ${grown.slot + 1}`;
+            else who = grown.stoneId === record.motion.stoneId ? 'The returned stone' : 'The drawn stone';
+          }
+          const doubled = grown.sources.find(source => source.label === 'Malachite');
+          const intermediate = doubled && doubled.amount !== grown.before ? `${doubled.amount} → ` : '';
+          const changes = grown.sources.filter(source => source !== doubled)
+            .map(source => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`);
+          if (doubled) changes.push('Malachite ×2');
+          const gains = stoneById(grown.stoneId)?.spectral ? temporary : kept;
+          gains.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
         }
         for (const gain of beat.relicGains ?? []) {
           kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
         }
         break;
+      case 'circlet':
+      case 'compass':
+        fates.push(`<li>${RELIC_DEFS[beat.kind === 'compass' ? 'the-compass' : 'the-circlet'].name} · ${beat.message}.</li>`);
+        break;
       case 'phoenix':
         kept.push(`<li><span>${beat.returned.length === 1 ? 'One stone returned' : `${beat.returned.length} stones returned`} from the discard pile to the bag: base +${beat.amount} each</span><i>${RELIC_DEFS['the-phoenix'].name}</i></li>`);
+        break;
+      case 'painted':
+        kept.push(`<li><span>${painterResult(beat.dye)}</span><i>${RELIC_DEFS.painter.name}</i></li>`);
         break;
       case 'brushed':
         fates.push(`<li>${RELIC_DEFS['the-limners-brush'].name} made the drawn stone wild until it is played.</li>`);
@@ -5847,7 +6739,8 @@ export function reckoningMarkup(record: Reckoned): string {
       case 'fate':
         for (const place of beat.spent) fates.push(`<li>${stoneName(stoneAt(place.position))} burnt out until the Measure ends.</li>`);
         for (const place of beat.absorbed) fates.push(`<li>${INTRINSIC_DEFS.eclipse.name} took in ${stoneName(stoneAt(place.position))} until the Measure ends.</li>`);
-        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered: gone until the Measure ends.</li>`);
+        for (const place of beat.fadedGhosts ?? []) fates.push(`<li>Unstable shattered ${stoneName(stoneAt(place.position))}.</li>`);
+        for (const place of beat.shattered) fates.push(`<li>${stoneName(stoneAt(place.position))} shattered and ${beat.relics.includes('black-testament') ? 'will return next Measure' : 'is gone for the rest of this Attempt'}.</li>`);
         for (const place of beat.spared) fates.push(`<li>Sanctuary: ${stoneName(stoneAt(place.position))} stays on the board.</li>`);
         for (const place of beat.returned) fates.push(`<li>${RELIC_DEFS['second-life'].name} returned ${stoneName(stoneAt(place.position))}.</li>`);
         break;
@@ -5856,6 +6749,9 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
       case 'seals':
         measure.push(`<li>${beat.opened.map((seal) => SEAL_DEFS[seal.kind].name).join(', ')} opened.</li>`);
+        break;
+      case 'geodes':
+        for (const { nature, amount } of beat.opened) kept.push(`<li><span>A Geode opened: <b>${INTRINSIC_DEFS[nature].name}</b></span><i>+${amount} base</i></li>`);
         break;
       case 'cracked':
         measure.push(`<li>${beat.positions.length === 1 ? 'A Fracture cracked' : `${beat.positions.length} Fractures cracked`}.</li>`);
@@ -5874,22 +6770,33 @@ export function reckoningMarkup(record: Reckoned): string {
         break;
     }
   }
+  if (investment) {
+    const { count, cost, before, after } = investment;
+    const quantity = count > 1 ? ` · ${count} stones at $${cost / count} each` : '';
+    purse.push(`<li><span>Malachite investment${quantity}</span><b>−$${cost}</b></li>`,
+      `<li><span>Purse at purchase</span><b>$${before} → $${after}</b></li>`);
+  }
   const scored = record.beats.reduce((sum, beat) => sum + pointsOf(beat), 0n);
   const long = formatPoints(record.total) !== record.total;
   const section = (title: string, items: string[], kind: string) => (items.length ? `<h4>${title}</h4><ul class="${kind}">${items.join('')}</ul>` : '');
   const MOTIONS: Record<Reckoned['motion']['kind'], string> = {
     move: 'a stone moved', place: 'a stone placed', discard: 'a discard', exchange: 'The Lodestone', procession: 'The Procession',
     altar: 'The Sacrificial Altar', invert: 'The Smaragdine Tablet', transmute: 'The Great Work', retort: 'The Retort',
-    pull: 'a stone pulled',
+    pull: 'a stone pulled', wheel: 'Llull’s Wheels',
   };
-  const motion = MOTIONS[record.motion.kind] ?? 'an action';
+  const motion = record.motion.inscription ? STONE_DEFS[record.motion.inscription].name : record.motion.engraving ? ENGRAVING_DEFS[record.motion.engraving].name : MOTIONS[record.motion.kind] ?? 'an action';
+  const sums = ENGRAVED && lines.length > 1 && lines.reduce((n, line) => n + line.points, 0n) === scored
+    ? lines.map((line, i) => [`Line ${roman(i + 1)}`, line.points] as const)
+    : contributions(record);
   return `<div class="reckon-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="reckon-title">
     <p class="hand-eyebrow">The reckoning · Measure ${roman(record.round)} · ${motion}</p>
     <h2 class="hand-title" id="reckon-title">${figure(scored)}</h2>
-    <p class="reckon-from">${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
+    <p class="reckon-sums">${sums.map(([name,value]) => `<span title="${fullPoints(value.toString())}">${name} ${formatPoints(value.toString())}</span>`).join(' + ')}</p>
+    <p class="reckon-from">${ENGRAVED ? 'Measure score ' : ''}${figure(record.before, '')} → ${figure(record.after, '')}${long ? `<span class="reckon-full">+${fullPoints(record.total)} in full</span>` : ''}</p>
     ${rows.length ? `<ol class="reckon-lines">${rows.join('')}</ol>` : '<p class="hand-note">Nothing scored.</p>'}
+    ${section('Until the ghost fades', temporary, 'reckon-kept')}
     ${section('Lasts for the rest of the Attempt', kept, 'reckon-kept')}
-    ${section('To the purse', purse, 'reckon-purse')}
+    ${section(investment ? 'Purse' : 'Money earned', purse, 'reckon-purse')}
     ${section('Stones', fates, 'reckon-notes')}
     ${section('The Measure', measure, 'reckon-notes')}
     ${section('Actions', actions, 'reckon-notes')}
@@ -5899,15 +6806,15 @@ export function reckoningMarkup(record: Reckoned): string {
 }
 
 /**
- * The record of a kept Measure, laid over its board: what it asked and what it scored, its largest action
+ * The record of a kept Measure, laid over its board: its target and score, its largest action
  * and its formations, and what it paid. Folded, a slip at the foot of the board with the way on.
  */
 const TIMES_WORDS: Record<number, string> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times', 7: 'seven times', 8: 'eight times', 9: 'nine times' };
 
-export function keptMarkup(record: RecordModel, boardName: string): string {
+export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pick<DegreeDisplay, 'level' | 'lines'>): string {
   const kept = record.measure;
   const n = roman(kept.round);
-  const onward = record.onward === 'victory' ? 'To the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
+  const onward = record.onward === 'victory' ? 'Back to the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
   const onwardKey = keyButton('record-onward', onward, 'gilt kept-onward');
   if (record.folded) {
     return `<div class="kept-slip">
@@ -5919,17 +6826,24 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       ${onwardKey}
     </div>`;
   }
-  const over = toBig(kept.score) - toBig(kept.target);
+  const target = toBig(kept.target);
+  const total = toBig(kept.score);
+  const over = total - target;
+  const size = ENGRAVED && degrees ? sealSize(kept.round, degrees.level) : 0;
+  const lines = Math.min(size, degrees?.lines ?? 0);
+  const opening = size ? openingTarget(kept.round, degrees?.level) : '';
+  // Older records can lack the lines that set their target. Never infer a reduction.
+  const seal = size && lines && openingTarget(kept.round, degrees?.level, lines) === kept.target
+    ? `<p class="kept-seal">Seal ${roman(kept.round / 3)} · ${lines} distinct ${lines === 1 ? 'line' : 'lines'} · Target ${formatPoints(opening)} → ${formatPoints(kept.target)}</p>` : '';
   // How it was kept, in the measure of the target: scraped past, cleared, or overwhelmed.
-  const crossing = crossingOf(toBig(kept.score), toBig(kept.target));
-  const times = toBig(kept.target) > 0n ? toBig(kept.score) / toBig(kept.target) : 0n;
-  const margin = over <= 0n ? 'exactly on the target'
-    : crossing === 'narrow' ? `${figure(over, '')} beyond the target, narrowly`
-    : crossing === 'overwhelming' ? `${TIMES_WORDS[Number(times)] ?? `${formatPoints(times.toString())} times`} the target`
-    : `${figure(over, '')} beyond the target`;
+  const crossing = crossingOf(total, target);
+  const times = target > 0n ? total / target : 0n;
+  const margin = over <= 0n ? 'Target met exactly'
+    : crossing === 'overwhelming' && target > 0n && over % target === 0n ? `${TIMES_WORDS[Number(times)] ?? `${formatPoints(times.toString())} times`} the target`
+    : `${figure(over, '')} ${over === 1n ? 'point' : 'points'} above target`;
   // The largest action leads the figures when it carried the Measure, or was the Attempt's largest yet.
   const carried = toBig(kept.best) > 0n && toBig(kept.best) * 2n >= toBig(kept.score);
-  const bestNote = record.attemptBest ? '<i class="kept-best">the largest of the Attempt so far</i>' : '';
+  const bestNote = record.attemptBest ? '<i class="kept-best">Best this Attempt</i>' : '';
   const formations = FORMATION_IDS.filter((id) => kept.formations[id] > 0)
     .map((id) => `<li>${FORMATION_DEFS[id].name}${kept.formations[id] > 1 ? ` <i>×${kept.formations[id]}</i>` : ''}</li>`).join('');
   const chalice = kept.chalice ?? 0;
@@ -5942,40 +6856,32 @@ export function keptMarkup(record: RecordModel, boardName: string): string {
       <p class="hand-eyebrow">${boardName} · the record</p>
       <h2 class="hand-title" id="kept-title">Measure ${n}, complete${underline(kept.round + 3)}</h2>
       ${recordChallengeMarkup(kept.measure)}
-      <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
-      <p class="kept-margin ${crossing}">${margin}</p>
-      <dl class="kept-figures">
-        <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
-        <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Largest action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
-        <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
-      </dl>
-      <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
-      <h4 class="kept-purse-head">To the purse${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
-      <ul class="kept-purse">
-        <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
-        ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
-        ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
-        ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
-        ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
-        ${kept.omenRelics > 0 ? `<li class="note omen" style="--i:3"><span>The Omen leaves ${relics} in the case.</span></li>` : ''}
-        <li class="now" style="--i:4"><span>In the purse now</span><b>$${record.purse}</b></li>
-      </ul>
+      <div class="kept-result">
+        <p class="kept-score"><b>${figure(kept.score, '')}</b><span><i>of</i> ${figure(kept.target, '')}</span>${LOOK_NEW ? readingSketch(crossing, over <= 0n, kept.round) : ''}</p>
+        <p class="kept-margin ${crossing}">${margin}</p>
+        ${seal}
+        <dl class="kept-figures">
+          <div><dt>Mills scored</dt><dd>${kept.mills}</dd></div>
+          <div${carried || record.attemptBest ? ' class="lead"' : ''}><dt>Best action</dt><dd>${figure(kept.best, '')}${bestNote}</dd></div>
+          <div><dt>Actions left</dt><dd>${kept.actionsLeft}</dd></div>
+        </dl>
+        <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
+      </div>
+      <div class="kept-payment">
+        <h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
+        <ul class="kept-purse">
+          <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
+          ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
+          ${chalice > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['the-overflowing-chalice'].name}</span><b>+$${chalice}</b></li>` : ''}
+          ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
+          ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
+          ${kept.omenRelics > 0 ? `<li class="kept-reward omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
+          <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
+        </ul>
+      </div>
     </div>
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
   </div>`;
-}
-
-/** A very long mill on the sheet: one row per stone, with how many times it played. */
-function gatherTouches(beat: Extract<Beat, { kind: 'mill' }>): Extract<Beat, { kind: 'mill' }>['touches'] {
-  const byStone = new Map<string, Extract<Beat, { kind: 'mill' }>['touches'][number]>();
-  for (const touch of beat.touches) {
-    const held = byStone.get(touch.stoneId);
-    if (held) {
-      held.amount += touch.amount;
-      held.count += touch.count;
-    } else byStone.set(touch.stoneId, { ...touch });
-  }
-  return [...byStone.values()];
 }
 
 /** What a formation is worth to the practitioner now, as the Ledger and the Workshop print it. */
@@ -5992,7 +6898,7 @@ interface Standing {
   practice: number;
   need: number;
   completions: number;
-  rosetta: boolean;
+  rosetta: number;
 }
 
 function standingOf(model: Model, id: FormationId): Standing {
@@ -6013,12 +6919,12 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure),
+    rosetta: rosettaDoubles(atWork(model), model.phase, model.challenge.measure, model.relicsSpent) ? copies(model.relics, 'the-rosetta-stone') : 0,
   };
 }
 
-/** "+135", "+100 per line", "+350 award": a formation's bonus at a level, as the Ledger prints it. */
-function bonusText(id: FormationId, level: number, rosetta = false): string {
+/** A formation’s bonus at a level, including the unit for a Double Mill. */
+function bonusText(id: FormationId, level: number, rosetta: boolean | number = false): string {
   const amount = formationBonus(id, level, rosetta);
   const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
   return id === 'double' ? `${printed} per line` : printed;
@@ -6047,6 +6953,78 @@ function levelMark(id: FormationId, level: number, practice: number, need: numbe
   return `<span class="level-mark" data-tip="formation" data-formation="${id}" tabindex="0" aria-label="${FORMATION_DEFS[id].name}: mastery ${roman(level)}, practice ${practice} of ${need} toward ${roman(level + 1)}">${levelRing(level, seed)}${practicePips(practice, need)}</span>`;
 }
 
+/** Show how many pairs, sets or rings have scored in the current Measure. */
+function collectedThisMeasure(id: FormationId, awards: Model['boardAwards']): string {
+  if (!awards) return '';
+  if (id === 'spectrum' || id === 'reflection') {
+    const count = awards[id];
+    const unit = id === 'reflection' ? 'pair' : 'set';
+    return count ? `${count} ${unit}${count === 1 ? '' : 's'} this Measure` : '';
+  }
+  if (id !== 'perfect-ring') return '';
+  const count = awards.rings.filter(Boolean).length;
+  return count ? `${count} of ${awards.rings.length} rings this Measure` : '';
+}
+
+/** The Ledger describes the move or shape. Scoring exceptions are in the Codex. */
+const LEDGER_RULES: Record<FormationId, string> = {
+  simple: 'Form a mill that shares no stones with another mill.',
+  linked: 'Form a mill that shares a stone with another mill.',
+  restoration: 'Break a mill and reform it.',
+  double: 'Form two mills at once.',
+  exchange: 'Move a stone out of one mill to form another.',
+  bridge: 'Connect two separate mills with a third.',
+  reflection: 'Form two mills of the same color directly opposite each other.',
+  spectrum: 'Have a red, a blue and a green mill at once.',
+  'perfect-ring': 'Complete all four sides of a ring.',
+};
+
+/** The printed bonus precedes breakthroughs, which apply to the entire line or board formation. */
+export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: Model['boardAwards'], dichroscope = false): string {
+  const worth = ledgerBonus(id, now);
+  const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
+    : id === 'reflection' ? 'per pair' : id === 'spectrum' ? 'per set' : 'per mill';
+  const amount = (value: number) => `+${value > 99999 ? formatPoints(value) : fullPoints(value)}`;
+  const current = formationBonus(id, now.level, now.rosetta);
+  const gain = formationBonus(id, now.level + 1, now.rosetta) - current;
+  const factor = now.factor > 1 ? `<b class="factor">×${now.factor}</b>` : '';
+  const collected = collectedThisMeasure(id, awards);
+  const scored = now.completions === 1 ? 'Scored once' : `Scored ${now.completions} times`;
+  let note = now.completions ? `<p class="count">${scored}</p>` : '';
+  if (collected) note = `<p class="count paid">${collected}</p>`;
+  if (now.suppressed) {
+    note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
+  }
+  let rule = id === 'reflection' && dichroscope
+    ? 'Form two mills directly opposite each other. Their colors can differ.'
+    : LEDGER_RULES[id];
+  if (id === 'double' && !now.forgotten) {
+    rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
+  }
+  return `<p class="worth${id === 'double' ? ' double-worth' : ''}${worth >= 10000 ? ' long-worth' : ''}">
+      <b class="bonus">${amount(worth)}</b><span class="unit">${unit}</span>${now.suppressed ? '' : factor}
+    </p>
+    <p class="practice-line">Practice&nbsp;<b>${now.practice}/${now.need}</b>${now.suppressed ? '' : `<span><b>${amount(gain)}</b> per level</span>`}</p>
+    ${note}
+    <p class="rule">${rule}</p>`;
+}
+
+function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean): string {
+  const rule = dichroscope
+    ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
+    : FORMATION_DEFS[id].requirement;
+  const board = BOARD_FORMATIONS.includes(id);
+  const worth = ledgerBonus(id, now);
+  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
+  const owned = bonusText(id, now.level, now.rosetta);
+  const factor = now.suppressed ? 1 : now.factor;
+  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  return `<p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
+      <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
+      ${note ? `<p class="omen-note">${note}</p>` : ''}
+      <p class="rule">${rule}</p>`;
+}
+
 /**
  * One formation in the Ledger. Its mastery, the bonus that brings and its breakthrough stand largest;
  * then the practice toward the next level, how often it has been completed, what else the level gives,
@@ -6056,21 +7034,14 @@ function levelMark(id: FormationId, level: number, practice: number, need: numbe
 function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boolean): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
-  const board = BOARD_FORMATIONS.includes(id);
-  const worth = now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
-  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
-  const owned = bonusText(id, now.level, now.rosetta);
-  const factor = now.suppressed ? 1 : now.factor;
-  const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
+  const dichroscope = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model);
   return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
-    <div class="sketch-box">${formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}</div>
+    <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}${skyFinds().stars.includes(id) ? starMark(id) : ''}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
-      <p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
-      <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
-      ${note ? `<p class="omen-note">${note}</p>` : ''}
-      <p class="rule">${def.requirement}</p>
+      ${ENGRAVED ? engravedLedgerDetails(id, now, model.boardAwards, dichroscope)
+        : paintedLedgerDetails(model, id, now, dichroscope)}
     </div>
   </article>`;
 }
@@ -6103,27 +7074,29 @@ function foremostOf(model: Model): FormationId | null {
   return best;
 }
 
-/**
- * The Ledger opens out to three pages, one row of formations each: a line alone or beside another;
- * the craft of a single action; the board as a whole. The third page folds out from the second.
- */
+function ledgerBonus(id: FormationId, now: Standing): number {
+  return now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
+}
+
+/** Read down each page, then across. Multipliers are printed separately. */
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
-  const [lines, craft, board] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
+  const pages = formationRows(id => ledgerBonus(id, standingOf(model, id)));
+  const [left, middle, right] = pages.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
   // The engraved edition lays the Ledger on a folding plate of its own, over plate II.
-  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf(pages)}</div>` : ''}
     <div class="page left">
-      <p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
-      <h2 class="hand-title">Formations${underline(11, true)}</h2>
-      ${lines}
+      ${ENGRAVED ? '<div class="ledger-heading">' : ''}<p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
+      <h2 class="hand-title">Formations${underline(11, true)}</h2>${ENGRAVED ? '<button type="button" class="ledger-close" data-act="close-ledger" aria-label="Close Formations">Close</button></div>' : ''}
+      ${left}
     </div>
     <div class="spine" aria-hidden="true"></div>
     <div class="page middle">
-      ${craft}
+      ${middle}
     </div>
     <div class="fold" aria-hidden="true"></div>
     <div class="page right">
-      ${board}
+      ${right}
       <button type="button" class="ribbon" data-act="close-ledger">close the book</button>
     </div>
   </div>`;
@@ -6141,6 +7114,8 @@ const EERIE = ['jar', 'idol', 'dim', 'swing', 'floor'] as const;
 
 /** One ware in the case, and everything its bay and its label say about it. */
 interface WareFacts {
+  motionId: MotionId;
+  motionVariant?: Color | StudyKind;
   kind: WareKind;
   offer: number;
   name: string;
@@ -6150,72 +7125,27 @@ interface WareFacts {
   rule: string;
   price: number;
   sold: boolean;
+  /** Set apart for the next Workshop, so off this stand. */
+  reserved?: true;
   /** Why it cannot be bought now: the purse is short, every stone already carries it, a study was taken. */
   why: string | null;
   /** What the key says: Buy, or the choice that comes before anything is paid. */
   verb: string;
   /** The shelf's few words, for the slip by the purse. */
   placard: string;
-  /** What you already carry that its own words, or theirs, name: never a judgement of worth. */
-  kin?: Kin;
   /** A plate of its own over the bay, in place of its kind's: an Advanced Study, a Breakthrough. */
   plate?: { title: string; sub: string };
   /** A finer kind of ware, for its card's dress: `advanced`, `breakthrough`. */
   variant?: string;
+  reveal?: Rarity;
   /** Worn where a rarity would be: "advanced", "first breakthrough". Not a rarity. */
   badge?: string;
   /** A study's change, large on its card: the bonus from and to, or the breakthrough's multiplier. */
   gain?: { head: string; figure: string };
+  /** Copies of this relic already in the case. */
+  held?: number;
   /** His catalogue number for it, unique on the stand. */
   lot?: number;
-}
-
-/**
- * A ware's kin among what you carry, read from the rules' own words: a relic that names this stone's
- * nature or this study's formation, or, for a relic on offer, the relics that name what it names and the
- * stones of that nature already in the bag. A shared word is a mechanical tie, not a recommendation;
- * nothing here weighs one ware above another.
- */
-export interface Kin {
-  relics: RelicId[];
-  /** Stones in the bag of a nature the ware names. */
-  bag: number;
-  /** The nature or formation shared, for the label read aloud. */
-  terms: string[];
-}
-
-const KIN_TERMS: string[] = [
-  ...INTRINSIC_IDS.map((id) => INTRINSIC_DEFS[id].name).filter((name) => name !== 'Stone'),
-  ...STONE_TYPES.map((type) => STONE_DEFS[type].name).filter((name) => name !== 'Uninscribed'),
-  ...FORMATION_IDS.map((id) => FORMATION_DEFS[id].name),
-];
-const kinCache = new Map<string, string[]>();
-/** The natures, inscriptions and formations a rule names, singly or in the plural. */
-function namedIn(text: string): string[] {
-  let found = kinCache.get(text);
-  if (!found) {
-    found = KIN_TERMS.filter((term) => new RegExp(`(^|[^\\w])${term}s?(?![\\w])`).test(text));
-    kinCache.set(text, found);
-  }
-  return found;
-}
-
-export function kinOf(model: Pick<Model, 'relics' | 'stones'>, terms: string[], own?: RelicId): Kin | undefined {
-  if (!terms.length) return undefined;
-  const relics = model.relics.filter((id) => id !== own && namedIn(RELIC_DEFS[id].effect).some((term) => terms.includes(term)));
-  const natures = INTRINSIC_IDS.filter((id) => terms.includes(INTRINSIC_DEFS[id].name));
-  const bag = own ? model.stones.filter((stone) => natures.includes(intrinsicOf(stone))).length : 0;
-  return relics.length || bag ? { relics: relics.slice(0, 3), bag, terms: natures.map((id) => INTRINSIC_DEFS[id].name) } : undefined;
-}
-
-function kinMarkup(kin: Kin | undefined, seed: number): string {
-  if (!kin) return '';
-  const said = [
-    ...kin.relics.map((id) => RELIC_DEFS[id].name),
-    ...(kin.bag ? [`the ${kin.bag === 1 ? 'one' : kin.bag} ${kin.terms.join(' or ')} in your bag`] : []),
-  ].join(', ');
-  const chips = kin.relics.map((id, index) => `<span class="kin-relic">${relicMedallion(id, seed + index)}</span>`).join('');
-  return `<span class="ware-kin" role="note" aria-label="Works with ${said}" title="Works with ${said}">${chips}${kin.bag ? `<i class="kin-bag">${kin.bag}</i>` : ''}</span>`;
 }
 
 /** What The Inheritance adds to a new stone, as the engine reckons it. */
@@ -6223,7 +7153,95 @@ function inheritance(model: Pick<Model, 'relics' | 'stones'>): number {
   return inheritanceBonus(model.relics, model.stones);
 }
 
+function censusNote(model: Pick<Model, 'stones'>, count: number): string {
+  return `${model.stones.length} owned · +${censusBonus(model.stones.length) * count} per stone.`;
+}
+
+// Scale only the original amounts. A scaled +10 may itself look like the next +20.
+function stackedPoints(rule: string, count: number): string {
+  return rule.replace(/\+(\d+)/g, (_, amount) => '+' + Number(amount) * count);
+}
+
+function cutRule(id: StoneType, n: number): string {
+  const ability = STONE_DEFS[id].ability;
+  if (n < 2) return ability;
+  switch (id) {
+    case 'amber': return `Permanently gains ${2*n} base value after each action on the board.`;
+    case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
+    case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
+    case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
+    case 'amethyst': return ability.replace('50%', 50*n + '%');
+    case 'topaz': return ability.replace('$2', '$' + 2*n);
+    case 'opal': return `Scores ×${2n ** BigInt(n)} per different inscription on its partners, up to ×${8n ** BigInt(n)}.`;
+    case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
+    case 'mercury': case 'sapphire': return stackedPoints(ability, n);
+    case 'golden': return `Earn $${n} whenever this stone scores, or $${2*n} when placed to form the mill.`;
+    default: return `Each of ${n} copies applies. ${ability}`;
+  }
+}
+
+function markRule(id: EngravingId, n: number): string {
+  const effect = ENGRAVING_DEFS[id].effect;
+  if (n < 2) return effect;
+  switch (id) {
+    case 'royal': return `The stone here scores ×${2n ** BigInt(n)} its own points, or ×${3n ** BigInt(n)} at 60 base or more.`;
+    case 'gilded': return effect.replace('$2', '$' + 2*n);
+    case 'empowered': return stackedPoints(effect, n);
+    case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
+    case 'discovery': return stackedPoints(effect, n).replace('$2', '$' + 2*n);
+    case 'anchor': case 'keystone': case 'reservoir': return stackedPoints(effect, n);
+    case 'amplifying-seal': return `Per copy · ${effect}`;
+    case 'pyre': return `Direct red mills here score ×${3n ** BigInt(n)}. Offer one red stone for ×${9n ** BigInt(n)} instead.`;
+    case 'orchard': return effect.replace('+15', '+' + 15*n);
+    case 'reversal': return `Swap from here up to ${n} times for free between normal actions. Reversals share the count.`;
+    case 'echo': return `The stone here scores ${2*n} additional times on its first direct mill each action. These scorings cannot trigger more.`;
+    case 'momentum': case 'palimpsest': return effect.replace('×2', '×' + 2n ** BigInt(n));
+    default: return `Each of ${n} copies applies. ${effect}`;
+  }
+}
+
+function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying = false): string {
+  const held = copies(model.relics, id);
+  const n = held + Number(buying);
+  let effect = RELIC_DEFS[id].effect;
+  const gift = buying && relicNatureGift(id);
+  if (gift) {
+    const count = Math.min(gift.count, model.stones.filter(stone => canGainNature(stone)).length);
+    const choice = count ? naturePrompt(gift.nature, count) + '.' : 'No eligible plain Stone in your bag.';
+    effect = effect.replace(/When you gain this relic, .+$/, choice);
+  }
+  if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} ${model.relics.length === 1 ? 'copy' : 'copies'}.`;
+  if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} ${model.stones.length === 1 ? 'stone' : 'stones'}.`;
+  if (n > 1) {
+    const prefix = buying ? `Copy ${n}. ` : '';
+    if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
+    else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
+    else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
+    else if (id === 'the-turnstile' || id === 'the-abutments' || id === 'the-twin-cupels') effect = effect.replace('2 actions', 2*n + ' actions');
+    else if (id === 'the-silver-diptych') effect = effect.replace('scores again', `scores ${2*n} additional times`);
+    else if (['the-memory-glass', 'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
+      effect = effect.replace(/\+(\d+)/, (_, points) => '+' + Number(points) * n);
+    }
+    else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
+    else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling',
+      'the-golden-chain', 'the-plumb-line', 'the-peacocks-tail', 'solomons-circle', 'the-tetraktys', 'the-drained-flask', 'the-lituus'].includes(id)) {
+      effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
+      if (id === 'the-keystone') effect = effect.replace('one level', n + ' levels');
+    } else if (id !== 'philosophers-cabinet' && id !== 'second-creation') effect = `Per copy · ${effect}`;
+    effect = prefix + effect;
+  }
+  return effect + (id === 'the-grand-census' ? ' ' + censusNote(model, n) : '');
+}
+
 function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
+  const facts = plainFacts(model, kind, offer);
+  const shop = model.shop;
+  if (!facts || !shop) return facts;
+  const lists = { stock: shop.stock, relic: shop.relics, bonus: shop.bonus, stone: shop.stones, service: shop.services, engraving: shop.engravings, mastery: shop.mastery };
+  return lists[kind]?.[offer]?.reserved ? { ...facts, reserved: true } : facts;
+}
+
+function plainFacts(model: Model, kind: WareKind, offer: number): WareFacts | null {
   const shop = model.shop;
   if (!shop) return null;
   const seed = model.round * 97;
@@ -6235,29 +7253,29 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = INTRINSIC_DEFS[innate];
     const color = item.stone.color;
     // What the stone is worth once bought, as buyStock reckons it: Whetstone's edge, then The Inheritance.
-    const whet = model.relics.includes('whetstone') ? WHETSTONE_GROWTH : 0;
+    const whet = copies(model.relics, 'whetstone') * WHETSTONE_GROWTH;
     const inherited = inheritance(model);
     const parts = [`${item.stone.baseValue}`, ...(whet ? [`${whet} from ${RELIC_DEFS.whetstone.name}`] : []), ...(inherited ? [`${inherited} from ${RELIC_DEFS['the-inheritance'].name}`] : [])];
     return {
-      kind, offer, name: def.name, rarity: item.stone.rarity ?? def.rarity,
+      kind, offer, name: color === 'prismatic' && innate === 'stone' ? 'Prismatic Stone' : def.name, rarity: item.stone.rarity ?? def.rarity,
+      motionId: `stock:${innate}`, motionVariant: color,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
-      rule: `<i class="swatch ${color}">${colorName(color)[0].toUpperCase()}${colorName(color).slice(1)}</i>, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${def.ability}`,
+      rule: `${colorSwatch(color, true)}, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
-      kin: kinOf(model, [def.name].filter((name) => name !== 'Stone')),
     };
   }
   if (kind === 'stone') {
     const item = shop.stones[offer];
     if (!item) return null;
     const def = STONE_DEFS[item.type];
-    const noneLeft = model.stones.every((stone) => hasEnhancement(stone, item.type));
+    const noneLeft = !repeatCut(item.type) && model.stones.every((stone) => hasEnhancement(stone, item.type));
     const price = inscriptionPrice(item.type);
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `stone:${item.type}`,
       art: punchDie(item.type, offer),
-      rule: def.ability,
+      rule: def.ability + (stacking() ? repeatCut(item.type) ? ' Repeatable.' : ' Once per stone.' : ''),
       price, sold: item.sold, why: noneLeft ? 'all cut' : short(price), verb: 'Choose a stone', placard: 'cut into a stone',
-      kin: kinOf(model, [def.name]),
     };
   }
   if (kind === 'service') {
@@ -6270,9 +7288,10 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const fewest = item.id === 'cull' && model.stones.length <= MIN_BAG;
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `service:${item.id}`,
       art: serviceTicket(item.id, seed + offer),
-      rule: def.effect,
-      price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'one job on a stone',
+      rule: carve ? `Choose a red, blue or green stone to add to your bag. It starts with base value ${BASE_VALUE + inheritance(model)} and no inscriptions.` : def.effect,
+      price, sold: item.sold, why: fewest ? 'too few' : short(price), verb: carve ? 'Choose a color' : 'Choose a stone', placard: 'stone service',
     };
   }
   if (kind === 'relic' || kind === 'bonus') {
@@ -6281,10 +7300,11 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = RELIC_DEFS[item.id];
     return {
       kind, offer, name: def.name, rarity: def.rarity,
+      motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
-      rule: def.effect,
-      price: relicPrice(item.id), sold: item.sold, why: short(relicPrice(item.id)), verb: 'Buy', placard: 'hangs on your rack',
-      kin: kinOf(model, namedIn(def.effect), item.id),
+      held: copies(model.relics, item.id),
+      rule: relicRule(item.id, model, !item.sold),
+      price: relicPrice(item.id, model.degrees?.level), sold: item.sold, why: short(relicPrice(item.id, model.degrees?.level)), verb: 'Buy', placard: 'hangs on your rack',
     };
   }
   if (kind === 'engraving') {
@@ -6293,24 +7313,26 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
     const def = ENGRAVING_DEFS[item.id];
     return {
       kind, offer, name: def.name, rarity: null,
+      motionId: `engraving:${item.id}`,
       art: stencilPlate(item.id, offer),
-      rule: def.effect,
-      price: def.price, sold: item.sold, why: short(def.price), verb: 'Choose a point', placard: 'cut into a point',
+      rule: def.effect + (stacking() ? repeatMark(item.id) ? ' Repeatable.' : ' Once per point.' : '') + (item.id === 'lens' ? ` Eligible stones: ${lensStones(model.stones).length}.` : ''),
+      price: def.price, sold: item.sold, why: engravable(model, item.id) ? short(def.price) : 'No eligible point', verb: 'Choose a point', placard: 'cut into a point',
     };
   }
   const item = shop.mastery[offer];
   if (!item) return null;
   const card = studyCard(model, item.id, item.type ?? 'study', item.sold ? item.at : undefined);
-  const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold)) && !item.sold;
+  const taken = (shop.visit?.studied || shop.mastery.some((entry) => entry.sold && !entry.reserved)) && !item.sold;
   const price = card.price ?? 0;
   return {
     kind, offer, name: FORMATION_DEFS[item.id].name, rarity: null,
+    motionId: `mastery:${item.id}`, motionVariant: item.type ?? 'study',
     art: card.art,
     rule: card.rule,
-    price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one a visit',
-    kin: kinOf(model, [FORMATION_DEFS[item.id].name]),
+    price, sold: item.sold, why: taken ? 'one a visit' : card.price == null ? 'not ready' : short(price), verb: 'Buy', placard: 'one study per visit',
     plate: card.plate,
     variant: card.variant,
+    reveal: card.reveal,
     badge: card.badge,
     gain: card.gain,
   };
@@ -6322,10 +7344,10 @@ function wareFacts(model: Model, kind: WareKind, offer: number): WareFacts | nul
  * it multiplies and the mastery it asks. A sold card is drawn from the level it was bought at (`at`), not
  * from the level the purchase has raised it to.
  */
-function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; badge?: string; gain?: { head: string; figure: string } } {
+function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level: number; tier: number }): { art: string; rule: string; price: number | null; plate: { title: string; sub: string }; variant?: string; reveal?: Rarity; badge?: string; gain?: { head: string; figure: string } } {
   const def = FORMATION_DEFS[id];
   const level = at?.level ?? model.mastery[id];
-  const rosetta = model.relics.includes('the-rosetta-stone');
+  const rosetta = copies(model.relics, 'the-rosetta-stone');
   const board = BOARD_FORMATIONS.includes(id);
   const tier = Math.max(0, Math.min(BREAKTHROUGHS.length, at?.tier ?? model.progress.breakthroughs[id] ?? 0));
   const seed = hash(id) % 97;
@@ -6337,32 +7359,36 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
       ? `Every ${def.name} award scores ${whole} its normal value.`
       : `All ${def.name}${id === 'double' ? ' lines' : 's'} score ${whole} their normal direct value${id === 'double' ? ', each line once' : ''}.`;
     return {
-      art: `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
+      reveal: next?.tier === 3 ? 'legendary' : 'rare',
+      art: ENGRAVED && next ? breakthroughArt(id, next, seed) : `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
       rule: next
         ? `<span class="study-card"><b class="study-head">${next.name}</b><span class="study-gain">×${factor} → ×${next.factor}</span><span class="study-line">${what}</span><span class="study-line quiet">Mastery ${roman(next.level)} required.</span></span>`
         : `<span class="study-card"><span class="study-line">All three breakthroughs bought.</span></span>`,
       price: next && level >= next.level ? next.price : null,
-      plate: { title: 'Breakthrough', sub: 'multiplies a formation' },
+      plate: { title: ENGRAVED && next ? next.name : 'Breakthrough', sub: 'multiplies a formation' },
       variant: 'breakthrough',
-      badge: 'breakthrough',
+      badge: ENGRAVED ? undefined : 'breakthrough',
       gain: next ? { head: next.name, figure: `×${factor} → ×${next.factor}` } : undefined,
     };
   }
   const levels = STUDY_LEVELS[kind];
   const to = level + levels;
-  const from = formationBonus(id, level, rosetta);
-  const after = formationBonus(id, to, rosetta);
+  const { from, to: after, factor } = studyBonuses(id, level, to, tier, rosetta);
   const signedNum = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
   const kept = standardRetention(to) - standardRetention(level);
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
+  const gain = { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` };
+  const sketch = ENGRAVED
+    ? `<span class="study-caption"><b>${gain.figure}</b><i>${gain.head}</i></span>${studySketch(id, seed)}`
+    : formationSketch(id, seed);
   return {
-    art: `<span class="page-scrap">${formationSketch(id, seed)}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${signedNum(from)} → ${signedNum(after)}</span><span class="study-line">${signedNum(after - from)} points per ${per}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} doubles the bonus.</span>` : ''}</span>`,
+    art: `<span class="page-scrap">${sketch}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,
-    badge: kind === 'advanced' ? 'advanced' : undefined,
-    gain: { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` },
+    badge: !ENGRAVED && kind === 'advanced' ? 'advanced' : undefined,
+    gain,
   };
 }
 
@@ -6391,8 +7417,11 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   const shop = model.shop;
   if (!shop) return { bays: [], bonus: [] };
   const known = (facts: WareFacts | null): facts is WareFacts => !!facts;
-  const bays = baysOf(shop).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
+  const bays = baysOf(shop).filter((bay) => bay.kind !== shop.laid?.kind || bay.offer !== shop.laid.offer).map((bay) => wareFacts(model, bay.kind, bay.offer)).filter(known);
   const bonus = (shop.bonus ?? []).map((_, offer) => wareFacts(model, 'bonus', offer)).filter(known);
+  // The ware reserved at the last visit stands with the extra relics, apart from the ordinary four.
+  const laid = shop.laid && wareFacts(model, shop.laid.kind, shop.laid.offer);
+  if (laid) bonus.push({ ...laid, plate: { title: 'Reserved', sub: (laid.plate ?? PLATES[laid.kind]).sub } });
   // No two things on his stand ever share a number.
   const used = new Set<number>();
   for (const facts of [...bays, ...bonus]) {
@@ -6443,17 +7472,24 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${facts.rarity}</span>` : facts.badge ? `<span class="ware-badge">${facts.badge}</span>` : '';
   const gain = facts.gain && !small ? `<span class="ware-gain"><b>${facts.gain.figure}</b><i>${facts.gain.head}</i></span>` : '';
   const price = facts.sold
-    ? '<span class="ware-sold">Sold</span>'
+    ? `<span class="ware-sold${facts.reserved ? ' reserved' : ''}">${facts.reserved ? 'Reserved' : 'Sold'}</span>`
     : `<span class="ware-price${facts.price === 0 ? ' free' : ''}">${facts.price === 0 ? 'Free' : `$${facts.price}`}</span>`;
   // The slip by the purse reads what was bought off the card itself, so a sold card carries none of it.
   const slip = facts.sold ? '' : ` data-name="${facts.name}" data-price="${figure}" data-where="${facts.placard}"`;
-  const label = `${plate.title}: ${facts.name}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
+  const change = ENGRAVED && facts.gain ? `, ${facts.gain.figure}` : '';
+  const label = `${plate.title}: ${facts.name}${change}${facts.rarity ? `, ${facts.rarity}` : ''}, ${facts.reserved ? 'reserved' : facts.sold ? 'sold' : figure}${facts.why && !facts.sold ? `, ${facts.why}` : ''}`;
   const classes = `ware ${facts.kind}-ware${facts.variant ? ` ${facts.variant}-ware` : ''}${small ? ' small' : ''}${picked ? ' picked' : ''}${facts.sold ? ' sold' : facts.why ? ' cannot' : ''}${facts.name.length > 12 ? ' long-name' : ''}`;
-  return `<article class="${classes}" role="listitem" data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${facts.rarity ? ` data-rarity="${facts.rarity}"` : ''} style="--i:${index}">
+  // When comparing offers, the shortfall or copy count takes the catalogue number's place.
+  const note = ENGRAVED && !facts.sold && !small
+    ? facts.why?.startsWith('short') ? facts.why : facts.held ? `${facts.held} in case` : ''
+    : '';
+  const reveal = ENGRAVED ? facts.reveal ?? facts.rarity : facts.rarity;
+  const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
+  return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${reveal ? ` data-rarity="${reveal}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span></span>
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
         <span class="ware-label">
-          <span class="ware-lot" aria-hidden="true">No. ${facts.lot ?? lotNumber(facts)}</span>
+          <span class="ware-lot${note ? ' annotated' : ''}" aria-hidden="true">${note || `No. ${facts.lot ?? lotNumber(facts)}`}</span>
           <span class="ware-name">${facts.name}</span>
           <span class="ware-kind"><span>${plate.title}</span>${rarity}<span class="ware-where">${plate.sub}</span></span>
           ${gain}
@@ -6468,16 +7504,15 @@ function whyWords(model: Model, facts: WareFacts): string {
   const why = facts.why ?? '';
   if (why.startsWith('short')) return `You need <b>$${facts.price - model.money}</b> more.`;
   if (why === 'all cut') return 'Every stone you own already carries it.';
-  if (why === 'one a visit') return 'One study a visit, and one is taken.';
-  if (why === 'not ready') return 'Not yet: the formation needs more mastery first.';
-  if (why === 'too few') return 'Your bag holds the fewest stones allowed.';
+  if (why === 'one a visit') return 'You already bought a study this visit.';
+  if (why === 'not ready') return 'Raise this formation’s mastery to unlock the next Breakthrough.';
+  if (why === 'too few') return `You need at least ${MIN_BAG} stones after a cull.`;
   return why;
 }
 
 /**
- * The ware picked out, in full: its kind and where it goes, its name, its rule in the rules' own words
- * and what you carry that it names. Beside them the one key that buys it, or begins the choice an
- * inscription, an engraving or a service asks first, with the purse as it will be once it is paid.
+ * The selected ware's name, kind and rule beside the purchase key and purse preview.
+ * Inscriptions, engravings and services prompt for a choice before payment.
  */
 function wareDetail(model: Model, facts: WareFacts | null, seed: number): string {
   if (!facts) return '<section class="ware-detail empty" id="ware-detail"><p class="detail-after">Nothing on the stand today.</p></section>';
@@ -6485,25 +7520,30 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
   const figure = priceWords(facts.price);
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${rarityMark(facts.rarity, seed)}${facts.rarity}</span>` : '';
   const after = facts.sold
-    ? '<p class="detail-after">Sold. The stand is filled again when you restock.</p>'
+    ? `<p class="detail-after">${facts.reserved ? 'It will be in the next Workshop, at this price.' : 'Sold. Restock to see new items.'}</p>`
     : facts.why
       ? `<p class="detail-after short">${whyWords(model, facts)}</p>`
       : `<p class="detail-after" aria-label="Your purse, $${model.money}, will hold $${model.money - facts.price} after"><span>Purse</span> <em>$${model.money}</em> <i aria-hidden="true">→</i> <b>$${model.money - facts.price}</b></p>`;
   const key = facts.sold
-    ? '<p class="detail-sold">Sold</p>'
+    ? `<p class="detail-sold">${facts.reserved ? 'Reserved' : 'Sold'}</p>`
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}${facts.verb.length > 6 ? ' long' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
+  const reserve = model.reservation && !model.reservation.used && !facts.sold
+    ? `<button type="button" class="ware-reserve" data-act="reserve-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-label="Reserve ${facts.name} for the next Workshop. Once an Attempt.">Reserve <span>once an Attempt</span></button>`
+    : '';
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
       <span class="detail-art" aria-hidden="true">${facts.art}</span>
       <div class="detail-words">
         <p class="detail-kind"><span>${plate.title}</span>${rarity}<span class="detail-where">${plate.sub}</span></p>
         <h2 class="detail-name">${facts.name}</h2>
         <div class="detail-rule">${facts.rule}</div>
-        ${facts.sold ? '' : kinMarkup(facts.kin, seed)}
       </div>
       <div class="detail-buy">
         ${key}
+        ${reserve}
         ${after}
-        ${facts.sold ? '' : '<p class="detail-quick">Shift-click a ware, or press <kbd>B</kbd>, to buy it at once</p>'}
+        ${facts.sold || (ENGRAVED && facts.why) ? '' : ENGRAVED
+          ? '<p class="detail-quick">Double-click or press <kbd data-pad="X">B</kbd> to buy</p>'
+          : '<p class="detail-quick">Shift-click a ware, or press <kbd data-pad="X">B</kbd>, to buy it at once</p>'}
       </div>
     </section>`;
 }
@@ -6524,8 +7564,10 @@ function toolsMarkup(model: Model, seed: number): string {
   const back = model.recordable
     ? `<button type="button" class="den-back" data-act="record-open" aria-label="Return to the board, to the record of Measure ${roman(model.round)}"><i aria-hidden="true">←</i> Return to the board</button>`
     : '';
+  const warning = model.challenge.upcoming?.kind === 'omen' ? model.challenge.upcoming : model.challenge.later;
   return `<nav class="den-bar" aria-label="What you carry">
-      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}</div>
+      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}${lampTool(model)}</div>
+      ${warning ? `<button type="button" class="counsel" data-act="counsel">Prepare for ${roman(warning.round)}</button>` : ''}
       ${back}
     </nav>`;
 }
@@ -6540,8 +7582,13 @@ function cullTool(model: Model, seed: number): string {
   const { offer, price, why } = cull;
   const figure = priceWords(price);
   if (cull.sold) return '<button type="button" class="tool cull-tool done" disabled aria-label="Cull, done for this visit"><span class="tool-name">Cull</span><em>done</em></button>';
-  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
+  return `<button type="button" class="tool cull-tool ware-tool${why ? ' cannot' : ''}"${ENGRAVED ? ' data-motion-id="service:cull"' : ''} data-act="buy-ware" data-kind="service" data-offer="${offer}" data-name="${SERVICE_DEFS.cull.name}" data-price="${figure}" data-where="one stone gone"${why ? ` aria-disabled="true" data-why="${why}"` : ''} aria-label="Cull: remove a stone from your bag, ${figure}${why ? `, ${why}` : ''}" title="${SERVICE_DEFS.cull.effect}">
       <span class="object" aria-hidden="true">${serviceTicket('cull', seed + 3)}</span><span class="tool-name">Cull</span><b>${price === 0 ? 'Free' : `$${price}`}</b></button>`;
+}
+
+/** His lamp, on hand until it has been held up once this Attempt. */
+function lampTool(model: Model): string {
+  return model.lamplit?.length ? '<button type="button" class="tool lamp-tool" data-act="lamplight" aria-label="Lamplight: once an Attempt, have one of his own relics out"><span class="tool-name">Lamplight</span></button>' : '';
 }
 
 /** The cull on this visit: which service it is, its fee, whether it is done, and why it cannot be, if it cannot. */
@@ -6554,27 +7601,15 @@ function cullOffer(model: Model): { offer: number; price: number; sold: boolean;
   return { offer, price, sold: shop.services[offer].sold, why };
 }
 
-/**
- * What the two keys on the counter are called in each room: everywhere they restock and go on, and are
- * named so to a screen reader, but each room says it in its own words.
- */
-const KEY_WORDS: Record<WorkshopTheme, { restock: string; leave: string }> = {
-  lab: { restock: 'Restock', leave: 'Start' },
-  orrery: { restock: 'Turn the heavens', leave: 'Set out for' },
-  automaton: { restock: 'Turn for fresh stock', leave: 'Pull for' },
-  seance: { restock: 'Ask again', leave: 'Good bye, until' },
-  grimoire: { restock: 'Turn the page', leave: 'Close the book:' },
-};
-
 /** The restock key, with the fee for the next one on it. The Magus's is the crank at his side. */
 export function restockMarkup(model: Model): string {
-  const cost = restockCost(model.shop, model.relics);
+  const cost = restockCost(model.shop, model.relics, model.boardId, model.degrees?.level);
   const figure = priceWords(cost);
   const short = cost > model.money ? `short $${cost - model.money}` : null;
   const refused = short ? ` aria-disabled="true" data-why="${short}"` : '';
   const art = model.workshop === 'automaton' ? crankArt() : '';
   return `<button type="button" class="key restock-key${short ? ' cannot' : ''}" data-act="restock"${refused}${model.restocking ? ' disabled' : ''} aria-label="Restock the stand, ${figure}${short ? `, ${short}` : ''}">
-      ${art}<span>${KEY_WORDS[model.workshop].restock}</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
+      ${art}<span>Restock</span><b class="restock-fee${cost === 0 ? ' free' : ''}">${cost === 0 ? 'Free' : `$${cost}`}</b>
     </button>`;
 }
 
@@ -6582,7 +7617,7 @@ export function restockMarkup(model: Model): string {
 function leaveMarkup(model: Model): string {
   const measure = `Measure ${roman(model.round + 1)}`;
   const art = model.workshop === 'automaton' ? leverArt() : '';
-  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>${KEY_WORDS[model.workshop].leave} <span class="lever-measure">${measure}</span></span></button>`;
+  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>Start <span class="lever-measure">${measure}</span></span></button>`;
 }
 
 /**
@@ -6594,6 +7629,7 @@ function tillMarkup(model: Model): string {
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
       <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}
         ${leaveMarkup(model)}
@@ -6605,10 +7641,11 @@ function tillMarkup(model: Model): string {
 function nextMeasureMarkup(model: Model, open: boolean): string {
   const upcoming = model.challenge.upcoming;
   if (!upcoming) return '';
-  const exact = measureTargetExact(upcoming.round, upcoming.kind === 'omen' ? upcoming.omens : []);
+  const exact = openingTarget(upcoming.round, model.degrees?.level);
   return noticeMarkup(upcoming, model.challenge.later, model.challenge.rules, {
     target: formatPoints(exact),
     targetFull: fullPoints(exact),
+    degree: model.degrees?.level,
     geometry: boardOf(model.boardId),
     open,
   });
@@ -6618,11 +7655,18 @@ function nextMeasureMarkup(model: Model, open: boolean): string {
  * The name and head of the extra relics set apart on the stand. Only what an Omen earned is credited to
  * it: The Appraiser's relic goes under its own name, and the two together under a plain one.
  */
-export function bonusHeading(bonus: Shop['bonus']): { label: string; head: string } {
+export function bonusHeading(bonus: Shop['bonus'], reserved = false): { label: string; head: string } {
   const all = bonus ?? [];
+  if (reserved) {
+    return all.length
+      ? { label: 'Set apart: extra relics, and the ware you reserved', head: 'Set apart <span>· extra, and reserved</span>' }
+      : { label: 'The ware you reserved', head: 'Reserved <span>· from your last visit</span>' };
+  }
   const appraised = all.filter((offer) => offer.appraiser).length;
   const appraiser = RELIC_DEFS.appraiser.name;
   const plural = all.length > 1 ? 's' : '';
+  const found = all.some((offer) => offer.lamplit);
+  if (found) return all.length === 1 ? { label: 'Found by Lamplight', head: 'By lamplight <span>· one of his own</span>' } : { label: 'Extra relics, and one found by Lamplight', head: 'Extra <span>· relics</span>' };
   if (!appraised) return { label: 'Earned by the Omen', head: `Earned <span>· extra relic${plural}</span>` };
   if (appraised === all.length) return { label: `Offered by ${appraiser}`, head: `${appraiser} <span>· extra relic${plural}</span>` };
   return { label: `Earned by the Omen, and offered by ${appraiser}`, head: 'Extra <span>· relics</span>' };
@@ -6641,7 +7685,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
   const { bays, bonus } = standWares(model);
   const picked = [...bays, ...bonus].find((facts) => pickedOut(pick, facts)) ?? null;
   const cards = bays.map((facts, index) => wareCard(facts, index, pickedOut(pick, facts)));
-  const { label, head } = bonusHeading(shop.bonus);
+  const { label, head } = bonusHeading(shop.bonus, !!shop.laid);
   const extra = bonus.length
     ? `<aside class="den-bonus" aria-label="${label}">
         <p class="bonus-head">${head}</p>
@@ -6692,7 +7736,17 @@ export function detailFor(model: Model, pick: WarePick | null): string {
 
 /** The room behind him: his laboratory, or another room earned (themes.ts). */
 function denRoom(theme: WorkshopTheme): string {
-  return theme === 'lab' ? denScene() : workshopRoom(theme);
+  return theme === 'lab' ? labScene() : workshopRoom(theme);
+}
+
+let labDrawn = '';
+/**
+ * His laboratory, with the engraved edition's window in it. The drawing is fixed, so it is built once, or
+ * drawn ahead (src/art/drawer.ts); the room is only ever in the Workshop once.
+ */
+function labScene(): string {
+  labDrawn ||= takeAhead('den:5') ?? denScene(5, ENGRAVED ? egWorkshopWindow() : '');
+  return labDrawn;
 }
 
 /**
@@ -6720,11 +7774,15 @@ function fitStage(den: HTMLElement): void {
   den.style.setProperty('--zy', `${((h - STAGE_H * k) / 2).toFixed(1)}px`);
 }
 
+function workshopLeaf(): string {
+  return `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>`;
+}
+
 function denMarkup(theme: WorkshopTheme): string {
   return `<section class="den${theme === 'lab' ? '' : ' staged'} offstage" inert data-strain="0" data-theme="${theme}" aria-label="The Workshop">
     <div class="den-room" id="den-room">${denRoom(theme)}</div>
     <div class="den-stage" id="den-stage">
-      ${ENGRAVED && theme === 'lab' ? `<div class="den-leaf" aria-hidden="true">${egWorkshopPlate()}</div>` : ''}
+      ${ENGRAVED && theme === 'lab' ? workshopLeaf() : ''}
       <div class="stage-host" id="stage-back">${stageBack(theme)}</div>
       <div class="trader" id="trader">${ENGRAVED ? egKeeper() : trader()}</div>
       <p class="speech" id="speech" hidden></p>
@@ -6735,27 +7793,75 @@ function denMarkup(theme: WorkshopTheme): string {
   </section>`;
 }
 
+function naturePrompt(nature: NatureGift['nature'], count: number): string {
+  const name = INTRINSIC_DEFS[nature].name;
+  const amount = count === 1 ? 'a plain Stone' : count === 2 ? 'two plain Stones' : `${count} plain Stones`;
+  const result = nature === 'gold' || nature === 'malachite' ? name
+    : count > 1 ? `${name}s` : `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+  return `Choose ${amount} to become ${result}`;
+}
+
+export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible' | 'degrees'>): string {
+  const pick = model.picking;
+  if (pick?.kind !== 'nature') return '';
+  const relic = RELIC_DEFS[pick.relic];
+  const nature = INTRINSIC_DEFS[pick.nature];
+  const price = pick.purchase ? ` · $${relicPrice(pick.relic, model.degrees?.level)}` : '';
+  const cards = model.eligible.map(stone => {
+    const chosen = pick.selected.includes(stone.id);
+    const result = chosen ? { ...stone, intrinsic: pick.nature, rarity: nature.rarity } : stone;
+    return `<button type="button" class="pick${chosen ? ' chosen' : ''}" data-act="nature-stone" data-id="${stone.id}"
+      aria-pressed="${chosen}" aria-label="${pickName(result)}" ${stoneAttrs(result)}>
+      ${stoneSvg(result)}<span>${colorName(stone.color)} ${chipLabel(result)} · ${stone.baseValue}</span>
+    </button>`;
+  }).join('');
+  return `<div class="tray service-tray inscription-tray nature-tray" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="nature-title">
+    <header class="tray-head">
+      <div class="tray-die">${relicMedallion(pick.relic)}</div>
+      <div><p class="hand-eyebrow">${relic.name}${price}</p>
+        <h2 class="hand-title" id="nature-title" tabindex="-1">${naturePrompt(pick.nature, pick.count)}</h2>
+        <p class="hand-note">Color, base value and inscriptions stay the same.</p>
+      </div>
+    </header>
+    <div class="felt-grid">${cards}</div>
+    <div class="tray-actions">
+      ${pick.purchase ? keyButton('cancel-pick', 'Cancel') : ''}
+      <span class="nature-count" role="status">${pick.selected.length} of ${pick.count} selected</span>
+      <button type="button" class="key gilt" data-act="confirm-nature" ${pick.selected.length === pick.count ? '' : 'disabled'}>
+        <span>${pick.purchase ? 'Buy relic' : 'Confirm'}${price}</span>
+      </button>
+    </div>
+  </div>`;
+}
+
 export function stonePickMarkup(model: Model): string {
   const offer = model.picking?.kind === 'stone' ? model.shop?.stones[model.picking.offer] : null;
+  const repeats = offer && repeatCut(offer.type) ? 1 + copies(model.relics, 'multiplication') : 1;
   const cards = model.eligible.map((stone) => `<button type="button" class="pick" data-act="choose-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+    <span>${chipLabel(stone)} · ${stone.baseValue}${offer && (repeats > 1 || hasEnhancement(stone, offer.type)) ? ` → ${stackName(STONE_DEFS[offer.type].name, copies(enhancementsOf(stone), offer.type) + repeats)}` : ''}</span>
   </button>`).join('');
-  return `<div class="tray" data-act="sheet">
+  return `<div class="tray service-tray inscription-tray" data-act="sheet">
     <header class="tray-head">
       ${offer ? `<div class="tray-die">${punchDie(offer.type)}</div>` : ''}
       <div><p class="hand-eyebrow">Inscription${offer ? ` · ${STONE_DEFS[offer.type].name}` : ''} · $${offer ? inscriptionPrice(offer.type) : PRICES.stone}</p>
-      <h2 class="hand-title">Which stone takes the cut?</h2>
-      <p class="hand-note">Paid when you choose. The inscription is added; a stone can have more than one.${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH} to its base value.` : ''}</p></div>
+      <h2 class="hand-title">Choose a stone to inscribe</h2>
+      <p class="hand-note">Selecting a stone buys the inscription. ${offer && repeatCut(offer.type) ? `Adds ${repeats} to the chosen stone, even if already inscribed.` : 'A stone can carry different inscriptions.'}${model.relics.includes('the-lapidary') ? ` ${RELIC_DEFS['the-lapidary'].name} adds +${LAPIDARY_GROWTH * copies(model.relics, 'the-lapidary')} to its base value.` : ''}</p></div>
     </header>
     <div class="felt-grid">${cards}</div>
-    <div class="tray-actions">${keyButton('cancel-pick', 'Put the die back')}</div>
+    <div class="tray-actions">${keyButton('cancel-pick', 'Cancel')}</div>
   </div>`;
+}
+
+function lensStones(stones: Stone[] = []) {
+  return stones.filter(stone => stone.baseValue >= LENS.low);
 }
 
 export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | 'engravings'> & {
   challenge: Pick<ChallengeModel, 'upcoming'>;
   shop: Pick<Shop, 'engravings'> | null;
+  stones?: Stone[];
+  relics?: RelicId[];
 }): string {
   const picking = model.picking?.kind === 'engraving' ? model.picking : null;
   const offer = model.shop?.engravings[picking?.offer ?? -1];
@@ -6768,8 +7874,46 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
   const quiet = engravingNote(upcoming);
   const details = picking.pos == null ? [] : notes[picking.pos];
+  const needsCrossing = ['convergence', 'conductor', 'amplifying-seal'].includes(offer.id);
+  const placementHint = (pos: number) => needsCrossing && geometry.millsAt[pos].length < 2
+    ? `${def.name} needs two mill lines to meet. It will have no effect here.` : '';
+  const caution = picking.pos == null ? '' : placementHint(picking.pos);
+  const linesHere = picking.pos == null ? 0 : geometry.millsAt[picking.pos].length;
+  const hint = (() => {
+    switch (offer.id) {
+      case 'aqueduct': {
+        if (picking.pos == null || picking.pair == null) return 'Choose ends on separate mill lines. A junction can serve several lines.';
+        const board = model.relics?.includes('the-crooked-rule') ? withCrooked(geometry) : geometry;
+        const far = board.millsAt[picking.pair];
+        const count = board.millsAt[picking.pos].reduce((n, a) =>
+          n + far.filter(b => !millsSharePosition(a, b, board)).length, 0);
+        if (!count) return 'All these lines already touch. Try a point farther away.';
+        return count === 1 ? 'Connects one pair of separate mills.' : `Can connect ${count} pairs of separate mills.`;
+      }
+      case 'looking-glass': return model.boardId === 'nexus' ? 'The center has no other point to reflect. Choose a point off center.' : '';
+      case 'forge': return 'Three base-10 stones become 1, 28 and 1. A Double can feed four partners into one stone.';
+      case 'pyre': return 'Keep a red stone in hand to offer when a red mill scores here. It returns next Measure.';
+      case 'whirlpool': return 'Slide a blue stone away, then choose a stone to pull into the empty point.';
+      case 'orchard': return 'Green mills grow the stones each time. This point pays $3 once per Measure.';
+      case 'crossroads': return 'Leave this point open to bring a distant stone into a nearly complete mill.';
+      case 'spring': return 'Return a partner to open the line again while keeping your strongest stone in place.';
+      case 'reversal': return 'Try exchanging the missing colors of two unfinished mills in a single free swap.';
+      case 'bell': return 'Keep mills standing elsewhere before you finish a high-scoring line here.';
+      case 'doppelganger': return 'Use the Doppelgänger button to pick a model before you move. Its original stays on the board.';
+      case 'keystone': return picking.pos == null ? '' : 'With every neighbor occupied, this point adds +' + 20 * geometry.neighbors[picking.pos].length + '.';
+      case 'anchor': return 'A Workshop reservation takes priority. The Living Board can keep this stone on the board instead.';
+      case 'gilded': return 'Two scores here repay the price. An Eternal repeat counts.';
+      case 'prismatic': return 'Cross two colors here to finish two mills at once.';
+      default: return '';
+    }
+  })();
+  const eligible = offer.id === 'lens' ? lensStones(model.stones) : [];
+  const lensNote = offer.id !== 'lens' ? '' : eligible.length
+    ? `<p class="hand-note" style="max-height:4.5em;overflow:auto" tabindex="0">Eligible stones: ${eligible.map(s =>
+        `${colorName(s.color)} ${stoneLabel(s)} · ${s.baseValue} ×${s.baseValue >= LENS.high ? 3 : 2}`).join(' / ')}</p>`
+    : '<p class="hand-note">No stones qualify yet.</p>';
   // The color marks are named in full before any point is chosen: they decide which stones may stand
-  // on a cut at all. A Prismatic cut on a colored point says what it would let through.
+  // on a cut at all. The Prism Cut on a colored point says what it would let through.
   const colors = colorMarksLine(upcoming, (pos) => roman(pos + 1));
   const prism = offer.id === 'prismatic' && picking.pos != null ? prismaticCutNote(upcoming, picking.pos) : '';
   const warning = upcoming && (layer || quiet)
@@ -6781,58 +7925,72 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
         !details.length && layer ? (picking.pos == null ? 'Select a marked point to read its Affliction.' : 'No Affliction here.') : '',
       ].filter(Boolean).join(' ')}</div>`
     : '';
-  // A Wormhole is cut at two points: the first may carry other engravings, the second none at all.
-  const tunnel = offer.id === 'wormhole';
-  const pair = tunnel ? picking.pair ?? null : null;
-  const seeking = tunnel && picking.pos != null;
+  // For paired engravings, the first may carry other engravings, the second none at all.
+  const paired = pairedEngraving(offer.id);
+  const pair = paired ? picking.pair ?? null : null;
+  const seeking = paired && picking.pos != null;
   const seats = geometry.points.map((point) => {
     const marks = model.engravings[point.id] ?? [];
     const first = picking.pos === point.id;
     const second = pair === point.id;
     // Once the first end is chosen, only a point with no engraving may take the second; the first may be pressed again to let it go.
-    const taken = seeking ? !first && marks.length > 0 : marks.includes(offer.id);
+    const taken = seeking ? !first && marks.length > 0 : !canStartEngraving(model, offer.id, point.id);
     const selected = first || second;
     const icons = marks.map((id) => engravingMark(id)).join('');
-    const hint = notes[point.id].map((note) => `${note.name}. ${note.text}`).join(' ');
+    const hint = [placementHint(point.id), ...notes[point.id].map((note) => `${note.name}. ${note.text}`)].filter(Boolean).join(' ');
     return `<button type="button" class="pick-seat${taken ? ' taken' : ''}${selected ? ' chosen' : ''}" data-act="engrave-pos" data-pos="${point.id}" style="left:${point.x}%;top:${point.y}%" ${taken ? 'disabled' : ''} aria-pressed="${selected}" aria-label="Point ${point.id + 1}${hint ? `. ${hint}` : ''}" ${hint ? `title="${hint}"` : ''}>${seatArt(point.id)}<span class="pick-marks">${icons}</span>${selected ? `<span class="pick-new">${engravingMark(offer.id)}</span>` : ''}</button>`;
   }).join('');
-  const link = tunnel && picking.pos != null && pair != null
-    ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${wormholePath(geometry.points[picking.pos], geometry.points[pair])}</svg>`
+  const link = paired && picking.pos != null && pair != null
+    ? `<svg class="wormhole-links" viewBox="0 0 100 100" aria-hidden="true">${pairPath(geometry.points[picking.pos], geometry.points[pair], offer.id === 'aqueduct')}</svg>`
     : '';
-  const ready = picking.pos != null && (!tunnel || pair != null);
+  const ready = picking.pos != null && canStartEngraving(model, offer.id, picking.pos)
+    && (!paired || (pair != null && pair !== picking.pos && model.engravings[pair]?.length === 0));
+  const after = [...(model.engravings[picking.pos ?? -1] ?? []), offer.id];
+  if (repeatMark(offer.id)) for (const id of model.relics ?? []) if (id === 'master-engraver') after.push(offer.id);
   const chosen = picking.pos == null
-    ? (tunnel ? 'Choose the first point on the board.' : 'Choose a point on the board.')
-    : tunnel && pair == null
+    ? (paired ? 'Choose the first point on the board.' : 'Choose a point on the board.')
+    : paired && pair == null
     ? `Point ${roman(picking.pos + 1)}. Now choose the second point, one with no engraving.`
-    : tunnel
+    : paired
     ? `Points ${roman(picking.pos + 1)} and ${roman((pair as number) + 1)}, joined.`
-    : `Point ${roman(picking.pos + 1)}: ${(model.engravings[picking.pos] ?? []).map((id) => ENGRAVING_DEFS[id].name).concat(def.name).join(' · ')}`;
+    : `Point ${roman(picking.pos + 1)}: ${[...new Set(after)].map(id => stackName(ENGRAVING_DEFS[id].name, copies(after, id))).join(' · ')}`;
   return `<div class="tray engrave-tray" data-act="sheet">
     <header class="tray-head">
       <div class="tray-die">${stencilPlate(offer.id)}</div>
       <div><p class="hand-eyebrow">Engraving · $${def.price}</p>
       <h2 class="hand-title">${def.name}</h2>
-      <p class="hand-note">${def.effect}</p></div>
+      <p class="hand-note">${def.effect}</p>${lensNote}</div>
     </header>
     <div class="install-face board-${geometry.id}">${miniFace(geometry)}${link}${seats}${layer ? `<svg class="challenge-layer" viewBox="0 0 100 100" aria-hidden="true">${layer}</svg>` : ''}</div>
     ${warning}
-    <p class="hand-note center">${chosen}</p>
+    ${caution ? `<div class="cut-forecast" role="status">${caution}</div>` : ''}
+    <p class="hand-note center">${chosen}${linesHere && !paired ? ' · ' + linesHere + (linesHere === 1 ? ' line' : ' lines') : ''}${hint ? '<br>' + hint : ''}</p>
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${tunnel ? 'Cut them both' : 'Cut it here'}</span></button>
-      ${keyButton('cancel-pick', 'Not today')}
+      <button type="button" class="key gilt" data-act="confirm-engraving" ${ready ? '' : 'disabled'}><span>${paired ? 'Engrave both points' : 'Engrave here'} · $${def.price}</span></button>
+      ${keyButton('cancel-pick', 'Cancel')}
     </div>
   </div>`;
+}
+
+function butcherNote(shares: number[] = []): string {
+  if (!shares.length) return '';
+  const total = shares.reduce((sum, n) => sum + n, 0);
+  const groups = new Map<number, number>();
+  for (const amount of shares) groups.set(amount, (groups.get(amount) ?? 0) + 1);
+  const split = [...groups].map(([amount, n]) => !amount ? `${n} unchanged`
+    : n === 1 ? `1 stone +${amount}` : `${n} stones +${amount} each`);
+  return `<span class="butcher-note"><strong>${RELIC_DEFS.butcher.name} · +${total} base point${total === 1 ? '' : 's'}</strong><br>${split.join(' · ')}</span>`;
 }
 
 /**
  * A stone laid out in the opened bag. It takes the keys' focus itself, so its tip shows to them as it does
  * under the pointer; inside a key of its own (the Curator's) the key takes the focus instead.
  */
-function stoneChip(stone: Stone, focus = true): string {
-  const keys = focus ? ` tabindex="0" role="img" aria-label="${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}"` : '';
-  return `<div class="pick" ${stoneAttrs(stone)}${keys}>
+function stoneChip(stone: Stone, focus = true, gain = 0, wild: WildSource = ''): string {
+  const keys = focus ? ` tabindex="0" role="img" aria-label="${pickName(stone)}${wild ? ', ' + WILD_LABEL[wild] : ''}${gain ? `, The Butcher +${gain}` : ''}"` : '';
+  return `<div class="pick" ${stoneAttrs(stone)}${keys}${wild ? ` data-wild="${wild}"` : ''}>
     ${stoneSvg(stone)}
-    <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
+    <span>${wild ? '<strong>Wild</strong> · ' : ''}${chipLabel(stone)} · ${stone.baseValue}${gain ? ` <strong>(+${gain})</strong>` : ''}</span>
   </div>`;
 }
 
@@ -6842,26 +8000,33 @@ export function bagMarkup(model: Model): string {
   for (const stone of model.stones) counts[stone.color] += 1;
   const tally = (['red', 'blue', 'green', 'prismatic'] as Color[])
     .filter((color) => counts[color] > 0)
-    .map((color) => `<i class="swatch ${color}">${counts[color]} ${colorName(color)}</i>`).join(' ');
+    .map((color) => colorSwatch(color, false, counts[color])).join(' ');
   const piles: [string, Stone[]][] = model.phase === 'playing'
     ? [
         ['In the bag', model.bag],
         ['In your hand', model.hand],
         ['On the board', model.board.filter((stone): stone is Stone => !!stone && !stone.spectral)],
         ['Discard pile', model.discard],
-        // Burnt-out Embers, and stones absorbed or shattered: all of them back in the bag when the Measure ends.
+        // Only temporarily removed stones return at the end of the Measure.
         ['Out of play', model.ashes],
       ]
     : [['Your stones', model.stones]];
+  const butcher = model.phase === 'shop' ? model.shop?.services.find(item => item.id === 'cull')?.butcher : undefined;
+  const gains = new Map(butcher?.map(entry => [entry.stoneId, entry.amount]));
+  const wilds = new Map<Stone, WildSource>();
+  if (model.phase === 'playing') {
+    for (const stone of model.hand) wilds.set(stone, wildSource(model, stone));
+    model.board.forEach((stone, pos) => { if (stone) wilds.set(stone, wildSource(model, stone, pos)); });
+  }
   const sections = piles.filter(([, stones]) => stones.length).map(([label, stones]) =>
-    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone)).join('')}</div></section>`).join('')
+    `<section class="pile"${label === 'Discard pile' ? ' id="set-aside"' : ''}><p class="pile-label">${label} <b>${stones.length}</b></p><div class="felt-grid">${stones.map((stone) => stoneChip(stone, true, gains.get(stone.id), wilds.get(stone))).join('')}</div></section>`).join('')
     + (model.phase === 'playing' ? historyMarkup(model.discards, model.discard, model.relicMarks) : '');
   return `<div class="tray collection" data-act="sheet" role="dialog" aria-modal="true" aria-label="The bag">
     <header class="tray-head">
       <div class="tray-die">${LOOK_NEW ? stoneBag(4) : pouch(4)}</div>
       <div><p class="hand-eyebrow">The bag, opened</p>
       <h2 class="hand-title">${model.stones.length} stones</h2>
-      <p class="hand-note">${tally}</p></div>
+      <p class="hand-note">${tally}</p>${butcher ? `<p class="hand-note">${butcherNote(butcher.map(entry => entry.amount))}</p>` : ''}</div>
     </header>
     <div class="piles">${sections || '<p class="hand-note">The bag is empty.</p>'}</div>
     <div class="tray-actions">${model.phase === 'shop' ? bagCullKey(model) : ''}${keyButton('close-bag', 'Return them to the bag')}</div>
@@ -6876,82 +8041,141 @@ function bagCullKey(model: Model): string {
   return `<button type="button" class="key bag-cull${cull.why ? ' cannot' : ''}" data-act="buy-ware" data-kind="service" data-offer="${cull.offer}"${refused}><span>Cull a stone</span><b>${cull.price === 0 ? 'Free' : `$${cull.price}`}</b></button>`;
 }
 
-/** The workshop: choose the stone (and the color, for dye and carve), then pay for the job. */
+/** Only show the bag while choosing a source or an Alembic recipient. */
+function serviceStones(stones: Stone[], act: 'service-stone' | 'crucible-heir', selected?: string | null): string {
+  return `<div class="felt-grid">${stones.map((stone) => `<button type="button" class="pick${stone.id === selected ? ' chosen' : ''}"
+    data-act="${act}" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}" ${act === 'crucible-heir' ? `aria-pressed="${stone.id === selected}"` : ''}>
+    ${stoneSvg(stone)}<span>${colorName(stone.color)} ${chipLabel(stone)} · ${stone.baseValue}</span>
+  </button>`).join('')}</div>`;
+}
+
+function serviceStone(stone: Stone, caption: string): string {
+  return `<div class="service-sample">${stoneSvg(stone)}<span>${caption}</span></div>`;
+}
+
+/** Dye previews the actual stone, including its nature and inscriptions. Carve starts here. */
+function serviceColors(stone: Stone | null, selected: Color | null, base: number): string {
+  const colors: OrdinaryColor[] = ['red', 'blue', 'green'];
+  return `<div class="service-colors">${colors.filter(color => color !== stone?.color).map(color => {
+    const result: Stone = stone ? { ...stone, color } : { id: `carve-${color}`, color, type: 'ordinary', intrinsic: 'stone', baseValue: base };
+    return `<button type="button" class="service-color" data-act="service-color" data-color="${color}" aria-pressed="${color === selected}">
+      ${stoneSvg(result)}<span>${colorName(color)}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
 export function servicePickMarkup(model: Model): string {
   const picking = model.picking?.kind === 'service' ? model.picking : null;
   const offer = picking ? model.shop?.services[picking.offer] : null;
   if (!picking || !offer) return '';
-  const def = SERVICE_DEFS[offer.id];
-  const price = (model.freeService || (offer.id === 'cull' && model.relics.includes('devils-contract'))) ? 'free' : `$${def.price}`;
-  const chosen = model.stones.find((stone) => stone.id === picking.stoneId) ?? null;
-  const colors: Color[] = ['red', 'blue', 'green'];
-  const needsStone = offer.id !== 'carve';
-  const needsColor = offer.id === 'carve' || offer.id === 'dye';
-  const cards = needsStone
-    ? model.stones.map((stone) => `<button type="button" class="pick${stone.id === picking.stoneId ? ' chosen' : ''}" data-act="service-stone" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">
-        ${stoneSvg(stone)}
-        <span>${stoneLabel(stone)} · ${stone.baseValue}</span>
-      </button>`).join('')
-    : '';
-  const sample = (color: Color) => stoneSvg({ id: `dye-${color}`, color, type: 'ordinary', intrinsic: 'stone', baseValue: 10 });
-  const pots = needsColor
-    ? `<div class="dye-pots"><p class="pile-label">${offer.id === 'dye' ? 'Into which pot?' : 'Which color?'}</p>${colors.map((color) => `<button type="button" class="pot${picking.color === color ? ' chosen' : ''}" data-act="service-color" data-color="${color}" ${offer.id === 'dye' && chosen?.color === color ? 'disabled' : ''}>${sample(color)}<span>${colorName(color)}</span></button>`).join('')}</div>`
-    : '';
-  const ready = (!needsStone || !!chosen) && (!needsColor || (!!picking.color && picking.color !== chosen?.color));
-  // The Copper Alembic: an inscribed stone culled passes one inscription to a stone that lacks it.
-  const kept = offer.id === 'cull' && chosen && model.relics.includes('the-copper-crucible') ? enhancementsOf(chosen) : [];
-  const crucible = picking.crucible;
-  const heirs = kept.length && crucible?.inscription
-    ? model.stones.filter((stone) => stone.id !== chosen?.id && !hasEnhancement(stone, crucible.inscription as StoneType))
-    : [];
-  // The transfer is promised only to a stone that can still take it.
-  const heir = heirs.find((stone) => stone.id === crucible?.to) ?? null;
-  const crucibleMarkup = kept.length
-    ? `<section class="crucible-pick"><p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name}: move one inscription</p>
-        <div class="tray-row">${kept.map((type) => `<button type="button" class="key tray-key${crucible?.inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${crucible?.inscription === type}"><span>${STONE_DEFS[type].name}</span></button>`).join('')}</div>
-        <p class="pile-label">to <small>· or choose none, and it goes with the stone</small></p>
-        <div class="felt-grid">${heirs.map((stone) => `<button type="button" class="pick${stone.id === crucible?.to ? ' chosen' : ''}" data-act="crucible-heir" data-id="${stone.id}" ${stoneAttrs(stone)} aria-label="${pickName(stone)}">${stoneSvg(stone)}<span>${stoneLabel(stone)} · ${stone.baseValue}</span></button>`).join('')}</div>
-      </section>`
-    : '';
-  return `<div class="tray service-tray" data-act="sheet">
-    <header class="tray-head">
-      <div class="tray-die">${serviceTicket(offer.id)}</div>
-      <div><p class="hand-eyebrow">Service · ${price}</p>
-      <h2 class="hand-title">${def.name}</h2>
-      <p class="hand-note">${def.effect}</p></div>
-    </header>
-    ${pots}
-    ${offer.id === 'cull' ? `<p class="pile-label">In your bag <b>${model.stones.length}</b> <small>· never fewer than ${MIN_BAG}</small></p>` : ''}
-    ${cards ? `<div class="felt-grid">${cards}</div>` : ''}
-    ${crucibleMarkup}
-    <p class="hand-note center">${servicePreview(offer.id, chosen, picking.color, inheritance(model), model.stones.length)}${crucible?.inscription && heir ? ` Its ${STONE_DEFS[crucible.inscription].name} passes to ${stoneLabel(heir)}.` : ''}</p>
+  const { id } = offer;
+  const def = SERVICE_DEFS[id];
+  const price = model.freeService || (id === 'cull' && model.relics.includes('devils-contract')) ? 'free' : `$${def.price}`;
+  const stone = model.stones.find(s => s.id === picking.stoneId) ?? null;
+  const header = (title: string, note: string) => `<header class="tray-head">
+    <div class="tray-die">${serviceTicket(id)}</div>
+    <div><p class="hand-eyebrow">${def.name} · ${price}</p>
+    <h2 class="hand-title" id="service-title" tabindex="-1">${title}</h2>
+    <p class="hand-note">${note}</p></div>
+  </header>`;
+  const cancel = keyButton('cancel-pick', 'Cancel');
+  const dialog = 'data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="service-title"';
+  const count = model.stones.length;
+  if (id !== 'carve' && !stone) {
+    const verb = { dye: 'dye', polish: 'polish', replicate: 'copy', cull: 'remove' }[id];
+    const note = id === 'cull' ? `You have ${count} stones. You must keep at least ${MIN_BAG}.`
+      : id === 'replicate' ? 'The copy keeps the same color, base value, nature and inscriptions.'
+      : def.effect;
+    return `<div class="tray service-tray" ${dialog}>
+      ${header(`Choose a stone to ${verb}`, note)}
+      ${serviceStones(model.stones, 'service-stone')}
+      <div class="tray-actions">${cancel}</div>
+    </div>`;
+  }
+
+  const color = picking.color && picking.color !== 'prismatic' && picking.color !== stone?.color ? picking.color : null;
+  const arrow = '<span class="service-arrow" aria-hidden="true">→</span>';
+  let heading = '', preview = '', action = '';
+  if (id === 'carve') {
+    const base = BASE_VALUE + inheritance(model);
+    heading = header('Choose a color', `Add a plain stone with base value ${base} to your bag.`);
+    preview = serviceColors(null, color, base);
+    action = color ? `Carve ${color}` : 'Carve';
+  } else if (stone) {
+    const name = `${stoneLabel(stone)} · Base ${stone.baseValue}`;
+    const original = serviceStone(stone, colorName(stone.color));
+    if (id === 'dye') {
+      heading = header('Choose a new color', name);
+      preview = original + arrow + serviceColors(stone, color, stone.baseValue);
+      action = color ? `Dye ${color}` : 'Dye';
+    } else if (id === 'polish') {
+      heading = header('Increase base value', `${stoneLabel(stone)} · ${colorName(stone.color)}`);
+      preview = serviceStone(stone, `Base ${stone.baseValue}`) + arrow
+        + serviceStone({ ...stone, baseValue: stone.baseValue + 10 }, `Base ${stone.baseValue + 10}`);
+      action = 'Polish';
+    } else if (id === 'replicate') {
+      heading = header('Make an exact copy', name);
+      preview = serviceStone(stone, `Original · ${colorName(stone.color)}`) + '<span class="service-arrow">+</span>' + serviceStone(stone, 'New copy');
+      action = 'Make copy';
+    } else {
+      heading = header('Remove this stone?', name);
+      const split = butcherNote(butcherShares(stone.baseValue, count - 1, model.relics));
+      preview = original + `<p class="hand-note">Gone for the rest of this Attempt.<br>Your bag will have ${count - 1} stones.${split}</p>`;
+      action = 'Remove stone';
+    }
+  }
+  const ready = (id !== 'carve' && id !== 'dye') || !!color;
+  const back = stone ? `<button type="button" class="key" data-act="service-back" data-offer="${picking.offer}" data-id="${stone.id}"><span>Change stone</span></button>` : '';
+  return `<div class="tray service-tray service-review" ${dialog}>
+    ${heading}
+    <div class="service-preview ${id}">${preview}</div>
+    ${id === 'cull' && stone ? serviceTransfer(model, stone) : ''}
     <div class="tray-actions">
-      <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>Do the job · ${price}</span></button>
-      ${keyButton('cancel-pick', 'Not today')}
+      ${back}${cancel}
+      <button type="button" class="key gilt" data-act="confirm-service" ${ready ? '' : 'disabled'}><span>${action} · ${price}</span></button>
     </div>
   </div>`;
 }
 
-function servicePreview(id: ServiceId, stone: Stone | null, color: Color | null, inherited = 0, held = 0): string {
-  if (id === 'carve') return color ? `A new ordinary ${colorName(color)} stone joins the bag, worth ${10 + inherited}.` : 'Choose a color for the new stone.';
-  if (!stone) return 'Choose a stone.';
-  const name = `${stoneLabel(stone)} (${colorName(stone.color)}, ${stone.baseValue})`;
-  if (id === 'cull') return `${name} leaves the Attempt for good. Your bag goes from ${held} stones to ${held - 1}.`;
-  if (id === 'dye') return color ? `${name} becomes ${colorName(color)}. Its nature, ${INTRINSIC_DEFS[intrinsicOf(stone)].name}, is unchanged.` : 'Now choose a different color.';
-  if (id === 'replicate') return `A second ${name} joins the bag.`;
-  return `${name} goes from ${stone.baseValue} to ${stone.baseValue + 10}.`;
+function serviceTransfer(model: Model, stone: Stone): string {
+  if (!model.relics.includes('the-copper-crucible') || model.picking?.kind !== 'service') return '';
+  const kept = [...new Set(enhancementsOf(stone))];
+  if (!kept.length) return '';
+  const { inscription, to } = model.picking.crucible ?? {};
+  const heirs = inscription ? model.stones.filter(s => s.id !== stone.id && !hasEnhancement(s, inscription)) : [];
+  const heir = heirs.find(s => s.id === to);
+  const note = inscription && heir
+    ? `Its ${STONE_DEFS[inscription].name} passes to ${pickName(heir)}. Select again to undo.`
+    : 'No inscription will be saved.';
+  return `<section class="crucible-pick">
+    <p class="pile-label">${RELIC_DEFS['the-copper-crucible'].name} · Optional</p>
+    <p class="hand-note">Choose one inscription to save, then the stone to receive it.</p>
+    <div class="tray-row">${kept.map(type => `<button type="button" class="key tray-key${inscription === type ? ' on' : ''}" data-act="crucible-type" data-type="${type}" aria-pressed="${inscription === type}"><span>${inscription === type ? '✓ ' : ''}${STONE_DEFS[type].name}</span></button>`).join('')}</div>
+    ${!inscription ? '' : heirs.length ? serviceStones(heirs, 'crucible-heir', to) : '<p class="hand-note">No other stone can receive this inscription.</p>'}
+    <p class="hand-note" role="status">${note}</p>
+  </section>`;
 }
 
 /** The Workshop's relic choices: which mill The Living Board keeps, and The Wandering Sigil's move. */
 function denRelicsMarkup(model: Model): string {
   const tray = model.denTray;
-  if (!tray) return '';
+  const head = model.instrumentId === 'automaton' ? automatonDen() : '';
+  if (!tray) return head && `<div class="den-relics">${head}</div>`;
   const key = (relic: RelicId, arg: string, label: string, on = false) =>
     `<button type="button" class="key tray-key${on ? ' on' : ''}" data-act="relic" data-relic="${relic}" data-arg="${arg}" aria-pressed="${on}"><span>${label}</span></button>`;
   const living = tray.living.length
     ? `<section class="den-relic"><h3>${RELIC_DEFS['the-living-board'].name}</h3><p class="den-relic-rule">The chosen mill's stones begin the next Measure on their points.</p>
         <div class="tray-row">${tray.living.map((entry) => key('the-living-board', entry.arg, entry.label, entry.on)).join('')}</div></section>`
     : '';
+  let strip = '';
+  if (tray.strip.length) {
+    const geometry = boardOf(model.boardId);
+    const at = tray.strip.filter((mark) => mark.order != null)
+      .map(({ pos, color, order }) => `<i class="strip-point ${color}" style="left:${geometry.points[pos].x}%;top:${geometry.points[pos].y}%">${order}</i>`).join('');
+    strip = `<section class="den-relic den-strip"><h3>${INSTRUMENT_DEFS.scribe.name}</h3><p class="den-relic-rule">Circle up to three placements from the last Measure. They return as ink with your second, fourth and sixth placement or slide.</p>
+        <div class="strip-row"><div class="sigil-map board-${geometry.id}" aria-hidden="true">${miniFace(geometry, 4)}${at}</div>
+        <div class="tray-row">${tray.strip.map(({ label, arg, order }) => `<button type="button" class="key tray-key${order ? ' on' : ''}" data-act="relic" data-relic="scribe" data-arg="${arg}" aria-pressed="${!!order}"><span>${order ? `<b>${order}</b> · ` : ''}${label}</span></button>`).join('')}</div></div></section>`;
+  }
   const sigil = tray.sigil;
   let sigilPart = '';
   if (sigil && !sigil.open) {
@@ -6974,7 +8198,7 @@ function denRelicsMarkup(model: Model): string {
         <div class="sigil-map board-${geometry.id}">${miniFace(geometry, 4)}${dots}</div>
         <div class="tray-row">${sigil.options.map((entry) => key('the-wandering-sigil', entry.arg, entry.label)).join('')}</div></section>`;
   }
-  return `<div class="den-relics">${living}${sigilPart}</div>`;
+  return `<div class="den-relics">${living}${strip}${sigilPart}${head}</div>`;
 }
 
 /** One relic key in the tray beneath the board. */
@@ -6997,7 +8221,9 @@ function trayMarkup(tray: RelicTray): string {
   const keys = tray.keys.length ? `<div class="tray-row">${tray.keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '';
   const prompt = tray.prompt ? `<p class="tray-prompt">${tray.prompt}</p>` : '';
   const choices = tray.choices.length ? `<div class="tray-row choices">${tray.choices.map((key) => trayKeyMarkup(key, 'tray-choice')).join('')}</div>` : '';
-  return `${pages}${keys}${prompt}${choices}`;
+  return ENGRAVED
+    ? `${prompt}${tray.arranging ? pages : ''}${choices}<div class="tray-controls">${keys}${tray.arranging ? '' : pages}</div>`
+    : `${pages}${keys}${prompt}${choices}`;
 }
 
 function shopKey(model: Model): string {
@@ -7007,6 +8233,8 @@ function shopKey(model: Model): string {
     model.money,
     model.millUpgrade,
     model.roundScore,
+    model.reservation?.used,
+    model.lamplit?.join('+'),
     shop.stones.map((offer) => `${offer.type}:${offer.sold}`).join(','),
     (shop.stock ?? []).map((offer) => `${offer.stone.id}:${offer.stone.intrinsic}:${offer.stone.color}:${offer.sold}`).join(','),
     shop.services.map((offer) => `${offer.id}:${offer.sold}`).join(','),
@@ -7064,7 +8292,7 @@ function debugOmenMarkup(): string {
 }
 
 function debugMarkup(): string {
-  const relics = RELIC_IDS.map((id) => `<option value="${id}">${RELIC_DEFS[id].name}</option>`).join('');
+  const relics = RELIC_IDS.filter(availableRelic).map((id) => `<option value="${id}">${RELIC_DEFS[id].name}</option>`).join('');
   const types = STONE_TYPES.map((type) => `<option value="${type}">${STONE_DEFS[type].name}</option>`).join('');
   const strain = ['auto', '0', '1', '2', '3', '4'].map((tier) => `<button type="button" class="dbg-chip" data-act="debug-strain" data-tier="${tier}">${tier === 'auto' ? 'auto' : tier}</button>`).join('');
   return `<p class="eyebrow">Debug</p>

@@ -13,7 +13,7 @@ import type { WareKind } from './view';
  * Each is heard as a glide and given a glide's settle before anything scores.
  */
 export function slides(kind: Motion['kind']): boolean {
-  return kind === 'move' || kind === 'procession' || kind === 'pull';
+  return kind === 'move' || kind === 'wheel' || kind === 'procession' || kind === 'pull';
 }
 
 /**

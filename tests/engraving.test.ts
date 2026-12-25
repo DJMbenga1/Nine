@@ -54,11 +54,11 @@ describe('board engravings', () => {
       { 0: ['momentum', 'royal'] },
       { action: 'move', movedStoneId: 'm' },
     );
-    // The stone: (40 + Mercury 40) × Royal 2 = 160. Momentum raises the whole line: (160 + 10 + 10) × 2.
-    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(160);
+    // The stone: (40 + Mercury 50) × Royal 2 = 180. Momentum raises the whole line: (180 + 10 + 10) × 2.
+    expect(scored.mills[0]?.parts.find((part) => part.stoneId === 'm')?.amount).toBe(180);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Momentum ×2', factor: 2 }]);
-    expect(scored.points).toBe(360);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 3 }]);
+    expect(scored.points).toBe(400);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'm', amount: 10 }]);
     expect(scored.infusionGains).toEqual([]);
   });
 
@@ -114,8 +114,8 @@ describe('board engravings', () => {
       ],
       { 1: ['discovery', 'gilded'] },
     );
-    // Discovery counts this line alone: 10 + 15.
-    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    // Discovery counts this line alone: 10 + 20.
+    expect(first.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(30);
     expect(first.money).toEqual([{ source: 'Coffer', amount: 2, stoneId: 'b', position: 1 }]);
     const again = score(
       [
@@ -126,8 +126,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [0], action: 'move', movedStoneId: 'a' },
     );
-    // The same line again is still one different line: 10 + 15.
-    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(25);
+    // The same line again is still one different line: 10 + 20.
+    expect(again.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(30);
     const later = score(
       [
         [0, stone({ id: 'a' })],
@@ -137,8 +137,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [0, 4, 9], action: 'move', movedStoneId: 'a' },
     );
-    // Lines 0, 4 and 9: 10 + 3 × 15.
-    expect(later.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
+    // Lines 0, 4 and 9: 10 + 3 × 20.
+    expect(later.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(70);
     const fresh = score(
       [
         [0, stone({ id: 'a' })],
@@ -148,8 +148,8 @@ describe('board engravings', () => {
       { 1: ['discovery'] },
       { scoredLines: [4, 9] },
     );
-    // Lines 4 and 9, and this one: 10 + 3 × 15.
-    expect(fresh.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(55);
+    // Lines 4 and 9, and this one: 10 + 3 × 20.
+    expect(fresh.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(70);
   });
 
   it('stacks infusion with ruby and applies both after simultaneous mills', () => {
@@ -164,10 +164,10 @@ describe('board engravings', () => {
       { 0: ['infusion'] },
     );
     expect(scored.mills).toHaveLength(2);
-    expect(scored.mills.every((mill) => mill.parts.find((part) => part.stoneId === 'gem')?.amount === 10)).toBe(true);
-    // Growth +3 and Infusion +5, once for each of the two lines.
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 6 }]);
-    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
+    expect(scored.mills.flatMap(m => m.parts).filter(p => p.stoneId === 'gem').map(p => p.amount)).toEqual([10]);
+    // The shared stone earns one growth and one Infusion.
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10 }]);
+    expect(scored.infusionGains).toEqual([{ stoneId: 'gem', amount: 7 }]);
   });
 
   it('treats a prismatic point as a temporary wild and keeps the stone color', () => {
@@ -192,7 +192,7 @@ describe('board engravings', () => {
     expect(allWild.mills).toHaveLength(0);
   });
 
-  it('keeps engravings across rounds, refuses a duplicate cut, and clears them on a new run', () => {
+  it('keeps engravings across rounds, accepts a duplicate cut, and clears them on a new run', () => {
     let state = setTarget(createRun(4), 0);
     // A case may hold no engraving at all; lay out two different ones and a repeat of the first.
     state = {
@@ -215,13 +215,14 @@ describe('board engravings', () => {
     expect(state.engravings[9]).toEqual([id, 'royal']);
     expect(new Set(state.engravings[9]).size).toBe(state.engravings[9].length);
     const repeat = buyEngraving(state, 2, 9);
-    expect(repeat.ok).toBe(false);
-    expect(repeat.reason).toBe('engraved');
+    expect(repeat.ok).toBe(true);
+    state = repeat.state;
+    expect(state.engravings[9]).toEqual([id, 'royal', id]);
     const next = leaveShop(state);
     expect(next.engravings[9]).toEqual(state.engravings[9]);
     expect(next.board.every((point) => point == null)).toBe(true);
     expect(createRun(4).engravings.every((marks) => marks.length === 0)).toBe(true);
-    expect(grantEngraving(grantEngraving(createRun(1), 3, 'royal'), 3, 'royal').engravings[3]).toEqual(['royal']);
+    expect(grantEngraving(grantEngraving(createRun(1), 3, 'royal'), 3, 'royal').engravings[3]).toEqual(['royal', 'royal']);
   });
 
   it('matches a prismatic movement preview to the action', () => {
@@ -237,7 +238,7 @@ describe('board engravings', () => {
     const preview = previewMove(state, 9, 1);
     const moved = moveStone(state, 9, 1);
     expect(preview?.points).toBe(moved.score?.points);
-    expect(moved.score?.points).toBe(30);
+    expect(moved.score?.points).toBe(50);
     expect(moved.state.board[1]?.color).toBe(other.color);
     expect(moved.state.board[1]?.type).not.toBe('prism');
     expect(moved.state.completedMills).toEqual([0]);
@@ -249,6 +250,6 @@ describe('board engravings', () => {
     expect(found?.type).toBe('ruby');
     expect(found?.enhancements).toEqual(['mercury']);
     const again = upgradeStone(state, 's01', 'mercury');
-    expect([...again.bag, ...again.hand].find((entry) => entry.id === 's01')?.enhancements).toEqual(['mercury']);
+    expect([...again.bag, ...again.hand].find((entry) => entry.id === 's01')?.enhancements).toEqual(['mercury', 'mercury']);
   });
 });

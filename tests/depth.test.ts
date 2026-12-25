@@ -359,7 +359,7 @@ describe('the Workshop sets the new stone aside', () => {
   });
 
   it('prices an inscription and a dye at their new cost', () => {
-    expect(PRICES.stone).toBe(4);
+    expect(PRICES.stone).toBe(3);
     expect(PRICES.dye).toBe(5);
   });
 });
@@ -403,7 +403,6 @@ describe('the default balance', () => {
   it('is the one in play once the tests above have tried others', () => {
     expect(balanceId).toBe(DEFAULT_BALANCE);
     expect(BALANCE.targets).toEqual(BALANCE_PRESETS[DEFAULT_BALANCE].targets);
-    expect(BALANCE.hollowNinthTarget).toBe(BALANCE_PRESETS[DEFAULT_BALANCE].hollowNinthTarget);
   });
 
   it('opens with a twelve-stone bag and a small purse', () => {

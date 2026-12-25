@@ -44,7 +44,7 @@ async function bare(page, book, x, y) {
 /** Every formation far along: high levels, all three breakthroughs on some, practice part earned, many completions. */
 const FAR = (game) => {
   const g = window.__ninefold.game();
-  const ids = ['simple', 'linked', 'restoration', 'double', 'exchange', 'bridge', 'spectrum', 'equilibrium', 'perfect-ring'];
+  const ids = ['simple', 'linked', 'restoration', 'double', 'exchange', 'bridge', 'spectrum', 'reflection', 'perfect-ring'];
   const mastery = { ...g.mastery };
   const counts = { ...g.formationCounts };
   const progress = { ...g.progress, practice: { ...g.progress.practice }, breakthroughs: { ...g.progress.breakthroughs } };
@@ -62,7 +62,7 @@ const FAR = (game) => {
 /** The worst a Ledger can be asked to set: every formation at XXVIII with all three breakthroughs, scored thousands of times. */
 const WORST = () => {
   const g = window.__ninefold.game();
-  const ids = ['simple', 'linked', 'restoration', 'double', 'exchange', 'bridge', 'spectrum', 'equilibrium', 'perfect-ring'];
+  const ids = ['simple', 'linked', 'restoration', 'double', 'exchange', 'bridge', 'spectrum', 'reflection', 'perfect-ring'];
   const mastery = { ...g.mastery };
   const counts = { ...g.formationCounts };
   const progress = { ...g.progress, practice: { ...g.progress.practice }, breakthroughs: { ...g.progress.breakthroughs } };

@@ -52,7 +52,8 @@ function scheduled(seed: number, boardId: BoardId) {
 
 describe('The Pale Stone can name every nature with an ability (K53)', () => {
   it('draws Moonstone and Eclipse as well as the older natures, and never a plain Stone', () => {
-    const abled = INTRINSIC_IDS.filter((id) => id !== 'stone').sort();
+    // A Geode is sealed and a Chimera wears another nature, so neither has a name to silence.
+    const abled = INTRINSIC_IDS.filter((id) => !['stone', 'geode', 'chimera'].includes(id)).sort();
     expect([...PALE_TYPES].sort()).toEqual(abled);
     const named = new Set<IntrinsicId>();
     for (let seed = 0; seed <= 2000; seed++) named.add(drawSchedule(seed).pale);

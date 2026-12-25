@@ -8,6 +8,7 @@ import {
   createRun,
   engraveCopy,
   grantEngraving,
+  leaveShop,
   moonCharges,
   moveStone,
   moveTargets,
@@ -121,7 +122,7 @@ describe('Moonstone', () => {
 });
 
 describe('Eclipse', () => {
-  it('absorbs the rest of a mill it forms and gains half their base value, rounded down', () => {
+  it('absorbs the other stones in a mill it forms and gains 100% of their combined base value', () => {
     const scored = score(
       [[0, stone({ id: 'a', baseValue: 10 })], [1, natured('e', 'eclipse')], [2, stone({ id: 'b', baseValue: 21 })]],
       { placedStoneId: 'e' },
@@ -129,7 +130,7 @@ describe('Eclipse', () => {
     expect(scored.absorbed).toEqual(['a', 'b']);
     expect(scored.removed).toEqual(expect.arrayContaining(['a', 'b']));
     expect(scored.removed).not.toContain('e');
-    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 15, label: INTRINSIC_DEFS.eclipse.name });
+    expect(scored.rubyGains).toContainEqual({ stoneId: 'e', amount: 31, label: INTRINSIC_DEFS.eclipse.name });
   });
 
   it('absorbs nothing when another stone forms the mill', () => {
@@ -152,8 +153,13 @@ describe('Eclipse', () => {
     expect(placed.state.board[0]).toBeNull();
     expect(placed.state.board[2]).toBeNull();
     expect(placed.state.ashes.map((entry) => entry.id).sort()).toEqual([reds[0], reds[1]].sort());
-    expect(placed.state.board[1]?.baseValue).toBe(26);
+    expect(placed.state.board[1]?.baseValue).toBe(42);
+    expect(placed.state.ashes.map(stone => stone.baseValue).sort((a, b) => a - b)).toEqual([12, 20]);
     expect(allStones(placed.state)).toHaveLength(allStones(state).length);
+    const next = leaveShop(setTarget(placed.state, 0));
+    expect(next.round).toBe(state.round + 1);
+    const bases = new Map([...next.bag, ...next.hand].map(stone => [stone.id, stone.baseValue]));
+    expect(reds.slice(0, 3).map(id => bases.get(id))).toEqual([12, 20, 42]);
   });
 });
 
@@ -279,34 +285,46 @@ describe('Magnetic', () => {
     expect(tray?.prompt).toMatch(/pull a neighboring stone into point 10/);
   });
 
-  it('costs $5 to cut', () => {
-    expect(inscriptionPrice('magnetic')).toBe(5);
-    expect(inscriptionPrice('unstable')).toBe(5);
+  it('costs $3 to cut', () => {
+    expect(inscriptionPrice('magnetic')).toBe(3);
+    expect(inscriptionPrice('unstable')).toBe(3);
     const state = setTarget(createRun(4), 0);
     const shop = { ...state, money: 20, shop: { ...state.shop!, stones: [{ type: 'magnetic' as const, sold: false }] } };
     const target = allStones(shop)[0].id;
-    expect(buyStone(shop, 0, target).state.money).toBe(15);
+    expect(buyStone(shop, 0, target).state.money).toBe(17);
   });
 });
 
 describe('Unstable', () => {
-  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters itself and every stone beside it`, () => {
+  it(`scores ×${UNSTABLE_FACTOR} its own points, then shatters only itself`, () => {
     const scored = score(
       [[0, stone({ id: 'a' })], [1, stone({ id: 'u', type: 'unstable' })], [2, stone({ id: 'b' })], [9, stone({ id: 'x', color: 'blue' })], [3, stone({ id: 'far' })]],
       { placedStoneId: 'b' },
     );
-    expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(50);
-    expect(scored.points).toBe(70);
-    expect([...(scored.shattered ?? [])].sort()).toEqual(['a', 'b', 'u', 'x']);
+    expect(scored.mills[0].parts.find((part) => part.stoneId === 'u')?.amount).toBe(70);
+    expect(scored.points).toBe(90);
+    expect(scored.shattered).toEqual(['u']);
+    expect(scored.removed).toEqual(['u']);
     expect(scored.removed).not.toContain('far');
+  });
+
+  it('spares partners from both lines of a Double Mill', () => {
+    const scored = score([
+      [0, stone({ id: 'u', type: 'unstable' })],
+      [1, stone({ id: 'a' })], [2, stone({ id: 'b' })],
+      [6, stone({ id: 'c' })], [7, stone({ id: 'd' })],
+    ], { placedStoneId: 'u' });
+    expect(scored.double).toBe(true);
+    expect(scored.shattered).toEqual(['u']);
   });
 });
 
 describe('the Pearl and the Mirror', () => {
   it('names the growing nature for what it does, and says plainly what a Mirror borrows', () => {
     expect(INTRINSIC_DEFS.ruby.name).toBe('Pearl');
-    expect(INTRINSIC_DEFS.mirror.ability).toMatch(/uses the ability of the stone before it/);
-    expect(INTRINSIC_DEFS.mirror.ability).toMatch(/never base value, color or inscriptions/);
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('scoring ability and borrows its base value if higher');
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('previous stone first');
+    expect(INTRINSIC_DEFS.mirror.ability).toContain('Never copies another Mirror');
     expect(STONE_DEFS.magnetic.name).toBe('Magnetic');
     expect(ENGRAVING_DEFS['looking-glass'].name).toBe('Looking Glass');
   });

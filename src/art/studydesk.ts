@@ -714,7 +714,7 @@ export function deskCandle(r: Rand): string {
     ${lines('M1338 618C1339 630 1338.6 648 1338.4 660M1331.6 616C1332.4 626 1332 634 1331.8 640', 0.6, INK.vellum)}
     ${lines('M1322 616L1323.4 698', 2, INK.bone, ' opacity="0.8"')}
     ${lines('M1320 607Q1319 600 1321 593', 2, K)}
-    ${moth(1392, 566, -24)}
+    <g class="candle-moth">${moth(1392, 566, -24)}</g>
     <rect x="1290" y="536" width="60" height="70" fill="transparent"/>
   </g>`;
 }

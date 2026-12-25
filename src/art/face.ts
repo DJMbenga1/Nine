@@ -22,8 +22,59 @@ function groove(id: number, x1: number, y1: number, x2: number, y2: number, seed
   return `<path class="edge" d="${edge}"/><path class="groove" d="${cut}"/><path class="lamp" d="${cut}"/>`;
 }
 
+const onCircle = (radius: number, degrees: number) => {
+  const angle = degrees * Math.PI / 180;
+  return `${(50 + radius * Math.cos(angle)).toFixed(2)} ${(50 + radius * Math.sin(angle)).toFixed(2)}`;
+};
+
+const RING_BAND = 5.7;
+
+/**
+ * The Firmament: three rings of blue enamel, each with stars, a toothed edge and one long tooth that shows
+ * how far it has turned, and the four meridians cut in the table over them. A ring's arcs are drawn in its group,
+ * so the whole ring turns as one piece (see ringview.ts).
+ */
+function firmamentLines(geometry: BoardGeometry, seed: number, named: boolean): string {
+  const r = rand(hash('firmament') + seed);
+  const cut = (id: number, d: string, edge: string) => `<g ${named ? `id="mill-${id}" ` : ''}class="mill"><path class="edge" d="${edge}"/><path class="groove" d="${d}"/><path class="lamp" d="${d}"/></g>`;
+  const rings = geometry.rings.map((arcs, ring) => {
+    const first = geometry.points[ring * 8];
+    const radius = Math.hypot(first.x - 50, first.y - 50);
+    const circle = (at: number) => `M${50 - at} 50a${at} ${at} 0 1 1 ${2 * at} 0a${at} ${at} 0 1 1 ${-2 * at} 0Z`;
+    const band = `<path class="ring-band" fill-rule="evenodd" d="${circle(radius + RING_BAND)}${circle(radius - RING_BAND)}"/><path class="ring-rim" d="${circle(radius + RING_BAND)}${circle(radius - RING_BAND)}"/>`;
+    const teeth = Array.from({ length: 48 - ring * 12 }, (_, i) => {
+      const at = i / (48 - ring * 12) * 360;
+      return `M${onCircle(radius - RING_BAND, at)}L${onCircle(radius - RING_BAND + (i ? .8 : 2.6), at)}`;
+    }).join('');
+    // Stars lie between the sockets, clear of the groove, and are joined in twos and threes.
+    let stars = '';
+    let joined = '';
+    for (let gap = 0; gap < 8; gap++) {
+      const spots = [0, 1, 2].slice(0, 2 + Math.floor(r() * 2)).map((i) => {
+        const side = (gap + i) % 2 ? 1 : -1;
+        return onCircle(radius + side * (2.3 + r() * 1.6), gap * 45 - 135 + 14 + i * 8 + r() * 3);
+      });
+      spots.forEach((spot, i) => { const s = i ? .32 : .5; stars += `M${spot}m0 -${s}l${s} ${s}l-${s} ${s}l-${s} -${s}Z`; });
+      if (gap % 3 === ring) joined += `M${spots[0]}L${spots[1]}`;
+    }
+    const lines = arcs.map((id) => {
+      const [a, , b] = geometry.mills[id].map((pos) => geometry.points[pos]);
+      const arc = (shift: number) => `M${(a.x + shift).toFixed(2)} ${(a.y + shift).toFixed(2)}A${radius} ${radius} 0 0 1 ${(b.x + shift).toFixed(2)} ${(b.y + shift).toFixed(2)}`;
+      return cut(id, arc(0), arc(.24));
+    }).join('');
+    return `<g class="ring-turn" data-ring="${ring}">${band}<path class="ring-teeth" d="${teeth}"/><path class="ring-join" d="${joined}"/><path class="ring-stars" d="${stars}"/>${lines}</g>`;
+  }).join('');
+  const meridians = geometry.mills.slice(12).map((mill, i) => {
+    const a = geometry.points[mill[0]];
+    const b = geometry.points[mill[2]];
+    return `<g ${named ? `id="mill-${12 + i}" ` : ''}class="mill meridian">${groove(12 + i, a.x, a.y, b.x, b.y, seed)}</g>`;
+  }).join('');
+  return rings + meridians;
+}
+
 /** The cut lines of a board. `named` gives each mill the id the live dial looks it up by. */
 export function millLines(geometry: BoardGeometry = CLASSIC, seed = 1, named = true): string {
+  if (geometry.id === 'firmament') return firmamentLines(geometry, seed, named);
   const mills = geometry.mills.map((mill, id) => {
     const a = geometry.points[mill[0]];
     const b = geometry.points[mill[2]];
@@ -101,6 +152,16 @@ type Segment = readonly [Pt, Pt];
 /** Every line the board draws: mills, slide paths and severed paths. */
 function drawnSegments(geometry: BoardGeometry): Segment[] {
   const at = (i: number) => geometry.points[i];
+  if (geometry.id === 'firmament') {
+    // A ring's grooves are arcs: take each in short straight pieces.
+    return geometry.connections.flatMap(([a, b]): Segment[] => {
+      if (at(a).ring !== at(b).ring) return [[at(a), at(b)]];
+      const radius = Math.hypot(at(a).x - 50, at(a).y - 50);
+      const start = Math.atan2(at(a).y - 50, at(a).x - 50);
+      const spot = (i: number) => ({ x: 50 + radius * Math.cos(start + i * Math.PI / 16), y: 50 + radius * Math.sin(start + i * Math.PI / 16) });
+      return [0, 1, 2, 3].map((i) => [spot(i), spot(i + 1)] as const);
+    });
+  }
   return [
     ...geometry.mills.map((mill) => [at(mill[0]), at(mill[2])] as const),
     ...geometry.connections.map(([a, b]) => [at(a), at(b)] as const),

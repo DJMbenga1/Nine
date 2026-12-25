@@ -35,7 +35,9 @@ class FakeContext {
   gains: FakeGain[] = [];
   createGain() { const g = new FakeGain(this); this.gains.push(g); return g; }
   createBufferSource() { return new FakeSource(this); }
-  decodeAudioData() { return Promise.resolve({ duration: 160 }); }
+  decodeAudioData(raw: ArrayBuffer) {
+    return Promise.resolve({ duration: new Float64Array(raw)[0] || 160 });
+  }
 }
 
 const audio = vi.hoisted(() => ({ context: null as unknown }));
@@ -56,7 +58,11 @@ describe('the music', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     (globalThis as unknown as { window: unknown }).window = globalThis;
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })));
+    vi.stubGlobal('fetch', vi.fn(async (src: string) => ({
+      ok: true, arrayBuffer: async () => new Float64Array([
+        src === 'music/study.mp3' ? 95.8773 : src === 'music/study-coda.mp3' ? 24 : 160,
+      ]).buffer,
+    })));
     ctx = new FakeContext();
     audio.context = null;
     muted = false;
@@ -68,6 +74,31 @@ describe('the music', () => {
 
   const sounding = () => ctx.sources.filter((s) => !s.stopped).map((s) => s.started);
   const fetched = () => (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[0]);
+
+  it('starts each engraved room in sync and restores both layers after a reveal', async () => {
+    vi.resetModules();
+    vi.doMock('../src/edition', () => ({ ENGRAVED: true }));
+    try {
+      const engraved = await import('../src/music');
+      for (const room of ['lab', 'orrery', 'automaton', 'seance', 'grimoire'] as const) {
+        audio.context = ctx = new FakeContext();
+        const music = engraved.createMusic(() => false, steady, () => room);
+        music.scene('workshop');
+        await flush();
+        expect(fetched().slice(-2)).toEqual(['music/workshop-engraved.mp3', `music/workshop-${room}.mp3`]);
+        expect(sounding()).toHaveLength(2);
+        expect(sounding()[0]).toEqual(sounding()[1]);
+        music.reveal();
+        const envelopes = ctx.gains.filter(g => g.gain.targets.length);
+        expect(envelopes).toHaveLength(2);
+        for (const layer of envelopes) expect(layer.gain.targets.map(t => t.to)).toEqual([.18, 1]);
+        music.scene(null);
+      }
+    } finally {
+      vi.doUnmock('../src/edition');
+      vi.resetModules();
+    }
+  });
 
   it('knows where it is as it goes round its loop', () => {
     const track = { loopStart: 2, loopEnd: 12 };
@@ -97,7 +128,7 @@ describe('the music', () => {
     audio.context = ctx;
     music.sync();
     await flush();
-    expect(sounding()).toEqual([{ at: 0.05, offset: 0 }]);
+    expect(sounding()).toEqual([{ at: 0.05, offset: 0 }, { at: expect.closeTo(88.9273, 5), offset: 0 }]);
     expect(music.describe().scene).toBe('study');
   });
 
@@ -110,22 +141,70 @@ describe('the music', () => {
     ctx.currentTime = loop - 3;
     vi.advanceTimersByTime(1000);
     const starts = ctx.sources.map((s) => s.started);
-    expect(starts).toHaveLength(2);
-    expect(starts[1]!.at).toBeCloseTo(0.05 + loop, 6);
-    expect(starts[1]!.offset).toBe(TRACKS.study!.loopStart);
+    expect(starts).toHaveLength(4);
+    expect(starts[1]!.at).toBeCloseTo(0.05 + 88.8773, 6);
+    expect(starts[3]!.at).toBeCloseTo(0.05 + loop + 88.8773, 6);
+    expect(starts[2]!.at).toBeCloseTo(0.05 + loop, 6);
+    expect(starts[2]!.offset).toBe(TRACKS.study!.loopStart);
     // The first pass is left to ring out its tail: nothing stops it.
     expect(ctx.sources[0]!.stopped).toBe(false);
   });
 
-  it('now and then rests between passes: the tail rings out, a silence, then the piece from the top', async () => {
+  it('continues through the old rest and resumes inside the coda after a mute', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, () => 0);
+    music.scene('study');
+    await flush();
+    ctx.currentTime = 99.05;
+    vi.advanceTimersByTime(1000);
+    expect(music.describe()).toMatchObject({ state: 'playing', position: expect.closeTo(99, 4) });
+    muted = true;
+    music.sync();
+    vi.advanceTimersByTime(500);
+    expect(sounding()).toHaveLength(0);
+    ctx.currentTime = 104;
+    muted = false;
+    music.sync();
+    await flush();
+    expect(sounding()).toEqual([{ at: 104.05, offset: expect.closeTo(99 - 88.8773, 5) }]);
+    ctx.currentTime = 110;
+    vi.advanceTimersByTime(1000);
+    expect(sounding()[1]!.at).toBeCloseTo(104.05 + TRACKS.study!.loopEnd - 99, 6);
+  });
+
+  it('returns directly to the nocturne if its continuation is missing', async () => {
+    audio.context = ctx;
+    vi.stubGlobal('fetch', vi.fn(async (src: string) => ({
+      ok: !src.includes('coda'), arrayBuffer: async () => new Float64Array([95.8773]).buffer,
+    })));
+    const music = createMusic(() => false, () => 0);
+    music.scene('study');
+    await flush();
+    ctx.currentTime = 85;
+    vi.advanceTimersByTime(1000);
+    expect(sounding()).toEqual([{ at: .05, offset: 0 }, { at: expect.closeTo(88.9273, 5), offset: 0 }]);
+  });
+
+  it.each(['table', 'omen'] as const)('keeps both %s layers playing without a random gap', async scene => {
+    audio.context = ctx;
+    const music = createMusic(() => false, () => 0);
+    music.scene(scene);
+    await flush();
+    ctx.currentTime = TRACKS[scene]!.loopEnd - 3;
+    vi.advanceTimersByTime(1000);
+    expect(sounding()).toHaveLength(4);
+    for (const source of sounding().slice(2)) expect(source?.at).toBeCloseTo(.05 + TRACKS[scene]!.loopEnd, 5);
+  });
+
+  it('rests the lament between passes after its tail rings out', async () => {
     audio.context = ctx;
     const rolls = [0, 0.5];
     const music = createMusic(() => muted, () => rolls.shift() ?? 0.99);
-    music.scene('study');
+    music.scene('defeat');
     await flush();
-    const rest = TRACKS.study!.rest!;
+    const rest = TRACKS.defeat!.rest!;
     // The fake file is 160 seconds long; its tail rings out, then the rest.
-    const back = 0.05 + 160 + rest.min + 0.5 * (rest.max - rest.min);
+    const back = 0.05 + TRACKS.defeat!.delay + 160 + rest.min + 0.5 * (rest.max - rest.min);
     ctx.currentTime = 158;
     vi.advanceTimersByTime(1000);
     expect(ctx.sources).toHaveLength(1);
@@ -152,7 +231,7 @@ describe('the music', () => {
     expect(study.gain.targets.at(-1)).toEqual({ to: 0, at: 20, tau: leave / 4 });
     // Both of the table's layers begin together, once the study is silent and a gap has passed.
     const at = 20 + leave + TRACKS.table!.gap;
-    expect(ctx.sources.slice(1).map((s) => s.started)).toEqual([{ at, offset: 0 }, { at, offset: 0 }]);
+    expect(ctx.sources.slice(2).map((s) => s.started)).toEqual([{ at, offset: 0 }, { at, offset: 0 }]);
     expect(music.describe()).toMatchObject({ scene: 'table', state: 'waiting', leaving: ['study'] });
     vi.advanceTimersByTime((leave + 0.2) * 1000);
     expect(ctx.sources[0]!.stopped).toBe(true);
@@ -174,11 +253,12 @@ describe('the music', () => {
     music.scene('study');
     await flush();
     // The table had not begun: it never will. The study returns from where it is, and is not begun again.
-    expect(ctx.sources.slice(1).every((s) => s.stopped)).toBe(true);
+    expect(ctx.sources.slice(2).every((s) => s.stopped)).toBe(true);
     expect(study.gain.ramps.at(-1)).toEqual({ to: TRACKS.study!.level, at: expect.closeTo(21.9, 6) });
     vi.advanceTimersByTime(5000);
     expect(ctx.sources[0]!.stopped).toBe(false);
-    expect(ctx.sources.filter((s) => s.started!.offset === 0 && s.started!.at > 1)).toHaveLength(2);
+    expect(ctx.sources).toHaveLength(4);
+    expect(ctx.sources[1]!.stopped).toBe(false);
     expect(music.describe()).toMatchObject({ scene: 'study', state: 'playing', leaving: [] });
   });
 
@@ -237,7 +317,10 @@ describe('the music', () => {
     muted = false;
     music.sync();
     await flush();
-    expect(ctx.sources.at(-1)!.started).toEqual({ at: expect.closeTo(40.05, 6), offset: expect.closeTo(30, 3) });
+    expect(sounding()).toEqual([
+      { at: expect.closeTo(40.05, 6), offset: expect.closeTo(30, 3) },
+      { at: expect.closeTo(40.05 + 88.8773 - 30, 6), offset: 0 },
+    ]);
   });
 
   it('cuts the table short on a lost Attempt, and lets the defeat’s own sound be heard before the lament', async () => {
@@ -307,6 +390,6 @@ describe('the music', () => {
     expect(ctx.sources).toHaveLength(0);
     music.volume(0.5);
     await flush();
-    expect(ctx.sources).toHaveLength(1);
+    expect(ctx.sources).toHaveLength(2);
   });
 });

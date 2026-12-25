@@ -125,6 +125,9 @@ export function egHeart(geometry: BoardGeometry, room: { radius: number; occupie
     const a = ((i * 40 - 90) * Math.PI) / 180;
     return `M${n2(50 + Math.cos(a) * s0)} ${n2(50 + Math.sin(a) * s0)}L${n2(50 + Math.cos(a) * s1)} ${n2(50 + Math.sin(a) * s1)}`;
   }).join('');
+  // A brass pointer tracks the perimeter without moving the nine progress rays.
+  const hand = room.occupied ? '' : `<g transform="translate(50 50)"><path class="rose-hand"
+    d="M0 -${n2(halo * 1.08)}l${n2(2 * u)} ${n2(3 * u)}h-${n2(4 * u)}Z"/></g>`;
   const g = 4.4 * u;
   const gem = room.occupied ? '' : `<circle class="gem" cx="50" cy="50" r="${n2(g)}"/>`
     + `<g class="gem-cut">${toneLines([50 - g * 1.14, 50 - g * 1.14, g * 2.28, g * 2.28], 90, 0.6 * u, (x, y) => (inEllipse(50, 50, g, g)(x, y) && !inEllipse(50 - 1.4 * u, 50 - 1.5 * u, 1.4 * u, 1.1 * u)(x, y) ? 0.2 + 0.5 * smooth(-3 * u, 4 * u, x - 50 + (y - 50)) : 0), { r: sub(r), step: 0.5 * u, min: 0.12 * u, floor: 0.04 * u })}</g>`
@@ -132,7 +135,7 @@ export function egHeart(geometry: BoardGeometry, room: { radius: number; occupie
   const ring = `<circle class="halo" cx="50" cy="50" r="${n2(halo)}"/>`;
   const rule = `<rect class="rule" x="1.4" y="1.4" width="97.2" height="97.2"/>`;
   const wear = dots(stipple(50, 50, 30, 30, 160, sub(r), 0.8), 0.18, PRINT, ' class="ground-wear" opacity="0.22"');
-  return `${rule}${wear}${decor}${history}<g class="heart${room.occupied ? ' collar' : ''}"><circle class="halo-ground" cx="50" cy="50" r="${n2(halo)}"/>${ring}<path class="halo-notch" d="${notches}"/><g class="rays">${rays}</g><path class="ray-edge" d="${edges}"/><path class="ray-spokes" d="${spokes}"/>${gem}</g>`;
+  return `${rule}${wear}${decor}${history}<g class="heart${room.occupied ? ' collar' : ''}"><circle class="halo-ground" cx="50" cy="50" r="${n2(halo)}"/>${ring}<path class="halo-notch" d="${notches}"/><g class="rays">${rays}</g><path class="ray-edge" d="${edges}"/><path class="ray-spokes" d="${spokes}"/>${gem}${hand}</g>`;
 }
 
 /**

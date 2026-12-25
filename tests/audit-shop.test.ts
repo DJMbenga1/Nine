@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
-import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, setTarget } from '../src/game/game';
+import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, forceChallenge, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
-import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, type Model } from '../src/view';
+import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, tipHtml, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
 
 /** A plain Attempt, its first Measure kept at once, standing in the Workshop. */
@@ -22,30 +22,30 @@ function modelOf(game: GameState, extra: Partial<Model> = {}): Model {
 }
 
 describe('K30: an inscription is shown at the price it is sold for', () => {
-  const magnetic = (money: number) => {
+  const hematite = (money: number) => {
     const game = workshop([], money);
-    return { ...game, shop: { ...game.shop!, stones: [{ type: 'magnetic' as const, sold: false }] } };
+    return { ...game, shop: { ...game.shop!, stones: [{ type: 'hematite' as const, sold: false }] } };
   };
 
-  it('prices Magnetic at $5 on the stand, and says $4 is $1 short', () => {
-    expect(inscriptionPrice('magnetic')).toBeGreaterThan(PRICES.stone);
-    const price = inscriptionPrice('magnetic');
-    const poor = magnetic(price - 1);
+  it('prices Hematite at $3 on the stand, and says $2 is $1 short', () => {
+    expect(inscriptionPrice('hematite')).toBe(PRICES.stone);
+    const price = inscriptionPrice('hematite');
+    const poor = hematite(price - 1);
     const detail = detailFor(modelOf(poor), { kind: 'stone', offer: 0 });
     expect(detail).toContain(`<b>$${price}</b></button>`);
     expect(detail).toContain('aria-disabled="true" data-why="short $1"');
-    // The engine agrees: $4 does not buy it.
+    // The engine agrees: $2 does not buy it.
     expect(buyStone(poor, 0, poor.bag[0].id)).toMatchObject({ ok: false, reason: 'funds' });
   });
 
   it('tells the purse after as the engine leaves it, and the tray names the same price', () => {
-    const game = magnetic(10);
+    const game = hematite(10);
     const detail = detailFor(modelOf(game), { kind: 'stone', offer: 0 });
     const bought = buyStone(game, 0, game.bag[0].id);
     expect(bought.ok).toBe(true);
     expect(detail).toContain(`will hold $${bought.state.money} after`);
     const tray = stonePickMarkup(modelOf(game, { picking: { kind: 'stone', offer: 0 } }));
-    expect(tray).toContain(`Inscription · Magnetic · $${inscriptionPrice('magnetic')}</p>`);
+    expect(tray).toContain(`Inscription · Hematite · $${inscriptionPrice('hematite')}</p>`);
   });
 
   it('keeps the usual inscriptions at the usual price', () => {
@@ -63,6 +63,24 @@ describe('K31: a new stone in the case shows Whetstone\'s edge', () => {
     const stone: Stone = { id: 'case-stone', color: 'red', type: 'ordinary', intrinsic: 'stone', baseValue: 10 };
     return { ...game, shop: { ...game.shop!, stock: [{ stone, price: 3, sold: false }] } };
   };
+
+  it('explains Prismatic stones in stock and on inspection without hiding intrinsic effects', () => {
+    const game = offered([]);
+    const stone = game.shop.stock[0].stone;
+    const detail = () => detailFor(modelOf(game), { kind: 'stock', offer: 0 });
+    const tip = () => tipHtml({ dataset: { ...stone, tip: 'stone', base: '10' }, closest: () => null } as unknown as HTMLElement, null);
+    expect(tip()).toContain('No ability');
+    stone.color = 'prismatic';
+    for (const html of [detail(), tip()]) {
+      expect(html).toContain('Counts as any color.');
+      expect(html).not.toContain('No ability');
+    }
+    stone.intrinsic = 'ember';
+    for (const html of [detail(), tip()]) {
+      expect(html).toContain('Counts as any color.');
+      expect(html).toContain('scores three times');
+    }
+  });
 
   it('says the base the stone will have once bought', () => {
     const game = offered(['whetstone']);
@@ -141,7 +159,7 @@ describe('K34: the record of a kept Measure counts The Faithful Obol', () => {
     expect(record.interest).toBeGreaterThan(0);
     const html = keptMarkup({ measure: record, folded: false, onward: 'workshop', purse: kept.money }, 'Classic');
     const paid = kept.money - before.money;
-    expect(html).toContain(`To the purse<b>$${paid}</b>`);
+    expect(html).toContain(`Money earned<b>$${paid}</b>`);
     expect(html).toContain(`<span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${record.interest}</b>`);
   });
 
@@ -163,4 +181,22 @@ describe('K35: the documented payouts are the ones paid', () => {
   it('grows a replacement by the Inkwell\'s own figure', () => {
     expect(RELIC_DEFS['the-inkwell'].effect).toContain(`+${DISCARD_VALUES.inkwell} base value`);
   });
+});
+
+it('reports the actual margin when the score is between multiples of the target', () => {
+  const cleared = setTarget(createRun(101, { keepsakes: false, challenges: false }), 0);
+  const measure = { ...cleared.lastMeasure!, score: '379', target: '100' };
+  const html = keptMarkup({ measure, folded: false, onward: 'workshop', purse: cleared.money }, 'Classic');
+  expect(html).toContain('279');
+  expect(html).toContain('points above target');
+  expect(html).not.toContain('three times the target');
+});
+
+it('keeps the Greater Omen relic reward in the purse list above the record buttons', () => {
+  const run = forceChallenge(createRun(101), { omens: ['broken-serpent'] });
+  const cleared = setTarget(run, 0);
+  const html = keptMarkup({ measure: cleared.lastMeasure!, folded: false, onward: 'workshop', purse: cleared.money }, 'Classic');
+  // The floating musical notes are absolutely positioned at the foot of their parent.
+  expect(html).not.toMatch(/<li class="[^"]*\bnote\b/);
+  expect(html).toMatch(/From the Omen.*Omen reward · one more relic.*Purse total.*Study the board/s);
 });

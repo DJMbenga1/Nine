@@ -1,0 +1,106 @@
+/* The Tenth Ink (tenthView.ts, ashTable.ts): the moth, the picture under the study, the still, ash sight and its three Omens. */
+:root { --ash: #6f6a66; --ash-pale: #b9b2a8; }
+@supports (--engraved: 1) {
+  :root.edition-engraved { --ash: #625d58; --ash-pale: #a29a8c; }
+}
+
+/* ── the study ── */
+.study-scene :is(.tenth-moth, .tenth-bottle, .tenth-feather) { cursor: pointer; }
+.tenth-moth .moth-wings { transform-box: fill-box; transform-origin: 50% 50%; animation: moth-rest 3.4s steps(5) infinite alternate; }
+@keyframes moth-rest { 0%, 70% { transform: none; } 100% { transform: scaleX(.8); } }
+.candle-pale :is(.study-flame, .scene-light, .flame-gust) { filter: grayscale(1) brightness(1.5); }
+.candle-pale .candle-moth { visibility: hidden; }
+.candle-out :is(.study-flame, .flame-gust, .scene-light, .mote) { visibility: hidden; }
+.tenth-key {
+  position: fixed; z-index: 5; right: 14px; bottom: 14px; min-height: 44px; padding: 0 .9em; cursor: pointer;
+  font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
+}
+.tenth-key[aria-pressed="true"] { background: var(--ash-pale); }
+.tenth-key:focus-visible, .loan-key:focus-visible { outline: 2px solid var(--bell-mark); outline-offset: 2px; }
+.tenth-key.narrow { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .tenth-key, .tenth-key.narrow { display: block; right: 12px; bottom: 66px; }
+  .tenth-key ~ .study-news { bottom: 120px; }
+}
+
+/* ── the pages ── */
+.tenth-page select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: .4em .5em; min-height: 40px; }
+.tenth-page em { font-family: var(--hand); font-style: normal; font-size: 1.3em; }
+.mark-leaf, .plate-pile { position: relative; width: min(340px, 72vw, 44dvh); aspect-ratio: 200 / 262; margin: 0 auto; border: 1px solid var(--bell-ink); background: #efe5ca; overflow: hidden; }
+.mark-leaf { cursor: none; touch-action: none; }
+.mark-leaf > svg, .plate-pile > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mark-leaf > svg { filter: grayscale(1) contrast(.75) brightness(1.18); mix-blend-mode: multiply; -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), #000 0 13%, transparent 27%); mask-image: radial-gradient(circle at var(--x) var(--y), #000 0 13%, transparent 27%); }
+.mark-leaf.found > svg { -webkit-mask-image: none; mask-image: none; }
+.mark-flame { position: absolute; left: var(--x); top: var(--y); width: 16px; height: 34px; translate: -50% -70%; background: #fbf3d6; border: 1.5px solid #241911; border-radius: 50% 50% 48% 48% / 74% 74% 26% 26%; pointer-events: none; }
+.mark-said, .plate-said, .still-said { min-height: 3.9em; }
+
+.plate-pile { --lx: 50%; --ly: 50%; --sx: 50%; --sy: 50%; }
+.plate-night { position: absolute; inset: 0; background: radial-gradient(circle at var(--lx) var(--ly), rgba(23, 18, 13, 0) 0 11%, rgba(23, 18, 13, .84) 21%); }
+.plate-sun { position: absolute; left: var(--sx); top: var(--sy); width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #17120d; box-shadow: 0 0 0 2px #d3a94f, 0 0 0 5px rgba(211, 169, 79, .45), 0 0 0 9px rgba(211, 169, 79, .2); }
+.plate-blank { position: absolute; inset: 0; background: #efe5ca; opacity: .93; }
+.plate-blank[hidden] { display: none; }
+
+.bell-page.picture-page { width: min(1080px, 97vw); }
+.picture-face { overflow: auto; border: 1px solid var(--bell-ink); max-height: 58dvh; }
+.picture-face[hidden], .picture-back[hidden] { display: none; }
+.picture-sheet { position: relative; width: min(100%, calc(57dvh * 16 / 9)); min-width: 700px; margin: 0 auto; aspect-ratio: 16 / 9; filter: grayscale(1) contrast(.9) brightness(1.75); overflow: hidden; pointer-events: none; }
+.picture-sheet.engraved { width: min(100%, calc(57dvh * 1.6)); aspect-ratio: 16 / 10; filter: grayscale(1) opacity(.62); }
+.picture-sheet .study-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.picture-back { padding: 1.2em 1.5em; border: 1px solid var(--bell-ink); min-height: 30dvh; box-sizing: border-box; font: 400 1.6em/1.25 var(--hand); color: var(--ash); }
+.picture-right { font-style: italic; }
+.tenth-reach { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.still-face svg { display: block; width: min(320px, 70vw); height: auto; margin: auto; }
+
+/* ── ash ── */
+:root:not([data-ash]) .f-ash { display: none; }
+.f-info aside.f-ash { color: var(--ash); font: 400 1.35em/1.2 var(--hand); }
+.f-tick.f-ash { color: var(--ash); font: 700 1.25em/1 var(--hand); left: .3em; right: auto; }
+@supports (--engraved: 1) {
+  :root.edition-engraved :is(.f-info aside.f-ash, .f-tick.f-ash, .picture-back, .ash-hand) { color: #625d58; }
+}
+.tenth-ghost { pointer-events: none; }
+:root[data-ash] .study-stage .tenth-ghost { filter: grayscale(1); }
+.below-company path { fill: var(--ash-pale); stroke: var(--ash); stroke-width: 1.6; stroke-linejoin: round; opacity: .5; }
+.below-company .face { fill: none; opacity: .9; }
+.exam-said { min-height: 1.35em; }
+.ash-back svg { filter: grayscale(1) opacity(.8); }
+.exam-page [data-tenth][hidden] { display: none; }
+
+.bell-page.omens-page { width: min(900px, 96vw); }
+.ash-omens { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.ash-omens li { display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr); gap: 18px; align-items: start; border-top: 1px solid var(--bell-ink); padding-top: 14px; }
+.ash-omens svg { display: block; width: 100%; height: auto; filter: grayscale(.85); }
+.ash-omens h3 { margin: 0; font: 400 1.35em/1.15 'IM Fell English', serif; color: inherit; letter-spacing: 0; text-transform: none; }
+.ash-hand { color: var(--ash); font: 400 1.35em/1.2 var(--hand); }
+
+/* ── at the table ── */
+.ash-figure { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ash-line { fill: none; stroke: #f4eddc; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2.2 2.4; paint-order: stroke; filter: drop-shadow(0 0 .5px #241911) drop-shadow(0 0 .5px #241911); }
+.ash-line.drawn { stroke: #6f6a66; stroke-dasharray: none; stroke-width: 2; }
+.ash-sum {
+  position: absolute; translate: -50% -50%; padding: .05em .4em; white-space: nowrap; pointer-events: none;
+  font: 700 clamp(11px, 1.5vmin, 16px)/1.2 'EB Garamond', Georgia, serif; font-variant-numeric: lining-nums; color: #241911; background: #ded7c9; border: 1px dashed #6f6a66;
+}
+#relics .medal.lent { opacity: .38; filter: grayscale(1); }
+.loan-key {
+  position: absolute; z-index: 6; left: 50%; bottom: 0; translate: -50% 62%; min-height: 40px; padding: 0 1em; cursor: pointer; white-space: nowrap;
+  font: 400 18px/1.2 'EB Garamond', Georgia, serif; color: #241911; background: #ded7c9; border: 3px double #241911;
+}
+.case-entry .case-return {
+  display: block; margin: .4em 0; min-height: 40px; padding: .2em .9em; cursor: pointer;
+  font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: #241911; background: #ded7c9; border: 3px double #241911;
+}
+.case-return:focus-visible { outline: 2px solid var(--bell-mark); outline-offset: 2px; }
+.loan-key[hidden] { display: none; }
+@supports (--engraved: 1) {
+  :root.edition-engraved .plate-sun { background: #1d1610; box-shadow: 0 0 0 2px #b99648, 0 0 0 5px rgba(185, 150, 72, .45), 0 0 0 9px rgba(185, 150, 72, .2); }
+  :root.edition-engraved .plate-night { background: radial-gradient(circle at var(--lx) var(--ly), rgba(29, 22, 16, 0) 0 11%, rgba(29, 22, 16, .84) 21%); }
+  :root.edition-engraved .below-company path { fill: #b3a88f; stroke: #1d1610; opacity: .55; }
+  :root.edition-engraved .below-company .face { fill: none; }
+  :root.edition-engraved :is(.loan-key, .case-entry .case-return) { color: #1d1610; background: #ded7c9; }
+  :root.edition-engraved .ash-sum { color: #1d1610; background: #ded7c9; }
+  :root.edition-engraved .tenth-key[aria-pressed="true"] { background: #c9c0b0; }
+}
+@media (prefers-reduced-motion: reduce) { .tenth-moth .moth-wings { animation: none; } }
+:root[data-motion="still"] .tenth-moth .moth-wings { animation: none; }
+@media (max-width: 760px) { .ash-omens li { grid-template-columns: minmax(0, 1fr); } .ash-omens svg { max-width: 190px; } }

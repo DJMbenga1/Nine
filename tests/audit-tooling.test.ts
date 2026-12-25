@@ -21,6 +21,7 @@ describe('K181: the balance lab plays the preset it names', () => {
 
   /** What a preset decides about the opening: the redraw, the quiet keepsakes, and so the first hands and relics. */
   const opening = () => ({
+    duplication: BALANCE.duplication ?? 'none',
     redraw: BALANCE.openingRedraw ?? false,
     quiet: [...(BALANCE.quietKeepsakes ?? [])],
     runs: Array.from({ length: 20 }, (_, k) => {

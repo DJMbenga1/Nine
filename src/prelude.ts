@@ -3,7 +3,7 @@
  *
  * It is a recording (public/prelude.webm, and public/prelude.mp4 for browsers without VP9), drawn
  * from the game's own art and scored in its own idiom by scripts/prelude/. The engraved edition has
- * its own, drawn as a plate of the book on the same beats and to the same score
+ * its own, drawn as a plate of the book with the sounds of his workshop
  * (public/prelude-engraved.webm and .mp4). A press or a key skips it.
  * Reduced motion goes straight to the study, as it stills everything else, and so does a page opened
  * for checks (`?debug`). Its sound follows the effects volume and the mute key.

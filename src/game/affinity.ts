@@ -1,11 +1,11 @@
 /*
- * The practitioner's leanings, as the Workshop reads them. Nothing here is ever shown.
+ * The Omen draw uses these signals. The Workshop ignores them.
  *
  * Two readings are kept apart:
  *
  *   - behaviour: what has actually scored this Attempt (`observe`), banked when a Measure is kept
  *     and fading with a half-life of a few Measures, so a change of direction is soon recognised;
- *   - build: what the practitioner holds now (`buildSignals`), read afresh at every roll, so a
+ *   - build: what the practitioner holds now (`buildSignals`), read afresh at each Omen draw, so a
  *     culled stone or a sold-off plan stops counting at once.
  *
  * Both come out as numbers from 0 to 1 per tag (see `src/game/tags.ts`), and a ware's relevance is
@@ -13,7 +13,7 @@
  * that scores nothing, a forced Omen effect, a restock or a visit to the Workshop does not. Common
  * things (a Simple Mill, a stone placed from the hand) count for less than rarer, deliberate ones.
  */
-import { enhancementsOf, hasRelic } from './defs';
+import { enhancementsOf, hasRelic, isDirectFormation } from './defs';
 import { intrinsicOf } from './intrinsic';
 import { progressOf } from './mastery';
 import { linksStanding } from './scoring';
@@ -33,7 +33,7 @@ import type {
 export const AFFINITY_CONFIG = {
   /** Banked evidence halves over this many kept Measures. */
   halfLife: 2.5,
-  /** Below this much banked evidence the record says nothing, and the Workshop draws plainly. */
+  /** Below this much banked evidence the record says nothing. */
   minEvidence: 4,
   /** Confidence in the record grows as evidence / (evidence + this). */
   confidence: 18,
@@ -46,7 +46,7 @@ export const AFFINITY_CONFIG = {
     exchange: 1,
     bridge: 1,
     spectrum: 1.2,
-    equilibrium: 1,
+    reflection: 1,
     'perfect-ring': 1.2,
   } as Record<FormationId, number>,
   /** Completing a mill by a move is a choice; by placing from the hand, the ordinary way. */
@@ -113,7 +113,7 @@ export function observe(
   for (const stone of board) if (stone) byId.set(stone.id, stone);
 
   for (const mill of score.mills) {
-    add(seen, { [mill.formation]: 1 }, config.formation[mill.formation]);
+    if (isDirectFormation(mill.formation)) add(seen, { [mill.formation]: 1 }, config.formation[mill.formation]);
     // A Bridge is linked in shape, and an Exchange is whichever its new line is.
     if (mill.formation === 'simple' || (mill.formation === 'exchange' && !mill.linked)) add(seen, { isolated: 1 }, config.geometry);
     else if (mill.formation === 'double' || linksStanding(mill)) add(seen, { shared: 1 }, config.geometry);
@@ -140,7 +140,7 @@ export function observe(
   for (const id of score.relics) add(seen, RELIC_TAGS[id], config.relic);
   if (score.resonance.length > 0) add(seen, { resonance: 1 }, config.resonance);
   if (score.money.some((gain) => gain.amount > 0)) add(seen, { economy: 1 }, config.economy);
-  if (score.rubyGains.length || score.infusionGains.length || score.aftermath.amber.length || score.aftermath.jasper.length || score.aftermath.crucible.length) {
+  if (score.rubyGains.length || (score.orchardGains?.length ?? 0) > 0 || score.infusionGains.length || score.aftermath.amber.length || score.aftermath.jasper.length || score.aftermath.crucible.length) {
     add(seen, { growth: 1 }, config.growth);
   }
   const occupied = board.filter(Boolean).length;

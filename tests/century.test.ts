@@ -21,6 +21,13 @@ function setup(color: Color, ...relics: RelicId[]) {
   return state;
 }
 
+it('banks Vault growth for each full $10 before Measure rewards', () => {
+  for (const money of [9, 10, 19, 20, 29, 30]) {
+    const cleared = setTarget({ ...run('vault'), money }, 0);
+    expect(cleared.relicGrowth?.vault ?? 0).toBe(8 * Math.floor(money / 10));
+  }
+});
+
 describe('starting relics', () => {
   it('uses the separate seeded 65/30/5 stream and avoids incompatible starts', () => {
     const counts = { uncommon: 0, rare: 0, legendary: 0, common: 0 };
@@ -59,15 +66,15 @@ describe('growing relics and colors', () => {
     expect(first.score).toEqual(previewPlace(state, 0, 2));
     expect(first.score?.points).toBe(90);
     expect(first.state.board[0]?.baseValue).toBe(13);
-    expect(first.state.relicGrowth).toEqual({ apprentice: 2, historian: 5 });
-    expect(relicMarks(first.state).historian?.figure).toBe('+5');
+    expect(first.state.relicGrowth).toEqual({ apprentice: 8, historian: 8 });
+    expect(relicMarks(first.state).historian?.figure).toBe('+8');
     const quiet = discardStone(first.state, 0).state;
     expect(quiet.memory.shattered).toBe(true);
     const next = leaveShop(setTarget(quiet, 0));
     expect(next.relicGrowth).toEqual(first.state.relicGrowth);
     expect(next.memory.shattered).toBeFalsy();
     state.relicGrowth = next.relicGrowth;
-    expect(previewPlace(state, 0, 2)?.points).toBe(111);
+    expect(previewPlace(state, 0, 2)?.points).toBe(138);
     const hollow = editMeasure(state, m => ({ ...m, omens: ['hollow'] }));
     expect(previewPlace(hollow, 0, 2)?.points).toBe(30);
   });
@@ -79,9 +86,9 @@ describe('growing relics and colors', () => {
     expect(third.state.actions).toBe(blue.actions);
     expect(reckon(third).some(beat => beat.kind === 'action' && beat.relics.includes('blue-moon'))).toBe(true);
     const green = setup('green', 'emerald-ledger');
-    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 2);
+    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 1);
     green.memory.colorsScored = { green: 2 };
-    expect(placeStone(green, 0, 2).state.money).toBe(green.money);
+    expect(placeStone(green, 0, 2).state.money).toBe(green.money + 1);
   });
 
   it('awards permanent growth once for crossing the target on the final action', () => {
@@ -99,7 +106,7 @@ describe('growing relics and colors', () => {
     const next = discardStone(state, 0).state;
     expect(next.money).toBe(state.money + 3);
     expect(next.interestRemainder).toBe(2);
-    expect(next.relicGrowth).toEqual({ scavenger: 3, 'compound-interest': 5 });
+    expect(next.relicGrowth).toEqual({ scavenger: 5, 'compound-interest': 5 });
   });
 });
 
@@ -118,15 +125,16 @@ describe('movement and innate synergies', () => {
     expect(moveStone(across.state, 19, 4).ok).toBe(false);
   });
 
-  it('refunds one swap and expires a ghost after three further actions', () => {
+  it('teaches the swap partner and expires a ghost after three further actions', () => {
     const state = run('understudy', 'haunted-ground');
     state.board[0] = stone({ id: 'a', intrinsic: 'trickster' });
     state.board[1] = stone({ id: 'b' });
     state.board[4] = stone({ id: 'c', intrinsic: 'phantom' });
     const swapped = moveStone(state, 0, 1).state;
-    expect(swapped.actions).toBe(state.actions);
-    const back = moveStone(swapped, 1, 0).state;
-    expect(back.actions).toBe(state.actions - 1);
+    expect(swapped.actions).toBe(state.actions - 1);
+    expect(swapped.memory.understudies).toEqual(['b']);
+    const back = moveStone(swapped, 0, 1).state;
+    expect(back.actions).toBe(state.actions - 2);
     let next = moveStone(back, 4, 5).state;
     for (let n = 3; n > 0; n--) {
       expect(next.board[4]?.ghostActions).toBe(n);
@@ -142,10 +150,10 @@ describe('movement and innate synergies', () => {
     state.bag[2].intrinsic = 'ruby';
     const sibling = state.bag[2].id;
     const result = placeStone(state, 0, 2);
-    expect(result.score?.points).toBe(90);
-    expect(allStones(result.state).find(s => s.id === sibling)?.baseValue).toBe(12);
+    expect(result.score?.points).toBe(130);
+    expect(allStones(result.state).find(s => s.id === sibling)?.baseValue).toBe(15);
     const growth = reckon(result).find(beat => beat.kind === 'growth');
-    expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 12 });
+    expect(growth?.stones.find(s => s.stoneId === sibling)).toMatchObject({ before: 10, after: 15 });
   });
 
   it('shares only a spent Ember and respects The Rekindling', () => {
@@ -188,12 +196,14 @@ describe('Workshop and recovery', () => {
     expect(leaveShop(result.state).relicGrowth).toEqual({ 'ashes-to-ashes': 15 });
   });
 
-  it('gives only one free restock and counts plain stones on the next deal', () => {
+  it('gives one additional free restock and counts plain stones on the next deal', () => {
     const state = setTarget(run('shopkeepers-favor', 'miser', 'common-man'), 0);
     const free = restockShop(state).state;
     expect(free.money).toBe(state.money);
-    const paid = restockShop(free).state;
-    expect(paid.money).toBe(free.money - 4);
+    const extra = restockShop(free).state;
+    expect(extra.money).toBe(free.money);
+    const paid = restockShop(extra).state;
+    expect(paid.money).toBe(free.money - 2);
     const next = leaveShop(paid);
     expect(next.relicGrowth?.miser).toBe(20);
     expect(next.actions).toBe(leaveShop(setTarget(run(), 0)).actions + 2);
@@ -221,23 +231,25 @@ describe('relic audit adjustments', () => {
     const state = setup('red', 'hall-of-mirrors', 'looking-glass');
     state.board[0]!.type = 'golden';
     state.board[1]!.intrinsic = 'mirror';
-    state.hand[0].type = 'emerald';
+    state.hand[0].type = 'lapis';
     state.hand[0].baseValue = 45;
     const result = placeStone(state, 0, 2);
     const mirror = result.score?.mills[0].parts.find(part => part.stoneId === 'p1');
-    expect(mirror?.notes).toContain('Base 45 (Dee\'s Black Mirror)');
-    expect(mirror?.notes.some(note => note.includes('Open sides'))).toBe(true);
+    expect(mirror?.notes).toContain('Base 90 (Dee\'s Black Mirror)');
+    expect(mirror?.notes.some(note => note.includes('Lapis ×'))).toBe(true);
     expect(result.score?.money.filter(gain => gain.source === 'Gilded')).toHaveLength(2);
     expect(result.state.board[1]).toMatchObject({ baseValue: 10, type: 'ordinary' });
     expect(result.score?.mills[0].flats).toContainEqual({ relic: 'hall-of-mirrors', label: 'Hall of Mirrors', amount: 20 });
   });
 
-  it('gives a lone Mirror its base bonus and respects the Hollow', () => {
+  it('only doubles a borrowed base and respects the Hollow', () => {
     const state = setup('red', 'looking-glass');
     state.board[1]!.intrinsic = 'mirror';
-    expect(previewPlace(state, 0, 2)?.points).toBe(50);
+    expect(previewPlace(state, 0, 2)?.points).toBe(30);
+    state.hand[0].baseValue = 40;
+    expect(previewPlace(state, 0, 2)?.points).toBe(130);
     const hollow = editMeasure(state, m => ({ ...m, omens: ['hollow'] }));
-    expect(previewPlace(hollow, 0, 2)?.points).toBe(30);
+    expect(previewPlace(hollow, 0, 2)?.points).toBe(90);
   });
 
   it('rewards a second color without resonance and refunds Spectrum separately', () => {
@@ -248,14 +260,15 @@ describe('relic audit adjustments', () => {
     const second = placeStone(state, 0, 2);
     expect(second.state.actions).toBe(state.actions);
     expect(second.score?.resonance).toHaveLength(0);
-    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 30, label: 'The Painted Span' });
-    expect(second.score?.points).toBe(60);
+    expect(second.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 60, label: 'The Painted Span' });
+    expect(second.score?.points).toBe(90);
     const next = second.state;
     for (const pos of [16, 17]) next.board[pos] = stone({ id: 'g' + pos, color: 'green' });
     next.hand[0].color = 'green';
     const third = placeStone(next, 0, 18);
     expect(third.state.actions).toBe(next.actions);
     expect(third.state.spectrumAwarded).toBe(true);
+    expect(third.score?.bonuses).toContainEqual({ relic: 'chromatic-bridge', amount: 90, label: 'The Painted Span' });
     expect(third.state.mastery.simple).toBe(next.mastery.simple + 1);
     expect(third.extraActions).toEqual([{ relic: 'threefold-pact', count: 1 }]);
   });

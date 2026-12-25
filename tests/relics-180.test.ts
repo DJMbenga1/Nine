@@ -1,3 +1,5 @@
+import { relicTray } from '../src/relictray';
+import { reckon } from '../src/reckoning';
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, inversionOf, withCrooked } from '../src/game/board';
 import { RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
@@ -82,7 +84,7 @@ describe('the 180-relic pool', () => {
       ['the-alchemical-marriage', 'legendary'], ['the-inverted-world', 'legendary'], ['the-crooked-rule', 'legendary'],
       ['the-great-transmutation', 'legendary'],
     ];
-    expect(RELIC_IDS).toHaveLength(180);
+    expect(RELIC_IDS).toHaveLength(253);
     for (const [id, rarity] of fresh) {
       expect(RELIC_IDS).toContain(id);
       expect(RELIC_DEFS[id].rarity).toBe(rarity);
@@ -137,31 +139,31 @@ describe('common relics reward a behavior', () => {
     const first = placeStone(state, 0, 2);
     expect(first.score?.points).toBe(60);
     const second = placeStone(first.state, first.state.hand.findIndex((s) => s.color === 'red'), 6);
-    expect(second.score?.points).toBe(30);
+    expect(second.score?.mills[0].total).toBe(60);
+    expect(second.score?.points).toBe(60 + 300); // The two opposite lines also earn Reflection.
     // A mill through no afflicted point is untouched.
     expect(previewPlace(editMeasure(base, (m) => ({ ...m, locked: [] })), 0, 2)?.points).toBe(30);
   });
 
-  it('The Worn Sandal lends +40 to a stone for each quiet slide, spent on its next mill', () => {
+  it('The Worn Sandal lends +80 to a stone for each quiet slide, spent on its next mill', () => {
     let state = lay(run('the-worn-sandal'), { 0: 'red', 1: 'red', 4: 'red' });
     state = moveStone(state, 4, 3).state; // quiet
-    expect(state.memory.sandal?.b4).toBe(40);
+    expect(state.memory.sandal?.b4).toBe(80);
     const scored = moveStone(state, 3, 2);
-    expect(scored.score?.points).toBe(70);
+    expect(scored.score?.points).toBe(110);
     expect(scored.state.memory.sandal?.b4).toBeUndefined();
-    // Capped at +120.
+    // Capped at +240.
     let pacing = lay(run('the-worn-sandal'), { 4: 'red' });
     for (const [from, to] of [[4, 3], [3, 4], [4, 3], [3, 4]]) pacing = moveStone(pacing, from, to).state;
-    expect(pacing.memory.sandal?.b4).toBe(120);
+    expect(pacing.memory.sandal?.b4).toBe(240);
   });
 
-  it('The Letter Opener gives two actions the first time a Seal opens', () => {
+  it('The Letter Opener no longer refunds actions for opening Seals', () => {
     const base = lay(run('the-wax-seal'), { 0: 'red', 1: 'red', 4: 'red', 5: 'red' }, ['red', 'red']);
     const state = editMeasure(base, (m) => ({ ...m, seals: [{ pos: 20, kind: 'crimson', open: false }, { pos: 21, kind: 'crimson', open: false }] }));
     const result = placeStone(state, 0, 2);
     expect(result.opened?.length).toBe(2);
-    expect(result.state.actions).toBe(state.actions - 1 + 2);
-    expect(result.extraActions).toContainEqual({ relic: 'the-wax-seal', count: 2 });
+    expect(result.state.actions).toBe(state.actions - 1);
   });
 });
 
@@ -314,7 +316,7 @@ describe('rare relics enable a build', () => {
     expect(keyTargets(omen)).toEqual([]);
   });
 
-  it('The Three Accounts scores the third color of a run a second time', () => {
+  it('The Three Accounts triples the direct mills of the third color', () => {
     const board = { 0: 'red', 1: 'red', 4: 'blue', 5: 'blue', 8: 'green', 9: 'green' } as const;
     const play = (relics: RelicId[]) => {
       let state = lay(run(...relics), board, ['red', 'blue', 'green']);
@@ -324,10 +326,10 @@ describe('rare relics enable a build', () => {
     };
     const plain = play([]);
     const testament = play(['the-chromatic-testament']);
-    // The third color also earns Spectrum and Equilibrium: compare the line itself.
-    expect(plain.score?.mills[0].total).toBe(30);
-    expect(testament.score?.mills[0].total).toBe(60);
-    expect(testament.score!.points - plain.score!.points).toBe(30);
+    // Spectrum scores all nine stones before the Testament multiplier.
+    expect(plain.score?.mills[0].total).toBe(90);
+    expect(testament.score?.mills[0].total).toBe(270);
+    expect(testament.score!.points - plain.score!.points).toBe(180);
     expect(testament.score?.testament).toBe(true);
     expect(testament.state.memory.testament).toEqual([]);
   });
@@ -430,6 +432,8 @@ describe('legendary relics rewrite a rule', () => {
     const thread = placeStone(lay(run('the-invisible-thread'), { 0: 'red', 1: 'red', 2: 'red', 12: 'red', 13: 'red' }, ['red']), 0, 14);
     const award = thread.score?.resonance.find((entry) => entry.millId === 0);
     expect(award?.thread).toBe(true);
+    expect(thread.score?.relics).toContain('the-invisible-thread');
+    expect(reckon(thread).find(beat => beat.kind === 'resonance')?.relics).toContain('the-invisible-thread');
     // A blue mill does not answer a red one.
     const blue = placeStone(lay(run('the-invisible-thread'), { 0: 'blue', 1: 'blue', 2: 'blue', 12: 'red', 13: 'red' }, ['red']), 0, 14);
     expect(blue.score?.resonance ?? []).toHaveLength(0);
@@ -645,6 +649,17 @@ describe('legendary relics rewrite a rule', () => {
       }
     }
     expect(found).toBe(true);
+  });
+
+  it('hides The Great Work when only a free slide remains', () => {
+    const state = placeStone(lay(run('the-great-transmutation'), { 0: 'red', 1: 'red', 3: 'blue' }, ['red']), 0, 2).state;
+    const offered = () => relicTray(state, null, null)?.choices.some(key => key.relic === 'the-great-transmutation');
+    expect(offered()).toBe(true);
+    state.actions = 0;
+    state.memory.freeSlides = 1;
+    expect(transmuteStone(state, 0, 3).ok).toBe(false);
+    expect(previewTransmute(state, 0, 3)).toBeNull();
+    expect(offered()).toBeFalsy();
   });
 
   it('The Great Work turns a neighbor to the mill\'s color; what that forms scores, once', () => {

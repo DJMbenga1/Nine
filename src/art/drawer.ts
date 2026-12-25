@@ -1,8 +1,8 @@
 /**
  * Draws the longest drawings off the page's own thread while the game opens: the pictures in the books,
  * the relics as objects and the devices, and in the engraved edition the leaves the preparation, the
- * bag opened, the table, the Workshop (and the Shopkeeper in it), the Codex, Settings, the opening and
- * the table's overlays are printed on, each from its own seed, exactly as the page would draw it. Each
+ * bag opened, the table, the Workshop (and the Shopkeeper in it), Settings, the opening and the table's
+ * overlays are printed on, and his laboratory, each from its own seed, exactly as the page would draw it. Each
  * is sent back as it is drawn, to be kept (src/art/ahead.ts), so the screen that shows it later only
  * has to set it. Run as a worker by main.ts, named for the edition; it says when it is done with an
  * empty message.
@@ -20,10 +20,9 @@ import { egSettingsPlate, egPauseSettingsLeaf } from './engraved/plates/settings
 import { egPreparationPlate } from './engraved/plates/preparation';
 import { egRevealLeaf } from './engraved/plates/reveal';
 import { egTablePlate } from './engraved/plates/table';
-import { egKeeper, egWorkshopPlate } from './engraved/plates/workshop';
+import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './engraved/plates/workshop';
 import { egCaseLeaf, egLedgerLeaf } from './engraved/plates/ledger';
 import { egLeaveLeaf, egOpeningPlate, egPauseLeaf } from './engraved/plates/pages';
-import { egCodexPlate } from './engraved/plates/codex';
 
 // A leaf is sent whole, its ids given here: named apart from any the page gives.
 nameApart('w');
@@ -50,9 +49,8 @@ const jobs: [string, () => string | null][] = [
     ['plate:keeper', egKeeper],
   ]),
   // His laboratory, which the engraved edition prints from the painting, and in the painted edition him.
-  ['den:5', () => denScene(5)],
+  ['den:5', () => denScene(5, engraved ? egWorkshopWindow() : '')],
   ...paintings([['shopkeeper:8', () => shopkeeper(8)]]),
-  ...leaves([['plate:codex', egCodexPlate]]),
   ...codex,
   ...leaves([
     ['plate:settings:false', () => egSettingsPlate(false)],

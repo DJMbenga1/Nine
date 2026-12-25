@@ -5,10 +5,10 @@
  * The prototype never drew the preparation, so its leaf (src/art/engraved/plates/preparation.ts) is
  * drawn after the four plates it did: a running head over a heavy rule and a fine one, the title, the
  * bag shut with three stones let out of it, two ruled panels numbered as figures, each with a tray of six
- * cells in dark felt like the hand's on plate II, a fine rule under each tray, a printer's fist at the
- * first key and a note in the hand at the foot. The page's own parts lie over the leaf where `PREP` puts
+ * cells in dark felt like the hand's on plate II, a fine rule under each tray, and a handwritten note at the foot.
+ * The page's own parts lie over the leaf where `PREP` puts
  * them, in the plate's units (--pu): the running head and the title, a board or a device in each cell,
- * the note under each tray, and the two keys.
+ * the note under each tray, and the three keys.
  *
  * A window too narrow or too tall for the leaf to be read keeps the cabinet as the page lays it out.
  */
@@ -18,6 +18,13 @@
   /* Off the sheet the leaf is not shown, and the title reads as one line. */
   :root.edition-engraved .prep-leaf { display: none; }
   :root.edition-engraved .cabinet-head .cabinet-title { color: inherit; }
+
+  @media (max-width: 879px), (aspect-ratio < 5/4) {
+    :root.edition-engraved .cabinet .slot.chosen {
+      box-shadow: inset 0 0 0 2px var(--rubric), inset 0 0 0 4px var(--leaf), inset 0 0 0 5px var(--rubric);
+    }
+    :root.edition-engraved .cabinet .slot.chosen b { color: var(--rubric); }
+  }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
@@ -103,6 +110,8 @@
       grid-template-rows: repeat(2, 1fr);
       gap: calc(2.6 * var(--pu));
     }
+    :root.edition-engraved .cabinet .slots.more { grid-template-columns: repeat(4, 1fr); background: var(--mark); }
+    :root.edition-engraved .cabinet .slots.more .slot b { font-size: calc(4.7 * var(--pu)); letter-spacing: 0; }
     :root.edition-engraved .cabinet .slot {
       position: relative;
       display: grid;
@@ -126,7 +135,7 @@
       filter: none;
     }
     :root.edition-engraved .cabinet .slot b {
-      font: 400 calc(4.6 * var(--pu)) / calc(5.2 * var(--pu)) var(--f-sc);
+      font: 400 calc(5.5 * var(--pu)) / calc(6 * var(--pu)) var(--f-sc);
       letter-spacing: calc(0.3 * var(--pu));
       white-space: nowrap;
       color: var(--print);
@@ -176,18 +185,18 @@
       letter-spacing: calc(0.3 * var(--pu));
       color: var(--print);
     }
-    :root.edition-engraved .drawer-note.looking { color: var(--print); font-style: italic; }
+    :root.edition-engraved .drawer-note.looking { color: var(--print); }
 
     /* ───────────── the keys ───────────── */
 
     :root.edition-engraved .cabinet .menu {
       position: absolute;
-      left: calc(262 * var(--pu));
+      right: calc(30 * var(--pu));
       top: calc(256 * var(--pu));
-      width: calc(188 * var(--pu));
+      width: max-content;
       height: calc(18 * var(--pu));
       display: flex;
-      gap: calc(8 * var(--pu));
+      gap: calc(6 * var(--pu));
       margin: 0;
       padding: 0;
     }

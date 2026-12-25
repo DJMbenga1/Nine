@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
-import { DIRECT_FORMATIONS } from '../src/game/defs';
 import { chooseLiving, createRun, leaveShop, moveStone, placeStone, setTarget } from '../src/game/game';
 import { suppressionOf } from '../src/game/omens';
 import { actionFormationName, evaluateTransition, type ScoreQuery } from '../src/game/scoring';
@@ -56,24 +55,25 @@ describe('scoring audit fixes', () => {
     expect(score({ 0: 'red', 1: 'red', 2: 'red' }, { relics: ['corner-shop'] }).money).toContainEqual(expect.objectContaining({ source: 'The Corner Stall', amount: 2 }));
   });
 
-  it('Yardstick grows with mastery, so The Great Forgetting silences it', () => {
-    const mastery = Object.fromEntries(DIRECT_FORMATIONS.map((id) => [id, 3]));
+  it('Yardstick sums remaining bases independently of mastery', () => {
     const line = { 0: 'red', 1: 'red', 2: 'red' } as const;
-    const yardstick = (omens: OmenId[]) => score(line, { relics: ['yardstick'], mastery }, omens).mills[0].flats.find((flat) => flat.relic === 'yardstick')?.amount;
-    expect(yardstick([])).toBe(30);
-    // The False Geometry plays every formation at level I: the lowest is I.
-    expect(yardstick(['false-geometry'])).toBe(10);
-    expect(yardstick(['great-forgetting'])).toBeUndefined();
-    // Stones 30 and nothing more.
-    expect(score(line, { relics: ['yardstick'], mastery }, ['great-forgetting']).mills[0].total).toBe(30);
+    const hand = [stone({ id: 'a', baseValue: 56 }), stone({ id: 'b', baseValue: 22 })];
+    for (const omen of ['false-geometry', 'great-forgetting'] as const) {
+      const mill = score(line, { relics: ['yardstick'], hand }, [omen]).mills[0];
+      expect(mill.flats.find(flat => flat.relic === 'yardstick')?.amount).toBe(78);
+    }
+    expect(score(line, { relics: ['yardstick'], hand: [] }).mills[0].total).toBe(30);
+    const rich = [stone({ id: 'a', baseValue: Number.MAX_SAFE_INTEGER }), stone({ id: 'b', baseValue: 10 })];
+    const stacked = score(line, { relics: ['yardstick', 'yardstick'], hand: rich });
+    expect(stacked.exact).toBe(String(30n + 2n * (BigInt(Number.MAX_SAFE_INTEGER) + 10n)));
   });
 
   it('Crown of Rings acts only when it changes a Perfect Ring\'s award', () => {
     const ring = { 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red', 7: 'red' } as const;
-    const crowned = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] });
-    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 600 }]);
+    const crowned = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3], reflectionAwarded: true });
+    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 2000 }]);
     expect(crowned.relics).toContain('crown-of-rings');
-    const forgotten = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3] }, ['great-forgetting']);
+    const forgotten = score(ring, { relics: ['crown-of-rings'], previousCompleted: [1, 2, 3], reflectionAwarded: true }, ['great-forgetting']);
     expect(forgotten.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 0 }]);
     expect(forgotten.relics).not.toContain('crown-of-rings');
   });
@@ -88,7 +88,7 @@ describe('scoring audit fixes', () => {
         expect(name).toBe('Simple Mill');
       } else {
         expect(name).toBe('Double Mill');
-        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 50 }));
+        expect(mill.flats).toContainEqual(expect.objectContaining({ label: name, amount: 55 }));
       }
     }
     // Three straight mills together are still a Triple Mill.
@@ -104,8 +104,16 @@ describe('scoring audit fixes', () => {
     const result = score({ 0: 'red', 1: 'red', 2: 'red', 6: 'red', 7: 'red' }, { relics: ['the-crooked-rule'] });
     const stats = emptyStats();
     tally(stats, {}, { motion: { kind: 'place' }, score: result } as unknown as ActionResult);
-    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 100 });
+    expect(stats.formations.double).toMatchObject({ count: 2, bonus: 110 });
     expect(stats.formations.simple).toMatchObject({ count: 1, bonus: 0 });
+  });
+
+  it('counts both returning sides in the points of one Perfect Ring in the balance lab', () => {
+    const result = score({ 0: 'red', 1: 'red', 2: 'red', 3: 'red', 4: 'red', 5: 'red', 6: 'red', 7: 'red' },
+      { previousCompleted: [1, 2], scoredLines: [0, 1, 2, 3] });
+    const stats = emptyStats();
+    tally(stats, {}, { score: result } as ActionResult);
+    expect(stats.formations).toEqual({ 'perfect-ring': { count: 1, bonus: 1000, points: 1080, breakthrough: 0 } });
   });
 
   it('a slide that scores only The Broken Circle\'s points is counted as the largest action', () => {

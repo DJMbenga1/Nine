@@ -13,10 +13,44 @@ The table's two pieces are written as two layers that the game plays together, s
 - `mk.py`: the shared toolkit.
 - `seam.py <study|table|omen|workshop|defeat>`: plays a loop's seam the way the game does, and prints the level on either side of it.
 
-Every piece is a loop. The file runs past the loop's end with its tail, the last notes' ring and the room, and the game plays each pass to the end of the file, so the tail sounds under the next pass. Now and then the game rests a piece between passes instead, and begins it again from the top once the tail has rung out, so the start of a file must also work from silence, and the end of its tail must die away to nothing. Anything held across the loop's end (a drone, a pad) must fade by then, or it stacks on the next pass's start; `seam.py` shows it if it does.
+Every piece is a loop. The file runs past the loop's end with its tail, the last notes' ring and the room, and the game plays each pass to the end of the file, so the tail sounds under the next pass. Only the lament pauses between passes and begins again from the top after the break, so the start of a file must also work from silence, and the end of its tail must die away to nothing. Anything held across the loop's end (a drone, a pad) must fade by then, or it stacks on the next pass's start; `seam.py` shows it if it does.
 
 ```bash
 sh scripts/music/make.sh
 ```
 
 Without `GAME=1` a piece writes a preview with a fade into `out/` (the table and the Omen write their game files and previews either way). Rendering needs Python 3 with mido, numpy, scipy and soundfile; FluidSynth with the FluidR3 General MIDI soundfont at `/usr/share/sounds/sf2/FluidR3_GM.sf2` (Debian and Ubuntu: `fluidsynth fluid-soundfont-gm`); and ffmpeg with libmp3lame.
+
+The Engraved Workshop adds a paired-string part to the painted room recording.
+Run `python3 engraved_workshop.py` with NumPy, SciPy and ffmpeg after copying the
+room into public/music. Both editions loop at 180 seconds with a seven-second tail.
+
+Run `python3 workshop_parts.py` to render the five mono accompaniments.
+It uses curl to download the licensed instrument recordings listed in
+`public/music/CREDITS.txt`. Only the current room’s part plays with the base.
+
+Run `python3 workshop_foley.py` to rebuild the Workshop effects bank. This downloads
+the CC0 recordings with curl and uses NumPy, SciPy and ffmpeg.
+
+## The study and the playable instruments
+
+Run `python3 scripts/music/chamber.py` to rebuild three files. It needs the
+original `public/music/study.mp3`, Python with NumPy and SciPy, curl and ffmpeg
+with libmp3lame. Sources are credited in `public/music/CREDITS.txt` and cached
+in `scripts/music/work/chamber` for repeat builds. Game playback is entirely local.
+
+- `study-coda.mp3` enters 88.8773 seconds into the study. It sustains the
+  nocturne's closing C-sharp minor ninth under a piano answer in 12/8. The
+  first bar returns after twenty seconds, under the answer's four-second tail.
+  The two entrances are scheduled on one audio clock in `src/music.ts`.
+- `chamber.mp3` holds guitar, harp and piano notes in three-second slots.
+  The builder corrects tuning and matches the attack levels before encoding.
+- `contacts.mp3` holds individual impacts and gestures in one-second slots.
+  The first five combine a low wooden strike with a short, harder contact.
+  Keep slot order and release times in sync with `src/samples.ts`.
+
+With Vite running and Playwright available, `node scripts/check-audio-mix.cjs`
+checks the decoded menu loop at 44.1 kHz and a thirty-link scoring sequence
+at 48 kHz. It uses Chromium’s offline audio renderer. Set `NINEFOLD_URL` to
+check the built game or the other edition, and `CHROMIUM_PATH` to use a
+local Chromium installation.

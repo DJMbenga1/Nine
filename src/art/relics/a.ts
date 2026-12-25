@@ -1,9 +1,10 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
 
 /**
- * Drawer A: opening-move, perpetuity, spirit-lantern, second-life, the-phoenix, night-shift, first-light, the-tallow-candle, furnace, bellows, the-second-sun, ashes-to-ashes.
+ * Drawer A: opening-move, perpetuity, spirit-lantern, second-life, the-phoenix, night-shift, the-tallow-candle, furnace, bellows, the-second-sun, ashes-to-ashes.
  */
 
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -41,7 +42,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const steel = 'M16 32Q14.4 32.4 13.2 33.8Q13.1 36.4 15 38.4Q17.8 39.3 20.6 37.7Q22.9 35.3 22.9 31.7Q22 28.2 18.7 26.2Q14.9 25 11 26.6Q7.5 28.7 6 32.9Q4.5 37.1 5.6 41.7Q6.7 46.5 10.6 49.6Q15.5 51.9 21.7 52.2Q26.9 52.8 32 52.7Q37.1 52.8 42.3 52.2Q48.5 51.9 53.4 49.6Q57.3 46.5 58.4 41.7Q59.5 37.1 58 32.9Q56.5 28.7 53 26.6Q49.1 25 45.3 26.2Q42 28.2 41.1 31.7Q41 35.3 43.4 37.7Q46.2 39.3 49 38.4Q50.9 36.4 50.8 33.8Q49.5 32.4 48 32L47.2 33.2Q48.2 33.5 48.8 34.2Q48.8 35.2 47.8 36Q46.7 36.4 45.4 35.5Q44.4 34.2 44.5 32.3Q44.9 30.6 46.7 29.8Q48.8 29.2 51 30.2Q52.8 31.6 53.6 34.3Q54.3 37.3 53.6 40.3Q53.2 43.2 50.6 44.8Q47 45.8 41.7 45.8Q36.9 46.1 32 46.1Q27.2 46.1 22.3 45.8Q17 45.8 13.4 44.8Q10.8 43.2 10.4 40.3Q9.7 37.3 10.4 34.3Q11.2 31.6 13 30.2Q15.2 29.2 17.3 29.8Q19.1 30.6 19.5 32.3Q19.6 34.2 18.6 35.5Q17.3 36.4 16.2 36Q15.2 35.2 15.2 34.2Q15.9 33.5 16.8 33.2Z';
     const flint = 'M22.1 44Q20.9 40.2 22.7 36.7Q23.3 33.1 26.4 31.1Q28.8 28.3 32.4 28.3Q35.8 27.8 38.2 30.2Q40.9 32 40.9 35.3Q41.9 38.9 40 42Q39.2 45.8 35.9 48Q28.8 46.8 22.1 44Z';
     return [
-      k.part(steel, INK.umber),
+      k.part(steel, k.finish(INK.umber, 'silver')),
       k.shade(steel, 35, 1.3, 0.55),
       k.glint('M6.6 38Q6.7 29.7 14 27.2M44.4 29Q48.2 26.3 53 28.4', 1),
       k.line('M14 51.4Q32 53.2 50 51.4', 0.7, INK.bone, 0.6),
@@ -112,7 +113,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.shade('M32 11 L47.4 20.6 H32 Z', 70, 1.3, 0.5),
       k.fine(`<path d="${disc(24.6, 18.4, 0.6)}${disc(28.4, 16.8, 0.6)}${disc(32, 16.2, 0.6)}${disc(35.6, 16.8, 0.6)}${disc(39.4, 18.4, 0.6)}" fill="${INK.lacquer}"/>`),
       k.glint('M20.4 19.4 C24.6 17 27.8 14.2 30.2 12.2', 0.9),
-      k.tone(glass, INK.bone, 0.15),
+      k.tone(glass, k.finish(INK.bone, 'glass'), 0.15),
       // The chair.
       k.inlay('M25.6 29.4 H27 V45.8 H25.6 Z M37 29.4 H38.4 V45.8 H37 Z', INK.gilt, 0.6),
       k.inlay('M25 29.8 C25 28.6 39 28.6 39 29.8 V31.8 H25 Z', INK.gilt, 0.6),
@@ -178,6 +179,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
   // has brought its own match, in case the fire needs help getting started.
   'the-phoenix': (k) => {
     const wing = 'M30 28.6Q20.9 22.5 6.6 9.4Q8.1 15.6 12.6 19.4Q8.8 20 6.4 19Q9.2 24.9 15.4 26.4Q12.1 27.9 9.4 27Q13.8 33 21.4 32.8Q18.9 34.6 16.4 34Q22.8 38.9 29.4 36.6Z';
+    const plumage = 'M9.4 13.4Q16 21 26.3 26M10 16.4Q16 22 23 25M9.1 20.6Q16 25 23.6 26.1M11.2 23.2Q15.8 26 21.8 26.9M12.4 28.2Q18.3 30.2 23 29M14.3 30Q18 31.4 21 31M19.1 34.7Q25.2 34 27 31M23.2 27.4Q22 31.4 28.2 29.2M26 26.3Q24 28.7 27 28.4';
     const nest = 'M15.6 45.4L18.6 46.6L17.6 44.2L21.4 47.2L22.4 44.8L25.4 47.8H38.6L41.6 44.8L42.6 47.2L46.4 44.2L45.4 46.6L48.4 45.4Q46.2 52.8 32 52.6Q17.8 52.7 15.6 45.4Z';
     const fire = 'M17.4 47.4Q16 41.6 18.6 37.6Q19.9 40.9 21.4 43.6Q21.3 38.1 24.6 34.4Q25.5 39.5 27.2 43.6Q28.6 40.5 31.4 38.8Q31.9 42 32 47.4Z';
     const heart = 'M19.4 47Q19.2 43.4 20.2 41.6Q21.4 43.9 22.6 47ZM23.6 47Q23.6 41.4 25 38.6Q26 42.5 27.4 47Z';
@@ -188,9 +190,11 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(wing, INK.gilt),
       k.part(flip(wing), INK.gilt),
       k.shade(flip(wing), 60, 1.4, 0.45),
+      ENGRAVED ? k.fine(k.line(plumage + flip(plumage), .58)) : '',
       k.glint('M8.6 11.2Q16.4 18.1 27.8 26.6', 1),
       k.part('M27.4 46Q24.6 36.6 29 30.4L27 28.6L29.8 27.8L27.4 25L30 24.4L28 21.2L30.4 21L29.4 17.6L31.4 18.2Q30.8 13.8 35.4 12.4Q38.9 11.9 40 14.6L38.2 16.6Q36.4 17.9 36 20.6Q35.8 24.7 40.2 29.8Q43.8 36.4 40.2 46Z', INK.gilt),
       k.shade('M36 20.6Q35.8 24.7 40.2 29.8Q43.8 36.4 40.2 46H36Q39.3 32.9 36 20.6Z', 80, 1.3, 0.45),
+      ENGRAVED ? k.fine(k.line('M32 16L33.7 15M31.2 19.4Q34 19 34.9 17M30.5 22Q33.8 22 34.6 20.2M30.8 25Q33.7 25.7 35 23.3M31 28Q34 29 35.8 26.6M29.4 32Q32 29 34.5 31.1M30 35Q33.6 30.9 36 33.7M32 36.3Q33.8 34.3 35.8 35.6', .59)) : '',
       k.glint('M28.6 36Q29.2 32.4 31.6 30', 0.9),
       // The crest, the hooked beak and a stern eye.
       k.inlay('M31.6 14.6Q27.7 9.8 23.2 10.4Q27.4 12.2 29.4 15.8ZM33 13Q31.4 7.5 27 5.8Q29.9 9 30.4 13.6ZM35 12.2Q35.3 7 32 4.2Q33.1 7.8 32.8 12.6Z', INK.oxblood, 0.6),
@@ -242,50 +246,6 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         `<path d="${star(55.6, 23.2, 1.3) + star(54, 25.3, 0.8) + star(55.1, 33, 0.9)}" fill="${INK.gilt}"/>`,
       ].join('')),
       k.pin(17.4, 46),
-    ].join('');
-  },
-
-  // First Light. A cast-iron money box made like a cottage, green shutters open and two coins
-  // shining in the window. The early bird is on the roof, pulling another out of the slot.
-  'first-light': (k) => {
-    const roof = 'M8 34.6L17.4 17H46.6L56 34.6Z';
-    const coin = 'M27.2 12a4 4 0 0 1 8 0a4 4 0 0 1-8 0Z';
-    return [
-      k.part('M9 52.4H55V57.6H9Z', INK.umber),
-      k.shade('M9 52.4H55V57.6H9Z', 90, 1.3, 0.5),
-      k.part('M13 33H51V52.4H13Z', INK.vellum),
-      k.shade('M13 34.6H51V37.6H13Z', 0, 1.2, 0.45),
-      k.shade('M40 37.6H51V52.4H40Z', 70, 1.6, 0.25),
-      k.part('M40.4 17.4V9.4H46.4V17.4Z', INK.umber, 1.1),
-      k.part('M39.4 10.4H47.4V7.8H39.4Z', INK.umber, 1),
-      k.part(coin, INK.gilt, 1),
-      k.line('M28.4 12a2.8 2.8 0 0 1 5.6 0', 0.45, INK.lacquer, 0.6),
-      k.glint('M28.6 10.8Q29.2 9 31 8.6', 0.6),
-      k.part(roof, INK.oxblood),
-      k.shade('M32 17H46.6L56 34.6H32Z', 75, 1.5, 0.35),
-      k.fine(k.line('M14.2 23H49.8M11 29H53', 0.5, INK.lacquer, 0.6)),
-      k.glint('M9.6 33.2L17.8 18', 0.9),
-      // The slot on the ridge.
-      k.part('M24.4 17.4V15.8Q24.4 14.9 25.4 14.8H37Q38 14.9 38 15.8V17.4Z', INK.brass, 0.9),
-      k.line('M26.4 16H36', 1),
-      // The window, shutters open, and the two coins in it.
-      k.inlay('M17.6 37.6H26.4V46.6H17.6Z', INK.lacquer, 0.8),
-      k.inlay('M18.6 44.4V42.6a3.4 1.4 0 0 1 6.8 0V44.4a3.4 1.4 0 0 1-6.8 0Z', INK.gilt, 0.6),
-      k.line('M18.6 42.6a3.4 1.4 0 0 0 6.8 0M18.6 43.6a3.4 1.4 0 0 0 6.8 0', 0.4, INK.lacquer, 0.7),
-      k.inlay('M16.4 46.4H27.6V48.2H16.4Z', INK.vellum, 0.8),
-      k.inlay('M14 37.2H17.4V47H14ZM26.6 37.2H30V47H26.6Z', INK.verdigris, 0.8),
-      k.fine(k.line('M14.6 39.4H16.8M14.6 41.6H16.8M14.6 43.8H16.8M27.2 39.4H29.4M27.2 41.6H29.4M27.2 43.8H29.4', 0.5)),
-      k.inlay('M37 52.4V43Q37.3 39.2 41 39Q44.7 39.2 45 43V52.4Z', INK.umber, 0.9),
-      `<path d="${disc(43.4, 46.6, 0.6)}" fill="${INK.gilt}"/>`,
-      k.glint('M14.4 35V50.6', 0.8),
-      // The early bird, at the coin like a worm.
-      k.odd(k.moves([
-        k.inlay('M19 16Q16.7 15.5 13.8 16.8Q15.7 14.2 17.6 13Q18.2 9 22 8.4Q25.8 8.3 26 11.6Q25.8 15.1 22 16.2Q20.4 16.5 19 16Z', INK.lacquer, 0.6),
-        k.inlay('M25.4 10L28.6 10.6L25.6 11.8Z', INK.gilt, 0.5),
-        k.line('M20.4 16.2L19.8 17.2M22 16L22.4 17.2', 0.5),
-        `<path d="${disc(23.8, 10.4, 0.45)}" fill="${INK.bone}"/>`,
-      ].join(''), 21, 17)),
-      k.pin(51.6, 55),
     ].join('');
   },
 

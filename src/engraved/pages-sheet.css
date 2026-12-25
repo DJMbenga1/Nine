@@ -169,11 +169,11 @@
     /* ───────────── the keys ───────────── */
 
     :root.edition-engraved .page.single.opening > .menu {
-      display: block;
+      display: flex; gap: calc(4 * var(--pu));
       padding: 0;
-      left: calc(348 * var(--pu));
+      left: calc(266 * var(--pu));
       top: calc(256 * var(--pu));
-      width: calc(102 * var(--pu));
+      width: calc(184 * var(--pu));
       height: calc(18 * var(--pu));
     }
     :root.edition-engraved .page.single.beyond-page > .menu {
@@ -253,6 +253,9 @@
 
     :root.edition-engraved .overlay .page.single.pause-page.pause-main,
     :root.edition-engraved .overlay .page.single.pause-page.pause-leave {
+      /* Keep the four actions comfortably readable on a small laptop.
+         Scale the illustration and its controls together. */
+      --pu: min(100vh / 156, max(2.65px, min(100vw, 160vh) / 480));
       position: relative;
       width: calc(236 * var(--pu));
       max-width: none;
@@ -295,11 +298,11 @@
       white-space: nowrap;
       color: var(--print);
     }
-    /* Its three keys one under another, left of the figure; the fist at the first. */
+    /* Its four keys one under another, left of the figure; the fist at the first. */
     :root.edition-engraved .page.single.pause-main > .menu {
       display: block;
       left: calc(30 * var(--pu));
-      top: calc(30 * var(--pu));
+      top: calc(26 * var(--pu));
       width: calc(112 * var(--pu));
       height: calc(60 * var(--pu));
       padding: 0;
@@ -313,8 +316,9 @@
       font-size: calc(5.8 * var(--pu));
       line-height: calc(16.84 * var(--pu));
     }
-    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(2) { top: calc(22 * var(--pu)); }
-    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(3) { top: calc(44 * var(--pu)); }
+    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(2) { top: calc(18 * var(--pu)); }
+    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(3) { top: calc(36 * var(--pu)); }
+    :root.edition-engraved .page.single.pause-main > .menu .key:nth-child(4) { top: calc(54 * var(--pu)); }
     /* The question under the leaf's own running head, and the line under it. */
     :root.edition-engraved .page.single.pause-leave > .manuscript-title {
       left: calc(14 * var(--pu));

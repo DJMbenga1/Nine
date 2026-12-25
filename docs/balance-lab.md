@@ -2,6 +2,8 @@
 
 `npm run balance` plays whole Attempts headless, through the real rules in `src/game`, with scripted practitioners. This page records how Playtest 2 was found, and how to check a new preset.
 
+All presets now use the full Measure target under every Omen. The historical results below include the old discounts for The Hollow, so rerunning those seeds can produce different outcomes.
+
 ## The question
 
 The balance should challenge a practitioner and stay fun, and an Attempt should not be winnable without the Workshop. In numbers:
@@ -42,9 +44,30 @@ Two modes:
 And two controlled trials, which compare like with like on the same seeds:
 
 - **Relic trials** (`--mode relics`) give the practitioner one relic before Measure I and play a ceiling, once for each relic and once with none. Every relic meets the same bag, board and instrument. The trial reports how much each relic raised the Measure's score, early (I–III) and late (V–IX), as the median over seeds of the geometric mean of the ratios. It also reports how often every target was reached with and without the relic.
-- **Challenge trials** (`--mode challenges`) take one practitioner through a ceiling. At each Omen or Affliction Measure, they play that Measure several times from the same build and the same draw: clear, as drawn, and under each Omen of its tier or each kind of Affliction of its severity. The trial reports each challenge's score against the clear Measure, and how often the target was still reached.
+- **Challenge trials** (`--mode challenges`) take one practitioner through a ceiling. At each Omen or Affliction Measure, they play that Measure several times from the same build and the same draw: clear, as drawn, and under each Omen of its tier or each kind of Affliction of its severity. The trial reports the median score relative to the clear Measure and how often the target was still reached. At Omen Measures, **as drawn** uses the Attempt's adaptive draw and **neutral draw** uses the original seed-only schedule on the same build. When The Pale Stone was absent from the original draw, its forced trial skips collections without a nature it can affect. The branches start after Workshop shopping, so this comparison measures immediate difficulty on a common build. It cannot measure how the player would have prepared for a different reveal.
 
 `--grid` plays every board with every instrument for each seed (36 Attempts a seed). `--detail` also reports how the rollout shoppers rated each ware on the counter and how each challenge met went.
+
+### Omen audit
+
+The pre-adaptive Playtest 8 challenge trials used seeds 601 onward. Score changes below are medians relative to a clear board for the same build and draw.
+
+| Omen | Newcomer, 24 seeds | Discarder, 16 seeds |
+| --- | ---: | ---: |
+| The Pale Stone | 0% | 0% |
+| The Tarnish | −3% | −2% |
+| The Broken Serpent | −30% | −37% |
+| The Unison | 0% | 0% |
+| The Unclosed Ring | 0% | 0% |
+| The Great Forgetting | −37% | −48% |
+| The Hollow | −51% | −12% |
+| The Unwritten | 0% | 0% |
+
+The Broken Serpent cut the newcomer's Measure VI clear rate from 38% to 13%. The Hollow lowered the discarder’s score but improved the clear rate from 0% to 19% because its Ninth has a different target. Check both score and clear rate when judging Omen pressure.
+
+The revised draw avoids known blank matchups at reveal, such as The Unwritten on a board with no engravings. The Tarnish now disables every device, including the Prism. The Pale Stone chooses from natures present in the collection and favours those the practitioner uses. The Unison and The Unclosed Ring have lower starting odds and gain weight from play or investment in their respective formations. The small trial samples say little about the difficulty of those rules for a dedicated Spectrum or Perfect Ring build.
+
+In the 24-seed newcomer replay with the original adaptive tuning, the adaptive and neutral draws both scored 20% below clear at Measure III. At VI, adaptive scored 9% below clear and neutral 3% below. At IX, adaptive scored 27% below clear and neutral 15% below. The VI clear count was the same for both, and IX fell from two clears to one. With the live nature selection, The Pale Stone still had a median score change of 0%, though one of the 24 replays missed the target. Two additional paired ceilings let a shopper appraise offers against the revealed challenges. Each draw cleared IX in one of the two seeds. These small samples measure the direction of the change and leave the overall clear rate uncertain.
 
 ## What Playtest 1 did
 
@@ -98,7 +121,7 @@ Once the targets climb, the free stones are already beaten. Every other lever on
 | Target | 100 | 150 | 230 | 350 | 520 | 780 | 1150 | 1700 | 2500 |
 | Base actions | 12 | 12 | 13 | 13 | 13 | 14 | 14 | 14 | 14 |
 
-The Hollow's Ninth is 1250, half the Ninth; its relics stay silent. Beyond the Ninth, each target is half again the last.
+In the original trials, The Hollow reduced the Ninth to 1250 and silenced relics. Beyond the Ninth, each target is half again the last.
 
 The curve was fitted on seeds 1–36, then checked on fresh seeds the fit never saw (101–244 for those who never shop, 101–172 for those who do):
 
@@ -116,7 +139,7 @@ Even playing every action of every Measure, none of the 144 fresh seeds kept eve
 
 ### Playtest 2, steep
 
-The same climb with a harder Eighth (2000) and Ninth (3300; 1650 under The Hollow), for practitioners who find Playtest 2 easy:
+The same climb with a harder Eighth (2000) and Ninth (3300), for practitioners who find Playtest 2 easy:
 
 | Practitioner | Seeds 1–36 | Fresh seeds |
 | --- | --- | --- |
@@ -129,7 +152,7 @@ Its losses gather at IX. That is a hard last gate; whether it is a good one is a
 
 ### Playtest 3
 
-A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6 and sets The Hollow's Ninth at 1000. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
+A later, larger round of playtests found that Playtest 2 is easy for shoppers until the Ninth, and that buying every relic is a winning plan on its own. The details are in the [balance report](balance-report.md). Playtest 3 (`/?balance=playtest-3`) raises IV–VIII by about a quarter (100 160 260 420 650 975 1440 2000 2500), prices relics at $6. The original trials used 1000 for The Hollow. On fresh seeds 1301–1372: `newcomer` 60%, `casual` 63%, `expert` 88%, and none of 144 Attempts without the Workshop. Losses spread over V–IX.
 
 ### Playtest 4
 
@@ -138,7 +161,7 @@ Playtest 4 (`/?balance=playtest-4`) is now the default. It asks that a build, no
 - **What it changes.**
   - Relics are priced by rarity ($5, $7, $10, $15), and their effects are retuned so that power rises with rarity.
   - Relic offers start at 50/30/15/5 (common, uncommon, rare, legendary) after the First Measure and move evenly to 35/30/25/10 after the Ninth, instead of 45/35/17/3 throughout.
-  - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550, with The Hollow's Ninth at 620. The curve was set under the curio case.
+  - The last Measures give fewer actions (twelve down to ten), and the targets climb fast from the Fourth: 100 160 240 390 610 900 1150 1280 1550. The original trials used 620 for The Hollow. The curve was set under the curio case.
 - **What the lab found** in real Attempts on 144 seeds:
   - `random`, `hoarder` and `casual-hoarder` keep the Ninth 0% of the time.
   - `newcomer`, `casual-collector`, `tactician` and `drifter` keep it 2–9%.
@@ -160,7 +183,7 @@ The figures above were found with the old counter, which set out about a dozen w
 | The case with a second relic in the fourth bay about a third of the time, restocked | **14/36** | **24/36** | **34/36** |
 | The same, with the first restock of a visit at $1 | 15/36 | 23/36 | 32/36 |
 
-Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). A cheaper first restock made no difference the lab could see, so a restock still costs $2, then $4, $6 and so on.
+Four wares were too few. With a single case, `casual` and `expert` found nothing worth buying and left about $17 a visit unspent. Restocking spent it, at a little under one restock a visit. `newcomer` buys relics first and spends every coin, so it never restocks: the case gave it 1.1 relics a visit against the counter's 2.1. A second relic in the fourth bay about a third of the time brought that to 1.5. This is the case as it now stands (`WORKSHOP_CONFIG.bays`). The lab saw no clear difference from a cheaper first restock in that experiment. Those results predate the current Workshop prices. Each visit now starts with a free restock, then $1, $2, $3 and so on before modifiers.
 
 The case was chosen on seeds 1–36. On the fresh seeds (101–172) it is still harder than the old counter, by about 20 points for each shopper:
 
@@ -184,7 +207,7 @@ Most of the case's losses come at the Ninth: 13, 13 and 14 of them. The shoppers
 npm run balance -- --help
 npm run balance                                              # the default preset (Playtest 4), the five default practitioners, seeds 1–36
 npm run balance -- --preset playtest-2-steep --seeds 72 --first-seed 101
-npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700 --set hollowNinthTarget=1350
+npm run balance -- --set targets=100,150,230,350,520,780,1150,1800,2700
 npm run balance -- --mode ceiling --ceilings hoarder,newcomer,casual --json ceilings.json
 npm run balance -- --policies hoarder --seeds 144 --boards classic,ascetic
 npm run balance -- --mode relics --trial newcomer --seeds 144 --first-seed 401
@@ -193,7 +216,7 @@ npm run balance -- --mode challenges --trial casual --seeds 144 --first-seed 601
 npm run balance -- --mode attempt --grid --seeds 6 --detail
 ```
 
-`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order: `50,30,15,5` for every Measure, or `50,30,15,5/35,30,25,10` for after the First and after the Ninth, moving evenly between), `hollowNinthTarget`, `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
+`--set` changes one number of a preset: `targets`, `targetScale`, `actions`, `actionsDelta`, `handSize`, `startingMoney`, `relicPrice` (one price for every rarity), `relicPrices` (common, uncommon, rare and legendary, as `5,7,10,15`), `relicOdds` (how often each rarity is offered, the same order: `50,30,15,5` for every Measure, or `50,30,15,5/35,30,25,10` for after the First and after the Ninth, moving evenly between), `bagSize`, `natures` (`standard`, `tame`, `common`) and the keeping money (`clearBase`, `clearCap`). Each run prints, for each practitioner:
 
 - how many Attempts kept the Ninth, and where the others ended;
 - how far past the target each kept Measure went (`margin`), and how many actions were left;

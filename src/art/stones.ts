@@ -2,6 +2,7 @@ import { enhancementsOf } from '../game/defs';
 import { intrinsicOf, rarityOf } from '../game/intrinsic';
 import type { Color, IntrinsicId, Rarity, StoneType } from '../game/types';
 import { LOOK_NEW } from '../look';
+import { rarityBookmark } from './engraved/finishes';
 import { ENGRAVED } from '../edition';
 import { INK, STONE_INK } from './palette';
 import { fill as hatchFill, inPoly, lines as inkLines, pen, solid as inkSolid, stipple, dots as inkDots, toneLines, smooth, EVEN, poly as inkPoly, n2 } from './ink';
@@ -41,6 +42,10 @@ export interface StoneLike {
   baseValue?: number;
   intrinsic?: IntrinsicId;
   rarity?: Rarity;
+  /** How far a sealed Geode has cracked. */
+  cracks?: number;
+  /** A Chimera, wearing the nature in `intrinsic`. */
+  chimera?: boolean;
 }
 
 /** A Reuleaux triangle, point up: three arcs, each centred on the opposite corner. */
@@ -247,14 +252,28 @@ function hallmark(type: StoneType, angle: number, color: Color, seed: number, r:
  */
 const SHOWN = 4;
 
+// When the last space holds a count, give each distinct cut a turn before
+// repeating one. The original inscription order still drives the rules.
+function displayCuts(cuts: StoneType[]): StoneType[] {
+  if (cuts.length <= SHOWN) return cuts;
+  const seen = new Set<StoneType>();
+  const repeats: StoneType[] = [];
+  for (const cut of cuts) {
+    if (seen.has(cut)) repeats.push(cut);
+    else seen.add(cut);
+  }
+  return [...seen, ...repeats];
+}
+
 function moreMark(x: number, y: number, size: number, more: number, r: Rand, disc: boolean): string {
   const ground = disc
     ? `<path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" transform="translate(0.5 0.9)" fill="${INK.lacquer}" opacity="0.6"/>
       <path d="${roughCircle(x, y, size * 0.72, r, 0.15, 10)}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="0.7"/>`
     : '';
   const ink = disc ? INK.lacquer : INK.gilt;
+  const font = size * 2 / (String(more).length + 1);
   const edge = disc ? 'none' : INK.lacquer;
-  return `<g class="cut-mark cut-more">${ground}<text x="${x.toFixed(2)}" y="${(y + size * 0.34).toFixed(2)}" text-anchor="middle" font-size="${size.toFixed(2)}" font-weight="700" font-family="Georgia, serif" fill="${ink}" stroke="${edge}" stroke-width="${disc ? 0 : 1.6}" paint-order="stroke" letter-spacing="-0.3">+${more}</text></g>`;
+  return `<g class="cut-mark cut-more">${ground}<text x="${x.toFixed(2)}" y="${(y + font * 0.34).toFixed(2)}" text-anchor="middle" font-size="${font.toFixed(2)}" font-weight="700" font-family="Georgia, serif" fill="${ink}" stroke="${edge}" stroke-width="${disc ? 0 : 1.6}" paint-order="stroke" letter-spacing="-0.3">+${more}</text></g>`;
 }
 
 /**
@@ -310,6 +329,18 @@ function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
       <path d="${lit}" fill="none" stroke="${INK.vellum}" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
     </g>`;
   }
+  if (innate === 'malachite') {
+    return `<g clip-path="url(#${clip})" fill="none" stroke="${INK.bone}" opacity=".5">
+      <path d="M7 22Q26 9 43 18T62 17M6 26Q26 13 43 22T64 21M6 43Q28 34 42 46T64 41M6 47Q28 38 42 50T64 45"/>
+    </g>`;
+  }
+  if (innate === 'geode') {
+    return `<g clip-path="url(#${clip})" fill="none">
+      <path d="${roughCircle(32, 32, 17, r, 0.5, 20)}" stroke="${INK.lacquer}" stroke-width="1.6" opacity=".35"/>
+      <path d="${roughCircle(32, 32, 14.4, r, 0.5, 20)}" stroke="${INK.bone}" opacity=".4"/>
+    </g>`;
+  }
+  if (innate === 'chimera') return `<g clip-path="url(#${clip})">${scales(false)}</g>`;
   if (innate === 'moonstone') {
     const sheen = roughArc(30, 34, 15, 200, 330, r, 0.25);
     return `<g clip-path="url(#${clip})" class="moon-sheen">
@@ -368,18 +399,8 @@ function bodyPts(color: Color, scale: number): Pt[] {
 
 const TINT_OF: Record<Color, Tint> = { red: 'red', blue: 'blue', green: 'green', prismatic: 'gold' };
 
-/**
- * The engraved stone's body, as the prototype's plates cut a stone (concepts/plate-world.ts, stone()):
- * the whole body knocked out of what is behind it, washed thin with its color and cut in its
- * tincture's hatching, which swells toward the shadowed side and leaves a lit spot bare; a cut stone
- * (blue, green) has a fine bevel inside its edge; a firm outline; and its shadow falls down and to the
- * right in close slanting lines. It is drawn as the prototype draws a stone 9 units across on the
- * table's plate, scaled into the stone's 64 box, so its lines weigh what the plate's do; seen close to
- * (`near`), it is drawn as a larger stone, its lines finer. A prismatic stone's body is three wedges,
- * each in its own color and hatching. Everything the stone tells (its nature, inscriptions, rarity,
- * grown value) is drawn over this as in the painted stone, and printed by the press.
- */
-function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean): { shadow: string; bezel: string; enamel: string; rule: string } {
+/** Cut the sides of the setting in relief. Keep the face free for its original inlays. */
+function engravedBody(stone: StoneLike, r: Rand, near: boolean, rich: boolean) {
   const color = stone.color;
   const tint = TINT_OF[color];
   const R = 25;
@@ -394,7 +415,7 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
   const tone = (within: (x: number, y: number) => boolean) => (x: number, y: number) => {
     if (!within(x, y) || lit(x, y)) return 0;
     const d = ((x - 32) / R + (y - 32) / R) * 0.5;
-    return 0.32 + 0.5 * smooth(-0.8, 0.9, d);
+    return 0.52 * smooth(-0.45, 0.95, d);
   };
   const gap = Math.max(0.62, rad * 0.16) * k;
   const box: [number, number, number, number] = [32 - R - 1, 32 - R - 1, R * 2 + 2, R * 2 + 2];
@@ -404,10 +425,12 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
       const pts = stipple(32 + R * 0.2, 32 + R * 0.2, R * 0.85, R * 0.85, Math.round(rad * rad * 1.4), r, 1.1);
       return inkDots(pts, Math.max(0.35, rad * 0.06) * k, EG_PRINT);
     }
-    return toneLines(box, hatch, gap, tone(within), { r, max: gap * 0.62, min: 0.16 * k, wave: 0.04 });
+    return toneLines(box, hatch, gap, tone(within), { r, max: gap * 0.48, min: 0.16 * k, wave: 0.04 });
   };
   const body = inkPoly(shape, true);
-  const bezel = `<path d="${body}" fill="${EG_MARK}"/>`;
+  const metal = rich ? '#ffce61' : '#c29149';
+  const bezel = `<path d="${body}" transform="translate(0 3.2)" fill="#663d21" stroke="${EG_PRINT}" stroke-width="1.8"/>
+    <path d="${body}" fill="${EG_MARK}"/>`;
   let enamel = '';
   if (color === 'prismatic') {
     const c = { x: 32, y: 33 };
@@ -423,19 +446,30 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, _rich: boolean):
         return { x: c.x + Math.cos(a) * 40, y: c.y + Math.sin(a) * 40 };
       })];
       enamel += `<clipPath id="§w${t}"><path d="${inkPoly(wedge, true)}"/></clipPath>`;
-      enamel += `<path d="${body}" clip-path="url(#§w${t})" fill="${TINT_WASH[t]}" opacity="0.6"/>`;
+      enamel += `<path d="${body}" clip-path="url(#§w${t})" fill="${TINT_WASH[t]}" opacity=".93"/>`;
       enamel += `<g color="${EG_PRINT}">${cut(t, sector(a0, a1))}</g>`;
     }
     const seams = [-90, 30, 150].map((a) => `M${c.x} ${c.y}L${n2(c.x + Math.cos((a * Math.PI) / 180) * R)} ${n2(c.y + Math.sin((a * Math.PI) / 180) * R)}`).join('');
     enamel += inkLines(seams, 0.35 * k, EG_PRINT);
   } else {
-    enamel = `<path d="${body}" fill="${TINT_WASH[tint]}" opacity="0.62"/><g color="${EG_PRINT}">${cut(tint, inside)}</g>`;
+    enamel = `<path d="${body}" fill="${TINT_WASH[tint]}" opacity=".94"/><g color="${EG_PRINT}">${cut(tint, inside)}</g>`;
   }
+  const inset = (scale: number) => shape.map(p => ({ x: 32 + (p.x - 32) * scale, y: 32 + (p.y - 32) * scale }));
+  // Facet the octagon and hexagon. Round agates take two curved graver cuts.
   if (color === 'blue' || color === 'green') {
-    const inner = shape.map((p) => ({ x: 32 + (p.x - 32) * 0.7, y: 32 + (p.y - 32) * 0.7 }));
-    enamel += inkLines(inkPoly([...inner, inner[0]]), Math.max(0.22, rad * 0.035) * k, EG_PRINT);
+    const inner = inset(.69);
+    shape.forEach((p, i) => {
+      const j = (i + 1) % shape.length;
+      const light = p.x + p.y + shape[j].x + shape[j].y < 128;
+      enamel += `<path d="${inkPoly([p, shape[j], inner[j], inner[i]], true)}" fill="${light ? '#ffefca' : EG_PRINT}" opacity=".29"/>`;
+    });
+    enamel += inkLines(inkPoly(inner, true), .65, EG_PRINT);
+  } else if (color === 'red') {
+    enamel += inkLines('M14 30Q16 16 30 14M17 26Q20 19 25 18', 1.2, '#ffdfae');
   }
-  const rule = inkSolid(pen([...shape, shape[0], shape[1]], Math.max(0.6, rad * 0.13) * k, { profile: EVEN, straight: color === 'blue' || color === 'green', min: 0.6, r }), EG_PRINT);
+  const rail = inkPoly(inset(.905), true);
+  const rule = inkLines(rail, 4.3, EG_PRINT) + inkLines(rail, 2.7, metal)
+    + inkSolid(pen([...shape, shape[0], shape[1]], near ? 1 : 1.45, { profile: EVEN, straight: color === 'blue' || color === 'green', min: 0.6, r }), EG_PRINT);
   return { shadow, bezel, enamel, rule };
 }
 
@@ -462,7 +496,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   let hallmarks = '';
   if (innate === 'stone') {
     // A plain Stone: its inscriptions take the centre, in gold.
-    const marks = cuts.length ? cuts : ['ordinary' as StoneType];
+    const marks = cuts.length ? displayCuts(cuts) : ['ordinary' as StoneType];
     const spots = layout(marks.length);
     const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
     face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
@@ -488,7 +522,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
     face = `<g class="innate innate-${innate}" transform="translate(${32 - 12 * s} ${cy - 12 * s}) scale(${s})">${body}</g>`;
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
+    hallmarks = displayCuts(cuts).slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
       const at = onBezel(stone.color, a, br + 0.8);
@@ -506,7 +540,7 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
   }
 
   const wild = cuts.includes('prism')
-    ? `<path d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
+    ? `<path class="cut-mark cut-ring" d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
     : '';
   const marks = rarityMarks(stone.color, rarity, r);
   const bezel = rarity === 'legendary' || innate === 'gold' ? INK.gilt : INK.brass;
@@ -559,6 +593,9 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
  *   Mirror     a hand-glass let into the enamel
  *   Crown      a coronet sitting on top of the stone, and a cut jewel in the middle
  *   Void       a hole through it, its far wall catching the light
+ *   Malachite  concentric mineral bands around a diamond
+ *   Geode      a rough nodule with crystals in it, its rind cracked further each time it scores
+ *   Chimera    scales, and one face for three beasts: a lion's mane, a goat's horns, a serpent below
  *   Moonstone  milky, a sheen floating across it, the crescent with the almanac's face on it
  *   Eternal    a serpent round it with its tail in its mouth, and the two rings that cannot be parted
  *   Phantom    pale, and a ghost of its outline a little way off, the one it leaves behind it
@@ -632,6 +669,18 @@ function crescentPath(cx: number, cy: number, radius: number, ox: number, oy: nu
 
 const signAt = (innate: IntrinsicId, x: number, y: number, s: number, body: string, extra = '') =>
   `<g class="innate innate-${innate}"${extra}><g transform="translate(${f1(x - 12 * s)} ${f1(y - 12 * s)}) scale(${s})">${body}</g></g>`;
+
+/** The Chimera's hide, every other scale dark. It keeps it under whatever nature it is wearing. */
+function scales(near: boolean): string {
+  let dark = '';
+  let edge = '';
+  for (let row = 0, y = 8; y < 60; y += 5.2, row++) for (let i = 0, x = row % 2 ? 6 : 10; x < 62; x += 8, i++) {
+    const d = `M${f1(x - 4)} ${f1(y)}Q${f1(x - 3.6)} ${f1(y + 5.6)} ${f1(x)} ${f1(y + 7)}Q${f1(x + 3.6)} ${f1(y + 5.6)} ${f1(x + 4)} ${f1(y)}`;
+    if ((i + (row >> 1)) % 2 === 0) dark += `${d}Z`;
+    edge += d;
+  }
+  return `<path d="${dark}" fill="${INK.lacquer}" opacity="0.2"/><path d="${edge}" fill="none" stroke="${INK.lacquer}" stroke-width="${near ? 0.7 : 0.9}" opacity="0.34"/>`;
+}
 
 interface Nature {
   /** Drawn inside the enamel, over its colour and shading. */
@@ -861,6 +910,82 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
     };
   }
 
+  if (innate === 'malachite') {
+    // Concentric mineral bands around an off-centre nodule. Leave the
+    // colored enamel visible so even a tiny red or blue specimen reads true.
+    const bands = [4, 7, 10, 15, 18, 22, 26, 29, 34, 37].map((radius, i) =>
+      lines(roughCircle(20, 21, radius, r, 0.9, 30), i % 2 ? INK.lacquer : INK.bone, i % 2 ? 2.1 : 1, 0.38)
+    ).join('');
+    const inlay = `<path d="M12 0L23 10L12 24L1 10Z" fill="${INK.verdigris}" stroke="${INK.lacquer}" stroke-width="3"/>
+      <path d="M12 0L23 10L12 24L1 10ZM12 5L18 11L12 18L6 11Z" stroke="${INK.gilt}" stroke-width="1.6" fill="none"/>
+      <path d="M12 8L15 11L12 15L9 11Z" fill="${INK.bone}"/>`;
+    return { inside: bands, over: signAt('malachite', 32, 32, 1.1, inlay) };
+  }
+  if (innate === 'geode') {
+    // A rough nodule set in clear enamel, its top knocked off and crystals standing in it. Each time
+    // it scores, the crystals show further and the rind splits again.
+    const cracks = Math.max(0, Math.min(2, stone.cracks ?? 0));
+    const rock = 'M0.8 12.4 L4.4 14.6 L7.6 12.8 L11.8 15.2 L15.8 12.9 L19.4 14.8 L23.2 12.2 L22.6 17 L18.8 21.6 L12.2 23.2 L5.4 21.6 L1.6 17.2 Z';
+    const back = 'M0.8 12.4 L4.6 9.6 L10 8.4 L15.6 8.6 L20 9.8 L23.2 12.2 L19.4 16 L4.4 16 Z';
+    // Each crystal is two faces, the lit one and the one in the stone's own colour.
+    const crystals: [string, string][] = [
+      ['M4.2 15.6 L1.9 8.4 L3.6 4.8 L7.4 15.6 Z', 'M3.6 4.8 L6.9 6.6 L10 15.6 L7.4 15.6 Z'],
+      ['M14.4 15.6 L17.4 6.8 L20.6 5 L17.4 15.6 Z', 'M20.6 5 L22 8.6 L19.8 15.6 L17.4 15.6 Z'],
+      ['M8.2 16 L8 5.4 L11.8 0.6 L12 16 Z', 'M11.8 0.6 L15.8 5.4 L15.6 16 L12 16 Z'],
+    ];
+    const tint = color === 'prismatic' ? 'red' : color;
+    const cluster = crystals.map(([lit, dim]) => `<path d="${lit}" fill="${INK.bone}"/><path d="${dim}" fill="${STONE_INK[tint]}" data-tint="${tint}"/><path d="${dim}" fill="${INK.bone}" opacity="0.5"/>
+      ${lines(lit + dim, INK.lacquer, 0.85)}`).join('');
+    const splits = ['M7.6 12.8L8.6 16L7.4 18.4', 'M15.8 12.9L15 16.4L16.6 19.4', 'M11.8 15.2L12.4 18L11.2 20.6L12 23'].slice(0, cracks + 1).join('');
+    const tall = [0.92, 1.04, 1.16][cracks];
+    const nodule = `<path d="${rock}" transform="translate(0.6 1.1)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${back}" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="1" stroke-linejoin="round"/>
+      <g transform="translate(12 16) scale(${tall}) translate(-12 -16)">${cluster}</g>
+      <path d="${rock}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M23.2 12.2 L22.6 17 L18.8 21.6 L12.2 23.2 L5.4 21.6 L11.6 20.8 L17.6 18.8 Z" fill="${INK.umber}" opacity="0.5"/>
+      ${lines('M2 14.2L4.4 15.7L7.4 14', INK.gilt, 0.9)}
+      ${near ? lines('M4.2 17.6h0.01M6.2 19.4h0.01M10 18h0.01M13.4 19h0.01M18.6 16.4h0.01M20.6 15.4h0.01', INK.umber, 1.1) : ''}
+      ${lines(splits, INK.lacquer, 0.95)}`;
+    // The enamel round it is banded like the agate it grew in.
+    const bands = [0.72, 0.6].map((k, i) => lines(outline(color, k, r, 0.7), i ? INK.bone : INK.lacquer, i ? 0.8 : 1.3, i ? 0.3 : 0.22)).join('');
+    return { inside: bands, over: signAt('geode', 32, 32, 1.06, nodule) };
+  }
+  if (innate === 'chimera') {
+    // One beast's face for all three: the lion's mane and muzzle, the goat's horns, and under the
+    // chin the serpent that is its tail, head up. Drawn as the Trickster's mask is, in ivory.
+    const mane = (() => {
+      const points = 13;
+      let d = '';
+      for (let i = 0; i < points; i++) {
+        const a = -Math.PI / 2 + ((i + 0.5) / points) * Math.PI * 2;
+        const half = Math.PI / points;
+        const at = (b: number, k: number) => `${f1(12 + Math.cos(b) * k)} ${f1(12.4 + Math.sin(b) * k)}`;
+        d += `${i ? 'L' : 'M'}${at(a - half, 7)}Q${at(a - half * 0.3, 9.6)} ${at(a, 10)}Q${at(a + half * 0.7, 8.6)} ${at(a + half, 7)}`;
+      }
+      return `${d}Z`;
+    })();
+    const horn = 'M8.6 6.6 C7.6 3.4 5 1.6 1.2 2.2 C-0.6 2.6 -1.4 4.2 -0.8 6 C0.4 4.8 2.2 4.6 3.6 5.6 C4.8 6.4 5.4 7.6 5.8 9 Z';
+    const ridges = 'M6.8 4.2L5.2 6.6M4.4 2.6L3.4 5.2M1.8 2.4L1.6 4.8';
+    const face = 'M12 6.4 C14.6 6.4 16.9 8 16.9 10.6 C16.9 12.6 15.8 13.6 15.2 15 C14.7 16.6 13.6 17.8 12 17.8 C10.4 17.8 9.3 16.6 8.8 15 C8.2 13.6 7.1 12.6 7.1 10.6 C7.1 8 9.4 6.4 12 6.4 Z';
+    const both = (d: string, fill: string, width: number) => ['', ' transform="translate(24 0) scale(-1 1)"']
+      .map((flip) => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${flip}/>`).join('');
+    const coil = 'M4.2 18.6 C6.4 23.4 13.6 24.4 17.6 21.6 C20 19.8 19.2 17.4 21.4 16.4';
+    const head = 'M19.6 17.4 C19.2 15 20.6 13 23 12.6 C24.6 12.4 25.8 13.6 25.4 15 C24.8 16.8 22.4 18.4 19.6 17.4 Z';
+    const beast = `<path d="${mane}" transform="translate(0.5 1)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${mane}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1" stroke-linejoin="round"/>
+      ${near ? `<path d="M12 4.4V3.6M17.6 6.8L18.4 6M6.4 6.8L5.6 6M19.4 12.6H20.4M4.6 12.6H3.6M17.8 17.6L18.6 18.4M6.2 17.6L5.4 18.4" stroke="${INK.brass}" stroke-width="0.8" stroke-linecap="round"/>` : ''}
+      ${both(horn, INK.bone, 0.95)}${near ? both(ridges, 'none', 0.5) : ''}
+      <path d="${face}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.95" stroke-linejoin="round"/>
+      ${both('M8.4 10.2 Q9.8 9.4 11 10.8 Q9.6 11.8 8.4 10.2 Z', INK.lacquer, 0.4)}
+      <path d="M10.5 13.4H13.5L12 15.2Z" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="0.5" stroke-linejoin="round"/>
+      <path d="M12 15.2V16.2M10.2 16.2Q11.2 17 12 16.2Q12.8 17 13.8 16.2" fill="none" stroke="${INK.lacquer}" stroke-width="0.6" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.lacquer}" stroke-width="4" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.bone}" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.verdigris}" stroke-width="${near ? 2.3 : 1.2}" stroke-linecap="round" stroke-dasharray="${near ? '1.1 0.9' : '2 1.4'}"/>
+      <path d="${head}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+      <circle cx="23" cy="14.6" r="0.6" fill="${INK.lacquer}"/>`;
+    return { inside: scales(near), over: signAt('chimera', 32, 31.4, 0.94, beast) };
+  }
   if (innate === 'moonstone') {
     // Milky, a sheen floating over it the way moonlight lies on water, and the crescent.
     const sheen = roughArc(30, 35, 15, 200, 330, r, 0.25);
@@ -954,19 +1079,6 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
   return { inside: '', over: '' };
 }
 
-/** The marks the prototype's plates cut into a stone's face, by nature ('' for none: the Phantom is left plain). */
-const PLATE_MARKS: Partial<Record<IntrinsicId, 'ring' | 'glass' | 'mask' | ''>> = { gold: 'ring', mirror: 'glass', trickster: 'mask', phantom: '' };
-
-/** A prototype mark on a stone of radius 25 at the centre of its 64 box: paper, edged in ink. */
-function plateMark(m: 'dots' | 'ring' | 'glass' | 'mask'): string {
-  const c = 32;
-  const R = 25;
-  if (m === 'dots') return [-0.32, 0, 0.32].map((dx) => `<circle cx="${n2(c + dx * R)}" cy="${c}" r="${n2(R * 0.1)}" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.03)}"/>`).join('');
-  if (m === 'ring') return `<circle cx="${c}" cy="${c}" r="${n2(R * 0.34)}" fill="none" stroke="${EG_MARK}" stroke-width="${n2(R * 0.16)}"/><circle cx="${c}" cy="${c}" r="${n2(R * 0.34)}" fill="none" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.04)}"/>`;
-  if (m === 'glass') return `<ellipse cx="${c}" cy="${n2(c - R * 0.12)}" rx="${n2(R * 0.26)}" ry="${n2(R * 0.34)}" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.05)}"/><path d="M${c} ${n2(c + R * 0.22)}v${n2(R * 0.36)}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.09)}"/>`;
-  return `<path d="M${n2(c - R * 0.48)} ${n2(c - R * 0.1)}q${n2(R * 0.48)} ${n2(-R * 0.22)} ${n2(R * 0.96)} 0q${n2(-R * 0.1)} ${n2(R * 0.42)} ${n2(-R * 0.48)} ${n2(R * 0.2)}q${n2(-R * 0.38)} ${n2(R * 0.22)} ${n2(-R * 0.48)} ${n2(-R * 0.2)}z" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width="${n2(R * 0.04)}"/><circle cx="${n2(c - R * 0.22)}" cy="${n2(c - R * 0.02)}" r="${n2(R * 0.08)}" fill="${EG_PRINT}"/><circle cx="${n2(c + R * 0.22)}" cy="${n2(c - R * 0.02)}" r="${n2(R * 0.08)}" fill="${EG_PRINT}"/>`;
-}
-
 function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = false): string {
   const innate = intrinsicOf(stone);
   const rarity = stone.rarity ?? rarityOf(innate);
@@ -989,7 +1101,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   let hallmarks = '';
   if (innate === 'stone') {
     // A plain Stone: its inscriptions take the centre, in gold.
-    const marks = cuts.length ? cuts : ['ordinary' as StoneType];
+    const marks = cuts.length ? displayCuts(cuts) : ['ordinary' as StoneType];
     const spots = layout(marks.length);
     const more = marks.length > SHOWN ? marks.length - (SHOWN - 1) : 0;
     face = marks.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => {
@@ -1010,7 +1122,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   } else {
     const angles = HALLMARKS[Math.min(SHOWN, cuts.length)] ?? [];
     const more = cuts.length > SHOWN ? cuts.length - (SHOWN - 1) : 0;
-    hallmarks = cuts.slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
+    hallmarks = displayCuts(cuts).slice(0, more ? SHOWN - 1 : SHOWN).map((type, i) => `<g class="hallmark">${hallmark(type, angles[i], stone.color, seed + i * 17, r)}</g>`).join('');
     if (more) {
       const a = (angles[SHOWN - 1] * Math.PI) / 180;
       const at = onBezel(stone.color, a, br + 0.8);
@@ -1018,6 +1130,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
     }
   }
   const made = nature(innate, stone, seed, r, near);
+  if (stone.chimera && innate !== 'chimera') made.inside = scales(near) + made.inside;
 
   let notches = '';
   const grown = Math.max(0, Math.min(14, Math.floor(((stone.baseValue ?? 10) - 10) / 2)));
@@ -1029,7 +1142,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
   }
 
   const wild = cuts.includes('prism')
-    ? `<path d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
+    ? `<path class="cut-mark cut-ring" d="${roughCircle(32, 32, 28.6, r, 0.4, 26)}" fill="none" stroke="${INK.gilt}" stroke-width="1.2" stroke-dasharray="2.6 2.4"/>`
     : '';
   // A Crown's coronet sits where a rare stone's bezel jewel would: the jewel goes underneath instead.
   let marks = rarityMarks(stone.color, rarity, r);
@@ -1054,34 +1167,32 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
 
   const mark = (cuts.length ? cuts : [stone.type]).join(' ');
   if (engraved) {
-    // The engraved edition: the body cut in lines and washed by hand (kept as drawn), and what the
-    // stone tells laid over it as the painted stone lays it, for the press to print in ink and paper.
-    // The natures the prototype's plates drew have its marks, cut into the face and filled with paper.
+    // This SVG is already engraved. A second press would bleach the jewels and hallmarks.
     const body = engravedBody(stone, r, near, rarity === 'legendary' || innate === 'gold');
-    const own = PLATE_MARKS[innate];
-    if (own !== undefined) {
-      made.inside = '';
-      made.over = own ? `<g data-eg-keep="">${plateMark(own)}</g>` : '';
+    if (innate === 'stone' && !cuts.length) {
+      face = [24, 32, 40].map(x => `<circle cx="${x}" cy="32" r="2.5" fill="${EG_MARK}" stroke="${EG_PRINT}" stroke-width=".8"/>`).join('');
     }
-    if (innate === 'stone' && !cuts.length) face = `<g data-eg-keep="">${plateMark('dots')}</g>`;
-    const ring = cuts.includes('prism') ? `<path d="${roughCircle(32, 32, 28.8, r, 0.3, 30)}" fill="none" stroke="${EG_PRINT}" stroke-width="1" stroke-dasharray="2.4 2"/>` : '';
-    return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true" color="${EG_PRINT}">
+    return `<svg data-engraved="" viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true" color="${EG_PRINT}">
     <defs>
       <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
     </defs>
-    <g class="stone-shadow" data-eg-keep="">${body.shadow}</g>
+    <g class="stone-shadow">${body.shadow}</g>
     <g transform="rotate(${tilt.toFixed(2)} 32 32)">
       ${marks.under}
-      <g data-eg-keep="">${body.bezel}${body.enamel.replace(/§inlay/g, clip).replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
-      ${marks.over}
+      <g>${body.bezel}${body.enamel.replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
       <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round"/>
-      <g clip-path="url(#${clip})">${made.inside}</g>
-      <g data-eg-keep="">${body.rule}</g>
+      <g clip-path="url(#${clip})">${made.inside}
+        <path class="facet-light" opacity="0" fill="#fff9df" d="M38 0h6L22 64h-3Z M48 0h1L27 64h-1Z"/>
+      </g>
+      ${body.rule}
+      <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round"/>
+      ${wear}${marks.over}
       ${made.over}
       ${face}
       ${hallmarks}
-      <g data-eg-keep="">${ring}</g>
+      ${wild}
     </g>
+    ${rarityBookmark(rarity)}
   </svg>`;
   }
   return `<svg viewBox="0 0 64 64" class="${className} rarity-${rarity}${near ? ' near' : ''}" data-innate="${innate}" data-mark="${mark}" data-cuts="${cuts.length}" aria-hidden="true">

@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -86,11 +87,16 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(block, INK.vellum, 1),
       k.fine(k.line('M6 49.2 C13.4 46 25 45.6 31.6 50.4 M58 49.2 C50.6 46 39 45.6 32.4 50.4', 0.4, INK.lacquer, 0.6)),
       k.inlay(left, INK.bone, 0.9),
+      ENGRAVED ? '<g class="book-leaf">' : '',
       k.inlay(right, INK.bone, 0.9),
+      ENGRAVED ? '</g>' : '',
       text(rows.map((y) => `M9 ${y} C14 ${n(y - 1.8)} 24 ${n(y - 2)} 29.4 ${n(y + 0.4)}`).join(' ') + ' M9 42.4 C12 41.4 16 40.8 19 40.7'),
+      ENGRAVED ? '<g class="book-leaf">' : '',
       text([...rows, 42.4].map((y) => `M55 ${y} C50 ${n(y - 1.8)} 40 ${n(y - 2)} 34.6 ${n(y + 0.4)}`).join(' ')),
+      ENGRAVED ? '</g>' : '',
       k.shade('M24 16.6 C28 17.4 30.4 18.4 32 19.6 V49.4 C30.4 48.2 28 47.2 24 46.4 Z', 80, 1.3, 0.35),
       k.line('M32 19.6 V49.4', 0.8),
+      ENGRAVED ? '<g class="book-leaf">' : '',
       // The windows, and the next leaf showing through them.
       k.odd([
         k.inlay('M36.6 21.8 L45.2 21.2 L45.4 26 L36.8 26.6 Z M46.2 28.6 L55.2 29 L55 33.8 L46.2 33.4 Z M37.8 35.6 L47.8 35.4 L47.8 40.2 L37.8 40.6 Z', INK.vellum, 0.5),
@@ -98,6 +104,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         text('M39.6 25 L45 24.6 M49 32.2 L54.8 32.4 M41 38.9 L47.6 38.7', INK.oxblood),
         k.line('M37 26.6 L45.4 26 L45.2 21.4 M46.4 33.4 L55 33.8 L55.2 29.2 M38 40.6 L47.8 40.2 V35.6', 0.6, INK.bone),
       ].join('')),
+      ENGRAVED ? '</g>' : '',
       k.part('M31 50.6 L33.6 50.4 C33.4 53 34.6 55 33.8 57.6 L32.8 56.4 L31.4 57.8 C31.6 55.4 30.8 53 31 50.6 Z', INK.lapis, 0.9),
       k.glint('M8 19.4 C13 16.8 20 16 26 16.8', 0.8),
       k.pin(10.4, 20.6),

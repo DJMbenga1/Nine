@@ -10,7 +10,7 @@
  * seals under its figure; each relic's medallion in its cell, numbered, with its rarity, rule and lore;
  * and the key, as a printed slip with a fist at it.
  *
- * A window too narrow or too tall for the leaf to be read shows both books as the page lays them out.
+ * On smaller screens the Ledger becomes a single scrolling page, with the same engraved figures.
  */
 @supports (--engraved: 1) {
   :root.edition-engraved .ledger-leaf,
@@ -47,10 +47,134 @@
   /* A relic silenced by an Omen is printed fainter, never grayed by a filter. */
   :root.edition-engraved .overlay .case-sheet .case-entry.quiet .case-medal { filter: none; }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
-    /* Nothing laid on the sheet scrolls the window. */
-    :root.edition-engraved .overlay:has(> .gatefold),
-    :root.edition-engraved .overlay.case-mode { overflow: hidden; }
+  /* A narrow ledger can open without any of the full-size plate styles. */
+  :root.edition-engraved .gatefold {
+    --f-fell: 'IM Fell English', serif;
+    --f-sc: 'IM Fell English SC', serif;
+    --f-gar: 'EB Garamond', serif;
+    --f-bod: 'Bodoni Moda', serif;
+  }
+  :root.edition-engraved .gatefold .ledger-heading { display: contents; }
+  :root.edition-engraved .gatefold .ledger-close { display: none; }
+  :root.edition-engraved .gatefold .worth .unit { font-family: var(--f-gar); font-style: italic; }
+  :root.edition-engraved .gatefold .double-worth .unit {
+    font-family: var(--f-fell);
+    font-style: normal;
+    color: var(--rubric);
+  }
+  :root.edition-engraved .gatefold .practice-line span { white-space: nowrap; }
+  :root.edition-engraved .gatefold .practice-line span::before {
+    content: "·";
+    margin: 0 0.45em;
+  }
+  :root.edition-engraved .gatefold .practice-line b { font-weight: 600; }
+  :root.edition-engraved .gatefold .entry-text p.count.paid { color: var(--rubric); }
+  :root.edition-engraved .gatefold .rule strong { color: var(--rubric); }
+
+  /* Where three columns would shrink the type, use a single continuous, ruled leaf. */
+  @media not all and (min-width: 1056px) and (min-height: 648px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .overlay:has(> .gatefold) {
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      overscroll-behavior: contain;
+    }
+    :root.edition-engraved .overlay .notebook.gatefold {
+      width: min(100%, 640px);
+      display: block;
+      min-height: 100%;
+      padding: 0 clamp(14px, 5vw, 32px) 22px;
+      background: var(--leaf);
+      color: var(--print);
+      filter: none;
+    }
+    :root.edition-engraved .overlay .gatefold .page { display: contents; }
+    :root.edition-engraved .overlay .gatefold .page::after,
+    :root.edition-engraved .overlay .gatefold .page::before,
+    :root.edition-engraved .overlay .gatefold :is(.spine, .fold, .ribbon, .underline) { display: none; }
+    :root.edition-engraved .overlay .gatefold .ledger-heading {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      box-shadow: 0 0 0 5px var(--leaf);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding: 15px 0 10px;
+      border-bottom: 4px double var(--print);
+      background: var(--leaf);
+    }
+    :root.edition-engraved .overlay .gatefold .hand-eyebrow {
+      margin: 0 0 4px;
+      font: 400 clamp(13px, 3.9vw, 16px)/1.1 var(--f-sc);
+      letter-spacing: 0.04em;
+    }
+    :root.edition-engraved .overlay .gatefold .hand-title {
+      margin: 0;
+      font: 400 36px/1 var(--f-fell);
+    }
+    :root.edition-engraved .overlay .gatefold .ledger-close {
+      display: block;
+      grid-area: 1 / 2 / 3;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 3px double var(--print);
+      background: var(--leaf);
+      font: 400 18px/1 var(--f-sc);
+      color: var(--print);
+    }
+    :root.edition-engraved .overlay .gatefold .ledger-close:is(:hover, :focus-visible) { color: var(--rubric); border-color: currentColor; }
+    :root.edition-engraved .overlay .gatefold .page .entry {
+      grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+      grid-template-rows: repeat(6, auto);
+      column-gap: clamp(12px, 4vw, 24px);
+      row-gap: 0;
+      padding: 17px 0;
+      margin: 0;
+      transform: none;
+      border-bottom: 1px solid var(--print);
+    }
+    :root.edition-engraved .overlay .gatefold .entry-text { display: contents; }
+    :root.edition-engraved .overlay .gatefold .sketch-box { grid-row: 1 / 6; padding: 2px 0 0; align-self: center; }
+    :root.edition-engraved .overlay .gatefold .seals { margin-top: 7px; }
+    :root.edition-engraved .overlay .gatefold .seal { width: clamp(18px, 5.5vw, 24px); height: auto; }
+    :root.edition-engraved .overlay .gatefold .entry-text h3 {
+      align-items: center;
+      gap: 4px;
+      font: 400 clamp(20px, 5.9vw, 27px)/1.1 var(--f-fell);
+    }
+    :root.edition-engraved .overlay .gatefold .entry-name { padding: 0; }
+    :root.edition-engraved .overlay .gatefold .level-mark { gap: 3px; scroll-margin-top: 110px; }
+    :root.edition-engraved .overlay .gatefold .entry .level-ring {
+      min-width: 34px;
+      height: 25px;
+      font: 400 17px/1 var(--f-fell);
+      transform: none;
+    }
+    :root.edition-engraved .overlay .gatefold .entry-text p { font: 400 16px/1.2 var(--f-gar); color: var(--print); margin: 4px 0 0; }
+    :root.edition-engraved .overlay .gatefold .entry-text p.worth { gap: 2px 7px; font-size: 18px; }
+    :root.edition-engraved .overlay .gatefold .worth .bonus { font: 500 28px/1 var(--f-bod); color: var(--rubric); }
+    :root.edition-engraved .overlay .gatefold .worth.double-worth .unit { font-size: 20px; }
+    :root.edition-engraved .overlay .gatefold .worth:has(.factor) { column-gap: 5px; }
+    :root.edition-engraved .overlay .gatefold .worth.long-worth .bonus { font-size: clamp(21px, 6.2vw, 26px); }
+    :root.edition-engraved .overlay .gatefold .worth .factor { font: 500 17px/1 var(--f-bod); padding: 2px 4px; transform: none; }
+    :root.edition-engraved .overlay .gatefold .entry-text p.practice-line { font-size: clamp(15px, 4.3vw, 17px); }
+    :root.edition-engraved .overlay .gatefold .entry-text p.count { min-height: 0; font-style: italic; }
+    :root.edition-engraved .overlay .gatefold .entry-text p.foremost-note { grid-row: 5; color: var(--rubric); font-style: italic; }
+    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note { color: var(--rubric); }
+    :root.edition-engraved .overlay .gatefold .entry-text p.rule { grid-column: 1 / -1; grid-row: 6; margin-top: 10px; font-size: 18px; }
+    :root.edition-engraved .overlay .gatefold .entry.foremost::before { display: none; }
+    :root.edition-engraved .overlay .gatefold .entry.foremost .sketch { outline: 2px solid var(--rubric); outline-offset: 2px; }
+  }
+
+  @media (max-width: 365px) {
+    :root.edition-engraved .overlay .gatefold .page .entry { grid-template-columns: 26% minmax(0, 1fr); }
+    :root.edition-engraved .overlay .gatefold .entry-text p.worth:has(.factor) { font-size: 16px; }
+    :root.edition-engraved .overlay .gatefold .worth:has(.factor) .bonus { font-size: 21px; }
+  }
+
+  @media (min-width: 1056px) and (min-height: 648px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .overlay:has(> .gatefold) { overflow: hidden; }
 
     /* ───────────── the Ledger: the sheet ───────────── */
 
@@ -230,75 +354,56 @@
 
     :root.edition-engraved .overlay .gatefold .entry-text p { margin: 0; color: var(--print); }
     :root.edition-engraved .overlay .gatefold .entry-text p.worth {
-      display: flex;
-      flex-wrap: nowrap;
       align-items: baseline;
-      gap: 0 calc(1.8 * var(--pu));
-      margin: calc(-0.6 * var(--pu)) 0 0;
+      flex-wrap: nowrap;
+      gap: calc(2.1 * var(--pu));
+      font-size: calc(6 * var(--pu));
+      line-height: calc(11 * var(--pu));
       white-space: nowrap;
     }
-    :root.edition-engraved .overlay .gatefold .worth .bonus { font: 500 calc(8.4 * var(--pu)) / calc(9 * var(--pu)) var(--f-bod); color: var(--print); }
-    :root.edition-engraved .overlay .gatefold .worth .bonus small { margin-left: calc(0.6 * var(--pu)); font: italic 400 calc(4.8 * var(--pu)) / 1 var(--f-fell); color: var(--print); }
+    :root.edition-engraved .overlay .gatefold .worth .bonus {
+      font: 500 calc(10 * var(--pu)) / 1 var(--f-bod);
+      color: var(--rubric);
+    }
     :root.edition-engraved .overlay .gatefold .worth .factor {
       padding: 0;
-      font: 500 calc(6.6 * var(--pu)) / 1 var(--f-bod);
-      color: var(--rubric);
+      font: 600 calc(6.8 * var(--pu)) / 1 var(--f-bod);
+      color: var(--print);
       background: none;
-      box-shadow: none;
       transform: none;
     }
-    :root.edition-engraved .overlay .gatefold .worth .owned { font: italic 400 calc(4.8 * var(--pu)) / 1 var(--f-gar); color: var(--print); }
-    :root.edition-engraved .overlay .gatefold .entry.suppressed .worth .bonus { color: var(--print); }
-    :root.edition-engraved .overlay .gatefold .entry-text p.count {
-      display: block;
-      min-height: 0;
-      margin-top: calc(0.6 * var(--pu));
-      font: italic 400 calc(5 * var(--pu)) / calc(6 * var(--pu)) var(--f-gar);
+    :root.edition-engraved .overlay .gatefold .worth.long-worth .bonus { font-size: calc(8 * var(--pu)); }
+    :root.edition-engraved .overlay .gatefold .worth:has(.factor) .unit { font-size: calc(5.3 * var(--pu)); }
+    :root.edition-engraved .overlay .gatefold .entry .double-worth .unit { font-size: calc(7.2 * var(--pu)); }
+    :root.edition-engraved .overlay .gatefold .entry .double-worth:has(.factor) .unit { font-size: calc(6.4 * var(--pu)); }
+    :root.edition-engraved .overlay .gatefold .entry-text p.practice-line {
+      margin-top: calc(1.7 * var(--pu));
+      font: 400 calc(5.5 * var(--pu)) / calc(6.6 * var(--pu)) var(--f-gar);
+      white-space: nowrap;
     }
-    :root.edition-engraved .overlay .gatefold .entry-text p.count b { font: 500 calc(5.4 * var(--pu)) / 1 var(--f-bod); }
-    :root.edition-engraved .overlay .gatefold .entry-text p.count em { font-style: italic; color: var(--print); }
-    /* "Most developed": written in the hand under the count. */
+    :root.edition-engraved .overlay .gatefold .entry-text p.count,
+    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note,
+    :root.edition-engraved .overlay .gatefold .entry-text p.foremost-note {
+      min-height: 0;
+      margin-top: calc(1.1 * var(--pu));
+      font: italic 400 calc(5.2 * var(--pu)) / calc(6 * var(--pu)) var(--f-gar);
+    }
     :root.edition-engraved .overlay .gatefold .entry-text p.foremost-note {
       position: absolute;
-      left: calc(1 * var(--pu));
-      top: calc((40 - 1.98) * var(--pu));
-      font: 400 calc(6 * var(--pu)) / 0 var(--f-hand);
-      white-space: nowrap;
-      color: var(--hand-ink);
-      transform: rotate(-2deg);
-      transform-origin: left center;
-    }
-    /*
-     * An Omen's word on a formation's mastery, written in the hand under its count, in the room above the
-     * rule. Where it falls on the formation furthest developed, "most developed" moves up to the count's
-     * line, at its right.
-     */
-    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note {
-      position: absolute;
-      left: 0;
-      top: calc(30.4 * var(--pu));
-      width: calc(73 * var(--pu));
-      margin: 0;
-      font: 400 calc(4.6 * var(--pu)) / calc(4.7 * var(--pu)) var(--f-hand);
-      color: var(--hand-ink);
-    }
-    /* Under a note, the rule stands a little lower in its column. */
-    :root.edition-engraved .overlay .gatefold .entry-text:has(> p.omen-note) > p.rule { top: calc(51.6 * var(--pu)); }
-    :root.edition-engraved .overlay .gatefold .entry-text:has(> p.omen-note) > p.foremost-note {
-      left: auto;
       right: 0;
-      top: calc((28.8 - 1.98) * var(--pu));
-      transform-origin: right center;
+      top: calc(35.4 * var(--pu));
+      color: var(--rubric);
     }
-    /* The rule, set under the figure across the whole column. */
+    :root.edition-engraved .overlay .gatefold .entry.suppressed .foremost-note,
+    :root.edition-engraved .overlay .gatefold .entry:has(.paid) .foremost-note { display: none; }
+    :root.edition-engraved .overlay .gatefold .entry-text p.omen-note { color: var(--rubric); }
+    /* The rule sits under the figure and spans the full page. */
     :root.edition-engraved .overlay .gatefold .entry-text p.rule {
       position: absolute;
       left: calc(-52 * var(--pu));
-      top: calc(50.4 * var(--pu));
+      top: calc(49.5 * var(--pu));
       width: calc(125 * var(--pu));
-      margin: 0;
-      font: 400 calc(5 * var(--pu)) / calc(5.9 * var(--pu)) var(--f-gar);
-      color: var(--print);
+      font: 400 calc(5.65 * var(--pu)) / calc(6.3 * var(--pu)) var(--f-gar);
     }
 
     /* ───────────── the Ledger: the key ───────────── */
@@ -312,6 +417,11 @@
       height: calc(14 * var(--pu));
       min-height: 0;
     }
+
+  }
+
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .overlay.case-mode { overflow: hidden; }
 
     /* ───────────── the case: the sheet ───────────── */
 
@@ -495,19 +605,19 @@
     :root.edition-engraved .overlay .case-sheet .case-starter {
       display: block;
       margin: 0 0 calc(0.6 * var(--pu));
-      font: 400 calc(4.4 * var(--pu)) / 1 var(--f-sc);
+      font: 400 max(12px, 5.2 * var(--pu)) / 1 var(--f-sc);
       letter-spacing: calc(0.4 * var(--pu));
       text-transform: none;
       color: var(--rubric);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry h3 {
       margin: 0 0 calc(0.8 * var(--pu));
-      font: 400 calc(6.6 * var(--pu)) / calc(7.4 * var(--pu)) var(--f-fell);
+      font: 400 max(18px, 8 * var(--pu)) / 1.12 var(--f-fell);
       color: var(--print);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry h3 .rarity {
       margin-left: calc(1.4 * var(--pu));
-      font: 400 calc(4.2 * var(--pu)) / 1 var(--f-sc);
+      font: 400 max(12px, 5.1 * var(--pu)) / 1 var(--f-sc);
       white-space: nowrap;
       letter-spacing: calc(0.4 * var(--pu));
       color: var(--print);
@@ -515,13 +625,34 @@
     :root.edition-engraved .overlay .case-sheet .case-entry h3 .rarity.legendary { color: var(--rubric); }
     :root.edition-engraved .overlay .case-sheet .case-entry p {
       margin: 0;
-      font: 400 calc(4.7 * var(--pu)) / calc(5.6 * var(--pu)) var(--f-gar);
+      font: 400 max(15px, 6.5 * var(--pu)) / 1.22 var(--f-gar);
       color: var(--print);
     }
     :root.edition-engraved .overlay .case-sheet .case-entry .flavor {
       margin-top: calc(1 * var(--pu));
-      font: italic 400 calc(4.5 * var(--pu)) / calc(5.4 * var(--pu)) var(--f-gar);
+      font: italic 400 max(14px, 5.7 * var(--pu)) / 1.2 var(--f-gar);
       color: var(--print);
+    }
+
+    /* Give early finds room for their full inscription. Denser collections
+       still turn inside the frame, with the close key fixed above it. */
+    :root.edition-engraved .overlay .case-sheet .case-list:not(:has(> :nth-child(7))) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    :root.edition-engraved .overlay .case-sheet .case-list:has(> :only-child) {
+      grid-template-columns: min(100%, calc(270 * var(--pu)));
+      justify-content: center;
+      align-content: safe center;
+    }
+    :root.edition-engraved .overlay .case-sheet .case-entry.indicated {
+      background: var(--leaf);
+      box-shadow: inset 0 0 0 2px var(--rubric);
+      padding-inline: calc(4 * var(--pu));
+    }
+    :root.edition-engraved .overlay .case-sheet .case-entry.indicated::before { left: calc(4 * var(--pu)); }
+    :root.edition-engraved .overlay .case-sheet .case-entry :is(.case-progress, .omen-note) {
+      color: var(--rubric);
+      font-weight: 600;
     }
 
     /* The case empty: a line in the hand in the middle of the frame. */

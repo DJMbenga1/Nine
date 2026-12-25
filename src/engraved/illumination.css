@@ -1,0 +1,690 @@
+/* The rubric is reserved for actions that move play forward. Gilt marks value. */
+@supports (--engraved: 1) {
+  :root.edition-engraved .den { --room-ink: #82301e; }
+  :root.edition-engraved .den[data-theme="orrery"] { --room-ink: #233f65; }
+  :root.edition-engraved .den[data-theme="automaton"] { --room-ink: #81331e; }
+  :root.edition-engraved .den[data-theme="seance"] { --room-ink: #483452; }
+  :root.edition-engraved .den[data-theme="grimoire"] { --room-ink: #235244; }
+
+  :root.edition-engraved #app .key:is([data-act="begin-run"], [data-act="begin-chosen"], [data-act="new-run"], .opening [data-act="first-lesson"], .kept-onward, .ware-buy, .lever):not(:disabled, [aria-disabled="true"]) {
+    color: #fff5d8;
+    background: var(--room-ink, #842e24);
+    border-image: none;
+    box-shadow: inset 0 0 0 1px var(--print), inset 0 0 0 3px var(--room-ink, #842e24),
+      inset 0 0 0 4px #e6bf76, 1px 3px 0 var(--print);
+    text-shadow: none;
+
+    & :is(b,span) {
+      color: inherit;
+      text-shadow: none;
+    }
+    &:is(:hover, :focus-visible) {
+      outline: 2px solid var(--room-ink, var(--rubric));
+      outline-offset: 3px;
+      --room-ink: #552215;
+    }
+  }
+  :root.edition-engraved .screen.study:has([data-act="new-run"]:is(:hover,:focus-visible)) .attempt-tab { fill: #581e17; }
+  :root.edition-engraved #app .den .ware-buy:not(.cannot) b { color: #ffe5a1; }
+  :root.edition-engraved #app .den .ware-buy.cannot { color: #564837; background-color: var(--mark); }
+  :root.edition-engraved #app .den .ware.picked .ware-name { color: var(--room-ink); }
+  :root.edition-engraved #app .den .ware:not(.sold) .ware-price { color: #792819; }
+  /* Use the same inks on the bookmark, catalogue label and inspection slip. */
+  :root.edition-engraved :is(.rarity.uncommon, [data-rarity="uncommon"], .c-entry:has(.rarity-uncommon), .keepsakes:has(.rarity-uncommon)) { --rank-ink: #21614e; }
+  :root.edition-engraved :is(.rarity.rare, [data-rarity="rare"], .c-entry:has(.rarity-rare), .keepsakes:has(.rarity-rare)) { --rank-ink: #214880; }
+  :root.edition-engraved :is(.rarity.legendary, [data-rarity="legendary"], .c-entry:has(.rarity-legendary), .keepsakes:has(.rarity-legendary)) { --rank-ink: #942c22; }
+  :root.edition-engraved #app :is(.detail-kind, .case-entry, .case-tally, .meta) .rarity:is(.uncommon,.rare,.legendary) {
+    color: var(--rank-ink);
+    font-weight: 700;
+  }
+  :root.edition-engraved #app :is(.c-entry h4, .keepsakes) small { color: var(--rank-ink, var(--print)); }
+  :root.edition-engraved .detail-kind .rarity-mark { display: none; }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity {
+    background: none;
+    color: var(--print);
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity:not(.common) {
+    background: var(--rank-ink);
+    color: #fff6dc;
+    padding: .03em .52em .12em;
+    letter-spacing: .06em;
+  }
+  :root.edition-engraved #app .den .ware .ware-kind .rarity.legendary {
+    box-shadow: inset 0 0 0 1px #e1a840, 0 0 0 1px #6b3119;
+    color: #ffebac;
+  }
+  /* A relic's shelf tab stays upright when the drawing turns. Both impressions
+     keep the same signs as the stone tabs, printed here in paper and dark ink. */
+  :root.edition-engraved :is(.relic-object, .ware[data-motion-id^="relic:"]) {
+    --tab-sign: #efe5ca;
+    --tab-trim: #c6b28b;
+    & [data-rank="uncommon"] { --tab-cloth: #395c4d; }
+    & [data-rank="rare"] { --tab-cloth: #3b536a; }
+    & [data-rank="legendary"] { --tab-cloth: #843c2e; }
+  }
+  :root.edition-engraved .ware[data-motion-id^="relic:"] {
+    & .ware-reflection, & .deal-sheen { display: none; }
+    & .deal-rule { stroke: var(--rank-ink, var(--hand-ink)); }
+    & .deal-rule + .deal-rule { stroke: var(--tab-trim); }
+    & .deal-inlay { fill: var(--tab-trim); stroke: var(--rank-ink); }
+    & .deal-inlay [fill] { fill: var(--tab-sign); }
+  }
+  :root.edition-engraved .ware-mount .object .rarity-bookmark { display: none; }
+  :root.edition-engraved .ware-mount > .shelf-bookmark {
+    position: absolute;
+    top: 4%;
+    left: 5%;
+    width: min(19%, 24px);
+    height: auto;
+    pointer-events: none;
+    overflow: visible;
+  }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+    :root.edition-engraved .den[data-theme="lab"] .wares .shelf-bookmark {
+      top: 0;
+      left: 5%;
+      width: 19%;
+    }
+    :root.edition-engraved #app .den[data-theme="lab"] .wares .ware-kind .rarity {
+      font-size: calc(4.75 * var(--pu));
+      margin-left: .45em;
+    }
+    :root.edition-engraved #app .den[data-theme="lab"] .wares .ware-kind .rarity::before { content: none; }
+    :root.edition-engraved .den[data-theme="lab"] .wares .ware[data-rarity] .ware-label::after {
+      border-color: var(--rank-ink, var(--print));
+    }
+  }
+
+  @media (min-width: 1061px) {
+    :root.edition-engraved .den[data-theme="automaton"] .wares > .ware[data-rarity] .ware-label { padding-right: 16px; }
+    :root.edition-engraved .den[data-theme="automaton"] .wares > .ware.long-name .ware-name { font-size: 17px; }
+  }
+
+  /* The impression lifts when it scores, keeping the paper and ink at rest. */
+  :root.edition-engraved .medal:is(.flash, .major):has(.relic-object) {
+    animation-name: eg-relic-lift;
+  }
+  @keyframes eg-relic-lift {
+    30% { transform: translateY(-2px) rotate(-3deg) scale(1.09); }
+    65% { transform: rotate(1deg); }
+  }
+
+  /* Hand-color only the defining details in each room. */
+  :root.edition-engraved .den[data-theme="orrery"] .stage-rays path { fill: #cf922c; }
+  :root.edition-engraved .den[data-theme="orrery"] .stage-rays + circle { fill: var(--room-ink); stroke: #f5cd77; }
+  :root.edition-engraved .den[data-theme="orrery"] .twinkle { fill: #f9dc8e; }
+  :root.edition-engraved .den[data-theme="automaton"] .bulb { fill: #efbd53; }
+  :root.edition-engraved .den[data-theme="automaton"] .bulb:nth-child(3n) { fill: #c75435; }
+  :root.edition-engraved .den[data-theme="seance"] .wisp { fill: #695681; }
+  :root.edition-engraved .den[data-theme="grimoire"] .stage-back > rect:first-child { fill: #633024; }
+  :root.edition-engraved .den[data-theme="grimoire"] .stage-back > rect:nth-of-type(2) { stroke: #e9c875; }
+  :root.edition-engraved .den .ware-pick:focus-visible { outline: 3px double var(--room-ink); outline-offset: 2px; }
+  :root.edition-engraved .cabinet .slot.chosen .board-plate .groove { stroke: #8c2b1e; }
+  :root.edition-engraved .cabinet .slot.chosen .board-plate .dot { fill: #1d4c63; }
+
+  :root.edition-engraved .den[data-theme="orrery"] .orrery-face :is(small,b,span) { color: #fff0bf; }
+  :root.edition-engraved .den[data-theme="seance"] .ware.picked .ware-label { background: var(--leaf); }
+  @media (max-width: 1060px) {
+    /* Leave a column for his words. Keep his face and the next offer clear. */
+    :root.edition-engraved .den .trader {
+      --trader-h: clamp(150px, min(25vh, 52vw), 228px);
+      width: calc(var(--trader-h) * .842);
+      margin: 18px auto -8px max(4vw, calc(50% - 244px));
+    }
+    :root.edition-engraved .den .speech {
+      width: min(45vw, 260px);
+      right: max(3vw, calc(50% - 244px));
+      padding: 12px;
+      font-size: clamp(18px, 5.2vw, 24px);
+      line-height: 1.08;
+    }
+    :root.edition-engraved .den .till {
+      position: relative;
+      background: var(--leaf);
+      border-top: 3px double var(--room-ink);
+    }
+    :root.edition-engraved .den .ware.picked .ware-label {
+      background: #fff2d0;
+      box-shadow: inset 0 3px var(--room-ink);
+    }
+  }
+  @media (min-width: 1061px) {
+    :root.edition-engraved .den[data-theme="grimoire"] .detail-rule { display: flow-root; }
+    :root.edition-engraved .den[data-theme="grimoire"] .detail-rule::first-letter { background: var(--room-ink); color: #ffedbd; }
+    /* The Magus uses the diamond studs as full paper labels. Keep them level. */
+    :root.edition-engraved .den[data-theme="automaton"] .till :is(.key.lever, .key.restock-key)::before {
+      transform: none;
+    }
+    /* The Magus' handle occupies most of the button. Only paint the paper tag. */
+    :root.edition-engraved #app .den[data-theme="automaton"] .till .key.lever:not(:disabled) {
+      background: none;
+      box-shadow: none;
+    }
+    :root.edition-engraved #app .den[data-theme="automaton"] .till .key.lever::before {
+      background: var(--room-ink);
+      box-shadow: inset 0 0 0 2px var(--print), inset 0 0 0 4px #ebb954;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .den:not(.offstage) .eg-flame,
+    :root.edition-engraved:not([data-motion="still"]) .study-candle .scene-light {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: eg-wick 3.7s ease-in-out infinite;
+    }
+    :root.edition-engraved:not([data-motion="still"]) .den .eg-flame ~ .eg-flame { animation-delay: -1.3s; }
+    :root.edition-engraved:not([data-motion="still"]) .study-scene .folio-pointer { animation: eg-turn 72s linear infinite; }
+    :root.edition-engraved:not([data-motion="still"]) .eg-device .rete { animation: eg-turn 110s linear infinite; }
+    :root.edition-engraved:not([data-motion="still"]) .cabinet .slot.chosen .board-plate .mill .groove {
+      animation: eg-write .46s ease-out backwards;
+    }
+    :root.edition-engraved:not([data-motion="still"]) .ware.picked .shelf-bookmark {
+      animation: eg-unseal .42s ease-out;
+    }
+  }
+  @keyframes eg-wick {
+    0%,100% { transform: scaleY(1); opacity: .95; }
+    28%,68% { transform: skewX(4deg) scaleY(.91); opacity: .78; }
+    46%,79% { transform: skewX(-3deg) scaleY(1.06); opacity: 1; }
+  }
+  @keyframes eg-turn { to { transform: rotate(360deg); } }
+  @keyframes eg-write { from { stroke-dasharray: 120; stroke-dashoffset: 120; } to { stroke-dasharray: 120; stroke-dashoffset: 0; } }
+  @keyframes eg-unseal { from { opacity: .55; } }
+
+  /* Leave clear pigment under the orbital lines and alternate uncut tent
+     stripes with printed ones. The margins still carry the original cuts. */
+  :root.edition-engraved .den[data-theme="orrery"] .theme-back > rect:first-child { fill: #aabcc3; }
+  :root.edition-engraved .den[data-theme="orrery"] .stage-odd { filter: drop-shadow(0 1px 1px #344354); }
+  :root.edition-engraved .den[data-theme="automaton"] .theme-back > rect:first-child { fill: #e3d3ad; }
+  :root.edition-engraved .den[data-theme="automaton"] .theme-back > rect[width="50"] { fill: #ba7660; opacity: .47; }
+  :root.edition-engraved .den[data-theme="automaton"] .stage-back > rect:has(+ g[clip-path*="booth"]) { fill: #bbab93; }
+  :root.edition-engraved .den[data-theme="seance"] .theme-back > rect:first-child { fill: #b5a5ae; }
+
+  /* Leave the alphabet legible on the talking board and the specimen clear
+     of the Grimoire's dark page edges. */
+  :root.edition-engraved .den[data-theme="seance"] .stage-back > rect:nth-of-type(2) { fill: #e5d4b4; }
+  :root.edition-engraved .den[data-theme="seance"] .stage-back > g[font-size] { fill: #50344e; opacity: .76; }
+  :root.edition-engraved .den[data-theme="grimoire"] .stage-back > rect:nth-of-type(3) { fill: #a6b9a6; stroke: #765729; }
+
+  /* Keep the board next to the hand on a scrolling leaf. The landscape plate
+     takes over at 880px when the aspect ratio is wide enough. */
+  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+    :root.edition-engraved body:has(#world)::before,
+    :root.edition-engraved #app:has(#world)::after { content: none; }
+    :root.edition-engraved .track > .table { padding: 12px 6px 18px; }
+    :root.edition-engraved .table .instrument {
+      width: min(100%, 700px);
+      min-width: 0;
+      padding: 0;
+      --face: min(calc(100vw - 68px), 620px);
+    }
+    :root.edition-engraved .instrument .pediment {
+      grid-template-columns: 1.2fr 1fr;
+      gap: 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--print);
+    }
+    :root.edition-engraved .pediment .crest { width: clamp(174px, 46vw, 248px); }
+    :root.edition-engraved .pediment .crest .maker { font-size: 11px; bottom: 12%; }
+    :root.edition-engraved .pediment .gauge { margin: 0; column-gap: 4px; grid-template-columns: auto auto; }
+    :root.edition-engraved .pediment .gauge-label { font-size: 11px; letter-spacing: .04em; }
+    :root.edition-engraved .pediment .composure-word { min-width: 0; font-size: 18px; }
+    :root.edition-engraved .pediment .composure-dial { width: min(12vw, 60px); height: auto; }
+    :root.edition-engraved .pediment .tally-dial { width: min(16vw, 94px); }
+    :root.edition-engraved .pediment .odometer { min-width: 0; }
+    :root.edition-engraved .pediment .reckon-slip {
+      padding: 2px 5px;
+      border: 1px solid var(--hand-ink);
+      background: var(--leaf);
+      box-shadow: none;
+      transform: none;
+      clip-path: none;
+    }
+    :root.edition-engraved .pediment .reckon-slip b { color: var(--rubric); text-decoration: none; }
+    :root.edition-engraved .pediment .reckon-slip:is(:hover, :focus-visible) { outline: 1px solid var(--rubric); }
+    :root.edition-engraved .odometer #score { font-size: clamp(20px, 6vw, 30px); padding: 2px 5px; }
+    :root.edition-engraved .odometer :is(i, span span) { font-size: 16px; }
+    :root.edition-engraved .instrument :is(.frame,.gauge.tally)::before,
+    :root.edition-engraved .instrument .stage::after { content: none; }
+    :root.edition-engraved .instrument .works { grid-template-columns: minmax(0,1fr); gap: 10px; margin-top: 6px; }
+    :root.edition-engraved .flank.left {
+      display: grid;
+      grid-template-columns: minmax(56px, 1fr) minmax(0, 3fr) minmax(74px, 1.3fr);
+      grid-auto-flow: row;
+      justify-items: center;
+      gap: 4px;
+    }
+    :root.edition-engraved .flank.left .well { display: contents; }
+    :root.edition-engraved .measure-disc { width: min(17vw, 88px); }
+    :root.edition-engraved .measure-disc .label { font-size: min(10cqi, 9px); letter-spacing: .03em; }
+    :root.edition-engraved .measure-disc:not(.beyond) b { font-size: min(25cqi, 21px); }
+    :root.edition-engraved .challenge-plate { width: 100%; max-width: 230px; min-width: 0; padding: 5px; }
+    :root.edition-engraved .pegboard { grid-row: 2; grid-column: 1 / 3; display: flex; align-items: center; gap: 4px; }
+    :root.edition-engraved .pegboard .label { font-size: 12px; }
+    :root.edition-engraved .pegboard .pegs { grid-template-columns: repeat(7, min(4vw, 19px)); gap: 2px; padding: 3px; margin: 0; }
+    :root.edition-engraved .pegs .peg { width: min(4vw, 19px); height: min(4vw, 19px); }
+    :root.edition-engraved .flank.left .purse { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; gap: 2px; }
+    :root.edition-engraved .purse .coin-pile { display: none; }
+    :root.edition-engraved .purse-row #money { font-size: 24px; }
+    :root.edition-engraved .flank.left .bag-key { grid-column: 3; grid-row: 2; width: 100%; min-width: 0; padding: 2px; gap: 3px; }
+    :root.edition-engraved .fitting-mount { grid-column: 1/-1; width: 100%; min-height: 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
+    :root.edition-engraved .fitting-mount .fitting { width: 58px; height: 42px; flex: none; }
+    /* Leave a baseline for the hurry hint without moving the hand during scoring. */
+    :root.edition-engraved .flank.right { gap: 12px; padding-top: 15px; }
+    :root.edition-engraved .stage .hurry-hint {
+      color: var(--hand-ink);
+      font-size: clamp(14px, 4.1vw, 17px);
+      line-height: 20px;
+    }
+    :root.edition-engraved .flank .drawer { grid-template-columns: 1fr auto auto; align-items: center; gap: 4px; }
+    :root.edition-engraved .drawer .trough { grid-row: 1; grid-column: 1/-1; width: 100%; padding: 6px 0; border-width: 5px; }
+    :root.edition-engraved .drawer .hand { grid-template-columns: repeat(auto-fit,minmax(min(17vw,72px),1fr)); min-height: 0; grid-auto-rows: auto; justify-items: center; gap: 6px 0; }
+    :root.edition-engraved .hand .card { width: min(17vw,72px); }
+    :root.edition-engraved .hand .card .name { max-width: 100%; padding: 0 2px; letter-spacing: .025em; white-space: normal; overflow-wrap: anywhere; }
+    :root.edition-engraved .hand .card .stone-art { width: min(14vw,60px); height: min(14vw,60px); }
+    :root.edition-engraved .relic-rack { max-width: 100%; }
+    :root.edition-engraved .relic-rack .medals { display: flex; flex-wrap: wrap; justify-content: center; }
+  }
+
+  /* A sale or a fresh stand stirs the room. Use individual transforms so the
+     existing lamp flicker, clockwork and scoring motions can finish independently. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) {
+      & .den.ink-stirred {
+        & .pocket-hand { transform-origin: 66px 262px; animation: eg-wind .7s ease-out; }
+        & .eg-flame > path:first-child { transform-origin: center bottom; transform-box: fill-box; animation: eg-flare .55s ease-out; }
+        & .stage-rays path { animation: eg-orbit .8s ease-out; }
+        & .bulb { animation: eg-kindled .48s ease-out calc(var(--k, 0) * .055s) 1, bulb 1.8s steps(1) infinite calc(var(--k, 0) * -.45s); }
+        &[data-theme="seance"] .stage-odd { animation: eg-shiver .55s ease-out; }
+        &[data-theme="grimoire"] .stage-odd { animation: eg-hop .55s ease-out; }
+      }
+      & .tally.crossing .needle path { animation: eg-gild .75s ease-out; }
+      & .instrument:has(.tally.crossing) .measure-disc { animation: eg-glint .75s ease-out; }
+      & .fitting-mount.awake .eg-device .wind-key { animation: key-wind .36s ease-in-out 2; }
+    }
+    @keyframes eg-wind { 45% { rotate: 113deg; } 75% { rotate: -14deg; } }
+    @keyframes eg-flare { 35% { scale: 1.12 1.5; opacity: 1; fill: #dd6426; } }
+    @keyframes eg-orbit { 45% { fill: #fff2ae; } }
+    @keyframes eg-kindled { 35% { fill: #fff7b3; stroke: #b63314; } }
+    @keyframes eg-shiver { 25%,65% { translate: -4px 0; } 45%,85% { translate: 3px 0; } }
+    @keyframes eg-hop { 40% { translate: 0 -12px; } 80% { translate: 0 -2px; } }
+    @keyframes eg-gild { 35% { fill: #d28a1c; } }
+    @keyframes eg-glint { 35% { filter: drop-shadow(0 0 6px #e3a438); } }
+  }
+
+  /* The ink stays on the shelf even when a purchase redraws it or motion is off. */
+  :root.edition-engraved .ware .ware-mount > .deal-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  :root.edition-engraved .deal-sheen { opacity: 0; }
+  :root.edition-engraved .deal-doors { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .ware.dealing {
+      --arrival: eg-land;
+      --landing: 610ms;
+      --windup: 0ms;
+      --tilt: -1.6deg;
+      animation: eg-deal 410ms var(--deal-delay) cubic-bezier(.22,.68,.24,1) backwards;
+    }
+    :root.edition-engraved .ware.dealing:nth-child(even) { --tilt: 1.2deg; }
+    :root.edition-engraved .ware.dealing[data-rarity="uncommon"] { --arrival: eg-rock; }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] { --arrival: eg-deal-ink; --landing: 980ms; }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] {
+      --arrival: eg-lift;
+      --landing: 1350ms;
+      --windup: 670ms;
+    }
+    /* The light follows the actual plate even on the rotating or stepped shelves.
+       Keep its bounds local to the mount even while the whole card scales. */
+    :root.edition-engraved .ware.dealing:is([data-rarity="rare"],[data-rarity="legendary"]) {
+      z-index: 4;
+    }
+    :root.edition-engraved .ware.dealing .deal-light {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      background: #ddf4ff;
+      box-shadow: 0 0 24px 5px #44a6f39c;
+      animation: eg-blue-light 980ms var(--deal-delay) ease-in-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] .deal-light {
+      background: #ffe7a0;
+      box-shadow: 0 0 30px 7px #ffbb3bbe;
+      animation: eg-gold-light 2020ms var(--deal-delay) ease-in-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-mount {
+      animation: eg-blue-rise 980ms var(--deal-delay) ease-out;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] .ware-mount {
+      animation: eg-gold-rise 2020ms var(--deal-delay) ease-in-out;
+    }
+    @keyframes eg-blue-light {
+      0%, 100% { opacity: 0; }
+      35% { opacity: 1; }
+      63% { opacity: .72; }
+    }
+    @keyframes eg-blue-rise {
+      0%, 100% { scale: 1; }
+      34% { scale: 1.09; }
+      57% { scale: 1.045; }
+    }
+    @keyframes eg-gold-light {
+      0%, 100% { opacity: 0; }
+      30%, 42% { opacity: 1; }
+      50% { opacity: .54; }
+      66% { opacity: .74; }
+    }
+    @keyframes eg-gold-rise {
+      0%, 100% { scale: 1; translate: 0 0; }
+      27% { scale: 1.08; translate: 0 -2%; }
+      39% { scale: 1.035; translate: 0 -1%; animation-timing-function: cubic-bezier(.15,.75,.22,1); }
+      49% { scale: 1.17; translate: 0 -3%; }
+      60% { scale: 1.135; translate: 0 -3%; }
+      73% { scale: 1.145; translate: 0 -3%; }
+    }
+    :root.edition-engraved .ware.dealing .deal-doors {
+      display: block;
+      position: absolute;
+      inset: 2.5% 3.5%;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 420px;
+      perspective-origin: 50% 46%;
+    }
+    :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 50.2%;
+      height: 100%;
+      overflow: hidden;
+      transform-origin: left center;
+      backface-visibility: hidden;
+      background-color: #202239;
+      --open: -91deg;
+      animation: eg-hinge 480ms calc(var(--deal-delay) + 660ms) both;
+    }
+    :root.edition-engraved .ware.dealing .ware-mount .deal-doors > svg:last-child {
+      left: auto;
+      right: 0;
+      transform-origin: right center;
+      --open: 91deg;
+      animation-delay: calc(var(--deal-delay) + 707ms);
+    }
+    :root.edition-engraved .ware.dealing .deal-doors .lid {
+      transform-origin: 50px 70px;
+      animation: eg-wake 470ms var(--deal-delay) both;
+    }
+    :root.edition-engraved .ware.dealing .shelf-bookmark {
+      transform-origin: 50% 0;
+      animation: eg-ribbon 500ms calc(var(--deal-delay) + 75ms) backwards;
+    }
+    :root.edition-engraved .ware.dealing:is([data-rarity="common"],[data-rarity="uncommon"]) .object {
+      transform-origin: 50% 82%;
+    }
+    /* The inscription follows the object. Keep the price still once legible. */
+    :root.edition-engraved .ware.dealing .ware-label {
+      animation: eg-unveil 245ms calc(var(--deal-delay) + 105ms) backwards;
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="rare"] .ware-label {
+      animation-delay: calc(var(--deal-delay) + 245ms);
+    }
+    :root.edition-engraved .ware.dealing[data-rarity="legendary"] :is(.ware-label, .shelf-bookmark) {
+      animation: eg-unveil 310ms calc(var(--deal-delay) + 890ms) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .object {
+      animation: var(--arrival) var(--landing) calc(var(--deal-delay) + var(--windup)) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .deal-rule {
+      stroke-dasharray: 1;
+      animation: eg-trace 540ms calc(var(--deal-delay) + 90ms) ease-out backwards;
+    }
+    :root.edition-engraved .ware.dealing .deal-inlay {
+      animation: eg-inlay 320ms calc(var(--deal-delay) + 280ms) ease-out backwards;
+    }
+    /* One raking reflection across the illustration, clipped to the plate. */
+    :root.edition-engraved .ware.dealing .deal-sheen {
+      animation: eg-sheen 900ms calc(var(--deal-delay) + var(--windup) + 210ms) cubic-bezier(.22,.1,.78,.9);
+    }
+    @keyframes eg-deal {
+      0% { opacity: 0; translate: -2% 2%; rotate: var(--tilt); pointer-events: none; }
+      38% { opacity: 1; translate: .35% 0; rotate: calc(var(--tilt) * -.1); }
+      100% { translate: 0 0; rotate: 0deg; }
+    }
+    @keyframes eg-unveil {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes eg-land {
+      0% { transform: translate(-18%, -6%) rotate(-9deg); animation-timing-function: cubic-bezier(.3,0,.7,.42); }
+      25% { transform: translate(-2%, 0) rotate(-1deg); animation-timing-function: cubic-bezier(.12,.66,.34,1); }
+      44% { transform: translateX(1%) rotate(.55deg); }
+      64%, 100% { transform: none; }
+    }
+    @keyframes eg-rock {
+      0% { transform: translate(5%, -14%) rotate(12deg); animation-timing-function: ease-in; }
+      25% { transform: translateY(1%) rotate(-7deg); animation-timing-function: cubic-bezier(.14,.58,.53,1); }
+      50% { transform: rotate(3.2deg); }
+      71% { transform: rotate(-1.25deg); }
+      88% { transform: rotate(.34deg); }
+      100% { transform: none; }
+    }
+    @keyframes eg-deal-ink {
+      0% { opacity: 0; transform: translateY(9%) scale(.94); }
+      34% { opacity: 1; transform: translateY(-2%) scale(1.04); }
+      57%, 100% { transform: none; }
+    }
+    @keyframes eg-ribbon {
+      0% { transform: translateY(-22%) rotate(13deg); opacity: 0; }
+      26% { transform: rotate(-9deg); opacity: 1; }
+      55% { transform: rotate(4deg); }
+      80% { transform: rotate(-1deg); }
+      100% { transform: none; }
+    }
+    @keyframes eg-wake {
+      0%, 19% { transform: scaleY(.04); }
+      37% { transform: scaleY(.22); }
+      66% { transform: scaleY(1.04); }
+      91%, 100% { transform: scaleY(1); }
+    }
+    @keyframes eg-hinge {
+      0% { transform: rotateY(0); }
+      11% { transform: rotateY(calc(var(--open) * .09)); }
+      18% { transform: rotateY(calc(var(--open) * .07)); animation-timing-function: cubic-bezier(.45,0,.18,1); }
+      87% { transform: rotateY(calc(var(--open) * .97)); }
+      100% { transform: rotateY(var(--open)); }
+    }
+    @keyframes eg-lift {
+      0%, 11% { transform: translateY(6%) scale(.9); opacity: .65; animation-timing-function: cubic-bezier(.15,.62,.24,1); }
+      24% { transform: translateY(-2.4%) scale(1.14); opacity: 1; }
+      47% { transform: translateY(-2.1%) scale(1.06); }
+      84%, 100% { transform: none; }
+    }
+    @keyframes eg-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes eg-inlay { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes eg-sheen {
+      0% { transform: translateX(-50%); opacity: 0; }
+      29%, 71% { opacity: .91; }
+      100% { transform: translateX(160%); opacity: 0; }
+    }
+  }
+}
+
+:root.edition-engraved .ware-reflection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(ellipse 48% 42% at var(--glint-x,50%) var(--glint-y,45%), #fff7cb59, transparent);
+  mix-blend-mode: screen;
+}
+:root.edition-engraved .ware.sold .ware-sold {
+  rotate: -5deg;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  text-transform: uppercase;
+}
+:root.edition-engraved .den[data-theme="lab"] .wares .ware.sold .ware-label .ware-sold {
+  width: fit-content;
+  margin-inline: auto;
+  translate: 0 -50%;
+  line-height: 1;
+  padding: .18em .5em;
+  background: #f1dbaf;
+  color: #71241a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root.edition-engraved:not([data-motion="still"]) .ware-reflection { transition: opacity .16s; }
+  :root.edition-engraved:not([data-motion="still"]) .ware:not(.sold,.dealing) .ware-mount:hover .ware-reflection { opacity: .72; }
+  :root.edition-engraved:not([data-motion="still"]) .ware-buy:not([aria-disabled]):active {
+    scale: .96;
+    filter: brightness(.88);
+  }
+  :root.edition-engraved:not([data-motion="still"]) .ware.just-sold .ware-sold {
+    animation: eg-impression 340ms 280ms both;
+  }
+  @keyframes eg-impression {
+    from { opacity: 0; scale: 1.42; }
+    52% { opacity: 1; scale: .92; }
+    72% { scale: 1.04; }
+    to { scale: 1; }
+  }
+}
+
+/* Keep the price in the same line box when the sheet is lifted. */
+:root.edition-engraved #app .den .ware:not(.sold) .ware-price {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  color: #722816;
+  opacity: 1;
+  text-shadow: 0 1px #fff5d2;
+}
+:root.edition-engraved #app .den .ware.cannot .ware-price { color: #674738; }
+:root.edition-engraved #app .den .ware .ware-price.free { color: #195643; }
+:root.edition-engraved #app .den .ware.picked:not(.sold) .ware-name {
+  text-decoration: underline;
+  text-decoration-thickness: .075em;
+  text-decoration-color: #b27a32;
+  text-underline-offset: .13em;
+}
+:root.edition-engraved .den .ware.picked:not(.sold) .ware-mount {
+  filter: drop-shadow(1px 3px 2px #51280838);
+}
+:root.edition-engraved .den .ware.sold .object {
+  opacity: .19;
+  filter: grayscale(1) sepia(.82) contrast(1.45);
+  mix-blend-mode: multiply;
+}
+:root.edition-engraved .den .fine-sale {
+  background-color: #f9e9ba;
+  box-shadow: inset 4px 0 #a46d26, 2px 3px 0 #48251259;
+}
+@media (min-width: 1061px) {
+  :root.edition-engraved #app .den[data-theme="lab"] .wares .ware:not(.sold) .ware-price:not(.free) {
+    font-size: calc(11.8 * var(--pu));
+  }
+  :root.edition-engraved .den[data-theme="lab"] .wares .ware.picked:not(.sold) {
+    background: linear-gradient(110deg, #fff9e6, #f9e7b9);
+    box-shadow: inset 0 0 0 calc(.5 * var(--pu)) var(--rubric), 1px 4px 0 #93632670;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root.edition-engraved:not([data-motion="still"]) .den .ware:not(.sold,.dealing) .ware-mount {
+    transition: filter 180ms;
+  }
+  :root.edition-engraved:not([data-motion="still"]) .den .wares.stowing {
+    opacity: 1;
+    translate: none;
+  }
+  :root.edition-engraved:not([data-motion="still"]) .den .wares.stowing .ware-pick {
+    animation: eg-gather 208ms calc(min(var(--i), 4) * 23ms) cubic-bezier(.47,0,.86,.41) forwards;
+  }
+  @keyframes eg-gather {
+    24% { translate: 0 -3px; rotate: 1deg; }
+    100% { translate: -14% 16%; rotate: -6deg; opacity: 0; }
+  }
+}
+
+@media (min-width: 1061px) {
+  :root.edition-engraved #app .den[data-theme="automaton"] .wares .ware.picked:not(.sold) .ware-pick {
+    background: linear-gradient(105deg, #fff2cf80, #fff4d9);
+    box-shadow: inset 0 -5px #994926;
+  }
+  :root.edition-engraved #app .den[data-theme="automaton"] .wares .ware .ware-price:not(.free) {
+    font-size: 22px;
+  }
+  :root.edition-engraved #app .den[data-theme="orrery"] .wares .ware .ware-price:not(.free) {
+    font-size: 20px;
+  }
+  :root.edition-engraved #app .den[data-theme="orrery"] .wares .ware.picked .ware-label {
+    background: #ffefbc;
+  }
+  :root.edition-engraved #app .den[data-theme="grimoire"] .wares .ware.picked .ware-pick {
+    background: linear-gradient(90deg, transparent, #f7d59166 25%, #f7d59144 85%, transparent);
+  }
+}
+
+/* Let the hand sit beside the board when a narrow window has room for two columns.
+   Keep the record and the relic keys in the board's own column. */
+@media (min-width: 660px) and (max-width: 1060px) and (max-height: 1250px)
+  and ((max-width: 879px) or (max-height: 560px) or (aspect-ratio < 5/4)) {
+  /* The torch margins leave less room on Omen boards. Size the columns
+     from the space between them and stack when the hand won't fit. */
+  :root.edition-engraved .track > .table { container: board-table / inline-size; }
+}
+@container board-table (min-width: 648px) {
+  :root.edition-engraved .track > .table .instrument {
+    --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 620px));
+    width: 100%;
+    display: grid;
+    grid-template-columns: calc(var(--face) + 44px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 12px;
+    align-items: start;
+  }
+  :root.edition-engraved .instrument .works { display: contents; }
+  :root.edition-engraved .instrument .stage {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root.edition-engraved .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; }
+  :root.edition-engraved .pediment .crest { display: none; }
+  :root.edition-engraved .pediment .tally-dial { width: 56px; }
+  :root.edition-engraved .pediment .composure-dial { width: 44px; }
+  :root.edition-engraved .instrument .flank.left { grid-area: 2 / 2; }
+  :root.edition-engraved .instrument .flank.right { grid-area: 3 / 2; min-width: 0; padding: 0; }
+  :root.edition-engraved .measure-disc { width: 60px; }
+  :root.edition-engraved .pegboard .pegs { grid-template-columns: repeat(7, 15px); }
+  :root.edition-engraved .pegs .peg { width: 15px; height: 15px; }
+  :root.edition-engraved .stage .hurry-hint { white-space: normal; width: 100%; text-align: center; }
+  :root.edition-engraved .measure-record:not(.folded) { padding: 8px; }
+  :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) + 22px); padding: 10px 12px; }
+  :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }
+  :root.edition-engraved .kept-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  :root.edition-engraved .kept-keys .key { min-width: 0; padding-inline: 15px; white-space: normal; }
+}
+
+@media (max-width: 659px) {
+  :root.edition-engraved .instrument .works { gap: 8px; }
+  @media (max-height: 640px) {
+    :root.edition-engraved .instrument .works { grid-template-columns: var(--status-columns); gap: 4px; }
+    :root.edition-engraved .instrument .works .flank.left { display: contents; }
+  }
+  :root.edition-engraved .instrument .flank.right .drawer { width: 100%; min-width: 0; padding-top: 12px; }
+  :root.edition-engraved .instrument .stage .relic-tray { margin-top: 0; }
+  :root.edition-engraved .table .instrument { --face: min(100vw - 68px, var(--board-room)); }
+  :root.edition-engraved .table[data-omen] .instrument { --face: min(86vw - 50px, var(--board-room)); }
+}

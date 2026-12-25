@@ -137,8 +137,8 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     const state = grantEngraving(lay({ board: even, hand: ['red'], instrument: 'balance' }), 1, 'looking-glass');
     expect(reflectionsOn(state, state.board).map((entry) => entry.pos)).toEqual([1]);
     const mill = only(place(state, 2));
-    expect(flat(mill, 'Balance')).toBe(30);
-    expect(mill.total).toBe(60);
+    expect(flat(mill, 'Balance')).toBe(45);
+    expect(mill.total).toBe(150);
   });
 
   it('pays an even board with a ghost standing on it, and the device reads what the scorer pays', () => {
@@ -150,10 +150,10 @@ describe('the Balance weighs no ghost or reflection (K60)', () => {
     });
     const moved = slide(onBoard(state, 1, { intrinsic: 'phantom', rarity: 'legendary' }), 1, 2);
     expect(moved.state.board[1]?.spectral).toBe(true);
-    expect(flat(only(moved), 'Balance')).toBe(30);
-    expect(balanceAmount(moved.state.board)).toBe(30);
+    expect(flat(only(moved), 'Balance')).toBe(45);
+    expect(balanceAmount(moved.state.board)).toBe(45);
     const model = { instrumentId: 'balance', instrument: moved.state.instrument, board: moved.state.board, challenge: { measure: null } };
-    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, level: +30');
+    expect(instrumentStatus(model as unknown as Parameters<typeof instrumentStatus>[0])).toBe('3 · 3 · 3, +45 then ×2');
   });
 });
 
@@ -178,31 +178,31 @@ describe('a ghost or a reflection is no stone beside a point (K195, K196)', () =
   it('Mortar pays for real stones beside the middle point only', () => {
     // Line [0, 1, 2]: its middle point 1 neighbors 0, 2 and 9.
     const base = () => lay({ board: { 0: 'red', 1: 'red', 13: 'blue' }, hand: ['red'], relics: ['mortar'] });
-    expect(flat(only(place(base(), 2)), 'Mortar')).toBe(20);
+    expect(flat(only(place(base(), 2)), 'Mortar')).toBe(40);
     // The Looking Glass on 9 shows the blue on 13.
-    expect(flat(only(place(grantEngraving(base(), 9, 'looking-glass'), 2)), 'Mortar')).toBe(20);
+    expect(flat(only(place(grantEngraving(base(), 9, 'looking-glass'), 2)), 'Mortar')).toBe(40);
     const ghost = haunt(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 9, 10);
-    expect(flat(only(place(ghost, 2)), 'Mortar')).toBe(20);
-    expect(flat(only(place(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 2)), 'Mortar')).toBe(30);
+    expect(flat(only(place(ghost, 2)), 'Mortar')).toBe(40);
+    expect(flat(only(place(lay({ board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'], relics: ['mortar'] }), 2)), 'Mortar')).toBe(60);
   });
 });
 
-describe('an Emerald counts a reflecting glass point as open (K197)', () => {
-  // An Emerald red placed on 0, beside 1 and 7.
-  const emerald = (board: Record<number, Color>) => inHand(lay({ board, hand: ['red'] }), { type: 'emerald' });
+describe('an Lapis counts a reflecting glass point as open (K197)', () => {
+  // An Lapis red placed on 0, beside 1 and 7.
+  const lapis = (board: Record<number, Color>) => inHand(lay({ board, hand: ['red'] }), { type: 'lapis' });
 
-  it('keeps Open sides beside a Looking Glass that shows a reflection', () => {
-    const plain = only(place(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
-    expect(notesAt(plain, 0)).toContain('Open sides +12');
-    const glass = only(place(grantEngraving(emerald({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
-    expect(notesAt(glass, 0)).toContain('Open sides +12');
+  it('keeps the multiplier beside a Looking Glass that shows a reflection', () => {
+    const plain = only(place(lapis({ 1: 'red', 2: 'red', 3: 'blue' }), 0));
+    expect(notesAt(plain, 0)).toContain('Lapis ×2');
+    const glass = only(place(grantEngraving(lapis({ 1: 'red', 2: 'red', 3: 'blue' }), 7, 'looking-glass'), 0));
+    expect(notesAt(glass, 0)).toContain('Lapis ×2');
     expect(glass.total).toBe(plain.total);
   });
 
   it('still reads a ghost\'s point or a stone\'s point as taken', () => {
-    const ghost = haunt(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
-    expect(notesAt(only(place(ghost, 0)), 0).join('|')).not.toContain('Open sides');
-    expect(notesAt(only(place(emerald({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).not.toContain('Open sides');
+    const ghost = haunt(lapis({ 1: 'red', 2: 'red', 7: 'blue' }), 7, 6);
+    expect(notesAt(only(place(ghost, 0)), 0).join('|')).not.toContain('Lapis ×');
+    expect(notesAt(only(place(lapis({ 1: 'red', 2: 'red', 7: 'blue' }), 0)), 0).join('|')).not.toContain('Lapis ×');
   });
 });
 
@@ -252,5 +252,37 @@ describe('the reckoning sheet names a Phantom\'s ghost (K208)', () => {
     });
     const who = [...markup.matchAll(/<td class="who">([^<]*)/g)].map((match) => match[1]);
     expect(who).toEqual(['red Stone', 'red Phantom’s ghost', 'red Phantom']);
+  });
+});
+
+describe('three-stone and individual bonuses on spectral lines', () => {
+  it('does not use a reflected center as a third inscription set or a different nature', () => {
+    const game = grantEngraving(lay({
+      board: { 0: 'red', 5: 'red' }, hand: ['red'], relics: ['bookends', 'bookends', 'communion', 'communion'],
+    }), 1, 'looking-glass');
+    Object.assign(game.board[0]!, { intrinsic: 'gold', type: 'amber' });
+    Object.assign(game.hand[0], { intrinsic: 'gold', type: 'jasper' });
+    const mill = only(place(game, 2));
+    expect(mill.flats.filter(f => f.relic === 'bookends')).toEqual([]);
+    expect(mill.factor).toBe(1);
+  });
+
+  it('pays stacked Census and Temple Step bonuses only to the stones around a ghost', () => {
+    const game = haunt(lay({ board: { 1: 'red' }, hand: ['red'],
+      relics: ['the-grand-census', 'the-grand-census', 'ancient-foundation', 'ancient-foundation'] }), 1, 2);
+    const census = 4 * (allStones(game).length - 1);
+    const mill = only(place(game, 0));
+    expect(mill.parts.map(p => p.amount)).toEqual([10 + census, 10, 10 + census + 12]);
+  });
+
+  it('keeps ghosts out of the Ledger and duplicated Notch and Unadorned bonuses', () => {
+    const game = lay({ board: { 0: 'red', 1: 'red' }, hand: ['blue'],
+      relics: ['shopkeepers-ledger', 'ninth-notch', 'ninth-notch', 'the-unadorned', 'the-unadorned'] });
+    const result = slide(onBoard(game, 1, { intrinsic: 'phantom' }), 1, 2);
+    const mill = only(result);
+    expect(mill.parts.map(p => p.amount)).toEqual([74, 10, 74]);
+    const ids = [game.board[0]!.id, game.board[1]!.id];
+    expect(result.state.ledger?.map(entry => entry.stoneId)).toEqual(ids);
+    expect(result.state.memory.notched).toEqual(ids);
   });
 });

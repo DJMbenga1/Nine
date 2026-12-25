@@ -47,6 +47,13 @@ class FakeOscillator extends FakeScheduled {
 }
 
 class FakeBufferSource extends FakeScheduled {
+  offset = 0;
+  length?: number;
+  override start(at = 0, offset = 0, length?: number) {
+    super.start(at);
+    this.offset = offset;
+    this.length = length;
+  }
   buffer: FakeBuffer | null = null;
   playbackRate = new FakeParam(1);
   detune: FakeParam | undefined = new FakeParam(0);
@@ -190,7 +197,128 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(pitch(0, -1)).toBeCloseTo(D5 / 2, 6);
   });
 
-  it('lets the star fall, runs the comb upward and trills a step at the top of a strained mill', async () => {
+  it('keeps lifts, returns and refills to one soft sound each', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.lift();
+    sound.lift(true);
+    sound.lower();
+    sound.draw();
+    expect(context().sources).toHaveLength(4);
+  });
+
+  it('varies the walnut, slate and rebound on consecutive placements in one socket', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    let previous = 0;
+    for (let i = 0; i < 10; i++) {
+      sound.place(1, { ring: 1 });
+      const ctx = context();
+      const [body, edge, rebound] = ctx.sources;
+      expect(ctx.sources).toHaveLength(3);
+      expect(body.buffer?.duration).toBeCloseTo(.105, 4);
+      expect(edge.buffer?.duration).toBeCloseTo(.09, 4);
+      expect(edge.started).toBeCloseTo(.002, 4);
+      expect(rebound.buffer).toBe(body.buffer);
+      expect(rebound.started).toBeGreaterThanOrEqual(.034);
+      expect(rebound.started).toBeLessThanOrEqual(.043);
+      expect(body.playbackRate.value).not.toBe(previous);
+      previous = body.playbackRate.value;
+      ctx.finish();
+      ctx.sources = [];
+    }
+  });
+
+  it('fades the leather contact, varies the falling knock and reserves the return tap for selection', async () => {
+    const { createSounds, audioContext, context, setEffectsMuted, setEffectsVolume } = await fresh();
+    const { prepareSamples } = await import('../src/samples');
+    vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
+    await prepareSamples(audioContext()!);
+    const sound = createSounds(() => false);
+    vi.spyOn(Math, 'random').mockReturnValue(.5);
+    sound.inspectWare('wood', 'relic:satchel', 'hover');
+    const ctx = context();
+    const lowpass = (source: FakeBufferSource) => source.connections[0] as FakeNode;
+    const envelope = (source: FakeBufferSource) => lowpass(source).connections[0] as FakeGain;
+    const [brush] = ctx.sources;
+    expect(brush).toMatchObject({ offset: 6, length: .23, started: 0 });
+    expect(lowpass(brush)).toMatchObject({ type: 'lowpass' });
+    const levels = envelope(brush).gain.events;
+    expect(levels[0]).toMatchObject({ value: 0, at: 0 });
+    expect(levels[1].value).toBeCloseTo(.082 * .19, 9);
+    expect(levels.at(-1)).toMatchObject({ kind: 'linear', value: 0, at: .23 / brush.playbackRate.value });
+    const [start, end] = ctx.oscillators[0].frequency.events;
+    expect(start.value).toBeGreaterThan(170);
+    expect(start.value).toBeLessThan(245);
+    expect(end).toEqual({ kind: 'exp', value: start.value * .6, at: .1 });
+    expect(ctx.oscillators[0].stopped).toBe(.14);
+    expect(ctx.sources.filter(source => source.buffer === brush.buffer)).toHaveLength(1);
+    ctx.finish();
+    ctx.sources = [];
+    ctx.currentTime = 1;
+    sound.inspectWare('wood', 'relic:satchel', 'select');
+    const [touch, tap] = ctx.sources;
+    expect(touch.buffer).toBe(brush.buffer);
+    expect(touch.offset).toBe(brush.offset);
+    expect(touch.playbackRate.value).not.toBe(brush.playbackRate.value);
+    expect(envelope(touch).gain.events[1].value).toBeCloseTo(.082 * .45, 9);
+    expect(tap).toMatchObject({ offset: 2.05, length: .145, started: 1.162 });
+    expect(envelope(tap).gain.events[1].value).toBeCloseTo(.014 * .45, 9);
+
+    const highpass = envelope(brush).connections[0] as FakeNode;
+    expect(highpass).toMatchObject({ type: 'highpass' });
+    const itemBus = highpass.connections[0] as FakeGain;
+    expect(itemBus.connections).toContain(ctx.compressor);
+    expect(itemBus.gain.value).toBe(.9);
+    setEffectsMuted(true);
+    expect(itemBus.gain.events.at(-1)).toMatchObject({ kind: 'target', value: 0 });
+    setEffectsVolume(.5);
+    setEffectsMuted(false);
+    expect(itemBus.gain.events.at(-1)).toMatchObject({ kind: 'set', value: .45 });
+
+    // A crystal relic still rings above an ordinary gemstone with the harp loaded.
+    ctx.finish();
+    ctx.oscillators = [];
+    sound.inspectWare('crystal', 'relic:the-ninth-bell', 'hover');
+    expect(ctx.oscillators[0].frequency.value).toBeGreaterThan(900);
+    ctx.finish();
+    ctx.oscillators = [];
+    sound.inspectWare('crystal', 'stock:ruby', 'hover');
+    expect(ctx.oscillators).toHaveLength(2);
+    expect(ctx.oscillators.every(o => o.frequency.value < 800)).toBe(true);
+  });
+
+  it('opens the Workshop with one note, plays one per new ware and closes on two', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.passage(true);
+    expect(context().sources).toHaveLength(1);
+    sound.wareArrival('common', 0);
+    sound.wareArrival('legendary', 1);
+    expect(context().sources).toHaveLength(3);
+    sound.passage(false);
+    expect(context().sources).toHaveLength(5);
+  });
+
+  it('sounds both the material and the musical cue across Workshop restocks', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.inspectWare('silver');
+    const ctx = context();
+    expect(ctx.oscillators.length).toBeGreaterThan(0);
+    for (let visit = 0; visit < 4; visit++) {
+      ctx.finish();
+      ctx.sources = [];
+      sound.wareArrival('common', 0, 'silver');
+      sound.wareArrival('legendary', 1, 'lamp');
+      expect(ctx.sources.length).toBeGreaterThan(1);
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps the falling star separate from the struck scoring voices', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);
     sound.toy('star');
@@ -200,32 +328,38 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(star[1]).toBeLessThan(star[0]!);
     expect(star[2]).toBeLessThan(star[1]!);
 
-    // Three mills in a row take the phrase's three roots: 0, 2 and 4 steps up.
-    for (let root = 0; root < 3; root++) {
-      ctx.oscillators = [];
-      ctx.finish();
-      sound.mill({ double: false, tier: 4, surge: 2, count: 1 });
-      const struck = tines(ctx);
-      const run = struck.filter((tine) => tine.at < 0.7 && onBeat(tine.at, 0.3, 0.035)).map((tine) => tine.f);
-      const answer = struck.filter((tine) => Math.abs(tine.at - 0.55) < 1e-9 || Math.abs(tine.at - 0.67) < 1e-9).map((tine) => tine.f);
-      const trill = struck.filter((tine) => tine.at > 0.74 && tine.at < 1.12).map((tine) => tine.f);
-      expect(run).toHaveLength(12);
-      for (let i = 1; i < run.length; i++) expect(run[i]).toBeGreaterThan(run[i - 1]!);
-      // The little answer falls.
-      expect(answer).toHaveLength(2);
-      expect(answer[1]).toBeLessThan(answer[0]!);
-      expect(trill).toHaveLength(8);
-      const [low, high] = [Math.min(...trill), Math.max(...trill)];
-      expect(high / low).toBeGreaterThan(1);
-      expect(high / low).toBeLessThan(2 ** (4 / 12));
-    }
-
     ctx.oscillators = [];
+    ctx.sources = [];
     ctx.finish();
+    sound.mill({ double: false, tier: 0, surge: .3, count: 1, color: 'red' });
+    expect(ctx.sources).toHaveLength(1);
+    const red = ctx.sources[0];
+    sound.mill({ double: true, tier: 4, surge: 2, count: 2, color: 'blue', reformed: true });
+    expect(ctx.sources).toHaveLength(5);
+    const [, pickup, first, second] = ctx.sources;
+    expect(pickup.buffer).not.toBe(red.buffer);
+    expect(first.buffer).toBe(red.buffer);
+    expect(first.playbackRate.value).toBeGreaterThan(red.playbackRate.value);
+    expect(second.playbackRate.value).toBeLessThan(first.playbackRate.value);
+    expect(first.started).toBeCloseTo(.055);
+    expect(second.started).toBeCloseTo(.13);
     sound.culminate(6);
-    const climb = tines(ctx).filter((tine) => tine.at >= 0.5).map((tine) => tine.f);
-    expect(climb).toHaveLength(6);
-    for (let i = 1; i < climb.length; i++) expect(climb[i]).toBeGreaterThan(climb[i - 1]!);
+    expect(ctx.oscillators).toHaveLength(0);
+    expect(ctx.sources.at(-1)!.started).toBeCloseTo(.11);
+  });
+
+  it('groups overlapping arrivals and separates a crossing from the ratchet', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.land(2);
+    const ctx = context();
+    sound.land(2);
+    expect(ctx.sources).toHaveLength(1);
+    ctx.currentTime += .06;
+    sound.land(5);
+    expect(ctx.sources).toHaveLength(3);
+    sound.cross('narrow');
+    expect(ctx.sources[3].buffer).not.toBe(ctx.sources[0].buffer);
   });
 });
 
@@ -245,7 +379,7 @@ describe('a milestone’s flourish runs on up the neck (K155)', () => {
     });
   });
 
-  it('plays those notes on the strings', async () => {
+  it('plays the grand run an octave down, keeping the top at D6', async () => {
     const { createSounds, flourishRun, context } = await fresh();
     createSounds(() => false).flourish(21);
     const ctx = context();
@@ -257,7 +391,7 @@ describe('a milestone’s flourish runs on up the neck (K155)', () => {
     expect(run).toHaveLength(notes.length);
     run.forEach((source, i) => {
       // The string is rendered at a whole period and played back at the exact pitch.
-      const f = midi(notes[i]!);
+      const f = midi(notes[i]! - 12);
       const period = Math.max(2, Math.round(ctx.sampleRate / f - 0.5));
       expect(source.playbackRate.value).toBeCloseTo(f / (ctx.sampleRate / (period + 0.5)), 9);
     });
@@ -288,10 +422,10 @@ describe('a piece of music that will not load is not asked for on every touch (K
     expect(fetches).toHaveBeenCalledTimes(2);
     music.scene('study');
     await flush();
-    expect(fetches).toHaveBeenCalledTimes(3);
+    expect(fetches).toHaveBeenCalledTimes(4); // Nocturne and coda.
     music.scene('table');
     await flush();
-    expect(fetches).toHaveBeenCalledTimes(5);
+    expect(fetches).toHaveBeenCalledTimes(6);
     expect(music.describe()).toMatchObject({ wanted: 'table', scene: null, loading: null });
   });
 
@@ -308,14 +442,14 @@ describe('a piece of music that will not load is not asked for on every touch (K
       music.sync();
       await flush();
     }
-    expect(ctx.decodes).toBe(1);
+    expect(ctx.decodes).toBe(2); // Nocturne and coda, once each.
     // Moving on and back tries again; this time it decodes, and plays.
     ctx.decodeFails = false;
     music.scene('workshop');
     await flush();
     music.scene('study');
     await flush();
-    expect(ctx.decodes).toBe(3);
+    expect(ctx.decodes).toBe(5);
     expect(music.describe().scene).toBe('study');
   });
 });
@@ -363,7 +497,8 @@ describe('the rendered strings are kept within bounds (K157)', () => {
     play(() => sound.cross('overwhelming'));
     play(() => sound.breakthrough(3));
     play(() => sound.reveal('legendary', 2));
-    for (const kind of ['exchange', 'bridge', 'equilibrium'] as const) play(() => sound.figure(kind));
+    play(() => sound.prize(5, true));
+    for (const kind of ['exchange', 'bridge', 'reflection'] as const) play(() => sound.figure(kind));
     // Far more strings were heard than are kept.
     expect(ctx.rendered).toBeGreaterThan(200);
     expect(most).toBeGreaterThan(48);
@@ -419,7 +554,8 @@ describe('sound off hushes what is already sounding (K158)', () => {
     sound.resolve(12, 6);
     const ctx = context();
     const bus = ctx.bus().gain;
-    expect(bus.value).toBeCloseTo(0.9, 9);
+    const level = bus.value;
+    expect(level).toBeCloseTo(0.62, 9);
 
     ctx.currentTime = 0.25;
     muted = true;
@@ -434,9 +570,9 @@ describe('sound off hushes what is already sounding (K158)', () => {
     ctx.currentTime = 3;
     muted = false;
     setEffectsMuted(false);
-    expect(bus.events.at(-1)).toEqual({ kind: 'set', value: 0.9 * 0.7, at: 3 });
+    expect(bus.events.at(-1)).toEqual({ kind: 'set', value: level * 0.7, at: 3 });
     setEffectsVolume(0.5);
-    expect(bus.events.at(-1)).toMatchObject({ kind: 'target', value: 0.9 * 0.5 });
+    expect(bus.events.at(-1)).toMatchObject({ kind: 'target', value: level * 0.5 });
   });
 
   it('makes the bus silent if sound is off when it is first made', async () => {
@@ -456,10 +592,10 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
     expect(() => sound.pluck(5, 4)).not.toThrow();
     const ctx = context();
     expect(ctx).toBeInstanceOf(WebkitContext);
-    // A strained instrument's wobble: (0.9 - 0.5) * 26 cents, into the lead's rate.
+    // The lead's small tuning variation is (0.9 - 0.5) * 4 cents, applied to playback rate.
     const lead = ctx.sources[0]!;
     const rate = lead.playbackRate.value;
-    expect(lead.playbackRate.events).toEqual([{ kind: 'set', value: expect.closeTo(rate * 2 ** (10.4 / 1200), 12), at: 0 }]);
+    expect(lead.playbackRate.events).toEqual([{ kind: 'set', value: expect.closeTo(rate * 2 ** (1.6 / 1200), 12), at: 0 }]);
 
     ctx.sources = [];
     sound.figure('exchange');
@@ -501,6 +637,9 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       sparkle: [],
       coins: [4],
       acquire: ['legendary'],
+      passage: [true],
+      wareArrival: ['legendary', 3, 'lamp'],
+      inspectWare: ['silver'],
       service: ['inscribe'],
       mill: [{ double: true, tier: 4, surge: 2, count: 2 }],
       pluck: [12, 4],
@@ -509,7 +648,9 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       rattle: [0.8],
       pulse: [3, true],
       clack: [2],
+      stoneNote: ['prismatic', 4, 75, false],
       reveal: ['rare', 2],
+      prize: [5, true],
       cloth: [true],
       engrave: [],
       buy: [],
@@ -521,10 +662,9 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       refuse: [],
       short: [],
       board: [2],
+      ring: [1],
       device: [3],
       lastAction: [],
-      stair: [true],
-      depart: [],
       restock: [],
       beyond: [],
       flick: [],

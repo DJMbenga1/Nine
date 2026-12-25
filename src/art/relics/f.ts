@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -156,10 +157,16 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.line([25.2, 27.6, 30, 32.4, 34.8].map((x) => `M${x} 19L${n(x + 1)} 22.6`).join(''), 0.45, INK.umber, 0.9),
       k.part('M38.2 20.6C40 19.4 42.4 19.6 42.6 21C42.8 22.4 40.6 23.2 38.4 22.4Z', INK.brass, 0.8),
       k.line('M41.8 22.4C43 24 43.4 25.4 43.2 26.6', 0.9, INK.brass),
+      // Folds radiate from the knot. A seam follows the purse's weight.
+      ENGRAVED ? k.fine(k.line('M22 24Q17 29 16 40M26 23Q21 37 23 41M29 23L28 27M35 23Q40 28 40 37M39 23Q45 29 45 39M9 44Q15 54 30 54T53 44M10 47Q16 56 27 55M14 42l6 10M16 43l6 10M19 45l5 8M23 48l4 5M46 40L41 52M48 41L44 50M44 41L38 53', .57)) : '',
       // The mask, which keeps the purse's secret.
       k.odd([
         k.inlay('M14 30.4L9.4 30.8L9.2 33.4L13.8 33ZM48.2 30.4L52.6 30.8L52.8 33.4L48.4 33Z', INK.lacquer, 0.5),
-        k.inlay(mask + eyes, INK.lacquer, 0.8),
+        ENGRAVED
+          ? k.inlay('M12 29Q24 24 31 29Q39 24 50 29Q46 41 36 36L31 41L26 36Q17 41 12 29Z', INK.lacquer, .8)
+            + k.tone(eyes, INK.bone, 1)
+            + k.line('M30 31L28 35L31 38M15 30L17 33M47 30L45 33M20 35L24 34M42 35L38 34', .55, INK.bone)
+          : k.inlay(mask + eyes, INK.lacquer, 0.8),
         k.glint('M16 29.6C19 27.6 24.4 27.4 28.6 29', 0.7),
         k.moves(k.part(tails, INK.lacquer, 0.8), 53, 32.6),
       ].join('')),
@@ -202,6 +209,33 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.inlay(disc(37.3, 21.8, 1.6), INK.bone, 0.6),
       ].join(''), 37, 35.1)),
       k.pin(25.6, 55.8),
+    ].join('');
+  },
+
+  // The Grand Census. Four ranks of stones form the Pythagorean tetractys.
+  'the-grand-census': (k) => {
+    const rows = [INK.brass, INK.lapis, INK.oxblood, INK.verdigris];
+    const stones = rows.map((ink, row) => Array.from({ length: row + 1 }, (_, column) => {
+      const x = 32 + 11 * (column - row / 2);
+      const y = n(18 + 9.45 * row);
+      const stone = [
+        k.inlay(disc(x, y, 4.65), ink, 1.2),
+        k.tone(`M${x - 3.6} ${n(y + 1)}q5 2.5 7.2-3.3q0 7-5 5.7Z`, INK.lacquer, 0.45),
+        k.glint(`M${x - 2.8} ${n(y - 0.6)}q0.5-2.5 2.8-2.5`, 0.95),
+        k.line(`M${n(x + 1.6)} ${n(y + 3)}l1.7-1.8m-3.1 2.1l1.2-1.2`, 0.45),
+      ].join('');
+      return row === 0 ? k.odd(stone) : stone;
+    }).join('')).join('');
+    return [
+      k.pin(32, 5),
+      k.part('M3 55L32 4L61 55L58 59H6Z', INK.brass, 1.5),
+      k.inlay('M32 9L56 52H8Z', INK.umber),
+      k.line('M32 6L59 54H5Z', 0.65, INK.gilt),
+      k.inlay('M3 55H61L58 59H6Z', INK.brass),
+      k.line(Array.from({ length: 19 }, (_, i) => `M${n(5 + i * 2.95)} 55l1 3`).join(''), 0.6),
+      k.inlay('M2 54L6 48L12 48L8 54ZM62 54L58 48L52 48L56 54Z', INK.gilt),
+      k.glint('M4 53L9 50M60 53L55 50', 0.8),
+      stones,
     ].join('');
   },
 
@@ -360,7 +394,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(oval(41, 27, 10.4, 8.2), INK.brass, 1),
       k.shade('M51.4 27A10.4 8.2 0 0 1 41 35.2A9.2 7.2 0 0 0 50.2 27Z', 40, 1, 0.5),
       k.glint('M31.6 25A9.6 7.4 0 0 1 37 19.6', 0.8),
-      k.inlay(lens, INK.lapis, 0.8),
+      k.inlay(lens, k.finish(INK.lapis, 'sapphire'), 0.8),
       k.shade(lens, 60, 2.6, 0.4),
       // The flea, magnified.
       k.odd(k.moves([
@@ -374,7 +408,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         k.fine(k.line('M45.8 22.4L46.6 21.4M47.2 24L48.2 23.4M47.6 26.4L48.8 26.4M47.2 28.4L48.2 28.8M43.4 21.8L43.6 20.8', 0.4)),
         k.glint('M38.6 24.6C39.6 23 41.2 22.4 42.6 22.4', 0.6),
       ].join(''), 41, 27)),
-      k.tone(lens, INK.bone, 0.14),
+      k.tone(lens, k.finish(INK.bone, 'glass'), 0.14),
       k.glint('M34.2 24.6C35 22.6 37 21.2 39.6 20.8', 0.9),
       k.pin(11.6, 45.2),
     ].join('');

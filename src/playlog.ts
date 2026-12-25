@@ -9,13 +9,17 @@ import { INTRINSIC_DEFS } from './game/intrinsic';
 import { measureOf } from './game/game';
 import { formatPoints } from './game/points';
 import { roman } from './art/notebook';
-import type { BoardId, GameState, InstrumentId, Phase, RelicId } from './game/types';
+import type { WorkshopTheme } from './themes';
+import type { BoardId, GameState, InstrumentId, OmenId, Phase, RelicId } from './game/types';
 
 export interface PlaylogMeasure {
   round: number;
   challenge: string;
   target: string;
   score: string;
+  best?: string;
+  mills?: number;
+  omens?: OmenId[];
   given: number;
   left: number;
   used: number;
@@ -28,6 +32,17 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  newRooms?: WorkshopTheme[];
+  /** How many of the ladder's wares this Attempt has found. */
+  finds?: number;
+  /** He has called you by another student's name this Attempt. */
+  misnamed?: boolean;
+  lesson?: boolean;
+  remarkedPairs?: string[];
+  greatAction?: { round: number; total: string };
+  keeperLine?: { round: number; text: string };
+
+  degree?: number;
   seed: number | null;
   board: BoardId | null;
   instrument: InstrumentId | null;
@@ -57,13 +72,16 @@ function challengeOf(state: GameState): string {
 export function observe(log: Playlog, state: GameState | null): void {
   if (!state) return;
   if (log.seed !== state.seed || state.round < log.round || (state.round === 1 && log.round > 1)) {
-    Object.assign(log, createPlaylog(), { seed: state.seed, board: state.boardId, instrument: state.instrumentId });
+    Object.assign(log, createPlaylog(), { seed: state.seed, degree: state.degree, board: state.boardId, instrument: state.instrumentId });
   }
   if (state.phase === 'playing' && (state.round !== log.round || log.phase !== 'playing')) {
     // A Measure begins (or is begun again from the debug panel).
     log.measures = log.measures.filter((entry) => entry.round < state.round);
     log.round = state.round;
-    log.given = state.actions;
+  }
+  // Last Rites can restart the same Measure without ever leaving the playing phase.
+  if (state.phase === 'playing') {
+    log.given = state.openingActions ?? state.actions;
   }
   if (log.phase === 'playing' && state.phase !== 'playing' && state.round === log.round) {
     log.measures.push({
@@ -71,6 +89,9 @@ export function observe(log: Playlog, state: GameState | null): void {
       challenge: challengeOf(state),
       target: state.targetExact || String(state.target),
       score: state.scoreExact || String(state.score),
+      best: state.roundBestExact,
+      mills: state.roundMills,
+      omens: measureOf(state)?.omens,
       given: log.given,
       left: state.actions,
       used: measureOf(state)?.steps ?? log.given - state.actions,
@@ -138,7 +159,7 @@ export function playlogText(log: Playlog, names: { board: string; instrument: st
   const won = !!last && last.kept && last.round >= 9;
   const result = won ? 'completed the Ninth' : last ? `ended in Measure ${roman(last.round)}` : 'no Measure finished';
   const lines = [
-    `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument} · ${result}`,
+    `Ninefold playtest · ${BALANCE.label} balance (${balanceId}) · seed ${log.seed ?? '?'} · ${names.board} with ${names.instrument}${log.degree ? ' · Degree ' + roman(log.degree) : ''} · ${result}`,
     '',
     '| Measure | Challenge | Target | Score | Actions used | Discards | Spent after | Bought |',
     '| --- | --- | ---: | ---: | --- | --- | ---: | --- |',

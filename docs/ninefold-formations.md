@@ -1,5 +1,75 @@
 # Nine formations
 
+## Reflection
+
+Two distinct standing mills of the same color must coincide after a half turn about the board center. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
+
+**The Dichroscope** is a unique Rare that costs $10 under the standard rules. With it, opposite mills can have different ordinary colors. For example, a red mill on the outer north side can reflect a blue mill on the outer south side. Each mill keeps its color, so a green mill can complete Spectrum on the same board. The Opposition and The Silver Diptych can each replay the older line when the second mill completes the pair.
+
+Each distinct qualifying pair earns 300 points at Mastery I and one practice. Each pair can score once per Measure. Every three practice grant a level worth another 450 points. At Mastery II the award is 750 and at Mastery III it is 1,200. The three breakthroughs multiply the award by 2, 3 and 4 at Mastery III, V and VII. See [formation mastery](formation-mastery.md) for relic interactions and the repeated Spectrum playtest.
+
+On Classic, place six red stones along the outer north and south sides, then six green stones along the middle north and south sides. Both pairs score because separate actions complete them. At Mastery I that’s 600 bonus points and two Reflection practice. The two pairs can also be the same color.
+
+## Spectrum
+
+Each set of three standing mills, one red, one blue and one green, earns 375 points at Mastery I and one practice. Each line can contribute to one Spectrum per Measure. A line stays used even if it breaks or changes color. When several lines qualify for one color, a standing line takes priority over one just completed. Board order breaks ties.
+
+Two Spectrums raise mastery by one level. Each level adds 450 points to the bonus.
+
+Three separate mills score all nine stones, including the six on the two standing mills. With nine ordinary 10-point stones and no other effects, a Mastery I Spectrum scores 90 Stone Score plus 375 bonus points for a total of 465. If two mills share a wild, that stone scores once.
+
+Every new set triggers Three Principles and Threefold Pact. The Rainbow triggers only on the first Spectrum each Measure. A line that earns Reflection can support Spectrum on a later action.
+
+## Which stones score
+
+Count each occupied point once per action before explicit repeats. A closing line takes precedence over a standing line. Board order breaks ties. A shared stone contributes its points to the first line that scores it. Each closing line still has its own multipliers and eligible formation bonus.
+
+| Formation | Stones included on a standard board |
+| --- | --- |
+| Simple Mill, Restoration, Exchange | The three on the closing line |
+| Linked Mill | Five across the new line and the first touching standing mill in board order |
+| Double Mill | Five across two crossing lines |
+| Reflection | Six across the opposite pair |
+| Bridge | Seven across the new line and its two separate supports |
+| Perfect Ring | All eight on the ring |
+| Spectrum | Up to nine across the three chosen lines |
+
+A stone on a supporting line scores with its own neighbors and color. Gold pays $1, Pearl grows after each score, and Malachite can offer its investment once per Measure. A Mirror reads its own line. A Void checks for other Voids on its own line. A Crown or Moonstone needs a newly formed mill through it. Eclipse needs to be placed or slid to form that mill.
+
+Each Eternal, including a Mirror copying one, gives every other stone in its formation one extra score. If the Eternal is on two lines completed together, it reaches the other stones of both and repeats each shared stone only once. The Last Word adds another repeat per copy. An Eternal repeat cannot start further repeats, even from an Ember or a second Eternal. The Guttering Fire suppresses repeats.
+
+For example, close the last side of a Perfect Ring of eight 10-point stones with one Eternal on an older side. The eight scores and seven repeats give 150 points. At Mastery I the ring pays 1,000. The closing line sends 150 into the network. At 50% retention, the other sides receive 75, 75 and 37 for a total of **1,337**. Receiving resonance alone never scores a stone again.
+
+## When a mill returns
+
+When rebuilding a scored line earns a new Reflection, Spectrum or Perfect Ring, that formation replaces Restoration for both points and practice. The stones still score. Rebuilding a previously paid pair, set or ring on its own earns Restoration.
+
+Make a mill on the north side, slide its middle stone out, and build the other three sides. Slide the stone back. With eight ordinary 10-point stones at Mastery I and no other effects, you score 80 for the stones and 1,000 for the Perfect Ring. You earn one Perfect Ring practice. Repeat the slide in the same Measure and you score 30 for the stones and 15 for Restoration, with one Restoration practice.
+
+## Formation support
+
+![The Turnstile, The Abutments, The Memory Glass and The Silver Diptych](screens/ninefold/formation-relics.png)
+
+- **Linked Mill** levels every three completions. Lapis counts empty neighboring points in any formation. Two empty neighbors triple the inscribed stone’s own score.
+- **The Turnstile** refunds two actions on the first Exchange each Measure.
+- **The Abutments** grant two actions once per Measure when a newly completed mill leaves two or more separate groups standing. Mills that share stones, even through a chain, form one group. This pays for setting up a Bridge before the connecting mill is made.
+- **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection brings the bonus to 80, even in the same Measure. The mill that earned the first award gets no bonus from it.
+- **The Silver Diptych** scores the older mill of the awarded pair again, including its stones’ abilities. Each copy plays the line once. If both mills form at the same time, the first in board order plays again. A replay earns no extra practice and leaves the pair available for a Bridge. The Unison prevents Reflection. The Broken Serpent and The Guttering Fire prevent the replay.
+
+Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
+
+## Perfect Ring
+
+Each ring can score once per Measure. Closing a Perfect Ring takes priority over every other formation the same action completes, including a new opposite pair elsewhere on the board. You keep any Reflection earned earlier. If one action closes two rings, the first in board order scores.
+
+**The Compass** is a unique Uncommon that costs $7 under the standard rules. The first time you complete three filled sides of the same ring each Measure, it draws the first stone of the third mill’s color from the bag. You can place that stone once for free anywhere legal this Measure, even with zero actions left. You can play other stones first. Returning the stone to your hand after the free placement does not renew the benefit.
+
+The regular refill comes first. If a single move completes the second and third sides, board order determines their colors and The Circlet draws before The Compass. If no matching stone remains in the bag, The Compass spends its use for that Measure.
+
+## Original design record
+
+The notes and screenshots below document the earlier release, when Equilibrium was a formation. Its three-mill requirement now belongs to the rare relic Equilibrium.
+
 Ninefold had six formations. It now has nine: **Exchange**, **Bridge** and **Equilibrium** join them. This note gives the rules as built, the values and the reasoning behind them, what each existing system does with the new names, the relic made for each, and what the [balance lab](balance-lab.md) found before and after. Screenshots are in [screens/ninefold](screens/ninefold).
 
 ## The Ledger, three by three
@@ -14,18 +84,34 @@ The first row is a line on its own or beside another. The second is the craft of
 
 ## The rules
 
-### One name to a line
+### One formation to an action
 
-Each scoring line takes one name, the first that fits:
+Each action scores one formation, the highest it completes, and earns practice for that formation alone. Check new board awards first, in order of priority.
 
-1. **Double Mill.** Two or more eligible lines in one action. The simultaneous rules and naming are as they were, including for lines that already scored.
-2. **Restoration.** The line scored earlier this Measure.
+1. **Perfect Ring.**
+2. **Spectrum.**
+3. **Reflection.**
+
+The first that applies pays once and names every line the action closed. Stones and applicable effects still score on each line, and each line sends resonance using the winning formation’s mastery. The board award itself stays out of the pulse. A closed line outside the winning pattern scores its own three stones and adds no bonus or practice.
+
+If one action completes two patterns of the same kind, board order picks the one that scores. A pattern passed over is not used up, but it must be broken and completed again to score.
+
+Without a board award, use the first match below.
+
+1. **Double Mill.** Two eligible straight lines in one action, at least one of which has yet to score this Measure. Three or more straight lines still use Double Mill mastery.
+2. **Restoration.** The line scored earlier this Measure. If the action closes two scored lines, each earns the Restoration bonus and together they earn one Restoration practice.
 3. **Exchange.**
 4. **Bridge.**
 5. **Linked Mill.**
 6. **Simple Mill.**
 
-Names never stack. Spectrum, Equilibrium and Perfect Ring are board achievements. They are awarded beside the line's name, in that order, and do not replace it.
+For example, if two fresh lines close together and one completes Spectrum, the action scores Spectrum and no Double Mill bonus. If one closes a Perfect Ring and the other completes a Reflection, only the Perfect Ring pays.
+
+Relics can make exceptions. The Opposition, The Silver Diptych and Three Principles replay an older line with its own formation bonus. The Crooked Rule’s crooked line keeps its own name beside a straight mill when no board award is scored.
+
+Twin Crown, The Twin Roads, Sovereign and the higher Empowered bonus apply only on lines awarded Double Mill. The Monochord checks each resonance source separately. A Perfect Ring closed at a corner still sends resonance from both closing lines at ordinary strength.
+
+Accord checks the three stones on each direct line. When two lines share a stone, both checks use its original Stone Score before line multipliers. The stone pays once. Repeats do not count as extra inscriptions.
 
 Previews and commits call the same function (`evaluateTransition`), with the same inputs. `previewMove` passes the stone's starting point, just as the commit does.
 
@@ -36,7 +122,7 @@ Move a stone out of a standing mill, breaking it, and complete in the same actio
 - **Movement only.** A placement never qualifies.
 - **The stone must leave a mill.** The moved stone's starting point must lie on a line that stood before the action and no longer stands. At least one mill breaks.
 - **Breaking more than one mill adds nothing.** The award is paid once.
-- **No farming.** A line that already scored this Measure is a Restoration, however it was rebuilt. Sliding A→B scores an Exchange; sliding back to A is a Restoration; sliding to B again is a Restoration.
+- **No farming.** A line can earn Exchange only once each Measure. Sliding back to a scored line earns Restoration unless it completes a new board award.
 - **Restrictions hold.** Fixed, bound and severed stones, Stillness, the Great Forgetting and False Geometry act on an Exchange as on any other move or line.
 - **Structure is kept.** An Exchange that lands beside another standing mill is still structurally linked (the `linked` flag on the breakdown). The Monochord, the Harmonic Seal and the affinity readings treat it as Linked (see below).
 
@@ -51,7 +137,7 @@ Complete a mill that has not scored, joining two previously separate standing mi
 - **One award per line.** When several pairs qualify, the line is one Bridge. The breakdown reports the first pair, and resonance follows every supporting mill as it would for a Linked Mill.
 - **Ordinary connections stay Linked.** A single connection, or a connection inside a structure that is already connected, is a Linked Mill.
 - **A Bridge is structurally Linked.** It sends resonance like a Linked Mill. Resonance keeps its share by the Bridge's own mastery, so Bridge and Resonance add together without a duplicate or a block.
-- **A line that scored earlier is a Restoration.** Two new lines at once are a Double Mill.
+- **A line that scored earlier cannot earn Bridge.** Two new lines at once are a Double Mill.
 
 ### Equilibrium
 
@@ -242,7 +328,7 @@ Bridge's average bonus can read below 60 because one Omen removes every formatio
 **Early Measures.** The ceiling practitioners (every action of every Measure) score about 10% more in Measure I. A full board of twelve actions often holds three disjoint lines. Without the Workshop, still nobody keeps the Ninth (0 of 144).
 
 **Exploits checked**
-- **Exchange farming.** An already-scored line is a Restoration. Tested at game level, back and forth.
+- **Exchange farming.** An already-scored line cannot earn Exchange again. Tested at game level, back and forth.
 - **Bridge farming.** A Bridge needs a line that never scored, so each line can be a Bridge at most once a Measure.
 - **Double counting.** Several pairs give one Bridge, and several broken mills give one Exchange.
 - **Equilibrium.** Once a Measure. Restarting a Measure resets it with the rest of the Measure.

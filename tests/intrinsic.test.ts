@@ -7,6 +7,7 @@ import {
   buyService,
   buyStock,
   createRun,
+  moveStone,
   placeStone,
   previewPlace,
   restartRound,
@@ -15,7 +16,7 @@ import {
 import { INTRINSIC_IDS, rarityOf, readingOrder, rollStockStone } from '../src/game/intrinsic';
 import { evaluateTransition } from '../src/game/scoring';
 import type { Color, EngravingId, IntrinsicId, Rarity, Stone } from '../src/game/types';
-import { arrange, colorsBySize, stone } from './helpers';
+import { arrange, asOrdinary, colorsBySize, stone } from './helpers';
 
 function line(
   entries: [number, Stone][],
@@ -67,10 +68,10 @@ describe('intrinsic stones', () => {
       [4, red('d')],
     ], { previousCompleted: [0] });
     expect(echoed.resonance.length).toBeGreaterThan(0);
-    expect(echoed.money.filter((gain) => gain.stoneId === 'g')).toEqual([]);
+    expect(echoed.money).toEqual([{ source: 'Gold', amount: 1, stoneId: 'g', position: 0 }]);
   });
 
-  it('grows a ruby after the action and again for each mill', () => {
+  it('grows a Pearl by 10 once at a shared corner after the action', () => {
     const scored = line([
       [0, red('gem', 'ruby', 10)],
       [1, red('a')],
@@ -79,8 +80,8 @@ describe('intrinsic stones', () => {
       [7, red('d')],
     ]);
     expect(scored.mills).toHaveLength(2);
-    // 30 + Double Mill 50 each; the Pearl grows +5 for each of the two mills.
-    expect(scored.mills.every((mill) => mill.total === 80)).toBe(true);
+    // The shared Pearl scores once and both lines earn Double Mill.
+    expect(scored.mills.map(m => m.total)).toEqual([85, 75]);
     expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
 
     const restored = line([
@@ -89,7 +90,26 @@ describe('intrinsic stones', () => {
       [2, red('b')],
     ], { scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 15, label: 'Pearl' }]);
+    expect(restored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
+  });
+
+  it('grows by 10 on the Simple Mill and each return to the same line', () => {
+    const run = asOrdinary(createRun(42, { keepsakes: false, challenges: false }));
+    const [gem, left, right] = colorsBySize(run)[0].ids;
+    const start = arrange(run, { hand: [gem], board: { 0: left, 2: right }, target: 1000 });
+    start.hand[0].intrinsic = 'ruby';
+    const first = placeStone(start, 0, 1);
+    expect(first.score?.mills[0].formation).toBe('simple');
+    expect(first.state.board[1]?.baseValue).toBe(20);
+    let state = first.state;
+    for (const base of [20, 30]) {
+      const out = moveStone(state, 1, 9);
+      const back = moveStone(out.state, 9, 1);
+      expect(back.score?.mills[0].formation).toBe('restoration');
+      expect(back.score?.mills[0].parts.find(part => part.stoneId === gem)?.amount).toBe(base);
+      expect(back.state.board[1]?.baseValue).toBe(base + 10);
+      state = back.state;
+    }
   });
 
   it('scores ember three times and names it for removal without mutating the preview', () => {
@@ -116,14 +136,12 @@ describe('intrinsic stones', () => {
       [17, red('d')],
     ]);
     expect(joined.mills).toHaveLength(2);
+    expect(joined.mills.flatMap(m => m.parts).filter(p => p.stoneId === 'crown').map(p => p.amount)).toEqual([10]);
     for (const mill of joined.mills) {
-      // The Crown's own part is untouched: the line is raised whole, by one Crown ×2.
-      expect(mill.parts.find((part) => part.stoneId === 'crown')?.amount).toBe(10);
+      // Both newly formed lines pass through the Crown.
       expect(mill.multipliers.filter((mult) => mult.label === 'Crown ×2')).toEqual([{ label: 'Crown ×2', factor: 2 }]);
-      // (30 + Double Mill 50) × 2.
-      expect(mill.total).toBe(160);
     }
-
+    expect(joined.mills.map(m => m.total)).toEqual([170, 150]);
     const aside = line([
       [0, red('crown', 'crown')],
       [1, red('a')],
@@ -134,7 +152,7 @@ describe('intrinsic stones', () => {
     expect(aside.mills.flatMap((mill) => mill.parts).find((part) => part.stoneId === 'crown')?.amount).toBe(10);
     // At point 0 the Crown stands in only one completed line: nothing is doubled.
     expect(aside.mills.flatMap((mill) => mill.multipliers).some((mult) => mult.label === 'Crown ×2')).toBe(false);
-    expect(aside.mills.every((mill) => mill.total === 80)).toBe(true);
+    expect(aside.mills.map(m => m.total)).toEqual([85, 75]);
   });
 
   it('triples a lone void and withholds the multiplier when a second void joins', () => {
@@ -222,7 +240,7 @@ describe('intrinsic stones', () => {
       [2, red('a')],
     ]);
     expect(scored.points).toBe(50);
-    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 10, label: 'Pearl' }]);
+    expect(scored.rubyGains).toEqual([{ stoneId: 'gem', amount: 20, label: 'Pearl' }]);
     expect(scored.mills[0]?.parts.filter((part) => part.notes.includes('Scores again'))).toHaveLength(2);
 
     const marked: EngravingId[][] = Array.from({ length: 24 }, () => []);
@@ -283,8 +301,8 @@ describe('intrinsic stones', () => {
       stone({ id: 'g', color: 'green' }),
       stone({ id: 'p', color: 'prismatic', intrinsic: 'eternal' }),
     ];
-    expect(balanceAmount(board)).toBe(10);
-    expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(0);
+    expect(balanceAmount(board)).toBe(15);
+    expect(balanceAmount([...board, stone({ id: 'r2', color: 'red' })])).toBe(15);
   });
 
   it('returns a destroyed ember next round and does not let the preview change the run', () => {
@@ -417,7 +435,8 @@ describe('intrinsic stones', () => {
       expect(stones.every((entry) => entry.type === 'ordinary' && entry.baseValue === 10)).toBe(true);
       let legendary = 0;
       for (const entry of stones) {
-        const kind = entry.intrinsic ?? 'stone';
+        // A Chimera already wears its first nature when the Attempt begins.
+        const kind = entry.chimera ? 'chimera' : entry.intrinsic ?? 'stone';
         rarity[entry.rarity ?? 'common'] += 1;
         types.set(kind, (types.get(kind) ?? 0) + 1);
         const seen = colors.get(kind) ?? new Set<Color>();
@@ -487,8 +506,9 @@ describe('intrinsic stones', () => {
     expect(rarity.legendary / sample).toBeLessThan(0.045);
     expect(prismatic / sample).toBeGreaterThan(0.035);
     expect(prismatic / sample).toBeLessThan(0.07);
-    for (const id of ['mirror', 'crown', 'void'] as const) {
-      expect(rare.get(id) ?? 0).toBeGreaterThan(200);
+    const rareTypes = INTRINSIC_IDS.filter(id => rarityOf(id) === 'rare');
+    for (const id of rareTypes) {
+      expect((rare.get(id) ?? 0) / rarity.rare).toBeCloseTo(1 / rareTypes.length, 1);
     }
   });
 });

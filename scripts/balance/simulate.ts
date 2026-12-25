@@ -1,11 +1,12 @@
 /**
  * One Attempt, played start to finish by a practitioner, with a record of every Measure.
  */
-import { BALANCE, FORMATION_IDS, STUDY_LEVELS, useBalance, type BalanceConfig } from '../../src/game/defs';
+import { BALANCE, FORMATION_IDS, STUDY_LEVELS, isDirectFormation, useBalance, type BalanceConfig } from '../../src/game/defs';
 import { progressOf } from '../../src/game/mastery';
 import { actionFormationName } from '../../src/game/scoring';
 import { createRun, endRound, forceChallenge, holdsMeasure, leaveShop, measureOf, setHoldRound, setTarget, type RunOptions } from '../../src/game/game';
-import type { MeasureForce } from '../../src/game/challenge';
+import { drawSchedule, type MeasureForce } from '../../src/game/challenge';
+import { drawPaleNature } from '../../src/game/omen-draw';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId } from '../../src/game/types';
 import { playBeam, playGreedy, playPlanner, playRandom, setRecorder, shopByOutlook, shopNaively, shopRandomly, shopRelicsRandomly, type Appraisal, type RestockHabit, type ShopLog } from './bots';
 
@@ -35,6 +36,7 @@ export const POLICIES: Record<string, Policy> = {
   /** Plays like a newcomer, never shops. */
   'casual-hoarder': { name: 'casual-hoarder', play: 'greedy', shop: 'none' },
   /** Plays like a newcomer, shops like one: relics and inscriptions first, nothing weighed. */
+  engraver: { name: 'engraver', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   newcomer: { name: 'newcomer', play: 'greedy', shop: 'naive', picks: 6, restock: { most: 4, reserve: 3 } },
   /** Plays like a newcomer, shops sensibly. */
   casual: { name: 'casual', play: 'greedy', shop: 'outlook', rollouts: 3, picks: 3, threshold: 0.02, restock: { most: 4, reserve: 3 } },
@@ -73,6 +75,7 @@ export interface MeasureRecord {
   relics: string[];
   /** Money on reaching the Workshop, before spending. */
   money: number;
+  engravingOffers?: string[];
   bought: string[];
   boughtIds: { kind: string; id: string }[];
   spent: number;
@@ -161,7 +164,13 @@ export function tally(stats: PlayStats, measure: Record<string, number>, result:
     measure[key] = (measure[key] ?? 0) + 1;
     stats.peak[key] = Math.max(stats.peak[key] ?? 0, measure[key]);
   };
+  // Count each board award once, including any stone points from lines it took over.
+  for (const award of score.achievements) note(award.id, award.base ?? award.points, award.points, award.breakthrough ? award.points - (award.base ?? award.points) : 0);
   for (const mill of score.mills) {
+    if (!isDirectFormation(mill.formation)) {
+      stats.formations[mill.formation].points += Number(mill.exact ?? mill.total);
+      continue;
+    }
     // The flat named for its formation: a crooked mill beside a Double is not one of its lines.
     const label = actionFormationName(score.mills, mill.formation);
     const bonus = mill.flats.filter((flat) => flat.label === label && !flat.relic).reduce((sum, flat) => sum + flat.amount, 0);
@@ -170,7 +179,6 @@ export function tally(stats: PlayStats, measure: Record<string, number>, result:
     const factor = mill.multipliers.find((entry) => entry.breakthrough)?.factor ?? 1;
     note(mill.formation, bonus, total, factor > 1 ? total - total / factor : 0);
   }
-  for (const award of score.achievements) note(award.id, award.base ?? award.points, award.points, award.breakthrough ? award.points - (award.base ?? award.points) : 0);
 }
 
 export interface AttemptRecord {
@@ -226,7 +234,7 @@ function play(state: GameState, policy: Policy, trail?: number[]): GameState {
 }
 
 function shop(state: GameState, policy: Policy): { state: GameState; log: ShopLog } {
-  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock);
+  if (policy.shop === 'naive') return shopNaively(state, policy.picks ?? 6, policy.restock, policy.name === 'engraver');
   if (policy.shop === 'random') return shopRandomly(state, policy.picks ?? 6, policy.restock);
   if (policy.shop === 'relics') return shopRelicsRandomly(state, policy.picks ?? 6, policy.restock);
   return shopByOutlook(state, { rollouts: policy.rollouts ?? 3, picks: policy.picks ?? 3, threshold: policy.threshold ?? 0.02, restock: policy.restock });
@@ -286,6 +294,7 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
       afflictions: [...new Set(measure?.afflictions ?? [])],
       relics,
       money: state.money,
+      engravingOffers: state.shop?.engravings.map(o => o.id),
       bought: [],
       boughtIds: [],
       spent: 0,
@@ -377,9 +386,18 @@ export function runChallengeTrial(
 ): ChallengeTrialRecord {
   let state = createRun(seed, options);
   const results: ChallengeArm[] = [];
+  const neutral = drawSchedule(seed);
   for (let round = 1; round <= 9; round++) {
     for (const { arm, force } of arms[round] ?? []) {
-      let branch = forceChallenge(state, force);
+      let source = state;
+      if (arm === 'neutral draw') {
+        source = { ...state, challenge: { ...state.challenge, ...neutral } };
+      } else if (force.omens?.includes('pale-stone') && !state.challenge.measure.omens.includes('pale-stone')) {
+        const pale = drawPaleNature(state, round);
+        if (!pale) continue;
+        source = { ...state, challenge: { ...state.challenge, pale } };
+      }
+      let branch = forceChallenge(source, force);
       const target = branch.target;
       const given = branch.actions;
       branch = play(setHoldRound(branch, true), policy);

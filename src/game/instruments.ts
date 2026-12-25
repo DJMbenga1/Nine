@@ -1,4 +1,4 @@
-import type { FormationId, InstrumentId, InstrumentPulse, InstrumentState, Stone } from './types';
+import type { FormationId, InkMark, InstrumentId, InstrumentPulse, InstrumentState, Stone } from './types';
 
 /**
  * Playtest trial: the most Reckoner knowledge that carries from one Measure into the next. Within a
@@ -24,19 +24,19 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'astrolabe',
     name: 'The Astrolabe',
     blurb: 'Discovery begets discovery.',
-    ability: 'Each direct mill on a line that has not scored this Measure gains the Astrolabe\'s bonus, and then the bonus grows by 10. A direct mill on a line that has already scored resets the bonus to 0.',
+    ability: 'Discovery starts at 0 each Measure. A new line scores your Discovery bonus, then raises it by 20. Repeating a line earns no bonus and lowers Discovery by 20, down to 0.',
   },
   carillon: {
     id: 'carillon',
     name: 'The Carillon',
     blurb: 'Every third note awakens the whole.',
-    ability: 'Every third scoring action also gains, for each standing mill, half the total base value of its three stones, rounded down.',
+    ability: 'Every third scoring action, add up the base values of all standing mills and multiply that bonus by the number of standing mills.',
   },
   balance: {
     id: 'balance',
     name: 'The Balance',
     blurb: 'Harmony is its own reward.',
-    ability: 'When the board has equal numbers of red, blue and green stones, each direct mill gains +10 points for every stone of one color: +30 with three of each.',
+    ability: 'Each direct mill gains +15 per set of one red, one blue and one green stone on the board. If all three counts are equal and positive, double the whole mill.',
   },
   automaton: {
     id: 'automaton',
@@ -58,13 +58,39 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
       ? 'The first time each formation scores in a Measure, every later mill gains +5 points, for the rest of the Attempt.'
       : `The first time each formation scores in a Measure, every later mill gains +5 points. Up to +${RECKONER_CARRY_CAP} of that carries into the next Measure.`,
   },
+  scribe: {
+    id: 'scribe',
+    name: 'The Scribe',
+    blurb: 'What was written can be read again.',
+    ability: 'After each Measure, circle up to 3 of your placements. In the next, they return as ink stones with your second, fourth and sixth placement or slide. An ink stone has its color and 10 base value, can form mills with that action, then fades.',
+  },
 };
 
-export const INSTRUMENT_IDS = Object.keys(INSTRUMENT_DEFS) as InstrumentId[];
+/** Devices kept out of the cabinet, the Codex and the record of Degrees until they are found. */
+export const HIDDEN_INSTRUMENT_IDS: readonly InstrumentId[] = ['scribe'];
 
-/** Every defined instrument is available. Unlock rules can later return false for some ids. */
-export function isInstrumentAvailable(id: InstrumentId): boolean {
-  return INSTRUMENT_IDS.includes(id);
+export const INSTRUMENT_IDS = (Object.keys(INSTRUMENT_DEFS) as InstrumentId[]).filter((id) => !HIDDEN_INSTRUMENT_IDS.includes(id));
+
+/** Every ordinary instrument is available. A hidden one is only when it has been found. */
+export function isInstrumentAvailable(id: InstrumentId, found = false): boolean {
+  return INSTRUMENT_IDS.includes(id) || (found && HIDDEN_INSTRUMENT_IDS.includes(id));
+}
+
+/** The placements and slides The Scribe's ink answers. Early ones, because a Measure ends at its target. */
+export const INK_STROKES: readonly number[] = [2, 4, 6];
+
+/** The ink drawn with the next placement or slide, if any. */
+export function inkDue(instrument: InstrumentState): InkMark | null {
+  const index = INK_STROKES.indexOf((instrument.strokes ?? 0) + 1);
+  return index < 0 ? null : instrument.ink?.[index] ?? null;
+}
+
+/** The ink still to come, each with the number of placements and slides until it is drawn: 1 is the next. */
+export function inkAhead(instrument: InstrumentState): (InkMark & { in: number })[] {
+  return (instrument.ink ?? []).flatMap((mark, i) => {
+    const left = INK_STROKES[i] - (instrument.strokes ?? 0);
+    return left > 0 ? [{ ...mark, in: left }] : [];
+  });
 }
 
 export function emptyInstrument(): InstrumentState {
@@ -92,10 +118,15 @@ export function balanceCounts(board: readonly (Stone | null)[]): { red: number; 
   return counts;
 }
 
-export function balanceAmount(board: readonly (Stone | null)[]): number {
+export function balanceBonus(board: readonly (Stone | null)[]) {
   const counts = balanceCounts(board);
-  if (counts.red >= 1 && counts.red === counts.blue && counts.blue === counts.green) return counts.red * 10;
-  return 0;
+  const sets = Math.min(counts.red, counts.blue, counts.green);
+  const perfect = sets > 0 && counts.red === counts.blue && counts.blue === counts.green;
+  return { counts, amount: sets * 15, perfect };
+}
+
+export function balanceAmount(board: readonly (Stone | null)[]): number {
+  return balanceBonus(board).amount;
 }
 
 /** The instrument as a new Measure begins: counters reset, and the Reckoner keeps what it may carry. */
@@ -109,6 +140,9 @@ export function roundInstrument(state: InstrumentState): InstrumentState {
     known: [],
     knowledge: carriedKnowledge(state.knowledge),
     roundKnowledge: 0,
+    ink: undefined,
+    written: undefined,
+    strokes: undefined,
   };
 }
 
@@ -117,7 +151,7 @@ export function formationsScored(mills: readonly { formation: FormationId }[], a
   for (const mill of mills) {
     if (!found.includes(mill.formation)) found.push(mill.formation);
   }
-  // Spectrum, Equilibrium and Perfect Ring are each one formation, however many rings close at once.
+  // A board award names its lines too: count it once.
   for (const award of achievements) {
     const id = award.id as FormationId;
     if (!found.includes(id)) found.push(id);

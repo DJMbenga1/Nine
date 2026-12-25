@@ -1,0 +1,182 @@
+@supports (--engraved: 1) {
+  #lesson-note {
+    background: #f6e8c9;
+    color: #32251a;
+    border: 3px double #725333;
+    box-shadow: 0 3px 9px #31180536;
+    font: 400 18px/1.2 'IM Fell English', Georgia, serif;
+    text-align: center;
+    position: fixed;
+    z-index: 20;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 5px;
+    width: min(32vw, 440px);
+    padding: 7px 12px;
+    font-size: clamp(14px,1.25vw,19px);
+    pointer-events: none;
+  }
+  /* The double rule distinguishes a suggestion from a dashed legal move,
+     including after selection and on top of a stone about to slide. */
+  .point-cues .lesson-point {
+    position: absolute;
+    width: 13%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 4px double var(--rubric, #a03c24);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #ffedc3, inset 0 0 0 1px #ffedc3;
+  }
+  #hand .card.lesson-choice .name {
+    background: #213e61;
+    color: #fff2d6;
+    border-color: #213e61;
+  }
+  @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+    #lesson-note {
+      position: relative;
+      left: auto;
+      transform: none;
+      top: auto;
+      margin: 0 auto;
+      width: min(94vw, 560px);
+      font-size: clamp(14px, 2.1vw, 17px);
+      padding: 4px 8px;
+      /* Keep the board still when a two-line hint becomes a single line. */
+      min-height: calc(2lh + 14px);
+      align-content: center;
+    }
+  }
+  .instrument .reckon-slip.best-strike b {
+    text-decoration: underline double;
+    text-underline-offset: .14em;
+    text-decoration-color: #9a4028;
+  }
+  :root.edition-engraved #lesson-note {
+    border-color: var(--print);
+    color: var(--print);
+    background: var(--leaf);
+    box-shadow: none;
+    font-family: var(--f-fell);
+  }
+}
+
+/* Three objects from the same shelf as the Workshop stock, on a single ruled leaf. */
+@supports (--engraved: 1) {
+  dialog.lesson-gift {
+    --ink: var(--umber);
+    --red: var(--oxblood);
+    --paper: var(--bone);
+    --grain: var(--tex-bone);
+    --unit: clamp(13px, min(1.65vw, 2.6vh), 20px);
+    color: var(--ink);
+    background: var(--paper) var(--grain);
+    text-align: center;
+    border: 5px double var(--brass);
+    box-shadow: 0 0 0 5px var(--lacquer), 7px 9px var(--shade);
+    font: 400 var(--unit)/1.15 var(--text);
+    padding: 1.1em 1.45em 1.3em;
+    width: min(92vw, 42em);
+    max-height: 94dvh;
+    box-sizing: border-box;
+    margin: auto;
+    overscroll-behavior: contain;
+  }
+  .lesson-gift::backdrop { background: var(--shade); }
+  .lesson-gift .gift-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: .4em;
+    font: 1em var(--display);
+    letter-spacing: .045em;
+    border-bottom: .17em double;
+  }
+  .lesson-gift .gift-head i { font: italic .88em var(--flavor); letter-spacing: 0; }
+  .lesson-gift h2 { margin: .32em 0 .1em; font: 600 2.28em/1.04 var(--ornate); }
+  #gift-invitation { margin: 0 0 .55em; font: 400 1.32em/1.1 var(--hand); }
+  .gift-wares {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    border-block: 1px solid;
+    padding: .6em 0;
+    margin-bottom: 1em;
+  }
+  .lesson-gift .gift-ware {
+    appearance: none;
+    display: grid;
+    grid-template-rows: 7em 1fr auto;
+    align-items: start;
+    justify-items: center;
+    gap: .45em;
+    padding: .45em .7em;
+    background: none;
+    border: none;
+    border-radius: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .gift-ware + .gift-ware { border-left: 1px solid; }
+  .gift-art, .gift-art svg { display: block; width: 100%; height: 100%; }
+  .gift-art { max-width: 7em; }
+  .gift-caption { line-height: 1.16; }
+  .gift-caption strong { display: block; margin-bottom: .25em; font: 400 1.18em/1.1 var(--display); }
+  .gift-take {
+    color: var(--red);
+    font: 1em var(--display);
+    border-block: 1px solid;
+    padding: .16em .55em;
+    margin-top: .45em;
+  }
+  .gift-take::before, .gift-take::after { content: "◆"; font-size: .55em; vertical-align: middle; margin: 0 .7em; }
+  .lesson-gift .gift-ware:is(:hover,:focus-visible) { background-color: #b38a3e22; }
+  .gift-ware:is(:hover,:focus-visible) .gift-take { background: var(--red); color: var(--paper); }
+  .gift-ware:focus-visible { outline: 2px dashed var(--red); outline-offset: -3px; }
+  .lesson-gift .gift-back { font: 1em var(--display); padding: .4em 1.65em; min-height: 0; }
+  :root.edition-engraved dialog.lesson-gift {
+    --ink: var(--print);
+    --red: var(--rubric);
+    --paper: var(--leaf);
+    --grain: var(--eg-paper);
+    border: 1px solid transparent;
+    border-image: var(--eg-moulding) var(--eg-moulding-cut);
+    box-shadow: none;
+  }
+  .edition-engraved .lesson-gift h2 { font: 400 2em/1.12 var(--flavor); }
+  .edition-engraved .lesson-gift::backdrop { background: #33241033; }
+
+  /* Align with the engraved laboratory plate. Leave the keeper and his note visible. */
+  @media (min-width:880px) and (min-aspect-ratio:5/4) and (min-height:540px) {
+    :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-gift {
+      --unit: calc(6.4 * var(--pu));
+      width: calc(276 * var(--pu));
+      left: calc(50% - 52 * var(--pu));
+      right: auto;
+      margin-inline: 0;
+    }
+  }
+  @media (min-width: 960px) and (min-height: 540px) {
+    :root[data-edition="painted"] dialog.lesson-gift {
+      left: 25vw;
+      width: min(69vw, 42em);
+    }
+  }
+  @media (max-width:760px) {
+    dialog.lesson-gift { --unit: 16px; padding: 1.1em; }
+    .lesson-gift .gift-head { font-size: .88em; }
+    .lesson-gift h2 { font-size: 1.7em; }
+    .gift-wares { grid-template-columns: 1fr; padding: 0; }
+    .lesson-gift .gift-ware {
+      grid-template-columns: 4.8em 1fr;
+      grid-template-rows: auto auto;
+      padding: .7em 0;
+      gap: .3em .65em;
+      justify-items: start;
+      text-align: left;
+    }
+    .gift-ware + .gift-ware { border-left: none; border-top: 1px solid; }
+    .gift-art { grid-row: span 2; height: 4.8em; align-self: center; }
+    .gift-take { font-size: .88em; margin: 0; }
+  }
+}

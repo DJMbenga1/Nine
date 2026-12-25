@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { AFFLICTION_KINDS, type MeasureForce } from '../../src/game/challenge';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, RELIC_DEFS, RELIC_IDS, RELIC_OFFER_WEIGHTS, useBalance, type BalanceConfig, type StartingBag } from '../../src/game/defs';
 import { grantRelic, restartRound } from '../../src/game/game';
+import { STARTING_POOL } from '../../src/game/unlocks';
 import { OMEN_POOLS } from '../../src/game/omens';
 import type { BoardId, InstrumentId, Rarity, RelicId } from '../../src/game/types';
 import {
@@ -45,6 +46,8 @@ interface Task {
   instrument: InstrumentId;
   policy: Policy;
   balance: BalanceConfig;
+  /** Deal from the starting hundred relics, seven inscriptions and seven engravings. */
+  starting?: boolean;
   /** A relic trial: the relic granted before Measure I, or 'none'. */
   relic?: string;
 }
@@ -62,17 +65,18 @@ type Result =
 export const CHALLENGE_ARMS: Record<number, { arm: string; force: MeasureForce }[]> = (() => {
   const clear = { arm: 'clear', force: { omens: [], severity: null } as MeasureForce };
   const drawn = { arm: 'as drawn', force: {} as MeasureForce };
+  const neutral = { arm: 'neutral draw', force: {} as MeasureForce };
   const kinds = (severity: 'moderate' | 'severe' | 'final') =>
     AFFLICTION_KINDS.map((kind) => ({ arm: `${severity} ${kind}`, force: { severity, kinds: [kind] } as MeasureForce }));
   const omens = (tier: 'lesser' | 'greater' | 'final') => OMEN_POOLS[tier].map((id) => ({ arm: id, force: { omens: [id] } as MeasureForce }));
   return {
     2: [clear, drawn],
-    3: [clear, ...omens('lesser')],
+    3: [clear, drawn, neutral, ...omens('lesser')],
     4: [clear, drawn, ...kinds('moderate')],
-    6: [clear, ...omens('greater')],
+    6: [clear, drawn, neutral, ...omens('greater')],
     7: [clear, drawn, ...kinds('severe')],
     8: [clear, drawn, ...kinds('final')],
-    9: [clear, ...omens('final')],
+    9: [clear, drawn, neutral, ...omens('final')],
   };
 })();
 
@@ -80,7 +84,7 @@ export const CHALLENGE_ARMS: Record<number, { arm: string; force: MeasureForce }
 
 function work(task: Task): Result {
   useBalance(task.balance);
-  const options = { board: task.board, instrument: task.instrument };
+  const options = { board: task.board, instrument: task.instrument, ...(task.starting ? { pool: STARTING_POOL } : {}) };
   if (task.kind === 'ceiling') return { id: task.id, kind: 'ceiling', record: runCeiling(task.seed, options, task.policy) };
   if (task.kind === 'relic') {
     const relic = task.relic ?? 'none';
@@ -108,6 +112,7 @@ interface Options {
   /** The practitioner of a relic or challenge trial. */
   trial: string;
   relics: string[];
+  pool: 'full' | 'starting';
   /** Every board with every instrument, for each seed. */
   grid: boolean;
   /** Also print the Workshop's appraisals and each challenge met in the Attempts. */
@@ -129,7 +134,7 @@ const HELP = `Ninefold balance lab
   --set <key=value>    change one number of the preset; repeat for more:
                          targets=70,100,...      nine targets (or targetScale=0.9)
                          actions=12,12,...       nine budgets, or one for all (or actionsDelta=-1)
-                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  relicOdds=50,30,15,5 (all Measures) or 50,30,15,5/35,32,25,8 (after the First / after the Ninth)  hollowNinthTarget=400 (or none)
+                         handSize=4  startingMoney=6  relicPrice=5 (every rarity)  relicPrices=5,7,10,15  relicOdds=50,30,15,5 (all Measures) or 50,30,15,5/35,32,25,8 (after the First / after the Ninth)
                          bagSize=12              scale every starting bag to this many stones
                          natures=standard|common|tame   nature odds of starting stones
                          clearBase=7  clearCap=3 the money for keeping a Measure
@@ -146,6 +151,7 @@ const HELP = `Ninefold balance lab
   --policies <list>    practitioners who make Attempts; default all five:
                          hoarder         plays well (a search that sees the bag), never shops
                          casual-hoarder  plays one action ahead, never shops
+                         engraver        plays like newcomer, buys an engraving first when offered
                          newcomer        plays one action ahead, buys relics and inscriptions as they come
                          casual          plays one action ahead, rates each ware by playing ahead with it
                          expert          plays well, rates each ware by playing ahead with it
@@ -163,6 +169,7 @@ const HELP = `Ninefold balance lab
   --seeds <n>          Attempts per practitioner (default 36), spread over the boards and instruments
                        (36 seeds of all five take about five minutes on four cores)
   --first-seed <n>     first seed (default 1)
+  --pool <name>        full (default), or starting: only what a new player on the ladder is dealt
   --boards <list>      default all six; e.g. classic
   --instruments <list> default all six
   --workers <n>        threads (default: every core)
@@ -179,6 +186,7 @@ function parse(argv: string[]): Options {
     ceilings: ['hoarder'],
     trial: 'newcomer',
     relics: [...RELIC_IDS],
+    pool: 'full',
     grid: false,
     detail: false,
     seeds: 36,
@@ -206,7 +214,11 @@ function parse(argv: string[]): Options {
     else if (flag === '--ceilings') options.ceilings = value().split(',');
     else if (flag === '--trial') options.trial = value();
     else if (flag === '--relics') options.relics = value().split(',');
-    else if (flag === '--grid') options.grid = true;
+    else if (flag === '--pool') {
+      const pool = value();
+      if (pool !== 'full' && pool !== 'starting') throw new Error(`Unknown pool ${pool}`);
+      options.pool = pool;
+    } else if (flag === '--grid') options.grid = true;
     else if (flag === '--detail') options.detail = true;
     else if (flag === '--seeds') options.seeds = Number(value());
     else if (flag === '--first-seed') options.firstSeed = Number(value());
@@ -278,6 +290,7 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
     relicOdds: base.relicOdds
       ? { first: { ...base.relicOdds.first }, ninth: { ...base.relicOdds.ninth } }
       : { first: standardOdds(), ninth: standardOdds() },
+    duplication: base.duplication ?? 'none',
     openingRedraw: base.openingRedraw ?? false,
     quietKeepsakes: [...(base.quietKeepsakes ?? [])],
   };
@@ -303,7 +316,6 @@ export function buildBalance(preset: string, sets: string[]): BalanceConfig {
       });
       config.relicOdds = { first, ninth };
     }
-    else if (key === 'hollowNinthTarget') config.hollowNinthTarget = value === 'none' ? null : Number(value);
     else if (key === 'bagSize') config.startingBags = config.startingBags.map((bag) => scaleBag(bag, Number(value)));
     else if (key === 'natures') {
       if (!NATURES[value]) throw new Error(`natures=${value}: choose ${Object.keys(NATURES).join(', ')}`);
@@ -782,7 +794,7 @@ export function report(summary: Summary): string {
   const balance = summary.balance;
   lines.push(`Balance: ${balance.label}`);
   lines.push(
-    `  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · Hollow IX ${balance.hollowNinthTarget ?? 'standard'} · opening redraw ${balance.openingRedraw ? 'on' : 'off'} · quiet keepsakes ${balance.quietKeepsakes?.length ?? 0}`,
+    `  targets ${balance.targets.join(' ')} · actions ${balance.actions.join(' ')} · opening redraw ${balance.openingRedraw ? 'on' : 'off'} · quiet keepsakes ${balance.quietKeepsakes?.length ?? 0}`,
   );
   lines.push(
     `  hand ${balance.handSize} · money $${balance.startingMoney} · bag ${balance.startingBags.map((bag) => bag.counts.join('/')).join(' ')} · natures ${balance.startingNatures.map((row) => `${row.rarity} ${row.weight}`).join(', ')} · keep $${balance.clearReward.base}+${balance.clearReward.cap} · relics ${new Set(Object.values(balance.relicPrices)).size === 1 ? `$${balance.relicPrices.common}` : `$${balance.relicPrices.common}/${balance.relicPrices.uncommon}/${balance.relicPrices.rare}/${balance.relicPrices.legendary} by rarity`}${balance.relicOdds ? ` · offered ${oddsText(balance.relicOdds.first)}${oddsText(balance.relicOdds.ninth) === oddsText(balance.relicOdds.first) ? '' : ` → ${oddsText(balance.relicOdds.ninth)} by the Ninth`}` : ''}`,
@@ -893,6 +905,7 @@ export async function runLab(options: Options, balance: BalanceConfig, entry: st
       for (const name of options.policies) for (const slot of slots) tasks.push({ id: tasks.length, kind: 'attempt', ...slot, policy: POLICIES[name], balance });
     }
   }
+  if (options.pool === 'starting') for (const task of tasks) task.starting = true;
   // Slowest first, so the threads finish together.
   const cost = (task: Task) => (task.policy.shop === 'outlook' ? 3 : 0) + (task.policy.play === 'beam' ? 1 : 0) + (task.kind === 'ceiling' ? 1 : 0) + (task.kind === 'skill' ? 4 : 0);
   const queue = [...tasks].sort((a, b) => cost(b) - cost(a));

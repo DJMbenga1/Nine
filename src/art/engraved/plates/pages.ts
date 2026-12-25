@@ -57,7 +57,7 @@ export const PAGES = {
     w: 236,
     h: 118,
     figure: { x: 176, y: 30, w: 46, h: 60 },
-    keys: { x: 30, w: 112, h: 16, y: [30, 52, 74] },
+    keys: { x: 30, w: 112, h: 16, y: [26, 44, 62, 80] },
   },
 } as const;
 
@@ -491,7 +491,7 @@ export function egBeyondPlate(): string {
   const r = rand(hash('pw-beyond'));
   const { figure: f, key } = PAGES.beyond;
   let out = '';
-  out += txt(450, 40, 'The Manuscripts End', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
+  out += txt(450, 40, 'Beyond Measure IX', { font: FONT.fellSc, size: 6, ls: 0.6, anchor: 'end' });
   out += lines('M30 45H450', 0.8, PRINT) + lines('M30 47H450', 0.3, PRINT);
   // The figure: the stair, in a ruled panel raised by its shadow.
   out += hatchShadow(f.x, f.y, f.w, f.h, r, 1.6);
@@ -502,7 +502,7 @@ export function egBeyondPlate(): string {
   out += txt(f.x + f.w / 2, f.y + f.h + 8.6, 'The stair, beyond the ninth step.', { italic: true, size: 5.2, anchor: 'middle' });
   // Under the line and the aside, a fine rule; under the board's emblem, the word a book ends on.
   out += lines('M30 128.5H220', 0.3, PRINT);
-  out += txt(130, 230, 'Finis.', { font: FONT.fellSc, size: 7, ls: 1.4, anchor: 'middle' });
+  out += txt(130, 230, 'Measure X', { font: FONT.fellSc, size: 7, ls: 1.4, anchor: 'middle' });
   out += lines('M92 227.6H112M148 227.6H168', 0.4, PRINT) + diamond(88, 227.6, 1.2) + diamond(172, 227.6, 1.2);
   // The fist at the key.
   out += manicule(key.x - 4, key.y + key.h / 2, 11, sub(r));

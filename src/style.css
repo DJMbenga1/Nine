@@ -627,14 +627,28 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .seat-hole { fill: var(--lacquer); }
 .seat-wall { fill: none; stroke: var(--bone); stroke-width: 1; opacity: 0.22; stroke-linecap: round; }
 .seat-glint { fill: none; stroke: var(--gilt); stroke-width: 1.1; stroke-linecap: round; }
+/* Keep the dashed target just outside the artwork, in the board's 100-unit space.
+   The Labyrinth has 12 units between rings and only 7 between its innermost points. */
+.seats { container-type: inline-size; }
+.board-labyrinth [data-ring] { --mark-scale: 0.86; }
+.board-labyrinth [data-ring="3"] { --mark-scale: 0.5; }
+.board-labyrinth .point-marks { transform: scale(var(--mark-scale)); }
+.board-labyrinth .seat[data-ring="3"] .seat-art { transform: scale(0.7); }
+.seat.marked-target, .board-labyrinth .seat[data-ring="3"] {
+  --target-inset: calc(50% - 6.75cqw * var(--mark-scale, 1));
+}
 .seat.legal .seat-rim { fill: var(--gilt); }
 .seat.legal::after, .seat.scores::after {
   content: "";
   position: absolute;
-  inset: -22%;
+  inset: var(--target-inset, -22%);
   border-radius: 50%;
   border: 1.5px dashed var(--brass);
   animation: turn 6s linear infinite;
+}
+.seat.marked-target::after {
+  border-color: color-mix(in srgb, var(--brass) 65%, var(--umber));
+  border-width: max(1.5px, 0.31cqw);
 }
 .seat.scores .seat-rim { fill: var(--gilt); }
 .seat.scores::after { border-color: var(--oxblood); border-width: 2px; animation-duration: 3s; }
@@ -650,6 +664,14 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   z-index: 3;
   /* Slides are played on the compositor with the `translate` property (see updatePieces). */
   transition: transform 140ms ease;
+}
+/* Keep this brief gold pulse in both editions when the purse was shown before scoring. */
+@supports (--engraved: 1) {
+  .piece > .income-glow {
+    position: absolute; inset: -5%; border-radius: 50%; pointer-events: none;
+    border: 2px solid #ffefae;
+    box-shadow: 0 0 0 1px #b7770a, 0 0 14px 5px #ffbd22, inset 0 0 12px #ffe56b;
+  }
 }
 /* A ghost: the stone gone pale and casting no shadow, ringed in dots of lapis, printed, not glowing. */
 .piece.spectral {
@@ -672,7 +694,13 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 .piece.lift { transform: translate(-50%, -66%) rotate(-3deg); z-index: 4; }
 .piece.lift .stone-shadow { transform: translate(5px, 11px); opacity: 0.35; }
-.piece.hot { transform: translate(-50%, -62%) scale(1.07); z-index: 4; }
+.piece.hot {
+  transform: translate(-50%, -62%) scale(1.07);
+  transition-duration: 0ms; /* Lift on the first frame, then ease back down. */
+  outline: 2px solid var(--oxblood);
+  border-radius: 50%;
+  z-index: 4;
+}
 .piece.pop { animation: settle 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes settle {
   0% { transform: translate(-50%, -64%) scale(1.14) rotate(4deg); }
@@ -828,18 +856,21 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .marks { z-index: 2; }
-.mark-cluster { position: absolute; width: 17%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
 .engrave {
   position: absolute;
-  width: 15%;
+  width: var(--cut-width);
   aspect-ratio: 1;
   color: var(--lacquer);
   transform: translate(-50%, -50%);
 }
 .engrave-art { width: 100%; height: 100%; display: block; overflow: visible; }
+/* Leave a little bare board where the ring of cuts crosses a playing line. */
+@supports (--engraved: 1) {
+  .mark-cluster.stacked .engrave { background: var(--mark, var(--bone)); border-radius: 50%; }
+}
 .mark-cluster.lit .engrave { color: var(--oxblood); animation: lit 600ms ease; }
 @keyframes lit {
-  30% { transform: translate(-50%, -50%) scale(1.5); color: var(--gilt); }
+  30% { transform: translate(-50%, -50%) scale(var(--cut-pulse)); color: var(--oxblood); }
 }
 
 .crack { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; z-index: 4; }
@@ -868,8 +899,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   border-bottom: 1px solid var(--lacquer);
   opacity: 0.6;
 }
-.banner.stamp { animation: stamp 360ms cubic-bezier(0.3, 1.6, 0.5, 1); }
-@keyframes stamp {
+.banner.stamp { animation: banner-stamp 360ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes banner-stamp {
   0% { transform: translate(-50%, -50%) scale(1.6) rotate(-4deg); opacity: 0; }
   60% { transform: translate(-50%, -50%) scale(0.96) rotate(0.6deg); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1); }
@@ -944,6 +975,26 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .card { position: relative; }
 .card .stone-art { width: 76px; height: 76px; }
 /* The base value, on a small bone tag tied to the stone: what it is worth before anything else. */
+.tithe-coin {
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: -4px;
+  padding: 2px 4px;
+  border-radius: 10px;
+  border: 1px solid #4f3516;
+  box-shadow: inset 0 0 0 1px #f5dd92;
+  background: #e0b957;
+  color: #271c0b;
+  font: 700 11px/1.1 var(--figure);
+  pointer-events: none;
+}
+.card .tithe-coin { top: 2px; left: 2px; }
+:root.edition-engraved .instrument .hand .card .tithe-coin {
+  top: 48%;
+  left: 3%;
+  font-size: clamp(9px, calc(4.4 * var(--pu)), 12px);
+}
 .card .base-value {
   position: absolute;
   top: 2px;
@@ -1255,11 +1306,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 @keyframes shimmer {
   0%, 82%, 100% { color: var(--lacquer); }
-  90% { color: var(--brass); }
+  90% { color: var(--umber); }
 }
 @keyframes glowing {
-  0%, 100% { color: var(--umber); filter: none; }
-  50% { color: var(--brass); filter: drop-shadow(0 0 3px var(--gilt)); }
+  0%, 100% { color: var(--lacquer); }
+  50% { color: var(--umber); }
 }
 @keyframes rattle {
   0%, 70%, 100% { transform: translate(0, 0); }
@@ -2109,8 +2160,14 @@ svg.tally { height: 20px; }
 .notice-more i { width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform 160ms ease, margin 160ms ease; }
 .notice-more[aria-expanded="true"] i { margin-top: 3px; transform: rotate(-135deg); }
 .notice-more:hover, .notice-more:focus-visible, .notice-more[aria-expanded="true"] { border-color: var(--gilt); color: var(--gilt); }
-/* An ordinary Measure has no rules to fold out; an Omen further ahead takes the key's place. */
+/* Revealed Omens stay in the summary even with the rules folded. */
 .notice-later { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; color: var(--vellum); font-family: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
+.notice-line > .notice-later { padding: 3px 12px 3px 0; line-height: 1.15; }
+.notice-line > .notice-later b { display: block; text-decoration: underline; text-underline-offset: 0.15em; }
+@media (max-width: 720px) {
+  .notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }
+  .notice-line > .notice-later b { display: inline; }
+}
 .notice-later .omen-sign { width: 28px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
 .notice-later b { font-family: var(--label); font-weight: 400; color: var(--bone); }
 .notice-later:hover b, .notice-later:focus-visible b { color: var(--gilt); }
@@ -2139,10 +2196,6 @@ svg.tally { height: 20px; }
 .notice-kinds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-family: var(--text); font-size: 16px; line-height: 1.3; }
 .notice-kinds li { display: flex; align-items: flex-start; gap: 10px; }
 .notice-kinds .aff-icon { flex: none; margin-top: 1px; }
-.notice-beyond { margin: 14px 0 4px; font-family: var(--label); font-size: 12px; letter-spacing: 0.1em; color: var(--umber); }
-.notice-rules .notice-later { color: var(--umber); }
-.notice-rules .notice-later b { color: var(--lacquer); }
-.notice-rules .notice-later:hover b { color: var(--oxblood); }
 .notice-board { display: grid; align-content: start; gap: 14px; justify-items: stretch; }
 .notice-board .inspect-plate { box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 4px var(--brass), 0 0 0 5px var(--lacquer); }
 .key.notice-key { justify-self: center; padding: 7px 16px 6px; font-size: 14px; letter-spacing: 0.06em; }
@@ -2288,7 +2341,6 @@ svg.tally { height: 20px; }
 .detail-rule .study-card { gap: 3px; }
 .detail-rule .study-head { font-size: 14px; }
 .detail-rule .study-gain { font-size: 24px; }
-.ware-detail .ware-kin { margin-top: 10px; }
 .detail-buy { display: grid; align-content: center; justify-items: stretch; gap: 8px; min-width: 250px; padding-left: 22px; border-left: 1px solid rgba(59, 42, 29, 0.35); }
 .key.ware-buy { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 26px 12px; font-size: 19px; letter-spacing: 0.06em; }
 .key.ware-buy b { font-family: var(--figure); font-weight: 700; font-size: 22px; letter-spacing: 0; }
@@ -2482,7 +2534,6 @@ body.at-den .overlay .hand-eyebrow, body.at-den .overlay .pile-label { font-fami
 body.at-den .overlay .hand-title { font-family: var(--display); font-weight: 400; font-size: 34px; letter-spacing: 0.03em; }
 body.at-den .overlay .hand-note, body.at-den .overlay .tray .swatch { font-family: var(--text); font-size: 17px; }
 body.at-den .overlay .hand-title .underline { display: none; }
-body.at-den .overlay .pot { font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; }
 body.at-den .overlay .entry-text h3 { font-family: var(--display); font-weight: 400; font-size: 22px; }
 body.at-den .overlay .entry-text p { font-family: var(--text); font-size: 16px; line-height: 1.25; }
 body.at-den .overlay .entry-text p.rule { font-family: var(--text); font-style: italic; font-size: 15px; }
@@ -2540,6 +2591,10 @@ body.at-den .rarity { font-family: var(--label); font-weight: 400; letter-spacin
 .sale-slip b { font-family: var(--label); font-weight: 400; font-size: 16px; letter-spacing: 0.04em; }
 .sale-slip .sale-price { font-family: var(--figure); font-weight: 700; color: var(--oxblood); }
 .sale-slip i { display: block; font-size: 14px; color: var(--umber); }
+/* Keep the distribution legible even when the purse is at the edge of the room. */
+.butcher-note { display: block; margin-top: 0.4em; line-height: 1.3; }
+.sale-slip.butcher-slip { animation-duration: 5200ms; width: max-content; max-width: 90%; white-space: normal; }
+.sale-slip .butcher-note { border-top: 1px solid currentColor; padding-top: 0.3em; }
 @keyframes sale-slip {
   0% { opacity: 0; transform: translate(-50%, -80%) rotate(-2deg); }
   10% { opacity: 1; transform: translate(-50%, -100%) rotate(-2deg); }
@@ -2707,6 +2762,20 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 18px; margin: 0; padding: 10px 0 8px; border-block: 1px solid rgba(59, 42, 29, 0.35); }
 .stats span { font-family: var(--label); color: var(--umber); font-size: 13px; letter-spacing: 0.1em; }
 .stats strong { display: block; font-family: var(--figure); font-weight: 700; font-size: clamp(26px, 4.4vh, 34px); line-height: 1.1; font-variant-numeric: lining-nums; }
+.best-action {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.record-figures .best-action span { text-decoration: underline; text-underline-offset: 0.2em; }
+.best-action:is(:hover, :focus-visible) { background: rgba(154, 60, 34, .09); }
+.best-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .stats strong small { display: block; margin-top: 2px; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 13px; color: var(--umber); }
 .record-ledger { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 8px 0 0; }
 .record-ledger div { padding: 0 16px; }
@@ -2864,14 +2933,193 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .challenge-plate.shift { animation: plate-shift 420ms ease; }
 @keyframes plate-shift { 40% { translate: 0 -3px; border-color: var(--gilt); } }
 
-/* Under an Omen: a faint sign on the tabletop, the candle lower, the corners darker. */
-.omen-ghost { position: absolute; right: 2.4vw; top: 42vh; width: clamp(96px, 9vw, 176px); pointer-events: none; opacity: 0; transform: rotate(-8deg); transition: opacity 2.6s ease; }
-.table[data-omen] .omen-ghost { opacity: 0.12; }
-.table[data-omen="greater"] .omen-ghost { opacity: 0.16; }
-.table[data-omen="final"] .omen-ghost { opacity: 0.2; }
+/* A watermark on the paper, under the grooves and stones. */
+.omen-ghost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.table[data-omen] .omen-ghost { opacity: 1; }
+.omen-ghost .ghost-sign { width: 54%; opacity: .14; }
 .omen-ghost .o-dark { fill: none; }
-.table[data-omen="final"] .prop-dusk { opacity: calc(var(--dusk) + 0.04); }
-@media (max-width: 1180px), (max-height: 560px) { .omen-ghost { display: none; } }
+
+/* The light is over the entire table, including the instruments and the margins. */
+@supports (--engraved: 1) {
+  .table[data-omen] { --night: #382a21; --dusk: .46; }
+  .table[data-omen="greater"] { --night: #251b17; --dusk: .69; }
+  .table[data-omen="final"] { --night: #16100e; --dusk: .91; }
+  :root .track > .table[data-omen] {
+    background:
+      repeating-linear-gradient(132deg, #120d0b40 0 1px, transparent 1px 4px),
+      radial-gradient(ellipse at 50% 38%, #61503b, var(--night) 59%, #100c0a);
+  }
+  .omen-scene, .omen-night {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .omen-scene { z-index: 15; display: none; }
+  .table[data-omen] .omen-scene { display: block; }
+  :root.edition-engraved .table[data-omen] .instrument { background-color: var(--leaf); }
+  .omen-night::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 51%,
+      #20130d24 10%, #25180f39 37%, #1b1210b0 75%, #100b09f5 100%);
+    opacity: var(--dusk);
+  }
+  .omen-margin {
+    position: absolute;
+    height: 100%;
+    width: min(6vw, 10vh);
+    right: 99%;
+    overflow: visible;
+  }
+  .omen-margin + .omen-margin { left: 99%; right: auto; scale: -1 1; }
+  .omen-margin > svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .omen-definitions { position: absolute; }
+  .omen-impression :is(.o-line, .o-faint, .o-dark, .o-hatch) {
+    fill: none;
+    stroke: #c9af83;
+    stroke-width: 1.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .omen-impression :is(.o-faint, .o-hatch, .thin) { stroke-width: .85; }
+  .omen-impression .o-dark { fill: #241b16; }
+
+  .omen-margin[data-light="moon"] {
+    --omen-fire-rgb: 171 194 224;
+    --omen-flame-wash: #7893ad;
+  }
+  .omen-margin[data-light="ember"] {
+    --omen-fire-rgb: 248 129 89;
+    --omen-flame-wash: #bd572f;
+  }
+  .omen-margin[data-light="verdigris"] {
+    --omen-fire-rgb: 145 201 161;
+    --omen-flame-wash: #659578;
+  }
+  .omen-margin[data-light="ash"] {
+    --omen-fire-rgb: 222 212 195;
+    --omen-flame-wash: #a69c8d;
+  }
+  .omen-margin[data-omen-lamp="short-measure"] { --omen-flame-height: .72; }
+  .omen-margin[data-omen-lamp="extinguished"] {
+    --omen-flame-height: .48;
+    --omen-light-strength: .60;
+  }
+  .omen-margin + .omen-margin[data-omen-lamp="eclipse"] {
+    --omen-flame-height: .66;
+    --omen-light-strength: .28;
+  }
+
+  /* Steady pools of light beneath the engraved sconces. */
+  .omen-margin::before {
+    content: "";
+    position: absolute;
+    inset: 8% auto auto -90%;
+    width: 740%;
+    height: 58%;
+    background: radial-gradient(ellipse 90% 60% at 20% 50%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .54) 0%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .34) 16%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .24) 41%,
+      rgb(var(--omen-fire-rgb, 255 189 104) / .08) 63%, transparent 80%);
+    opacity: calc(0.91 * var(--omen-light-strength, 1));
+  }
+  .omen-fire {
+    transform-origin: 0 0;
+    transform: scaleY(var(--omen-flame-height, 1));
+  }
+  :root:not(.edition-engraved) .table[data-omen] .instrument {
+    max-width: 100%;
+  }
+  :root:not(.edition-engraved) .table[data-omen] .omen-margin {
+    right: 98%;
+    width: min(4vw, 8vh);
+  }
+  :root:not(.edition-engraved) .table[data-omen] .omen-margin + .omen-margin {
+    right: auto;
+    left: 98%;
+  }
+  .omen-foot { display: none; }
+  .table:is([data-omen="greater"], [data-omen="final"]) { --omen-diagrams: inline; }
+  .table[data-omen="final"] { --omen-seal-lines: inline; }
+  @media (max-width: 879px), (aspect-ratio < 5/4) {
+    :root.edition-engraved .track > .table[data-omen] { padding-inline: min(7vw, 52px); }
+    :root.edition-engraved .table[data-omen] .instrument {
+      --face: min(calc(86vw - 50px), 620px);
+      padding-inline: 3px;
+    }
+    .table[data-omen] .omen-margin {
+      top: 26%;
+      height: min(68vw, 500px);
+      width: min(7vw, 52px);
+    }
+    .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
+    .table[data-omen] .board-omen:not([hidden]) {
+      display: block;
+      translate: -50% -53%;
+      padding: 3px 9px;
+    }
+    .board-omen span { display: none; }
+  }
+
+  .board-omen:not([hidden]) {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    left: 50%;
+    translate: -50% -45%;
+    width: max-content;
+    max-width: 86%;
+    display: grid;
+    gap: 2px;
+    padding: 4px 15px 5px;
+    border: 3px double #c38f83;
+    background: #2b1723;
+    color: #f7dfca;
+    font: 400 clamp(13px, 2vmin, 19px) / 1.05 var(--display);
+    text-align: center;
+    pointer-events: none;
+  }
+  .board-omen span {
+    color: #f0b7a4;
+    font: 400 10px / 1 var(--label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .board-omen b { font-weight: 400; text-wrap: balance; }
+  /* The open record names the Omen itself and can cover part of the plaque. */
+  .stage.record-open .board-omen { visibility: hidden; }
+
+
+  #challenge-plate:not(.affliction) {
+    --omen-plaque: #30202d;
+    --omen-rule: #a27c92;
+    --ash: #d1b7cc;
+    background-color: var(--omen-plaque);
+    border: 1px solid var(--omen-rule);
+    box-shadow: inset 0 0 0 2px var(--omen-plaque), inset 0 0 0 3px var(--omen-rule);
+  }
+  #challenge-plate:not(.affliction):hover { border-color: var(--vellum); }
+  #challenge-plate .plate-sign :is(.o-line, .o-faint, .o-hatch, .o-dark) { stroke: var(--ash); }
+  #challenge-plate .plate-sign .o-dark { fill: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .omen-ghost { transition: none; } }
 
 /* ───────────── the marks an Affliction lays over the board ───────────── */
 
@@ -2956,7 +3204,6 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .medals.inactive .medal { opacity: 0.42; filter: grayscale(0.85); }
 .marks.inactive .engrave { opacity: 0.3; filter: grayscale(1); animation: none; }
 .fitting-mount.inactive .fitting { opacity: 0.45; filter: grayscale(1); }
-.fitting-mount.dimmed .fitting { opacity: 0.75; }
 .tip .omen-note { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid var(--ash); color: var(--umber); font-style: italic; }
 .tip .omen-meta { margin-top: 8px; color: var(--ash); }
 .notebook .omen-note { margin: 2px 0; font-family: var(--hand); font-size: 19px; color: var(--ash); }
@@ -3180,13 +3427,15 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .reckon-from { margin: 2px 0 12px; font-family: var(--hand); font-size: 20px; color: var(--umber); }
 .reckon-full { display: block; font-family: var(--figure); font-size: 13px; color: var(--umber); overflow-wrap: anywhere; }
 .reckon-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reckon-sheet:not(.case-sheet) { overflow-wrap: anywhere; }
+.reckon-lines > li, .reckon-kept li > *, .reckon-purse li > * { min-width: 0; }
 .reckon-lines h3 { margin: 6px 0 2px; font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--lacquer); }
 .reckon-lines h3 span { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 .reckon-lines table { width: 100%; border-collapse: collapse; font-family: var(--hand); font-size: 18px; line-height: 1.15; }
 .reckon-lines td { padding: 1px 6px; vertical-align: baseline; }
-.reckon-lines td.who { white-space: nowrap; color: var(--lacquer); }
+.reckon-lines td.who { width: 31%; white-space: normal; color: var(--lacquer); }
 .reckon-lines td.who i { font-style: normal; color: var(--oxblood); }
-.reckon-lines td.how { width: 100%; color: var(--umber); font-size: 16px; }
+.reckon-lines td.how { width: auto; color: var(--umber); font-size: 16px; }
 .reckon-lines td.sum { text-align: right; white-space: nowrap; font-family: var(--figure); font-size: 15px; color: var(--lacquer); }
 .reckon-lines tr.quiet td { color: var(--ash); }
 .reckon-lines tr.flat td:first-child, .reckon-lines tr.mult td:first-child { padding-left: 24px; color: var(--umber); }
@@ -3216,7 +3465,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   z-index: 12;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding-inline: 20px;
   pointer-events: none;
 }
 .measure-record[hidden] { display: none; }
@@ -3249,9 +3498,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-score i { font-family: var(--flavor); font-size: 18px; }
 .kept-score .fig, .kept-figures .fig, .kept-slip .fig { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .kept-margin { margin: 0 0 8px; font-family: var(--hand); font-size: 19px; color: var(--verdigris); }
-/* The reading, sketched in pencil in the margin beside the figures: it overhangs the line below rather than push the sheet taller.
-   It takes the room the figures leave, up to its own size, so where the line is short it is the sketch that gives way. */
-.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 132px; height: auto; margin: -8px 0 -36px auto; align-self: flex-start; overflow: visible; pointer-events: none; transform: rotate(2.5deg); }
+/* Keep the sketch in the score row. The margin below may run its full width. */
+.kept-score .kept-reading { flex: 1 1 0; min-width: 0; max-width: 86px; height: auto; margin: 0 2px 0 auto; align-self: center; pointer-events: none; transform: rotate(2.5deg); }
 .kept-figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3275,7 +3523,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-purse { list-style: none; margin: 0; padding: 0; font-family: var(--hand); font-size: 18px; line-height: 1.25; color: var(--lacquer); }
 .kept-purse li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .kept-purse b { font-family: var(--figure); font-size: 16px; }
-.kept-purse .note { font-size: 16px; color: var(--umber); }
+.kept-purse .kept-reward { font-size: 16px; color: var(--umber); }
 .kept-purse .now { margin-top: 3px; padding-top: 2px; border-top: 1px dashed rgba(59, 42, 29, 0.45); color: var(--umber); }
 .kept-purse .now b { color: var(--lacquer); }
 .kept-keys { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 12px; }
@@ -3307,17 +3555,17 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-slip .key { font-size: 14px; padding: 9px 16px 7px; }
 /* A short window makes a small board: the record closes up so it fits without scrolling. */
 @media (max-height: 820px) {
-  .kept-sheet { padding: 12px 22px 12px; }
+  .kept-sheet { padding: 10px 22px; }
   .kept-sheet .hand-eyebrow { font-size: 17px; }
   .kept-sheet .hand-title { margin-bottom: 8px; font-size: 30px; }
   .kept-challenge { margin-bottom: 0; }
   .kept-score > b { font-size: 34px; }
   .kept-margin { margin-bottom: 4px; font-size: 17px; }
-  .kept-score .kept-reading { max-width: 94px; margin: -5px 0 -28px auto; }
+  .kept-score .kept-reading { max-width: 64px; }
   .kept-figures { padding: 4px 0 3px; }
   .kept-figures dd { font-size: 19px; }
   .kept-forms { margin-top: 6px; }
-  .kept-sheet h4 { margin-top: 6px; }
+  .kept-sheet .kept-purse-head { margin-top: 6px; }
   .kept-purse { font-size: 16.5px; line-height: 1.15; }
   .kept-keys { margin-top: 8px; }
   .kept-keys .key { padding: 7px 14px 6px; }
@@ -3428,18 +3676,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .face.board-ascetic .seat { width: 7.2%; }
 .install-face.board-labyrinth .pick-seat { width: 5.6%; }
 
-/* A stone made wild by the Prism: a gilt thread wound round it. */
-.piece.wild::after {
-  content: "";
-  position: absolute;
-  inset: -7%;
-  border-radius: 50%;
-  border: 1.5px dashed var(--gilt);
-  pointer-events: none;
-  animation: turn 9s steps(36) infinite;
-}
-.card.wild .name::after { content: " · wild"; color: var(--gilt); }
-
 /* Rarity, written as it would be on a dealer's card. */
 .rarity { font-style: normal; font-family: var(--hand); font-weight: 600; }
 .rarity.common { color: var(--umber); }
@@ -3449,7 +3685,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .tip .rarity { font-size: 19px; }
 /* A legendary stone's sunburst turns very slowly, a tick at a time. */
 .legend-rays { transform-origin: 32px 32px; animation: turn 40s steps(80) infinite; }
-.swatch.prismatic { color: var(--brass); }
+.swatch.prismatic { white-space: nowrap; font-weight: 700; }
+.swatch.prismatic .red { color: var(--oxblood); }
+.swatch.prismatic .green { color: var(--verdigris); }
+.swatch.prismatic .blue { color: var(--lapis); }
 
 /* ───────────── the instrument fitted to the case ───────────── */
 
@@ -3639,7 +3878,28 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   .slot { padding: 6px 2px 5px; gap: 3px; }
   .slot b { font-size: 12px; letter-spacing: 0.02em; }
   .drawer-note { font-size: 14px; line-height: 1.25; }
-  .cabinet .menu { grid-auto-flow: row; gap: 8px; }
+  .cabinet .menu {
+    grid-auto-flow: row;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 10px;
+    width: min(100%, 420px);
+    justify-self: center;
+    align-self: center;
+  }
+  .cabinet .menu :is(.key, .degree-key) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .cabinet .menu .gilt { grid-column: 1 / -1; font-size: 17px; }
+}
+
+@media (max-width: 360px) {
+  .cabinet .menu .degree-key i { display: none; }
+  .cabinet .menu .degree-key { justify-content: center; gap: 4px; }
+  .cabinet .menu .key:not(.gilt) { letter-spacing: 0; }
 }
 
 /* ───────────── the reveal: the bag tipped out on the baize ───────────── */
@@ -3741,30 +4001,141 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .pile-label small { font-size: 19px; color: var(--bone); opacity: 0.75; }
 .pile .felt-grid { margin: 6px 0 10px; }
 .tray .swatch { margin-right: 10px; font-family: var(--hand); font-size: 22px; }
-.tray .swatch.red { color: #e09a8c; }
-.tray .swatch.blue { color: #a9c1e0; }
-.tray .swatch.green { color: #a6d3bf; }
-.tray .swatch.prismatic { color: var(--gilt); }
+:root:not(.edition-engraved) .tray .swatch.red { color: #e09a8c; }
+:root:not(.edition-engraved) .tray .swatch.blue { color: #a9c1e0; }
+:root:not(.edition-engraved) .tray .swatch.green { color: #a6d3bf; }
+/* Three horizontal ink bands keep even a narrow 1 tricolored. */
+.prism-count { display: inline-grid; }
+.prism-count > span { grid-area: 1 / 1; }
+.prism-count [data-count]::before { content: attr(data-count); }
+.prism-count .red { clip-path: inset(0 0 60%); }
+.prism-count .blue { clip-path: inset(40% 0 40%); }
+.prism-count .green { clip-path: inset(60% 0 0); }
+:root:not(.edition-engraved) .tray .swatch.prismatic .red { color: #ffb8ae; }
+:root:not(.edition-engraved) .tray .swatch.prismatic .green { color: #acf5cb; }
+:root:not(.edition-engraved) .tray .swatch.prismatic .blue { color: #bddaff; }
 .pick.chosen { background-color: rgba(23, 18, 13, 0.45); box-shadow: inset 0 0 0 2px var(--gilt); }
-.service-tray { width: min(940px, 100%); }
-.service-tray .felt-grid { max-height: 42vh; overflow: auto; }
-.dye-pots { display: flex; gap: 14px; align-items: center; margin: 10px 0 4px; }
-.pot {
+.overlay.service-mode { grid-template-columns: minmax(0, 1fr); }
+.service-tray { width: min(940px, 100%); color: var(--bone); }
+.edition-engraved .service-tray { color: var(--print); }
+.service-tray .hand-title:focus { outline: none; }
+.service-tray .felt-grid { max-height: min(48dvh, calc(100dvh - 245px)); min-height: 100px; overflow: auto; padding: 6px; }
+.service-tray .pick { align-content: start; }
+.inscription-tray .pick span { overflow-wrap: anywhere; }
+@media (max-height: 520px) {
+  .inscription-tray .tray-die { display: none; }
+  .service-tray.inscription-tray .felt-grid { padding: 4px 0; }
+  .service-tray.inscription-tray .pick { padding: 2px; }
+  .service-tray.inscription-tray .pick .stone-art { width: 40px; height: 40px; }
+  body.at-den .overlay .inscription-tray .hand-note { font-size: 15px; }
+}
+.service-tray .pick span::first-letter { text-transform: uppercase; }
+.service-tray .tray-actions { flex-wrap: wrap; align-items: center; }
+.service-review { width: min(580px, 100%); }
+.service-review:has(.crucible-pick) { width: min(760px, 100%); }
+.service-review [data-act="service-back"] { margin-right: auto; }
+.service-preview, .service-colors {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.service-preview {
+  padding: 18px 0;
+  margin: 16px 0;
+  border-block: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+}
+.service-arrow { font: 30px var(--text); }
+.service-sample, .service-color {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 12px 4px;
-  border: 0;
-  background-color: rgba(23, 18, 13, 0.4);
-  color: var(--bone);
-  font-family: var(--hand);
-  font-size: 19px;
-  transition: transform 140ms ease;
+  align-content: center;
+  gap: 5px;
+  padding: 10px 8px;
+  min-width: 104px;
+  color: inherit;
+  font: 18px/1.1 var(--label);
+  text-transform: capitalize;
 }
-.pot .stone-art { width: 46px; height: 46px; }
-.pot:hover:not(:disabled) { transform: translateY(-4px) rotate(-2deg); }
-.pot.chosen { box-shadow: inset 0 0 0 2px var(--gilt); }
-.pot:disabled { opacity: 0.35; cursor: default; }
+.service-preview .stone-art { width: 80px; height: 80px; }
+.service-color {
+  position: relative;
+  border: 1px solid;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.service-color:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.service-color[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--verdigris), inset 0 0 0 4px currentColor;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.edition-engraved .service-color[aria-pressed="true"] { background: #d6dfc5; box-shadow: inset 0 0 0 3px var(--mark), inset 0 0 0 4px currentColor; }
+.service-color[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.service-review .crucible-pick .felt-grid { max-height: clamp(110px, 100dvh - 560px, 34dvh); }
+@media (max-width: 600px), (max-height: 520px) {
+  .overlay.service-mode { padding: 14px; }
+  .service-tray { padding: 16px; }
+  .service-tray .tray-die { width: 52px; }
+  .service-tray .tray-head, .service-tray .tray-actions, .service-preview, .service-colors { gap: 8px; }
+  body.at-den .overlay .service-tray .hand-title { font-size: 25px; }
+  .service-tray .felt-grid { justify-content: center; gap: 6px 0; padding: 6px 0; margin: 6px 0; }
+  .service-tray .pick { width: min(96px, 33.33%); }
+  .service-tray .pick .stone-art { width: 54px; height: 54px; }
+  .service-preview { padding: 8px 0; margin: 10px 0; }
+  .service-preview .stone-art { width: 56px; height: 56px; }
+  .service-sample, .service-color { min-width: 76px; padding: 10px 6px; font-size: 16px; }
+  .service-arrow { font-size: 20px; }
+}
+@media (max-width: 480px) {
+  .service-preview.dye { flex-direction: column; }
+  .service-preview.dye .service-sample { display: flex; align-items: center; padding: 0; }
+  .service-preview.dye .service-arrow { display: none; }
+  .service-review [data-act="confirm-service"] { width: 100%; }
+}
+.service-review .hand-note { text-wrap: pretty; }
+.nature-tray .nature-count { margin-right: auto; }
+@media (max-width: 460px) {
+  .nature-tray .tray-actions { gap: 6px; justify-content: space-between; }
+  .nature-tray .nature-count { order: -1; width: 100%; text-align: center; }
+}
+.nature-tray .pick.chosen,
+.service-review .crucible-pick .pick.chosen { outline: 2px solid currentColor; outline-offset: -3px; }
+.nature-tray .pick.chosen::after,
+.service-review .crucible-pick .pick.chosen::after {
+  content: "✓";
+  grid-area: 1 / 1;
+  justify-self: end;
+  font-size: 17px;
+}
+.nature-tray .pick.chosen .stone-art,
+.service-review .crucible-pick .pick.chosen .stone-art { grid-area: 1 / 1; }
+@media (min-width: 680px) and (max-height: 580px) {
+  .service-review:has(.crucible-pick) {
+    display: grid;
+    grid-template-columns: 39% 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 18px;
+    padding: 14px 18px;
+  }
+  .service-review:has(.crucible-pick) .tray-die { display: none; }
+  .service-review:has(.crucible-pick) .tray-head { margin: 0; }
+  .service-review .service-preview.cull { margin: 0; border-bottom: 0; }
+  .service-review .crucible-pick { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .service-review .crucible-pick .felt-grid { max-height: clamp(84px, 100dvh - 254px, 190px); min-height: 84px; margin: 4px 0; padding: 0; }
+  .service-review .crucible-pick .pick { width: 23%; }
+  .service-review .crucible-pick .pick .stone-art { width: 42px; height: 42px; }
+  .service-review .tray-actions { grid-column: 1 / -1; }
+  body.at-den .service-review .crucible-pick .hand-note { font-size: 15px; margin: 2px 0; }
+}
 
 /* ───────────── narrow and short screens ───────────── */
 
@@ -3849,27 +4220,40 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prop-quill { right: 0.6vw; bottom: 7vh; width: clamp(84px, 7.6vw, 150px); }
 .prop-note { right: 1.4vw; top: 16vh; width: clamp(80px, 6.6vw, 128px); transform: rotate(6deg); }
 @media (max-width: 1180px), (max-height: 560px) { .table-props { display: none; } }
-/* Phones: the two gauges stack under the wordmark, so the case never runs off the side. */
+/* Phone-sized case and Measure record. */
 @media (max-width: 560px) {
-  .pediment { grid-template-columns: 1fr; gap: 6px; }
   .gauge.tally, .gauge.composure { justify-self: center; margin-left: 0; margin-right: 0; }
   .instrument { padding: 0 8px 10px; }
   .crest { width: min(380px, calc(100vw - 56px)); height: 112px; margin-top: -20px; padding: 0 22px 8px; }
   .crest .wordmark { width: min(300px, calc(100vw - 110px)); }
-  /*
-   * On a phone the board is too small to hold the record: open, it runs on past the foot of the board;
-   * folded, the slip and the way on sit below it, and the hand steps down to make room.
-   */
-  .measure-record:not(.folded) { bottom: auto; min-height: 100%; place-items: start center; padding: 10px 6px; }
-  .measure-record:not(.folded)::before { bottom: 20px; }
-  .kept-sheet { width: 100%; max-height: none; padding: 12px 16px 14px; }
+}
+
+@media (max-width: 659px) {
+  /* The stage uses display:contents on phones. Let the longer of the record
+     and the board size their shared row, so the hand always follows both. */
+  .stage:is(.record-open, .record-folded) .bridge { display: none; }
+  .stage.record-open .frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, max(490px, var(--face) + 44px));
+    justify-items: center;
+    align-items: center;
+  }
+  .stage.record-open .face, .measure-record:not(.folded) { grid-area: 1 / 1; }
+  .measure-record:not(.folded) { position: relative; width: 100%; padding: 0; }
+  .kept-sheet { width: 100%; min-width: 0; max-height: none; padding: 12px; transform: none; }
+  .kept-keys { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+  .kept-keys .key { min-width: 0; padding-inline: 6px; white-space: normal; }
+  .kept-keys .key::before, .kept-keys .key::after { content: none; }
   .kept-body { overflow: visible; }
   .kept-sheet .hand-title { font-size: 30px; }
+  .kept-sheet .hand-title .underline { left: 0; width: 100%; }
   .kept-figures dt { font-size: 11px; letter-spacing: 0.04em; }
   .measure-record.folded { top: 100%; bottom: auto; place-items: start center; }
   .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }
-  .stage.record-folded { margin-bottom: 112px; }
-  .kept-slip-name, .kept-slip-figures { white-space: nowrap; }
+  .stage.record-folded .frame { margin-bottom: 112px; }
+  .kept-unfold { max-width: calc(100vw - 36px); padding-inline: 8px; }
+  .kept-slip-figures { white-space: nowrap; }
 }
 
 /* The Measures pass on the table: the candle burns down, the room dims; beyond the Ninth the flame burns ash-pale. */
@@ -3933,8 +4317,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* A point engraved upstairs catches the light once as the table comes back into view. */
 .mark-cluster.fresh .engrave { animation: fresh-cut 1.4s ease-out 1.1s 1 both; }
 @keyframes fresh-cut {
-  0% { color: var(--gilt); transform: translate(-50%, -50%) scale(1.5); }
-  60% { color: var(--gilt); }
+  0% { color: var(--oxblood); transform: translate(-50%, -50%) scale(var(--cut-pulse)); }
+  60% { color: var(--oxblood); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
 
@@ -4290,7 +4674,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * once. A Linked Mill's light runs on into the mills it touches. A Restoration flickers, then rekindles.
  * A Double Mill's lines flare together. An Exchange drains the line abandoned into the line made. A
  * Bridge lights the two mills it joined, then itself. Spectrum's lines converge in their own colours;
- * Equilibrium's three pulse in step; a Perfect Ring's light runs the whole circuit.
+ * Reflection's opposite lines pulse in step; a Perfect Ring's light runs the whole circuit.
  */
 .mill[class*="fig-"] .lamp { stroke-linecap: round; }
 .mill.fig-simple .lamp { stroke: var(--gilt); stroke-width: 0.9; animation: fig-pulse 700ms ease-out 1; }
@@ -4307,7 +4691,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .mill.fig-spectrum.glow.red .lamp { stroke: #e9a79c; }
 .mill.fig-spectrum.glow.blue .lamp { stroke: #b9cbe6; }
 .mill.fig-spectrum.glow.green .lamp { stroke: #b5d8c6; }
-.mill.fig-equilibrium .lamp { stroke: var(--gilt); stroke-width: 0.75; animation: fig-pulse 400ms ease-out 3; }
+.mill.fig-reflection .lamp { stroke: var(--gilt); stroke-width: 0.75; animation: fig-pulse 400ms ease-out 3; }
 .mill.fig-perfect-ring .lamp { stroke: var(--bone); stroke-width: 0.75; stroke-dasharray: 6 18; animation: fig-circuit 1400ms linear 1; }
 @keyframes fig-pulse { 0% { opacity: 0; stroke-width: 0.3; } 35% { opacity: 1; stroke-width: 1.3; } 100% { opacity: 0.1; stroke-width: 0.5; } }
 @keyframes fig-rekindle { 0% { opacity: 0.2; } 15% { opacity: 0.8; } 25% { opacity: 0.1; } 40% { opacity: 0.6; } 55% { opacity: 0.2; } 75% { opacity: 1; stroke-width: 1.2; } 100% { opacity: 0.15; } }
@@ -4329,6 +4713,35 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   text-transform: uppercase;
 }
 .banner-note[hidden] { display: none; }
+.banner.celebrating {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 90%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-edition="painted"] .banner.celebrating .banner-note {
+  font: 700 clamp(28px, calc(var(--face) * .085), 54px)/1.08 var(--figure);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.score-receipt:not([hidden]) {
+  display: block;
+  max-width: 24em;
+  margin: .25em auto .35em;
+  padding-top: .32em;
+  border-top: 1px solid;
+  font: 500 clamp(13px, calc(var(--face) * .028), 18px)/1.22 'EB Garamond', serif;
+  letter-spacing: normal;
+  white-space: normal;
+  text-wrap: balance;
+}
+.score-receipt i:not([hidden]) {
+  display: block;
+  font-size: 1.16em;
+  margin-bottom: .15em;
+}
 
 /*
  * What an action taught: practice is a pencilled note in the margin, quiet; a level reached is a lapis
@@ -4436,25 +4849,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .forecast.lv6 span { color: var(--vellum); }
 .forecast.completes { outline: 2px solid var(--verdigris); outline-offset: 2px; }
 @keyframes fc-pop { from { scale: 0.8; } }
-
-/* What you already carry that a ware's own words name: the relics' faces, small, and the stones in your bag. */
-.ware-kin { display: flex; align-items: center; gap: 3px; margin-top: 5px; min-height: 20px; }
-.kin-relic { display: block; width: 20px; height: 21px; }
-.kin-relic svg { width: 100%; height: 100%; display: block; }
-.kin-bag {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  font-family: var(--figure);
-  font-style: normal;
-  font-weight: 700;
-  font-size: 11px;
-  color: var(--lacquer);
-  background-color: var(--bone);
-  box-shadow: inset 0 0 0 1px var(--lacquer), inset -2px -2px 0 rgba(23, 18, 13, 0.2);
-}
 
 /* The record: how the Measure was kept, and what led it. */
 .kept-margin.narrow { color: var(--umber); }
@@ -4586,32 +4980,6 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   outline-offset: 2px;
 }
 .look-new .medal.empty::before { top: -9px; }
-
-/*
- * Under an Omen its sign is burnt into the lid, in the bare walnut between the crest and the Phenomena
- * gauge: beside the reading of the board's mood. The gap's middle sits at three quarters of the case,
- * less half the gauge's margin.
- */
-.look-new .instrument > .omen-ghost { display: none; }
-@media (min-width: 1061px) and (min-height: 561px) {
-  .look-new .instrument > .omen-ghost {
-    display: block;
-    position: absolute;
-    z-index: 0;
-    top: 20px;
-    right: auto;
-    left: calc(75% - 22px);
-    width: 84px;
-    margin-left: -42px;
-    transform: rotate(-8deg);
-    opacity: 0;
-  }
-}
-.look-new .instrument > .omen-ghost .o-line, .look-new .instrument > .omen-ghost .o-faint, .look-new .instrument > .omen-ghost .o-hatch { stroke: var(--lacquer); }
-.look-new .instrument > .omen-ghost .o-dark { fill: none; stroke: var(--lacquer); }
-.look-new .table[data-omen] .instrument > .omen-ghost { opacity: 0.5; }
-.look-new .table[data-omen="greater"] .instrument > .omen-ghost { opacity: 0.6; }
-.look-new .table[data-omen="final"] .instrument > .omen-ghost { opacity: 0.7; }
 
 /* On wide windows the candle stands beside the case it lights, not at the window's edge. The case is its face and 600px of flanks and trim. */
 .look-new .table-props {
@@ -4876,8 +5244,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .look-new .medals .relic-object .hollow { display: inline; }
 .look-new .medal:has(.relic-object) { border-radius: 0; }
 .look-new .medal:has(.relic-object)::before { display: none; }
-.look-new .medals:is([data-density='packed'], [data-density='dense'], [data-density='minute']) .relic-object .fine,
-.kin-relic .relic-object .fine { display: none; }
+.look-new .medals:is([data-density='packed'], [data-density='dense'], [data-density='minute']) .relic-object .fine { display: none; }
 .medal.flash .relic-object .moves { animation: relic-stir 700ms ease; }
 .medal.major .relic-object .moves { animation: relic-stir 820ms ease; }
 @keyframes relic-stir {
@@ -5036,35 +5403,30 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* A color rule's refusal, in ash beside the point. It never takes a click. */
 .seat.blocked, .piece.swap-refused { cursor: not-allowed; }
 .entry-note {
-  position: absolute; z-index: 6; margin: 0; padding: 3px 8px 4px; transform: translate(-50%, calc(-100% - 22px));
-  font-family: var(--hand); font-size: 17px; line-height: 1.1; white-space: nowrap; pointer-events: none;
+  position: absolute; z-index: 6; margin: 0; padding: 3px 8px 4px; transform: translate(var(--anchor), calc(-100% - 22px));
+  font-family: var(--hand); font-size: 17px; line-height: 1.1; width: max-content; max-width: 96%; pointer-events: none;
   color: var(--lacquer); background-color: var(--bone); background-image: var(--tex-bone);
   box-shadow: inset 0 0 0 1px var(--ash), 1px 2px 0 var(--shade-soft);
 }
-.entry-note.below { transform: translate(-50%, 22px); }
+.entry-note.below { transform: translate(var(--anchor), 22px); }
 .entry-note[hidden] { display: none; }
 
-/* ───────────── Auspices: a quiet gilt sign beside a favored point ───────────── */
-.auspices { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* ───────────── Auspices: gold inlaid beside a favored point ───────────── */
+.auspices { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .auspice {
   position: absolute;
-  width: 5%;
+  width: 4.85%;
   aspect-ratio: 1;
-  /* Gold leaf on parchment: the brass of the frame, edged in umber so it reads on the pale board. */
-  color: var(--brass);
-  opacity: 0.95;
-  filter: drop-shadow(0 0 0.6px var(--umber));
-  /* Below and to the right of the point, so a stone standing on it leaves the sign in view. */
-  transform: translate(28%, 28%);
+  transform: translate(-50%, -50%);
   pointer-events: auto;
-  transition: opacity 700ms ease, transform 400ms ease, filter 400ms ease;
+  transition: opacity 700ms ease, transform 400ms ease;
 }
+.board-labyrinth .auspice { width: 4.5%; }
 .auspice-art { width: 100%; height: 100%; display: block; overflow: visible; }
-.auspice.covered { transform: translate(62%, 62%) scale(0.86); }
-.auspice.waking { opacity: 1; color: var(--oxblood); filter: drop-shadow(0 0 2px var(--gilt)); animation: auspice-glint 1.6s ease-in-out infinite; }
-.auspice.spent { opacity: 0; pointer-events: none; transform: translate(28%, 28%) scale(0.6); }
+.auspice.waking { transform: translate(-50%, -50%) scale(1.14); animation: auspice-glint 1.6s ease-in-out infinite; }
+.auspice.spent { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(0.6); }
 @keyframes auspice-glint {
-  50% { filter: drop-shadow(0 0 4px var(--gilt)); }
+  50% { transform: translate(-50%, -50%) scale(1.28); }
 }
 .auspice-meta { color: var(--gilt); }
 .codex-point .auspice-art { width: 26px; height: 26px; color: var(--gilt); }
@@ -5114,6 +5476,15 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 }
 .hand:has(> .card:nth-child(5)) .card { width: 64px; }
 .hand:has(> .card:nth-child(5)) .stone-art { width: 60px; height: 60px; }
+
+/* Keep the opening draw and returned stones inside the painted tray. */
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) {
+  grid-template-columns: repeat(4, 48px);
+  max-height: 224px;
+  overflow-y: auto;
+}
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) .card { width: 48px; }
+:root:not(.edition-engraved) .hand:has(> .card:nth-child(7)) .stone-art { width: 46px; height: 46px; }
 
 /* The starting relic stays beside the spill, in sight even on short tables. */
 .reveal { overflow-y: auto; align-items: safe center; }
@@ -5249,6 +5620,13 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
   opacity: .5;
   filter: saturate(.75);
 }
+.reflection.hot {
+  transform: translate(-50%, -62%) scale(-1.07, 1.07);
+  opacity: 1;
+  filter: none;
+  outline: 2px solid var(--oxblood);
+  border-radius: 50%;
+}
 .reflection .stone-shadow { opacity: 0; }
 .face.board-labyrinth .reflection { width: 7.6%; }
 .face.board-ascetic .reflection { width: 12%; }
@@ -5256,6 +5634,7 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .wormhole-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .wormhole-halo { fill: none; stroke: var(--lapis); stroke-width: 1.6; stroke-linecap: round; opacity: .12; }
 .wormhole-link { fill: none; stroke: var(--lapis); stroke-width: .8; stroke-dasharray: .1 1.9; stroke-linecap: round; opacity: .75; }
+.aqueduct-link { fill: none; stroke: var(--verdigris, #2f6b57); stroke-width: .85; stroke-dasharray: 2.4 1.3; stroke-linecap: round; opacity: .8; }
 .marks.inactive .wormhole-links { opacity: .3; }
 .install-face .wormhole-links { z-index: 1; }
 /* Moonstone: its charges, small moons at its foot. */
@@ -5265,6 +5644,9 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .card .moon-charge { position: relative; left: auto; bottom: auto; transform: none; margin: -4px 0 -2px; }
 /* New look: the charges are small bone moons shaded with lapis, printed, not glowing. */
 .look-new .moon-charge b { background: #e8dbbd; box-shadow: inset -2px 0 0 #24466f, 0 0 0 1px #17120d; }
+/* A seal on a mystery: how far a Geode has cracked, or the sign that a Chimera's nature is borrowed. */
+.piece .mystery-mark, .card .mystery-mark { position: absolute; left: auto; right: 0; top: auto; bottom: 0; min-width: 17px; height: 17px; padding: 0 3px; margin: 0; border-radius: 9px; border: 1px solid #e8dbbd; background: #17120d; color: #e8dbbd; font: 700 12px/15px Georgia, serif; text-align: center; opacity: 1; pointer-events: none; z-index: 3; box-sizing: border-box; }
+.card .mystery-mark { right: 14%; bottom: 32%; }
 .invert-ghosts[hidden] { display: none; }
 .invert-ghost {
   position: absolute;
@@ -5496,3 +5878,331 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
   .look-new .codex .noted > .c-entries + .codex-sub { margin-top: 18px; }
   .look-new .codex .codex-page > .slip { display: none; }
 }
+
+/* The Pyre · one offering for one line. */
+dialog.pyre-choice {
+  margin: auto; width: min(450px, 90vw); max-height: 88dvh; overflow: auto;
+  padding: 18px; color: var(--bone); text-align: center; font: 19px/1.2 var(--text);
+}
+.pyre-choice::backdrop { background: rgba(23, 18, 13, .74); }
+.pyre-choice header { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--gilt); }
+.pyre-choice header svg { width: 36px; height: 36px; }
+.pyre-choice h2 { font: 30px var(--label); margin: 0; }
+.pyre-choice p { margin: 8px 0 14px; }
+.pyre-choice fieldset { border: 1px solid var(--brass); min-width: 0; margin: 14px 0 0; padding: 4px 8px; }
+.pyre-choice legend { color: var(--gilt); padding: 0 10px; }
+.pyre-choice fieldset button {
+  width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center;
+  background: transparent; border: 0; padding: 6px 3px; color: var(--bone); font: inherit; text-align: left;
+}
+.pyre-choice fieldset button:is(:hover, :focus-visible) { background: var(--umber); }
+.pyre-choice fieldset svg { width: 40px; height: 40px; }
+.pyre-choice strong { color: var(--gilt); overflow-wrap: anywhere; }
+.pyre-choice small { display: block; font-size: 15px; }
+
+/* Malachite. The inlay, amounts and purse stay together above the decision. */
+dialog.malachite-choice {
+  width: min(420px, 92vw); max-height: 90dvh; overflow: auto; margin: auto;
+  padding: 22px clamp(14px, 5vw, 28px) 26px; text-align: center;
+  font: 20px/1.2 var(--text); color: var(--bone);
+  background-color: var(--verdigris); background-image: var(--tex-felt); border: 3px solid var(--brass);
+  box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--gilt), 6px 8px 0 var(--shade);
+}
+.malachite-choice::backdrop { background: rgba(23, 18, 13, .72); }
+.malachite-choice header span, .investment-stone small, .investment-purse span {
+  color: var(--gilt); font: 16px var(--label); letter-spacing: .05em;
+}
+.malachite-choice header span::before, .malachite-choice header span::after {
+  content: '◆'; color: var(--gilt); font-size: 10px; vertical-align: middle; margin: 0 10px;
+}
+.malachite-choice h2 { font: 42px/1.05 var(--display); margin: 5px 0; color: var(--bone); }
+.malachite-choice p { margin: 6px auto 16px; max-width: 30ch; text-wrap: balance; }
+.investment-stones { display: grid; gap: 7px; }
+.investment-stone {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 8px; width: 100%; color: var(--bone); background: rgba(23,18,13,.46);
+  border: 1px solid var(--brass); text-align: left; overflow-wrap: anywhere;
+}
+.investment-gem { width: clamp(58px, 17vw, 82px); height: auto; flex: none; }
+.investment-stone small { text-transform: capitalize; }
+.investment-stone b { display: block; font: 700 29px/1.25 var(--figure); }
+.investment-stone em, .malachite-choice i { color: var(--gilt); font-style: normal; }
+.malachite-choice i { font-family: var(--text); margin: 0 3px; }
+button.investment-stone { justify-content: flex-start; }
+button.investment-stone::after { content: ''; margin-left: auto; width: 21px; height: 21px; border: 1px solid var(--gilt); flex: none; text-align: center; }
+button.investment-stone[aria-pressed=true] { border-color: var(--gilt); background: var(--lacquer); }
+button.investment-stone[aria-pressed=true]::after { content: '✓'; background: var(--gilt); color: var(--lacquer); }
+button.investment-stone:disabled { opacity: .55; }
+.investment-income { margin-top: 10px; text-wrap: balance; }
+.investment-purse { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 18px; }
+.investment-purse b { font: 600 22px var(--text); overflow-wrap: anywhere; }
+.malachite-choice footer { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
+.malachite-choice footer button {
+  min-height: 46px; padding: 7px; font: 21px var(--display); border: 1px solid var(--gilt);
+  background: var(--gilt); color: var(--lacquer); box-shadow: 2px 3px 0 var(--shade);
+}
+.malachite-choice button.pass { color: var(--bone); background: transparent; }
+.malachite-choice button:hover:enabled { outline: 1px solid var(--bone); outline-offset: 2px; }
+.malachite-choice button:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.malachite-choice .invest:disabled { opacity: .54; }
+@media (max-height: 540px) {
+  dialog.malachite-choice { padding-block: 12px 16px; }
+  .malachite-choice header span { display: none; }
+  .malachite-choice h2 { font-size: 30px; }
+  .malachite-choice p, .investment-purse { margin: 7px auto; }
+  .investment-gem { width: 50px; }
+}
+.malachite-choice[open] { display: flex; flex-direction: column; }
+.malachite-choice > :not(.investment-stones) { flex: none; }
+.investment-stones { overflow-y: auto; min-height: 52px; padding: 3px; }
+@media (max-width: 420px), (max-height: 640px) {
+  dialog.malachite-choice { padding: 14px; }
+  .malachite-choice h2 { font-size: 34px; }
+  .malachite-choice p { font-size: 18px; margin-bottom: 8px; }
+  .investment-stone { gap: 8px; padding: 5px 8px; }
+  .investment-stone small { font-size: 14px; }
+  .investment-stone b { font-size: 23px; }
+  .investment-gem { width: 48px; }
+  .investment-purse { margin-block: 7px 10px; }
+}
+
+/* On a phone the hand follows the board, even when several relics offer actions. */
+@media (max-width: 659px) {
+  .instrument .pediment .crest { display: none; }
+  .instrument .works { position: relative; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+  .instrument .flank.left .bag-key { min-height: 36px; }
+  .instrument .bag-key span { font-size: 11px; line-height: 1.1; }
+  .instrument .bag-key .pouch { width: 19px; height: 28px; }
+  .instrument .flank.left .purse { padding-block: 2px; }
+  .instrument .flank.left .purse .label { font-size: 11px; }
+  .instrument .works .stage, .instrument .works .flank.right { display: contents; }
+  .instrument .stage :is(.frame, .hurry-hint) { grid-area: 2 / 1; }
+  .instrument .flank.right .drawer { grid-area: 3 / 1; }
+  .instrument .stage .relic-tray { position: static; transform: none; grid-area: 4 / 1; max-width: 100%; }
+  .instrument .flank.right .relic-rack { order: 5; }
+  .instrument .flank.right .flank-keys { order: 6; }
+
+  :root:not(.edition-engraved) .track > .table { padding: 6px; }
+  .table .instrument {
+    --status-columns: minmax(56px, 1fr) minmax(0, 3fr) minmax(74px, 1.3fr);
+    --board-room: max(224px, 100svh - 435px);
+    --face: min(100vw - 80px, var(--board-room));
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+  }
+  .instrument .pediment { grid-template-columns: 1.2fr 1fr; gap: 4px; }
+  .pediment .gauge { grid-template-columns: auto auto; gap: 0 4px; margin: 0; }
+  .pediment .gauge-label { font-size: 11px; }
+  .pediment .composure-word { font-size: 18px; min-width: 0; }
+  .pediment .tally-dial { width: 16vw; }
+  .pediment .composure-dial { width: 12vw; height: auto; }
+  .pediment .odometer { min-width: 0; }
+  .pediment .odometer #score { font-size: 24px; line-height: 1.2; min-width: 2em; padding-inline: 5px; }
+  .pediment .odometer :is(i, span span) { font-size: 16px; }
+  .instrument .flank.left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--status-columns);
+    grid-auto-flow: row;
+    justify-items: center;
+    gap: 4px;
+  }
+  .instrument .flank .well { display: contents; }
+  .flank.left .measure-disc { width: min(17vw, 88px); }
+  .flank.left .measure-disc .label { font-size: min(10cqi, 9px); }
+  .flank.left .measure-disc:not(.beyond) b { font-size: min(25cqi, 21px); }
+  .flank.left .challenge-plate { margin: 0; padding: 4px; width: 100%; }
+  .flank.left .pegboard { grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; gap: 4px; }
+  .flank.left .pegboard .label { font-size: 12px; }
+  .flank.left .pegs { grid-template-columns: repeat(7, 4vw); gap: 2px; padding: 3px; margin: 0; }
+  .flank.left .peg { width: 4vw; height: 4vw; }
+  .flank.left .purse { grid-area: 1 / 3; display: flex; flex-direction: column; gap: 2px; }
+  .flank.left .coin-pile { display: none; }
+  .flank.left #money { font-size: 24px; }
+  .flank.left .bag-key { grid-area: 2 / 3; width: 100%; min-width: 0; padding: 2px; gap: 3px; }
+  .flank.left .fitting-mount { grid-column: 1/-1; display: flex; justify-content: center; }
+  .flank.left .fitting { width: 48px; height: 42px; flex: none; }
+  .flank.right .drawer { grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding-top: 12px; }
+  .drawer .trough { grid-area: 1 / 1 / 2 / -1; width: 100%; padding: 6px 0; }
+  .drawer .hand { grid-template-columns: repeat(auto-fit,minmax(min(17vw,72px),1fr)); min-height: 0; grid-auto-rows: auto; justify-items: center; gap: 6px 0; }
+  :root .instrument .drawer .hand .card { width: min(100%, 72px); }
+  .instrument .drawer .hand:has(> .card:nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .instrument .drawer .hand .card .name {
+    max-width: 100%;
+    padding-inline: 1px;
+    font-size: clamp(10px, 2.8vw, 11.5px);
+    letter-spacing: .025em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .drawer .hand .card .stone-art { width: min(14vw,60px); height: min(14vw,60px); }
+  .relic-rack { max-width: 100%; }
+  .relic-rack .medals { display: flex; flex-wrap: wrap; justify-content: center; }
+}
+
+/* Short phones keep the numeric indicators, with room to tap the board and the hand. */
+@media (max-width: 659px) and (max-height: 735px) {
+  .instrument .pediment .gauge > svg, .instrument .flank.left .pegs { display: none; }
+  .instrument .pediment .tally .gauge-label { grid-row: 1 / 3; align-self: center; }
+  .instrument .pediment .odometer { grid-template-columns: auto auto; align-items: center; gap: 4px; }
+  .instrument .pediment .reckon-slip { grid-column: 1/-1; margin: 0; }
+  .instrument .flank.left .bag-key .pouch { display: none; }
+  .instrument .flank.left .bag-key span { white-space: nowrap; }
+  .instrument .flank.left .bag-key b { font-size: 17px; }
+}
+
+/* On the shortest portrait screens the device description follows the hand. */
+@media (max-width: 659px) and (max-height: 640px) {
+  .instrument .works {
+    grid-template-columns: var(--status-columns);
+    align-items: center;
+    gap: 4px;
+  }
+  .instrument .works .flank.left { display: contents; }
+  .instrument .works .stage :is(.frame, .hurry-hint) { grid-area: 3 / 1 / 4 / -1; }
+  .instrument .works .flank.right .drawer { grid-area: 4 / 1 / 5 / -1; }
+  .instrument .works .fitting-mount { grid-row: 5; }
+  .instrument .works .stage .relic-tray { grid-area: 6 / 1 / 7 / -1; }
+  .instrument .works .flank.right :is(.relic-rack, .flank-keys) { grid-column: 1/-1; }
+}
+
+/* Long mills keep one subtotal per stone. Open a stone to trace its individual plays. */
+.reckon-lines .r-plays summary {
+  cursor: pointer;
+  padding-block: 5px;
+  color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reckon-lines .r-plays ol { margin: 0 0 6px; padding: 0; }
+.reckon-lines .r-plays li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-left: 2px solid var(--ash);
+  font-size: 16px;
+}
+.reckon-lines .r-plays li:nth-child(odd) { background: rgba(59, 42, 29, .06); }
+.reckon-lines .r-plays .fig { font-family: var(--figure); font-size: 14px; }
+.reckon-lines .r-plain small { display: block; color: var(--umber); font: 16px/1.2 var(--text); }
+.reckon-purse b { white-space: nowrap; }
+@media (max-width: 560px) {
+  .reckon-sheet:not(.case-sheet) { padding-inline: 12px; }
+  .reckon-sheet:not(.case-sheet) > .hand-eyebrow { padding-right: 54px; }
+  .reckon-lines td.who { white-space: normal; }
+  .reckon-lines td.how { width: auto; }
+  .reckon-kept li, .reckon-purse li { flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; }
+}
+
+/* Relic inspection shares the board's coordinate system and never takes a click. */
+.relic-link { display: none; fill: none; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; }
+.relic-link.inspected, .relic-link.paying { display: inline; }
+.relic-link .partner { stroke-width: 1.45; stroke-dasharray: 1.6 1.4; }
+.relic-link.opposition .partner, .relic-link.opposition .facet { stroke: var(--rubric, var(--oxblood)); }
+.relic-link .facet { stroke-width: .65; }
+.relic-link.thread .partner { stroke-dasharray: none; }
+.relic-link.thread circle { stroke-width: .55; }
+.relic-link .silk { stroke-width: .76; stroke-dasharray: .2 1.15; }
+.relic-link.paying { stroke-width: 1.45; }
+.table[data-omen] .relic-link { stroke: #f9d179; }
+.table[data-omen] .relic-link.opposition :is(.partner, .facet) { stroke: #ffb4a6; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="still"]) .relic-link.paying .silk { animation: thread-pulse .75s linear infinite; }
+}
+@keyframes thread-pulse { to { stroke-dashoffset: -5.4; } }
+
+/* A slip of paper for an exact relic forecast, kept clear of the move. */
+:root .face .forecast.relic-forecast {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 56%;
+  translate: -50% -50%;
+  transform: rotate(-1deg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  padding: .35em .68em .45em;
+  font: 500 clamp(13px, calc(var(--face) * .029), 18px)/1.1 'EB Garamond', serif;
+  color: var(--print, var(--lacquer));
+  background: var(--leaf, var(--bone));
+  border: 3px double currentColor;
+  box-shadow: 2px 3px 0 #27180c38;
+}
+:root .face .forecast.relic-forecast b { font: 600 1.52em/1.12 'Bodoni Moda', serif; color: inherit; }
+:root .face .forecast.relic-forecast :is(span, i, em, strong) {
+  display: block;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+}
+:root .face .forecast.relic-forecast :is(strong, .fc-done) {
+  color: var(--rubric, var(--oxblood));
+  font-weight: 700;
+}
+:root .face .forecast.relic-forecast .fc-head { font-style: italic; }
+
+/*
+ * The Firmament: three rings of enamel that turn under four fixed lines (ringview.ts moves them, and
+ * carries everything standing on them round).
+ */
+.ring-turn { transform-origin: 50px 50px; transform-box: view-box; }
+.ring-band { fill: var(--lapis); opacity: .17; }
+.ring-turn[data-ring="1"] .ring-band { opacity: .27; }
+.ring-rim { fill: none; stroke: var(--lacquer); stroke-width: .34; }
+.ring-teeth { fill: none; stroke: var(--lacquer); stroke-width: .24; opacity: .75; }
+.ring-stars { fill: var(--gilt); stroke: var(--lacquer); stroke-width: .12; }
+.ring-join { fill: none; stroke: var(--lacquer); stroke-width: .14; stroke-dasharray: .5 .5; opacity: .7; }
+:is(.board-plate, .sigil-map) :is(.ring-stars, .ring-join, .ring-teeth) { display: none; }
+.board-plate .ring-rim { stroke-width: .8; }
+/* Before the stone is set: arrows along the ring it turns, and the ring's stones, small, where they would rest. */
+.turn-ghosts { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.turn-ghosts[hidden] { display: none; }
+.turn-ghosts svg:not(.stone-art) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.turn-ghosts svg > path { fill: var(--gilt); stroke: var(--lacquer); stroke-width: .3; stroke-linejoin: round; }
+.turn-ghosts i {
+  position: absolute; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; outline: 1.5px dashed var(--bone); outline-offset: 1px; box-shadow: 0 0 0 1px var(--lacquer);
+}
+.turn-ghosts .stone-shadow { display: none; }
+/* The Scribe's ink: a pale stone where it will be drawn, and how many placements or slides away it is. */
+.ink { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ink-mark { position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%); font-style: normal; }
+.ink-mark .stone-art { opacity: .3; }
+.ink-mark.due .stone-art { opacity: .58; }
+.ink-mark .stone-shadow { display: none; }
+.ink-mark::after { content: ""; position: absolute; inset: -4%; border-radius: 50%; border: 1.5px dashed var(--lacquer); }
+.ink-mark.due::after { border-style: solid; }
+.ink-mark b {
+  position: absolute; right: -16%; bottom: -16%; min-width: 1.35em; padding: 0 2px; border-radius: 1em;
+  background: var(--bone); color: var(--lacquer); border: 1px solid var(--lacquer);
+  font: 700 13px/1.25 var(--figure); text-align: center;
+}
+.face.board-labyrinth .ink-mark { width: 6.4%; }
+.den-strip { flex-basis: 100%; }
+.strip-row { display: flex; gap: 14px; align-items: flex-start; }
+.strip-row .sigil-map { flex: none; width: 118px; margin: 0; }
+.strip-point {
+  position: absolute; z-index: 1; width: 19px; height: 19px; transform: translate(-50%, -50%); border-radius: 50%;
+  display: grid; place-items: center; background: #3b2a1d; color: #f3e8cc; border: 1px solid #17120d;
+  font: 700 12px/1 var(--figure); font-style: normal;
+}
+.strip-point.red { background: #8e2c22; }
+.strip-point.blue { background: #24466f; }
+.strip-point.green { background: #2f6b57; }
+.slots.more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slots.more .slot-art { width: calc(var(--art) * .78); height: calc(var(--art) * .78); }
+@media (max-width: 659px) {
+  .slots.more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slots.more .slot-art { width: var(--art); height: var(--art); }
+}
+.hush-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.instrument-art .quill { animation: none; }
+.fitting-mount.awake .instrument-art .quill { animation: quill-write 520ms ease-in-out; }
+@keyframes quill-write { 25% { transform: rotate(-7deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .fitting-mount.awake .instrument-art .quill { animation: none; } }

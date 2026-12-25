@@ -1,7 +1,7 @@
 import { RELIC_ART } from './relic-art';
 import { RELIC_DEFS } from '../game/defs';
 import type { AuspiceKind, EngravingId, IntrinsicId, Rarity, RelicId, ServiceId, StoneType } from '../game/types';
-import { INK, type InkName } from './palette';
+import { ENAMEL, INK, type InkName } from './palette';
 import { hash, rand, roughArc, roughCircle, roughLine, roughPoly, type Pt, type Rand } from './rough';
 import { LOOK_NEW } from '../look';
 import { fetchRelicBook, relicBook, relicBookFailed } from './relics/shelf';
@@ -72,8 +72,11 @@ export const STONE_SIGILS: Record<StoneType, Prim[]> = {
   amber: [C(12, 13, 7.4), P(8, 6, 16, 6, 12, 2), D(12, 13, 1.4)],
   jasper: [C(12, 12, 8.2), L(4.4, 9, 19.6, 9), L(4.2, 12, 19.8, 12), L(4.4, 15, 19.6, 15)],
   topaz: [P(12, 2.2, 20.4, 8, 20.4, 16, 12, 21.8, 3.6, 16, 3.6, 8), D(12, 12, 1.5)],
+  lapis: [C(8.5, 12, 6.6), C(15.5, 12, 6.6), D(12, 12, 1.4)],
   obsidian: [P(12, 2, 22, 12, 12, 22, 2, 12), P(12, 6.5, 17.5, 12, 12, 17.5, 6.5, 12)],
   // A horseshoe magnet, its poles capped. Pulls a neighbor after it.
+  chalcedony: [C(12, 14, 3.2), A(12, 12, 8, 180, 465), O(4, 6, 4, 12, 9, 9), A(12, 12, 5.5, 201, 313)],
+  hematite: [L(4, 6, 12, 3), L(12, 3, 20, 6), L(20, 6, 18, 16), L(18, 16, 12, 21), L(12, 21, 6, 16), L(6, 16, 4, 6), L(12, 7, 12, 16), L(8, 10, 16, 10)],
   magnetic: [L(6, 3, 6, 13), L(18, 3, 18, 13), A(12, 13, 6, 0, 180), L(3.4, 6.5, 8.6, 6.5), L(15.4, 6.5, 20.6, 6.5)],
   // A jagged star, cracked through the middle. Scores hard, then flies apart.
   unstable: [P(...star(12, 12, 10.5, 5, 8)), O(9.5, 7.5, 12, 11, 10.5, 13, 13.5, 16.5)],
@@ -112,8 +115,8 @@ function crescent(cx: number, cy: number, r: number, bite: number): number[] {
 }
 
 /**
- * Auspices: the few points that favor the practitioner this Measure. Smaller and lighter than an
- * engraving, drawn in gilt beside the point rather than cut into it, and gone once they have acted.
+ * Auspices: the few points that favor the practitioner this Measure. Inlaid in gold beside
+ * the point and gone once they have acted.
  */
 export const AUSPICE_SIGILS: Record<AuspiceKind, Prim[]> = {
   // A wave over a still line: the water gives an action back.
@@ -130,8 +133,30 @@ export const AUSPICE_SIGILS: Record<AuspiceKind, Prim[]> = {
   confluence: [L(2, 2, 22, 22), L(22, 2, 2, 22), C(12, 12, 5), D(12, 12, 1.6)],
 };
 
-export function auspiceMark(kind: AuspiceKind, seed = 0): string {
-  return sigilSvg(AUSPICE_SIGILS[kind], { seed: hash(kind) + seed, weight: 1.8, amp: 0.2 }, 'auspice-art');
+// The board cuts have tapered ends and open counters to keep the drawings legible at
+// playing size. Coordinates follow the 24-unit sigils on the Workshop's stencils.
+const goldCuts: Record<AuspiceKind, string> = {
+  tide: 'M1 14Q5 3 13 10Q18 14 23 6Q20 18 11 13Q6 9 1 14ZM2 18Q12 16 22 18Q12 21 2 18Z',
+  lamp: 'M13 1C13 5 17 6 16 10Q15 14 12 14C5 13 8 7 13 1ZM12 7Q9 11 12 12Q14 11 12 7ZM2 14Q12 19 22 14Q20 20 14 20L17 22H7L10 20Q4 20 2 14Z',
+  purse: 'M7 2Q12 4 17 2L14 7H10ZM9 8H15C18 12 25 19 18 21Q12 23 6 21C-1 19 6 12 9 8ZM10 11Q2 20 12 19Q22 20 14 11ZM12 12L14 15L12 17L10 15Z',
+  seed: 'M12 15C11 9 6 12 3 4Q11 3 12 9Q13 2 22 2Q21 9 15 10L14 15C20 21 11 26 8 20Q6 16 12 15ZM12 17A1.7 1.7 0 1 0 12.1 17Z',
+  current: 'M1 9Q5 3 11 6Q15 8 18 5Q16 11 10 9Q5 7 1 9ZM1 16Q5 10 11 13Q14 14 17 13L15 10L23 13L16 20L17 16Q14 17 10 16Q5 14 1 16Z',
+  confluence: 'M2 2L9 7Q12 5 15 7L22 2L17 9Q19 12 17 15L22 22L15 17Q12 19 9 17L2 22L7 15Q5 12 7 9ZM12 8.5A3.5 3.5 0 1 0 12.1 8.5ZM12 10L14 12L12 14L10 12Z',
+};
+
+export function auspiceMark(kind: AuspiceKind, seed = 0, surface: 'page' | 'board' = 'page'): string {
+  if (surface === 'page') return sigilSvg(AUSPICE_SIGILS[kind], { seed: hash(kind) + seed, weight: 1.8, amp: 0.2 }, 'auspice-art');
+
+  // The light catches the lower lip of the recess. Only the cut itself holds gold.
+  const d = goldCuts[kind];
+  return `<svg class="auspice-art" data-engraved viewBox="-1 -1 26 26" fill-rule="evenodd" stroke-linejoin="round" aria-hidden="true">
+    <path d="${d}" transform="translate(.4 1)" fill="${ENAMEL.light}" stroke="${ENAMEL.light}" stroke-width="1.7"/>
+    <path d="${d}" stroke="${INK.umber}" stroke-width="1.4" fill="${ENAMEL.rim}"/>
+    <g transform="translate(.1 .5)">
+      <path d="${d}" fill="${ENAMEL.gold}" opacity=".8"/>
+      <path d="${d}" fill="${ENAMEL.light}" opacity=".64" style="clip-path:polygon(0 54%,100% 10%,100% 27%,0 71%)"/>
+    </g>
+  </svg>`;
 }
 
 export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
@@ -166,6 +191,16 @@ export const ENGRAVING_SIGILS: Record<EngravingId, Prim[]> = {
   palimpsest: [L(4, 6, 20, 6), L(4, 12, 20, 12), L(4, 18, 20, 18), L(6, 4, 16, 20)],
   crucible: [P(6, 5, 18, 5, 16, 12, 18.5, 20, 5.5, 20, 8, 12), L(9, 12, 15, 12)],
   // Two holes, and the way between them.
+  forge: [P(2,6,22,6,17,12,14,12,14,17,19,20,5,20,10,17,10,12,7,12), L(12,1,12,4)],
+  spring: [O(5,21,19,18,5,15,19,12,5,9,12,6), D(12,3,2)],
+  pyre: [L(3,21,21,16), L(3,16,21,21), P(7,14,5,9,9,11,12,2,17,9,16,14), F('oxblood',10,14,12,9,14,14)],
+  whirlpool: [A(12,12,9.5,30,190), A(12,12,9.5,210,370), A(12,12,6,120,280), A(12,12,6,300,460), D(12,12,2)],
+  orchard: [O(6,21,12,18,18,21), L(12,4,12,18), O(4,10,12,15,20,10), C(5,7,3), C(19,7,3), D(12,4,2.5)],
+  crossroads: [L(2,12,22,12), L(12,2,12,22), P(12,6,18,12,12,18,6,12), D(12,12,1.4)],
+  bell: [P(3,17,6,12,6,8,9,5,15,5,18,8,18,12,21,17), C(12,3,1.5), D(12,20,1.6)],
+  doppelganger: [C(9,12,7.5), C(15,12,7.5), D(6,12,1.2), D(18,12,1.2)],
+  reversal: [O(3,7,21,7,16,2), O(21,17,3,17,8,22), L(21,7,16,12), L(3,17,8,12)],
+  aqueduct: [L(2, 7, 22, 7), L(2, 10, 22, 10), A(7.5, 17, 4.5, 180, 360), A(16.5, 17, 4.5, 180, 360), L(3, 17, 3, 20), L(12, 17, 12, 20), L(21, 17, 21, 20), O(3, 3, 7, 4, 12, 3, 17, 4, 21, 3)],
   wormhole: [C(6, 17.5, 3.5), C(18, 6.5, 3.5), D(6, 17.5, 1.1), D(18, 6.5, 1.1), O(8.6, 15.2, 10.5, 11.5, 13.5, 12.5, 15.4, 8.8)],
   // A hand glass, with a glint across it.
   'looking-glass': [C(12, 9, 6.8), A(12, 9, 4.2, 195, 255), L(12, 15.8, 12, 22), L(9.5, 22, 14.5, 22)],
@@ -209,6 +244,11 @@ export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
     D(9, 10, 1.25), D(13, 10, 1.25), O(18, 5, 20, 9, 20, 16),
   ],
   eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
+  malachite: [P(12, 2, 21, 10, 12, 22, 3, 10), P(12, 7, 16, 11, 12, 16, 8, 11), D(12, 11, 1)],
+  // A nodule with its top knocked off, and three crystals standing in it.
+  geode: [P(2.5, 14, 7.5, 15.5, 12, 14, 16.5, 15.5, 21.5, 14, 19, 20.5, 12, 22, 5, 20.5), O(8.5, 14, 8.5, 6.5, 12, 2, 15.5, 6.5, 15.5, 14), L(12, 2, 12, 14), O(6, 14.5, 3.5, 9, 5, 6, 8.5, 9), O(18, 14.5, 20.5, 9, 19, 6, 15.5, 9)],
+  // One face for three beasts: a lion's, with a goat's horns and a serpent under the chin.
+  chimera: [P(8, 8, 16, 8, 17.5, 12, 15, 17, 9, 17, 6.5, 12), O(8, 8, 6.5, 4, 2, 3.5, 2.5, 7), O(16, 8, 17.5, 4, 22, 3.5, 21.5, 7), D(9.8, 11.4, 1), D(14.2, 11.4, 1), L(10.8, 14.4, 13.2, 14.4), O(4, 17, 7, 21, 15, 21.5, 18.5, 18, 21, 16)],
   // A crescent moon, and the two marks it gathers.
   moonstone: [P(...crescent(10.5, 12, 8.4, 4.2)), D(19.5, 8, 1.3), D(19.5, 16, 1.3)],
   // A dark disk with its corona: the light around what it has taken in.
@@ -305,9 +345,38 @@ export function stoneSigil(type: StoneType, style: SigilStyle = {}, className?: 
   return sigilSvg(STONE_SIGILS[type], { seed: hash(type), ...style }, className);
 }
 
+// Full silhouettes for the Workshop cuts. Older saves use the same recessed edge
+// around the original line drawings, including the Chromatic Seal's three inks.
+const boardCuts: Partial<Record<EngravingId, string>> = {
+  forge: 'M1 6H23Q21 12 15 13Q14 18 20 19V21H4V19Q10 18 9 13Q3 12 1 6ZM5 8Q12 15 19 8ZM12 0L14 3L12 5L10 3Z',
+  crossroads: 'M12 0L14 6L18 10L24 12L18 14L14 18L12 24L10 18L6 14L0 12L6 10L10 6ZM12 7L7 12L12 17L17 12ZM12 10L14 12L12 14L10 12Z',
+  bell: 'M10 4C8 0 16 0 14 4C21 6 17 12 22 17Q12 20 2 17C7 12 3 6 10 4ZM6 16H18C15 13 18 6 12 6S9 13 6 16ZM9 20H15Q12 25 9 20Z',
+  wormhole: 'M9 14Q10 10 13 10C11 -1 27 0 22 10Q20 14 15 11Q12 12 11 15C15 26 -3 24 2 15Q4 11 9 14ZM18 4A3 3 0 1 0 18.1 4ZM6.5 14.7A3 3 0 1 0 6.6 14.7Z',
+  'looking-glass': 'M10 17A8 8 0 1 1 14 17L16 23H8ZM12 3.5A5.7 5.7 0 1 0 12.1 3.5ZM8 11Q7 5 14 5Q10 6 8 11Z',
+  spring: 'M12 1Q17 7 12 7Q7 7 12 1ZM7 8Q31 10 12 14Q4 15 13 16C28 19 12 22 4 22L16 19Q-7 15 11 12Q19 11 7 8Z',
+  palimpsest: 'M1 6Q7 3 23 5Q17 8 1 6ZM1 12Q7 9 23 11Q17 14 1 12ZM1 18Q7 15 23 17Q17 20 1 18Z',
+  pyre: 'M3 22L12 20L21 22L22 20L17 19L22 17L21 15L12 18L3 15L2 17L7 19L2 20ZM7 14Q2 11 6 5Q6 9 9 9Q8 5 13 0Q13 5 17 7L18 4Q22 11 16 14Q17 11 12 7Q8 12 10 15Z',
+  whirlpool: 'M1 15C-1 3 14 -4 21 7C13 1 3 6 1 15ZM23 9C25 21 10 28 3 17C11 23 21 18 23 9ZM6 15Q6 4 17 8Q9 8 6 15ZM18 9Q18 20 7 16Q15 16 18 9ZM12 10A2 2 0 1 0 12.1 10Z',
+  orchard: 'M11 11L12 5L13 11L22 9L14 14Q13 19 21 21L12 20L3 21Q11 19 10 14L2 9ZM5 3A3 3 0 1 0 5.1 3ZM19 3A3 3 0 1 0 19.1 3ZM12 0A2 2 0 1 0 12.1 0Z',
+  prismatic: 'M12 0L13.5 5L20 17L24 21L18 19H6L0 21L4 17L10.5 5ZM12 7L7 17H17ZM12 11L14 14L12 16L10 14Z',
+  sanctuary: 'M12 1L22 8L18 21H6L2 8ZM12 4L5 9L8 19H10V15Q12 11 14 15V19H16L19 9Z',
+  echo: 'M2 8A11 11 0 1 1 2 16L4 16A9 9 0 1 0 4 8ZM5.6 9A7 7 0 1 1 5.6 15L8 15A5 5 0 1 0 8 9ZM10 10A3 3 0 1 1 10 14Q14 12 10 10Z',
+};
+
 /** An engraving mark. Coloured by CSS (currentColor), so it can light up. */
-export function engravingMark(id: EngravingId, seed = 0): string {
-  return sigilSvg(ENGRAVING_SIGILS[id], { seed: hash(id) + seed, weight: 2.1, amp: 0.25 }, 'engrave-art');
+export function engravingMark(id: EngravingId, seed = 0, surface: 'page' | 'board' = 'page'): string {
+  const style = { seed: hash(id) + seed, amp: 0.25 };
+  if (surface === 'page') return sigilSvg(ENGRAVING_SIGILS[id], { ...style, weight: 2.1 }, 'engrave-art');
+
+  const d = boardCuts[id];
+  const slash = id === 'palimpsest' ? '<path d="M5 1Q13 9 18 23Q10 15 5 1Z"/>' : '';
+  const shape = d ? `<path d="${d}"/>${slash}` : null;
+  const cut = shape
+    ? `<g fill="${ENAMEL.light}" transform="translate(.5 1.2)">${shape}</g>
+       <g fill="currentColor">${shape}</g>
+       <g fill="${INK.brass}" opacity=".34" transform="translate(.25 .8)">${shape}</g>`
+    : drawSigil(ENGRAVING_SIGILS[id], { ...style, weight: 2.3, depth: 1, cut: ENAMEL.light });
+  return `<svg class="engrave-art" data-engraved viewBox="-1 -1 26 26" fill-rule="evenodd" aria-hidden="true">${cut}</svg>`;
 }
 
 /** Enamel colors follow the Workshop labels. The silhouette also identifies each tier. */
@@ -358,9 +427,9 @@ export function relicMedallion(id: RelicId, seed = 0): string {
   }
   const rarity = RELIC_DEFS[id].rarity;
   const scale = rarity === 'legendary' ? .81 : .9;
-  const tint = id === 'scarlet-seal' || id === 'crimson-harvest' ? '#ff987e'
-    : id === 'indigo-seal' || id === 'blue-moon' ? '#9edbff'
-    : id === 'jade-seal' || id === 'emerald-ledger' ? '#a0f1a7' : settings[rarity].ink;
+  const tint = id === 'scarlet-seal' || id === 'crimson-harvest' || id === 'bloodline' || id === 'the-red-king' ? '#ff987e'
+    : id === 'indigo-seal' || id === 'blue-moon' || id === 'the-undertow' || id === 'the-blue-hour' ? '#9edbff'
+    : id === 'jade-seal' || id === 'emerald-ledger' || id === 'the-golden-bough' || id === 'the-merchant-king' ? '#a0f1a7' : settings[rarity].ink;
   const illustration = RELIC_ART[id];
   const offset = (rand(hash(id) + seed)() * .25 + .75).toFixed(2);
   return `<svg class="medallion rarity-${rarity}" viewBox="0 0 32 33.5" aria-hidden="true"${standIn}>

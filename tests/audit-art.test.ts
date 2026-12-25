@@ -35,7 +35,7 @@ const CUTS: StoneType[] = ['golden', 'ruby', 'sapphire', 'emerald'];
 
 /** The bezel's marks as one look draws them, read back out of the stone's markup. */
 function bezelMarks(draw: typeof stoneSvg, rarity: Rarity) {
-  const svg = draw({ id: `prism-${rarity}`, color: 'prismatic', type: 'golden', intrinsic: 'mirror', rarity, enhancements: CUTS, baseValue: 38 });
+  const svg = draw({ id: `prism-${rarity}`, color: 'prismatic', type: 'golden', intrinsic: 'mirror', rarity, enhancements: CUTS.slice(1), baseValue: 38 });
   const beadGroup = svg.match(/stroke-width="0\.45">((?:<path d="[^"]+"\/>)+)<\/g>/)?.[1] ?? '';
   const beads = [...beadGroup.matchAll(/d="([^"]+)"/g)].map((m) => middle(points(m[1])));
   const strokes = (re: RegExp) => [...(svg.match(re)?.[1] ?? '').matchAll(/M([^ML]+)L([^ML]+)/g)].map((m) => [points(m[1])[0], points(m[2])[0]]);

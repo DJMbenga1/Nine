@@ -93,7 +93,7 @@ describe('two purchases in quick succession', () => {
   it('lets the second reach finish: the first arm, overtaken, stops without clearing the shared arm', () => {
     // Each sale's arm runs its own frames over the one #snatch drawing and the den's `grabbing`; the
     // first, ending, emptied the drawing and took `grabbing` off while the second was still reaching.
-    const snatch = block(createView, 'function snatch(kind: WareKind, offer: number) {');
+    const snatch = block(createView, 'function snatch(');
     const serial = snatch.match(/const (\w+) = \+\+(\w+);/);
     expect(serial).toBeTruthy();
     const [, mine, counter] = serial as RegExpMatchArray;

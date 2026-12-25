@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { INSTRUMENT_IDS } from '../src/game/instruments';
+import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from '../src/game/instruments';
+import { PRINT } from '../src/art/engraved/kit';
+import { egDevice } from '../src/art/engraved/devices';
 import { deviceArt, hasDevice } from '../src/art/devices';
 import { pathBox, trimTo } from '../src/art/devices/kit';
 import { ENAMEL, INK } from '../src/art/palette';
@@ -12,7 +14,45 @@ const MOVING: Record<string, string[]> = {
   automaton: ['gear heart', 'wind-key'],
   prism: ['ray r1', 'ray r2', 'ray r3'],
   reckoner: ['bead'],
+  scribe: ['quill'],
 };
+
+describe('hand-colored devices in the Engraved edition', () => {
+  it('uses the plate inks, keeps each working part and scopes every field to its own copy', () => {
+    const washes = {
+      astrolabe: ['blue', 'brass'],
+      carillon: ['green', 'wood', 'brass'],
+      balance: ['blue', 'umber', 'brass'],
+      automaton: ['wood', 'brass'],
+      prism: ['glass', 'red', 'green', 'blue'],
+      reckoner: ['wood', 'brass'],
+      scribe: ['wood', 'brass', 'red', 'blue', 'green'],
+    };
+    for (const id of [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS]) {
+      const svg = egDevice(id);
+      expect(svg).toContain('data-engraved');
+      expect(svg).not.toMatch(/NaN|undefined|Infinity|§/);
+      expect(svg).toContain(PRINT);
+      expect(svg).not.toMatch(/<filter|gradient|<image/i);
+      for (const color of Object.values(ENAMEL)) expect(svg, id).not.toContain(color);
+      for (const field of washes[id]) expect(svg, id).toContain(`finish-${field})`);
+      const copy = egDevice(id);
+      for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) {
+        expect(svg).toContain(`id="${ref}"`);
+        expect(copy).not.toContain(`id="${ref}"`);
+      }
+      const parts = id === 'automaton' ? ['gear', 'wind-key'] : MOVING[id];
+      for (const part of parts) expect(svg, id).toContain(`class="${part}"`);
+    }
+  });
+
+  it('gives the three beams the same cuts as the stones on the Study board', () => {
+    const svg = egDevice('prism');
+    for (const [color, angle] of [['red', 90], ['blue', 0], ['green', 45]]) {
+      expect(svg).toMatch(new RegExp(`finish-${color}"[^>]+patternTransform="rotate\\(${angle}\\)`));
+    }
+  });
+});
 
 describe('the devices, engraved as instruments', () => {
   it('draws every device the table can be fitted with', () => {

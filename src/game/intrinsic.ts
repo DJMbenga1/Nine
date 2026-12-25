@@ -1,5 +1,5 @@
-import { BALANCE, BASE_VALUE } from './defs';
-import { nextInt } from './rng';
+import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
+import { nextInt, nextRng, shuffle } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
 
 export interface IntrinsicDef {
@@ -16,6 +16,12 @@ export const MOON_CHARGES = 2;
 export function moonFactor(charges: number): number {
   return charges >= 2 ? 4 : charges === 1 ? 2 : 1;
 }
+
+export const MALACHITE_PRICE = 5;
+export const PEARL_GROWTH = 10;
+
+/** Scoring actions a sealed Geode needs before it opens, and the base value it gains then. */
+export const GEODE = { cracks: 3, growth: 20, hammered: { cracks: 1, growth: 40 } } as const;
 
 export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
   stone: {
@@ -35,13 +41,13 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'ruby',
     name: 'Pearl',
     rarity: 'uncommon',
-    ability: 'Gains +5 base value whenever it scores, or +15 in a Restoration. The new value counts from its next scoring.',
+    ability: `Permanently gains +${PEARL_GROWTH} base value each time it scores. Growth applies after the action.`,
   },
   ember: {
     id: 'ember',
     name: 'Ember',
     rarity: 'uncommon',
-    ability: 'When it scores, it scores three times. Then it burns out: it leaves the board until the Measure ends.',
+    ability: 'Ember scores three times, then leaves the board until the Measure ends. An Eternal repeat adds one score.',
   },
   trickster: {
     id: 'trickster',
@@ -53,48 +59,71 @@ export const INTRINSIC_DEFS: Record<IntrinsicId, IntrinsicDef> = {
     id: 'mirror',
     name: 'Mirror',
     rarity: 'rare',
-    ability: 'When it scores in a mill, it uses the ability of the stone before it in that mill, or of the stone after it when the one before is missing, a plain Stone or a Mirror. A line reads left to right, top to bottom, and from the outside in, and a crooked line from one end round its corner to the other. It borrows the ability for scoring only: never base value, color or inscriptions, and it never glides, swaps or leaves a ghost.',
+    ability: 'Copies a neighbor’s scoring ability and borrows its base value if higher. Looks along its own line, trying the previous stone first. Never copies another Mirror.',
   },
   crown: {
     id: 'crown',
     name: 'Crown',
     rarity: 'rare',
-    ability: 'A mill formed through a Crown scores ×2 when the Crown is in two standing mills at once.',
+    ability: 'Each mill formed through this Crown scores ×2 if another mill also passes through it. In a Linked Mill, the Crown must be the shared stone.',
   },
   void: {
     id: 'void',
     name: 'Void',
     rarity: 'rare',
-    ability: 'Triples its own points when it is the only Void in its mill. It can glide.',
+    ability: 'Triples its own points if it is the only Void on its line, even in a larger formation. It can glide.',
   },
   eternal: {
     id: 'eternal',
     name: 'Eternal',
     rarity: 'legendary',
-    ability: 'When it scores in a direct mill, every other stone in that mill scores again, once. Those extra scorings make no stone score again.',
+    ability: 'Every other stone in any formation this Eternal completes or supports scores again once. Count shared stones once. These repeats cannot start another repeat.',
   },
   phantom: {
     id: 'phantom',
     name: 'Phantom',
     rarity: 'legendary',
-    ability: 'When it slides, it leaves a ghost on the point it left, with its color and base value, until the end of your next action. The ghost can form mills, cannot move, and has no inscriptions.',
+    ability: 'When Phantom slides, it leaves a stationary ghost with its color, base value and all its inscriptions. The ghost can form mills and fades at the end of your next action.',
   },
   moonstone: {
     id: 'moonstone',
     name: 'Moonstone',
     rarity: 'rare',
-    ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next direct mill through a Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Charges last until the Measure ends.`,
+    ability: `Each slide that forms no mill gives every Moonstone on the board a charge, up to ${MOON_CHARGES}. The next mill formed through this Moonstone scores ×2 with one charge or ×4 with two, and uses up all its charges. Older lines spend no charges. Unused charges expire at the end of the Measure.`,
+  },
+  malachite: {
+    id: 'malachite',
+    name: 'Malachite',
+    rarity: 'rare',
+    ability: `Once each Measure, when this stone scores, you may spend $${MALACHITE_PRICE} to permanently double its base value. The Moneylender’s Stone lowers the price to $3.`,
   },
   eclipse: {
     id: 'eclipse',
     name: 'Eclipse',
     rarity: 'legendary',
-    ability: 'When it is placed or slid to form a direct mill, it absorbs the other two stones of that mill and gains half their combined base value, rounded down. They leave the board until the Measure ends.',
+    ability: 'When placed or slid to form a mill, Eclipse absorbs its partners in each mill it forms and permanently gains 100% of their combined base value. They leave the board and return to the bag at full value when the Measure ends.',
+  },
+  geode: {
+    id: 'geode',
+    name: 'Geode',
+    rarity: 'rare',
+    ability: `Its nature is hidden. After the action in which it scores in a direct mill for the third time, it opens: it permanently gains +${GEODE.growth} base value and becomes another rare or legendary nature.`,
+  },
+  chimera: {
+    id: 'chimera',
+    name: 'Chimera',
+    rarity: 'rare',
+    ability: 'Each Measure it takes a different nature, with that nature’s ability, until the Measure ends. You learn which when the Measure begins.',
   },
 };
 
 
 export const INTRINSIC_IDS = Object.keys(INTRINSIC_DEFS) as IntrinsicId[];
+
+/** Nature-granting relics accept ordinary colors. Only the Undertome can pass a nature to a prism. */
+export function canGainNature(stone: Stone, inherited = false): boolean {
+  return intrinsicOf(stone) === 'stone' && (inherited || stone.color !== 'prismatic');
+}
 
 export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; price: number }[] = [
   { rarity: 'common', weight: 45, price: 3 },
@@ -102,6 +131,17 @@ export const SHOP_RARITY_WEIGHTS: readonly { rarity: Rarity; weight: number; pri
   { rarity: 'rare', weight: 17, price: 8 },
   { rarity: 'legendary', weight: 3, price: 12 },
 ];
+
+// As with relics, shift 15 percentage points from common to rare and legendary by IX.
+const NINTH_STOCK_WEIGHTS: Record<Rarity, number> = { common: 30, uncommon: 35, rare: 27, legendary: 8 };
+
+export function stockOfferWeights(round: number) {
+  const progress = workshopProgress(round);
+  return SHOP_RARITY_WEIGHTS.map(row => ({
+    ...row,
+    weight: row.weight + (NINTH_STOCK_WEIGHTS[row.rarity] - row.weight) * progress,
+  }));
+}
 
 /** Weights are relative inside one rarity. */
 export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: number }[]> = {
@@ -119,6 +159,9 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
     { id: 'crown', weight: 1 },
     { id: 'void', weight: 1 },
     { id: 'moonstone', weight: 1 },
+    { id: 'malachite', weight: 1 },
+    { id: 'geode', weight: 1 },
+    { id: 'chimera', weight: 1 },
   ],
   legendary: [{ id: 'eternal', weight: 1 }, { id: 'phantom', weight: 1 }, { id: 'eclipse', weight: 1 }],
 };
@@ -126,26 +169,70 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
 /** Shop stones are naturally prismatic this often, out of 100. */
 export const SHOP_PRISMATIC_PERCENT = 5;
 
+/** The natures a Geode can open into, and those a Chimera can take: never one of these two, never a plain Stone. */
+const WONDERS = INTRINSIC_IDS.filter((id) => !['stone', 'geode', 'chimera'].includes(id));
+const RARE_WONDERS = WONDERS.filter((id) => ['rare', 'legendary'].includes(INTRINSIC_DEFS[id].rarity));
+
+/** The seed and the stone decide what lies inside, so it is the same however and whenever it is opened. */
+export function geodeNature(seed: number, stoneId: string): IntrinsicId {
+  return RARE_WONDERS[nextInt(mysteryRng(seed, stoneId, 0x6e0de), RARE_WONDERS.length).value];
+}
+
+/**
+ * What a Chimera is this Measure. It walks a shuffled list of natures, so it never repeats one until it
+ * has been them all. The Bestiary leaves only the rare and legendary ones in the list.
+ */
+export function chimeraNature(seed: number, stoneId: string, round: number, bestiary = false): IntrinsicId {
+  const pool = bestiary ? RARE_WONDERS : WONDERS;
+  const lap = Math.floor((round - 1) / pool.length);
+  const order = (n: number): IntrinsicId[] => {
+    const items = shuffle(mysteryRng(seed, stoneId, 0xc417 + n), pool).items;
+    // The first of a new lap must not repeat the last of the old one.
+    if (n > 0 && items[0] === order(n - 1).at(-1)) items.push(items.shift()!);
+    return items;
+  };
+  return order(lap)[(round - 1) % pool.length];
+}
+
+function mysteryRng(seed: number, stoneId: string, salt: number): Rng {
+  let hash = seed ^ salt;
+  for (const char of stoneId) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  // Neighboring ids and seeds differ in a few bits. Step past the first roll before reading one.
+  return nextRng({ state: hash >>> 0 }).rng;
+}
+
 const ORDINARY: readonly Color[] = ['red', 'blue', 'green'];
 
 export function intrinsicOf(stone: Pick<Stone, 'intrinsic'>): IntrinsicId {
   return stone.intrinsic ?? 'stone';
 }
 
+/** A stone's nature by name. A Chimera is named with the nature it has taken for the Measure. */
+export function natureName(stone: Pick<Stone, 'intrinsic' | 'chimera'>): string {
+  const name = INTRINSIC_DEFS[intrinsicOf(stone)].name;
+  return stone.chimera ? `${INTRINSIC_DEFS.chimera.name} (${name})` : name;
+}
+
 export function rarityOf(id: IntrinsicId): Rarity {
   return INTRINSIC_DEFS[id].rarity;
 }
 
+/** The natures of one rarity that can be dealt: all of them, or those `open` on the ladder. */
+export function openNatures(rarity: Rarity, open?: readonly IntrinsicId[]): readonly { id: IntrinsicId; weight: number }[] {
+  return open ? TYPE_WEIGHTS[rarity].filter(({ id }) => open.includes(id)) : TYPE_WEIGHTS[rarity];
+}
+
 /** A starting stone's nature, rolled at the rarities of the balance in play (out of 1000 in the default). */
-export function rollIntrinsic(rng: Rng): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
+export function rollIntrinsic(rng: Rng, open?: readonly IntrinsicId[]): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
   const rarity = weighted(rng, BALANCE.startingNatures);
-  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+  const picked = weighted(rarity.rng, openNatures(rarity.item.rarity, open));
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }
 
-export function rollStockStone(rng: Rng, id: string): { rng: Rng; stone: Stone; price: number } {
-  const rarity = weighted(rng, SHOP_RARITY_WEIGHTS);
-  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+export function rollStockStone(rng: Rng, id: string, round = 1, open?: readonly IntrinsicId[]): { rng: Rng; stone: Stone; price: number } {
+  const rarity = weighted(rng, stockOfferWeights(round));
+  // Advance past the retired affinity roll so the next hand (including the First Lesson) keeps its seed.
+  const picked = weighted(nextRng(rarity.rng).rng, openNatures(rarity.item.rarity, open));
   const color = rollShopColor(picked.rng);
   return {
     rng: color.rng,
@@ -170,11 +257,11 @@ function rollShopColor(rng: Rng): { rng: Rng; color: Color } {
 
 function weighted<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
   const total = rows.reduce((sum, row) => sum + row.weight, 0);
-  const drawn = nextInt(rng, total);
+  const drawn = nextRng(rng);
   let cursor = 0;
   for (const row of rows) {
     cursor += row.weight;
-    if (drawn.value < cursor) return { rng: drawn.rng, item: row };
+    if (drawn.value * total < cursor) return { rng: drawn.rng, item: row };
   }
   return { rng: drawn.rng, item: rows[rows.length - 1] };
 }
@@ -207,32 +294,22 @@ export function readingOrder(mill: readonly number[], points: readonly { x: numb
   return [ends[0], mill[1], ends[1]];
 }
 
-function copyable(stone: Stone | null): IntrinsicId | null {
-  if (!stone) return null;
-  const innate = intrinsicOf(stone);
-  if (innate === 'stone' || innate === 'mirror') return null;
-  return innate;
-}
-
 /**
  * The innate ability that fires for this stone.
  * A Mirror copies the preceding stone, or the following one when there is nothing before it to copy.
- * It never copies another Mirror or walks further than that one step. (Hall of Mirrors lends it the
- * copied stone's inscriptions too: see `borrowed` in scoring.)
+ * Keep the source so Mirror borrows from the same stone even if both neighbors have abilities.
  */
 export function innateAbility(
   stone: Stone,
   previous: Stone | null,
   next: Stone | null = null,
-  hall = false,
-): { ability: IntrinsicId | null; copied: boolean } {
+): { ability: IntrinsicId | null; copied: boolean; source?: Stone } {
   const own = intrinsicOf(stone);
   if (own !== 'mirror') return { ability: own === 'stone' ? null : own, copied: false };
-  // A Mirror copies the stone before it, or the one after it when there is nothing before to copy.
-  void hall;
-  const ahead = copyable(previous);
-  if (ahead) return { ability: ahead, copied: true };
-  const behind = copyable(next);
-  if (behind) return { ability: behind, copied: true };
+  for (const source of [previous, next]) {
+    if (!source) continue;
+    const ability = intrinsicOf(source);
+    if (ability !== 'stone' && ability !== 'mirror') return { ability, copied: true, source };
+  }
   return { ability: null, copied: true };
 }

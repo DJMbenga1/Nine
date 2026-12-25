@@ -3,7 +3,7 @@ import { EVEN, inPoly, lines, n2, pen, poly, pt, smooth, solid, toneLines } from
 import { sub } from '../../motifs';
 import type { FormationId } from '../../../game/types';
 import { FORMATION_ROWS } from '../../../game/defs';
-import { FONT, HAND, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, txt, type Tint } from '../kit';
+import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, TINT_WASH, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, stoneOutline, txt, type Tint } from '../kit';
 import { leafAhead } from '../../ahead';
 
 /**
@@ -12,8 +12,7 @@ import { leafAhead } from '../../ahead';
  *
  * The Ledger is a folding plate: one long leaf folded in three, opened out, the third page turned out
  * from the second. A running head over a double rule runs across all three; the title stands under it
- * on the first page and the key at the far end of the head, with a printer's fist. Each page is a row of
- * the Ledger's own (a line alone or beside another; the craft of a single action; the board as a whole),
+ * on the first page and the key at the far end of the head, with a printer's fist. The figures follow the printed bonuses,
  * three formations to a page, and each formation is a figure: its stones and grooves cut as plate II cuts
  * the board's, in a ruled cell raised by its hatched shadow and numbered, the way a geometry is engraved.
  *
@@ -125,11 +124,13 @@ const FIGURES: Record<FormationId, Figure> = {
       [7, 26, 'green'], [24, 26, 'green'], [41, 26, 'green'],
     ],
   },
-  // Three lines apart, no stone shared, and the balance between them dotted in.
-  equilibrium: {
-    grooves: [[[14, 5], [34, 5]], [[5, 9.5], [5, 28.5]], [[43, 9.5], [43, 28.5]]],
-    stones: [[14, 5, 'blue'], [24, 5, 'blue'], [34, 5, 'blue'], [5, 9.5, 'red'], [5, 19, 'red'], [5, 28.5, 'red'], [43, 9.5, 'red'], [43, 19, 'red'], [43, 28.5, 'red']],
-    dotted: [[24, 11], [36.5, 25], [11.5, 25], [24, 11]],
+  // A half-turn of the ring carries one green mill onto the other.
+  reflection: {
+    grooves: [[[8, 5], [40, 5], [40, 27], [8, 27], [8, 5]]],
+    stones: [[8, 5, 'green'], [24, 5, 'green'], [40, 5, 'green'], [8, 27, 'green'], [24, 27, 'green'], [40, 27, 'green']],
+    wells: [[8, 16], [40, 16]],
+    arrows: [[[18, 10], [15, 13], [14, 16], [15, 19], [18, 22]], [[30, 22], [33, 19], [34, 16], [33, 13], [30, 10]]],
+    dotted: [[24, 11], [28, 16], [24, 21], [20, 16], [24, 11]],
   },
   // One ring with a mill on each of its four sides.
   'perfect-ring': {
@@ -138,6 +139,25 @@ const FIGURES: Record<FormationId, Figure> = {
     dotted: Array.from({ length: 25 }, (_, i): Spot => [24 + Math.cos((i / 24) * Math.PI * 2) * 6.6, 16 + Math.sin((i / 24) * Math.PI * 2) * 6.6]),
   },
 };
+
+/** The same nine figures, cut more deeply to read in the crown of the score wheel. */
+export function formationCrest(id: FormationId): string {
+  const f = FIGURES[id];
+  const line = (points: Spot[]) => poly(points.map(([x, y]) => pt(x, y)));
+  const jewel = (x: number, y: number, tint: Tint) =>
+    `<path d="${poly(stoneOutline(tint, x, y, 4.1), true)}" fill="${TINT_WASH[tint]}" stroke="${PRINT}" stroke-width="1.2"/>
+     <circle cx="${x - 1}" cy="${y - 1}" r="1" fill="${LEAF}"/>`;
+  return plate(64, 64, `
+    <circle cx="32" cy="32" r="31" fill="${PIGMENT.gilt}" stroke="${PRINT}" stroke-width="2"/>
+    <circle cx="32" cy="32" r="28.5" fill="none" stroke="${PRINT}" stroke-dasharray="1 2"/>
+    <circle cx="32" cy="32" r="26" fill="${LEAF}" stroke="${PRINT}" stroke-width="1.4"/>
+    <g transform="translate(8 16)">
+      <path d="${f.grooves.map(line).join('')}" fill="none" stroke="${PRINT}" stroke-width="2"/>
+      ${f.dotted ? `<path d="${line(f.dotted)}" fill="${PIGMENT.gilt}" stroke="${PRINT}"/>` : ''}
+      ${(f.wells ?? []).map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${PRINT}"/>`).join('')}
+      ${f.stones.map(([x, y, tint]) => jewel(x, y, tint)).join('')}
+    </g>`, { className: 'formation-crest' });
+}
 
 /** A fine line of the engraver's with a closed head at its end, the way a diagram shows a thing moving. */
 function arrow(path: Pt[], r: Rand): string {
@@ -236,11 +256,26 @@ const leafOn = (x: number, y: number, w: number, h: number, seed: string) => loo
 const svgOf = (className: string, body: string) => plate(SW, SH, body, { className, preserve: 'none' });
 
 let ledgerDrawn = '';
+let ledgerOrder = '';
+
+/** On a narrow page each entry takes its own illustration from the folded plate. */
+export function egLedgerSketch(id: FormationId, index: number): string {
+  const { cols, rows, cell } = LEDGER;
+  const x = cols[Math.floor(index / 3)] + cell.dx;
+  const y = rows[index % 3] + cell.dy;
+  return `<svg class="sketch" viewBox="${x} ${y} ${cell.w} ${cell.h}" aria-hidden="true"><use href="#ledger-fig-${id}"/></svg>`;
+}
 
 /** The leaf under the Formation Ledger: a plate folded in three, opened out over plate II. */
-export function egLedgerLeaf(): string {
-  ledgerDrawn ||= leafAhead('ledger') ?? '';
-  if (ledgerDrawn) return ledgerDrawn;
+export function egLedgerLeaf(pages = FORMATION_ROWS): string {
+  const order = pages.flat().join(',');
+  if (ledgerDrawn && ledgerOrder === order) return ledgerDrawn;
+  // The leaf with the formations in their usual order may come drawn ahead (src/art/drawer.ts).
+  const ahead = order === FORMATION_ROWS.flat().join(',') ? leafAhead('ledger') : null;
+  if (ahead) {
+    ledgerOrder = order;
+    return (ledgerDrawn = ahead);
+  }
   const r = rand(hash('pw-ledger'));
   const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
   const page = L.w / 3;
@@ -260,15 +295,17 @@ export function egLedgerLeaf(): string {
   out += lines(`M${cols[0]} 39H${right}`, 0.8, PRINT) + lines(`M${cols[0]} 41H${right}`, 0.3, PRINT);
   // The figures, three to a page, each numbered in its cell's corner; a fine rule between one and the next.
   let n = 0;
-  FORMATION_ROWS.forEach((row, p) => {
+  pages.forEach((row, p) => {
     row.forEach((id, i) => {
       n += 1;
       const x = cols[p] + cell.dx;
       const y = rows[i] + cell.dy;
       out += hatchShadow(x, y, cell.w, cell.h, sub(r), 1.3);
+      out += `<g id="ledger-fig-${id}">`;
       out += `<rect x="${x}" y="${y}" width="${cell.w}" height="${cell.h}" fill="${MARK}"/>`;
       out += figure(id, x, y, cell.w, cell.h, sub(r));
       out += ruled(x, y, cell.w, cell.h, { width: 0.6, double: true, inset: 1.2 });
+      out += '</g>';
       out += figLabel(x + cell.w - 1, y - 1.6, String(n), 4);
       if (i > 0) out += lines(`M${cols[p]} ${rows[i] - 2}H${cols[p] + colW}`, 0.3, PRINT);
     });
@@ -278,6 +315,7 @@ export function egLedgerLeaf(): string {
   // At the head of the second page, the geometer's sign.
   out += dividers(L.x + page * 1.5, 60.5, sub(r));
   const note = marginNote('~~A week.~~ A winter, on the Bridge.', cols[0], 277.5, rand(hash('pw-ledger-note')), { size: 7, rotate: -1 });
+  ledgerOrder = order;
   ledgerDrawn = svgOf('ledger-plate', `<g color="${PRINT}">${out}</g>${note}`);
   return ledgerDrawn;
 }

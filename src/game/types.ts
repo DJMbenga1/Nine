@@ -1,13 +1,13 @@
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
-export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse';
+export type IntrinsicId = 'stone' | 'gold' | 'ruby' | 'ember' | 'mirror' | 'crown' | 'void' | 'eternal' | 'trickster' | 'phantom' | 'moonstone' | 'eclipse' | 'malachite' | 'geode' | 'chimera';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
-export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured';
+export type BoardId = 'classic' | 'weaver' | 'nexus' | 'labyrinth' | 'ascetic' | 'fractured' | 'firmament';
 
-export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner';
+export type InstrumentId = 'astrolabe' | 'carillon' | 'balance' | 'automaton' | 'prism' | 'reckoner' | 'scribe';
 
 /** Round counters and the Reckoner's permanent score. Wild ids are temporary and never copied onto a stone. */
 export interface InstrumentState {
@@ -18,10 +18,29 @@ export interface InstrumentState {
   knowledge: number;
   roundKnowledge: number;
   known: FormationId[];
+  /** The Scribe: the placements redrawn this Measure, in order. */
+  ink?: InkMark[];
+  /** The Scribe: every placement made this Measure, as it is written down. */
+  written?: InkMark[];
+  /** The Scribe: placements and slides taken this Measure. Ink answers some of them. */
+  strokes?: number;
+}
+
+/** One placement on The Scribe's strip. */
+export interface InkMark {
+  pos: number;
+  color: Color;
+}
+
+/** The strip a finished Measure left, and the placements circled on it, in the order they will be redrawn. */
+export interface ScribeStrip {
+  marks: InkMark[];
+  chosen: number[];
 }
 
 export interface InstrumentPulse {
   bonus: number;
+  exact?: string;
   label: string;
   mills: number[];
   note: string;
@@ -46,10 +65,22 @@ export type StoneType =
   | 'jasper'
   | 'topaz'
   | 'obsidian'
+  | 'hematite'
   | 'magnetic'
+  | 'chalcedony'
+  | 'lapis'
   | 'unstable';
 
 export type EngravingId =
+  | 'orchard'
+  | 'whirlpool'
+  | 'pyre'
+  | 'reversal'
+  | 'doppelganger'
+  | 'bell'
+  | 'crossroads'
+  | 'spring'
+  | 'forge'
   | 'empowered'
   | 'gilded'
   | 'royal'
@@ -70,17 +101,30 @@ export type EngravingId =
   | 'keystone'
   | 'palimpsest'
   | 'crucible'
+  | 'aqueduct'
   | 'wormhole'
   | 'looking-glass';
 
 export type RelicId =
+  | 'amber-resin'
+  | 'the-pyre'
+  | 'the-doppelganger'
+  | 'the-reversal'
+  | 'the-wake'
+  | 'the-polymath'
+  | 'the-reservoir'
+  | 'the-merchant-king'
+  | 'the-golden-bough'
+  | 'the-blue-hour'
+  | 'the-undertow'
+  | 'the-red-king'
+  | 'bloodline'
   | 'bookends'
   | 'crossroads'
   | 'outer-watch'
   | 'spindle'
   | 'corner-shop'
   | 'night-shift'
-  | 'first-light'
   | 'steady-hand'
   | 'courier'
   | 'empty-sleeve'
@@ -141,6 +185,7 @@ export type RelicId =
   | 'looking-glass'
   | 'common-man'
   | 'ferryman'
+  | 'the-winged-sandals'
   | 'secret-passage'
   | 'shopkeepers-favor'
   | 'last-rites'
@@ -174,6 +219,11 @@ export type RelicId =
   | 'the-rosetta-stone'
   | 'the-second-draft'
   | 'crown-of-rings'
+  | 'the-circlet'
+  | 'the-conjunction'
+  | 'the-philosophers-stone'
+  | 'the-opposition'
+  | 'three-principles'
   | 'threefold-pact'
   | 'the-menagerie'
   | 'the-unremarkable'
@@ -186,6 +236,12 @@ export type RelicId =
   | 'the-last-word'
   | 'the-inheritance'
   | 'the-collectors-eye'
+  | 'shopkeepers-ledger'
+  | 'ninth-notch'
+  | 'first-figure'
+  | 'wells-due'
+  | 'unwound-watch'
+  | 'accord'
   | 'the-unadorned'
   | 'the-single-cut'
   | 'the-lapidary'
@@ -202,6 +258,7 @@ export type RelicId =
   | 'crownless-fortune'
   | 'the-bargain'
   | 'small-fortune'
+  | 'the-grand-census'
   | 'the-hoarder'
   | 'the-dividend'
   | 'the-mint'
@@ -219,11 +276,59 @@ export type RelicId =
   | 'the-limners-brush'
   | 'the-phoenix'
   | 'the-inkwell'
+  | 'the-pelican'
+  | 'moneylenders-stone'
+  | 'the-penumbra'
+  | 'resonant-wire'
+  | 'black-testament'
+  | 'funeral-urn'
+  | 'the-censer'
+  | 'philosophers-cabinet'
+  | 'second-creation'
+  | 'multiplication'
+  | 'master-engraver'
   | 'the-undertaker'
   | 'the-chromatic-funeral'
   | 'the-changeling'
   | 'the-keystone'
+  | 'the-turnstile'
+  | 'the-abutments'
+  | 'the-memory-glass'
+  | 'the-silver-diptych'
+  | 'the-dichroscope'
+  | 'the-peacocks-tail'
+  | 'solomons-circle'
+  | 'the-golden-chain'
+  | 'the-plumb-line'
+  | 'the-twin-cupels'
+  | 'the-mended-vessel'
+  | 'the-moneychanger'
+  | 'the-pontifex'
+  | 'the-iris-glass'
+  | 'the-athanor'
+  | 'the-grafting-knife'
+  | 'the-rebis'
+  | 'the-tetraktys'
+  | 'the-stylite'
+  | 'the-plain-habit'
+  | 'the-illuminated-page'
+  | 'the-drained-flask'
+  | 'the-tarocchi'
+  | 'the-touchstone'
+  | 'torricellis-tube'
+  | 'the-moon-almanac'
+  | 'the-black-drop'
+  | 'the-lituus'
+  | 'the-sounding-board'
+  | 'the-full-lamp'
+  | 'the-assayers-hammer'
+  | 'the-bestiary'
+  | 'the-ninth-lamp'
+  | 'the-running-mill'
+  | 'the-taken-men'
+  | 'the-compass'
   | 'the-tripod'
+  | 'equilibrium'
   | 'the-tallow-candle'
   | 'the-copper-nail'
   | 'the-overflowing-chalice'
@@ -259,9 +364,9 @@ export type RelicId =
 export type MillColor = OrdinaryColor | 'trinity';
 
 /**
- * The nine formations. Six are standard: one of them names each scoring line (Double Mill,
- * Restoration, Exchange, Bridge, Linked Mill, Simple Mill, in that priority). Three are board
- * achievements, awarded beside them: Spectrum, Equilibrium and Perfect Ring.
+ * The nine formations. An action scores one. Three are board achievements and come first: Perfect
+ * Ring, Spectrum, Reflection, in that priority. Without one, the action's lines take the first of six
+ * standard formations: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill.
  */
 export type FormationId =
   | 'simple'
@@ -272,14 +377,14 @@ export type FormationId =
   | 'perfect-ring'
   | 'exchange'
   | 'bridge'
-  | 'equilibrium';
+  | 'reflection';
 
 export type ServiceId = 'carve' | 'cull' | 'dye' | 'replicate' | 'polish';
 
 export type DirectFormation = 'simple' | 'double' | 'linked' | 'restoration' | 'exchange' | 'bridge';
 
-/** Formations awarded for the board as a whole, beside a line's own formation. */
-export type BoardAchievementId = 'spectrum' | 'equilibrium' | 'perfect-ring';
+/** Formations awarded once for the board pattern, even if several lines complete it. */
+export type BoardAchievementId = 'spectrum' | 'reflection' | 'perfect-ring';
 
 export type Phase = 'playing' | 'shop' | 'victory' | 'defeat';
 
@@ -308,6 +413,9 @@ export type OmenId =
   | 'division'
   | 'extinguished'
   | 'black-sun'
+  | 'afterimage'
+  | 'borrowed-shelf'
+  | 'unfinished-figure'
   | 'hollow'
   | 'unwritten'
   | 'great-forgetting'
@@ -391,10 +499,14 @@ export interface Suppression {
   inscriptions: boolean;
   /** The Hollow: every relic is silent. */
   relics: boolean;
+  /** The Borrowed Shelf: a relic is silent until it has been returned. */
+  lent?: boolean;
+  /** The Closed Eye: each relic can answer one triggering action. */
+  relicsOnce?: boolean;
   /** The Unwritten: every engraving is silent. */
   engravings: boolean;
-  /** The Closed Eye and The Dissonance close the instrument; The Tarnish halves it. */
-  instrument: 'closed' | 'dimmed' | null;
+  /** The Tarnish and The Dissonance deactivate the device. */
+  instrument: 'closed' | null;
   /** The Great Silence, The Dissonance. */
   resonance: boolean;
   /** The Waning Moon: resonance retention is halved after every bonus. */
@@ -403,7 +515,7 @@ export interface Suppression {
   retriggers: boolean;
   /** The Great Forgetting removes every formation bonus; The False Geometry treats mastery as level 1. */
   formations: 'forgotten' | 'level-one' | null;
-  /** The Unison: Spectrum is not a scoring event. */
+  /** The Unison: Spectrum and Reflection are not scoring events. */
   spectrum: boolean;
   /** The Unclosed Ring: a Perfect Ring is not a scoring event. */
   ring: boolean;
@@ -511,9 +623,11 @@ export interface MeasureChallenge {
 export interface ChallengeState {
   /** Off only for fixtures and the debug panel's plain Attempts. */
   enabled: boolean;
-  /** The Lesser, Greater and Final Omens, drawn when the Attempt is created. */
-  schedule: OmenId[];
-  /** The innate type The Pale Stone would silence, drawn with the schedule. */
+  /** The Lesser, Greater and Final Omens, filled in as they are revealed. */
+  schedule: (OmenId | null)[];
+  /** Final-tier Omens locked in for their Measures Beyond the Ninth. */
+  endlessSchedule?: Partial<Record<number, OmenId[]>>;
+  /** The nature named by The Pale Stone. */
   pale: IntrinsicId;
   /** Omen Measures the practitioner has been shown. */
   revealed: number[];
@@ -521,8 +635,14 @@ export interface ChallengeState {
   overcome: number[];
   /** Two Omens at once from this Measure onward. Null while the feature is held back. */
   combinedFrom: number | null;
+  /** Degree XVIII: the Omen that falls on the Ninth beside the scheduled one. */
+  second?: OmenId;
+  /** One of the three uncounted Omens, asked to the Ninth when the Attempt began. */
+  invited?: OmenId;
   /** The Measure in play, or the one just kept while the Workshop is open. */
   measure: MeasureChallenge;
+  /** The original challenge for restarting the current Measure, before any marks have changed. */
+  opening?: MeasureChallenge;
   /** The next Measure, prepared when the Workshop opens so it can be inspected. */
   upcoming: MeasureChallenge | null;
   /** The Omen reward paid when the last Measure was kept. */
@@ -535,20 +655,69 @@ export interface ChallengeState {
  * Facts remembered across actions. Scoring reads this snapshot and returns the next one.
  * Counters describe completed actions, so the action being resolved is not included yet.
  */
+export interface LedgerEntry {
+  stoneId: string;
+  exact: string;
+  color: Color;
+}
+
 export interface RoundMemory {
-  jumped?: boolean;
+  wakeUses?: number;
+  /** Smaller endpoint of each Wormhole whose free slide has been used. */
+  usedWormholes?: number[];
+  ledgerAtStart?: LedgerEntry[];
+  notched?: string[];
+  resonantLines?: number[];
+  polymath?: string[];
+  orchardPaid?: number[];
+  firstFigure?: FormationId;
+  quietActions?: number;
+  /** The Running Mill: actions in a row that broke one mill and formed another. */
+  running?: number;
+  /** The Shopkeeper’s Lamp: mills it has counted this Measure, given back if the Measure begins again. */
+  lampMills?: number;
+  /** Investments belong to stone identities, including a Mirror borrowing Malachite. */
+  invested?: string[];
+  /** First scoring is spent even when the return is declined. Offers follow identities. */
+  chalcedonySeen?: string[];
+  chalcedony?: string[];
+  penumbraUsed?: boolean;
+  /** Absent before the first loss, positive while banked, zero once paid. */
+  funeralUrn?: number;
+  spring?: number[];
+  springUsed?: boolean;
+  springBlocks?: { id: string; pos: number }[];
+  reversed?: boolean;
+  reversalUses?: number;
+  copyFrom?: number;
+  /** Relics returned under The Borrowed Shelf, in the order chosen. */
+  returned?: RelicId[];
+  /** Points The Afterimage has written on a line and not yet paid, in full. */
+  afterimage?: Record<number, string>;
+  /** Relics that have already answered an action under The Closed Eye. */
+  relicsSpent?: RelicId[];
   rotated?: boolean;
   backstage?: boolean;
-  lastSlide?: number;
+  /** Exact first mill and the action count when it scored. */
+  sundial?: { exact: string; start: number };
   wildColor?: OrdinaryColor;
   actionNumber?: number;
   carry?: number;
 
   crossingSpent?: boolean;
-  swapped?: boolean;
+  crossingSpentUses?: number;
+  /** Stones taught to swap by The Understudy. */
+  understudies?: string[];
   shattered?: boolean;
   purchased?: boolean;
   colorsScored?: Partial<Record<OrdinaryColor, number>>;
+  /** Purchases in the preceding Workshop, excluding restocks. */
+  lastSpent?: number;
+  /** Lines which granted a free slide this Measure, and the slides still available. */
+  undertow?: number[];
+  freeSlides?: number;
+  /** Only the next placement of this stone is free, even when its hand slot changes. */
+  compassStone?: string;
 
   /** Completed actions the current occupant has already spent on this point. */
   tenure: number[];
@@ -565,7 +734,6 @@ export interface RoundMemory {
   bell: boolean;
   sanctuary: boolean[];
   echo: boolean[];
-  amber: string[];
   /** `${stoneId}:${formation}` keys already paid this round. */
   jasper: string[];
   topaz: string[];
@@ -579,6 +747,7 @@ export interface RoundMemory {
   /** Money actually paid during the current shop visit. */
   spent: number;
   bargain: boolean;
+  bargainUses?: number;
   /**
    * This Measure's discards, in order: the stone and its own color when it was discarded. A history,
    * not the pile: nothing removes an entry, so stones the Phoenix returned are still remembered.
@@ -587,12 +756,14 @@ export interface RoundMemory {
   discards?: DiscardRecord[];
   /** The Reed Basket's free discard is spent this Measure. */
   wastebasket?: boolean;
+  wastebasketUses?: number;
   /** Dollars The Pawnbroker has paid this Measure. */
   pawned?: number;
   /** The Kaleidoscope has paid this Measure. */
   kaleidoscope?: boolean;
   /** The Phoenix has risen this Measure. */
   phoenix?: boolean;
+  phoenixUses?: number;
   /**
    * Stones The Limner's Brush made wild, until each is played, discarded or the Measure ends. Kept
    * apart from the Prism's wilds, so each Omen silences only its own source. Never copied onto a stone.
@@ -619,10 +790,20 @@ export interface RoundMemory {
   bought?: number;
   /** Each line's last direct score this Measure, exact: The Broken Circle and The Living Board read it. */
   lastDirect?: string[];
+  /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
+  lastLineColor?: Partial<Record<number, MillColor>>;
   /** Lines The Broken Circle has already paid for this Measure. */
   dismantled?: number[];
   /** The Three Accounts: the colors of the current run of scoring actions. */
   testament?: OrdinaryColor[];
+  /** Lines already rewarded for a red direct mill this Measure. */
+  harvested?: number[];
+  /** Points banked by The Censer since its last payout. */
+  censer?: number;
+  /** Lines scored by a whole-mill replay this Measure, for inscriptions and Discovery. */
+  replayedLines?: number[];
+  /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
+  equilibriumActive?: boolean;
   /** The Self-Cutting Burin's offer, open until the next action. */
   burin?: BurinOffer | null;
   /** The Great Work's offers, open until the next action. */
@@ -638,9 +819,11 @@ export interface RoundMemory {
   magnet?: MagnetOffer | null;
 }
 
-/** Magnetic: a stone slid away and formed no mill. A neighbor of the point it left may be pulled in. */
+/** The point vacated by a slide can receive one free pull. */
 export interface MagnetOffer {
-  /** The Magnetic stone that slid. */
+  wake?: boolean;
+  whirlpool?: boolean;
+  /** The stone that slid cannot pull itself back. */
   stoneId: string;
   /** The point it left, which the pulled stone enters. */
   to: number;
@@ -649,12 +832,17 @@ export interface MagnetOffer {
 }
 
 /** The Self-Cutting Burin: a mill just completed, its engravings and the points that could take one. */
-export interface BurinOffer {
+export interface BurinLine {
   millId: number;
   /** Engraved points of the mill. */
   from: number[];
   /** Unengraved points of the mill. */
   to: number[];
+}
+
+// Keep the first line at the top level so existing saved offers remain usable.
+export interface BurinOffer extends BurinLine {
+  additional?: BurinLine[];
 }
 
 /** The Great Work: one completed mill's color and the stones beside it that may take it. */
@@ -677,25 +865,37 @@ export interface LivingBoard {
 
 /** One discard, as the Measure remembers it. */
 export interface DiscardRecord {
+  /** The Pelican returned this discard directly to the hand. */
+  returnedToHand?: boolean;
+  dye?: { from: OrdinaryColor; to: OrdinaryColor };
   id: string;
   /** The stone's own color when it was discarded. */
   color: Color;
 }
 
 export interface Stone {
+  /** A Doppelgänger keeps its own identity under the borrowed face. */
+  borrowed?: { original: Stone; base: number; mask?: boolean };
   /** Temporary board occupant left by a Phantom, or shown in a Looking Glass. */
   spectral?: boolean;
+  chalk?: boolean;
   /**
    * A Looking Glass's reflection: the point opposite it, shown here in its color and base value. It is
    * never stored on the board; the scorer and the table read it from the stone it reflects.
    */
   reflection?: boolean;
+  /** Drawn by The Scribe for one action. Scored as a reflection is, and never stored on the board. */
+  ink?: boolean;
   ghostActions?: number;
   id: string;
   color: Color;
   /** Innate type. Stones from older fixtures omit it and are ordinary Stones. */
   intrinsic?: IntrinsicId;
-  /** Omitted fixtures are common. Rarity never changes. */
+  /** A Geode still sealed: the actions in which it has scored in a direct mill. */
+  cracks?: number;
+  /** A Chimera wearing another nature until the Measure ends. `intrinsic` is the nature it wears. */
+  chimera?: boolean;
+  /** Omitted fixtures are common. Only a nature given to the stone, or an opened Geode, changes it. */
   rarity?: Rarity;
   /** Primary inscription. Ordinary, or the first enhancement cut into the stone. */
   type: StoneType;
@@ -712,18 +912,26 @@ export interface Rng {
 export interface ShopStoneOffer {
   type: StoneType;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 export interface ShopRelicOffer {
   id: RelicId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
   /** An extra relic set apart for The Appraiser, not earned by an Omen. */
   appraiser?: true;
+  /** One of the Shopkeeper's own relics, found by Lamplight. */
+  lamplit?: true;
 }
 
 export interface ShopEngravingOffer {
   id: EngravingId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 /**
@@ -735,6 +943,8 @@ export type StudyKind = 'study' | 'advanced' | 'breakthrough';
 export interface ShopMasteryOffer {
   id: FormationId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
   type?: StudyKind;
   /**
    * Once sold, the formation's mastery and breakthroughs as they stood when it was bought, so the card
@@ -744,41 +954,60 @@ export interface ShopMasteryOffer {
 }
 
 export interface ShopServiceOffer {
+  /** Base gains at the time of the cull, before Event Horizon or later purchases. */
+  butcher?: { stoneId: string; amount: number }[];
   id: ServiceId;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 export interface ShopStockOffer {
   stone: Stone;
   price: number;
   sold: boolean;
+  /** Set apart for the next Workshop: off this stand, though nobody bought it. */
+  reserved?: true;
 }
 
 /** The lists a ware can stand in. The case shows them together; they stay apart for buying and rules. */
 export type ShopWareKind = 'stock' | 'relic' | 'stone' | 'service' | 'engraving' | 'mastery';
 
+/** Reservation, once the Shopkeeper offers it: one unsold ware an Attempt, set apart for the next Workshop. */
+export interface Reservation {
+  used: boolean;
+  /** The ware set apart this visit, waiting for the next. */
+  held?: ReservedWare;
+}
+
+export interface ReservedWare {
+  kind: ShopWareKind;
+  offer: ShopStockOffer | ShopRelicOffer | ShopStoneOffer | ShopServiceOffer | ShopEngravingOffer | ShopMasteryOffer;
+}
+
 /** One of the case's ordinary bays: the list its ware stands in, and where in that list. */
 export interface ShopBay {
   kind: ShopWareKind;
   offer: number;
-  /**
-   * How the ware was drawn, for the developer's report only: plainly, or with the practitioner's
-   * leanings weighed in. A ware drawn for a bay whose own categories had nothing left is a stand-in.
-   */
+  /** Older saved displays may carry the former adaptive draw label. */
   how: 'ordinary' | 'adaptive';
   standIn?: boolean;
 }
 
 /** What a Workshop visit has already allowed. A restock replaces wares, never these. */
 export interface ShopVisit {
-  /** Restocks paid for this visit. The next costs more. */
+  /** All restocks this visit, including the free ones. */
   restocks: number;
+  /** The extra free restock can be earned partway through a visit. */
+  favorUsed?: boolean;
+  favorUses?: number;
   /** A study was bought this visit. One study a visit, whatever the case holds after a restock. */
   studied: boolean;
   /** Services done this visit, the cull included. Each service is done once a visit. */
   served: ServiceId[];
   /** The Wandering Sigil has moved an engraving this visit. */
   sigil?: boolean;
+  sigilUses?: number;
 }
 
 export interface Shop {
@@ -805,6 +1034,8 @@ export interface Shop {
    * restock until bought or the visit ends.
    */
   bonus?: ShopRelicOffer[];
+  /** The ware reserved at the last Workshop, by its list and its place there. It stays through every restock. */
+  laid?: { kind: ShopWareKind; offer: number };
   /** Missing on shops built before visits were tracked: nothing has been allowed yet. */
   visit?: ShopVisit;
 }
@@ -880,7 +1111,7 @@ export interface FormationProgress {
 /** One formation's progress from one action: practice earned, and any level it reached. */
 export interface PracticeGain {
   id: FormationId;
-  /** Practice this action earned: one, or one for each Perfect Ring awarded at once. */
+  /** Practice earned for this formation on the action, including simultaneous board awards. */
   earned: number;
   /** Practice toward the next level afterwards, and the completions each level asks. */
   practice: number;
@@ -898,13 +1129,42 @@ export interface MasteryGrant {
   relic: RelicId;
 }
 
+export interface NatureGift {
+  relic: RelicId;
+  nature: Exclude<IntrinsicId, 'stone'>;
+  count: number;
+}
+
+/** The wares an Attempt can be dealt (src/game/unlocks.ts). */
+export interface Pool {
+  relics: readonly RelicId[];
+  inscriptions: readonly StoneType[];
+  engravings: readonly EngravingId[];
+  /** Absent in an Attempt saved before natures were on the ladder: it is dealt them all. */
+  natures?: readonly IntrinsicId[];
+}
+
 export interface GameState {
+  /** What was open when the Attempt began. Absent when everything is. */
+  pool?: Pool;
+  ledger?: LedgerEntry[];
+  lesson?: { gift?: RelicId };
+  degree?: number;
+  /** Missing until the Shopkeeper offers the service. */
+  reservation?: Reservation;
+  /** Lamplight: missing until he has given up his lamp. */
+  lamplight?: { used: boolean };
+  /** The Shopkeeper’s Lamp: direct mills formed since it was gained. */
+  lampMills?: number;
+  /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
+  tithes?: Record<string, number>;
   /** Every line that has scored this Attempt, whatever relics were owned: The Pilgrim reads it. */
   pilgrimLines?: number[];
   /** Permanent direct mill bonuses and the unconverted balance of The Patient Purse. */
   relicGrowth?: Partial<Record<RelicId, number>>;
   interestRemainder?: number;
   ritesSpent?: boolean;
+  ritesSpentUses?: number;
 
   seed: number;
   rng: Rng;
@@ -931,6 +1191,8 @@ export interface GameState {
    * carries the Wormhole engraving. Missing on older states: none.
    */
   wormholes?: [number, number][];
+  /** Each pair connects mills for resonance only. */
+  aqueducts?: [number, number][];
   /**
    * Mastery level of each formation as owned: every formation starts at 1, and rises by practice,
    * studies and relics. An Omen may score with less (the effective level), never change this.
@@ -947,13 +1209,14 @@ export interface GameState {
   formationCounts: FormationLevels;
   /** Completions during the current round, so a restarted round can give them back. */
   roundFormationCounts: FormationLevels;
-  /** Spectrum has already paid its completion bonus this round. */
+  /** The first Spectrum triggers Rainbow, even when more sets follow. */
   spectrumAwarded: boolean;
-  /**
-   * Equilibrium has already paid this Measure. Once earned it is kept until the Measure ends, however
-   * the board changes. States built before Equilibrium existed omit it: not yet earned.
-   */
-  equilibriumAwarded?: boolean;
+  /** Lines already used in a Spectrum this Measure, in groups of red, blue and green. */
+  spectrumMills?: number[];
+  /** Older saves only recorded whether any Reflection had paid. */
+  reflectionAwarded?: boolean;
+  /** The lower line id of each opposite pair paid this Measure. */
+  reflectionPairs?: number[];
   /** Which board this run is played on. */
   boardId: BoardId;
   /** The instrument carried for the whole run. It is not a relic. */
@@ -965,6 +1228,8 @@ export interface GameState {
   holdRound: boolean;
   relics: RelicId[];
   startingRelic?: RelicId;
+  /** Interactive Attempts queue nature choices here. Headless play uses the deterministic defaults. */
+  pendingNatures?: NatureGift[];
   relicsAcquired: RelicId[];
   /** Next persistent id number. Starting stones use s01 through s15. */
   nextStoneId: number;
@@ -972,8 +1237,8 @@ export interface GameState {
   hand: Stone[];
   discard: Stone[];
   /**
-   * Stones out of play for the rest of this round: Embers burnt out, and stones an Eclipse absorbed or an
-   * Unstable stone shattered. They return when the round ends.
+   * Stones out of play for the rest of this round: burnt-out Embers and stones an Eclipse absorbed.
+   * Shattered stones never join this pile.
    */
   ashes: Stone[];
   board: (Stone | null)[];
@@ -997,7 +1262,7 @@ export interface GameState {
   memory: RoundMemory;
   /** Omens, Afflictions and the schedule that places them. */
   challenge: ChallengeState;
-  /** The practitioner's leanings this Attempt, read by the Workshop. Missing on older states: none yet. */
+  /** The practitioner's leanings this Attempt, read by the Omen draw. Missing on older states: none yet. */
   affinity?: Affinity;
   /** The largest single action of the Measure being played. Missing on older states: none yet. */
   roundBestExact?: string;
@@ -1010,10 +1275,17 @@ export interface GameState {
    * inscribed or polished there. Cleared when the Measure begins.
    */
   reserved?: string[];
+  anchored?: string[];
   /** The Scraped Leaf: the ordinary colors each line has scored with since it was gained, by line id. */
   lineColors?: OrdinaryColor[][];
   /** The Living Board's choice, made when a Measure is kept and read when the next begins. */
   living?: LivingBoard | null;
+  /** How far each ring of The Firmament has turned clockwise this Measure, in eighths. */
+  turns?: readonly number[];
+  /** The ring a wild stone will turn on The Firmament. Unset, it turns the ring it is set on. */
+  turnRing?: number;
+  /** The Scribe's last strip, circled in the Workshop and redrawn in the next Measure. */
+  strip?: ScribeStrip;
 }
 
 /**
@@ -1024,6 +1296,8 @@ export interface MeasureRecord {
   round: number;
   endless: boolean;
   board: (Stone | null)[];
+  /** How The Firmament's rings stood. */
+  turns?: readonly number[];
   hand: Stone[];
   /** The Measure's score and target, exact. */
   score: string;
@@ -1050,6 +1324,13 @@ export interface MeasureRecord {
 }
 
 export interface StonePart {
+  /** Additive relic contributions inside this stone, before its own multipliers. */
+  relicAdds?: { relic: RelicId; amount: number }[];
+  /** Applied after additions, in scoring order. Decimal strings preserve repeated cuts. */
+  scales?: { label: string; factor: string }[];
+  /** This stone actually scored with the Malachite ability. */
+  malachite?: boolean;
+  chalcedony?: boolean;
   stoneId: string;
   position: number;
   type: StoneType;
@@ -1093,18 +1374,21 @@ export interface MillBreakdown {
   /** Engravings on the scoring stones that changed this mill. */
   hits: EngravingHit[];
   factor: number;
+  factorExact?: string;
   raw: number;
   total: number;
   exact?: string;
+  /** Whether this line scored earlier this Measure, regardless of its current formation. */
   reformed: boolean;
-  formation: DirectFormation;
+  /** A board formation names every line its action closed. Its bonus and practice live on the award. */
+  formation: FormationId;
   /**
    * The line's shape, whatever its formation: it shares a stone with a mill that stood before the
    * action and still stands. Every Linked Mill and Bridge is linked; an Exchange may be. Omitted on
    * breakdowns built before it was recorded.
    */
   linked?: boolean;
-  /** A Bridge: the two standing mills it joined. */
+  /** Supporting lines scored with this mill, including those of a board formation. */
   joins?: number[];
   /** An Exchange: the standing mills the moved stone left, broken by the move. */
   leaves?: number[];
@@ -1130,6 +1414,8 @@ export interface MillBoost {
 }
 
 export interface LineHighlight {
+  /** Receives a pulse without contributing stones to the formation. */
+  resonanceOnly?: boolean;
   millId: number;
   color: MillColor;
 }
@@ -1137,10 +1423,14 @@ export interface LineHighlight {
 export interface BoardAchievement {
   id: BoardAchievementId;
   ring?: number;
-  /** Equilibrium: the three standing lines, sharing no stone, that earned it. */
+  /** The two opposite lines of a Reflection or the red, blue and green lines of a Spectrum. */
   mills?: number[];
+  /** This specific pair needed The Dichroscope. */
+  mixed?: boolean;
   /** The award in full, after any breakthrough. */
   points: number;
+  exact?: string;
+  baseExact?: string;
   /** The formation's breakthrough multiplier on this award, when it has one: `points = base × breakthrough`. */
   breakthrough?: number;
   /** The award before its breakthrough. Present with `breakthrough`. */
@@ -1148,6 +1438,7 @@ export interface BoardAchievement {
 }
 
 export interface ResonanceAward {
+  bell?: boolean;
   millId: number;
   sourceId: number;
   distance: number;
@@ -1156,6 +1447,7 @@ export interface ResonanceAward {
   path: number[];
   /** The last hop crossed The Invisible Thread, between mills that share no stone. */
   thread?: boolean;
+  aqueduct?: boolean;
   /** The recipient is a crooked or empty-seat mill, which scores half: the award is halved. */
   half?: 'the-crooked-rule' | 'the-empty-seat';
   /** Retention used on the last hop, in percentage points. */
@@ -1167,12 +1459,15 @@ export interface ResonanceAward {
   amethyst: boolean;
   /** The Long Road's extra points. They do not propagate or feed Mesmer's Harmonica. */
   road: number;
+  roadExact?: string;
   color: MillColor;
   exact?: string;
 }
 
 /** State changes a scoring action asks the round to remember. Applied after the snapshot. */
 export interface ScoreAftermath {
+  /** A newly completed mill stands in a separate group from another mill. */
+  separateMills?: boolean;
   echo: number[];
   crucible: RubyGain[];
   amber: RubyGain[];
@@ -1189,13 +1484,22 @@ export interface ScoreAftermath {
   sanctuary: boolean[];
   secondLife: number;
   bell: boolean;
-  /** Round-memory changes for the 180 relics. Omitted fields leave memory as it was. */
+  /** Round-memory changes for relics and engravings. Omitted fields leave memory as it was. */
   nail?: Record<string, number[]>;
   nailed?: string[];
   sandal?: Record<string, number>;
   ashen?: boolean;
   testament?: OrdinaryColor[];
+  /** Lines already rewarded for a red direct mill this Measure. */
+  harvested?: number[];
+  /** What The Afterimage has written once this action is done. */
+  afterimage?: Record<number, string>;
   lastDirect?: string[];
+  /** The Philosopher's Stone compares consecutive direct scores within this Measure. */
+  lastLineColor?: Partial<Record<number, MillColor>>;
+  /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
+  equilibriumActive?: boolean;
+  undertow?: number[];
   dismantled?: number[];
   /** The Scraped Leaf's record after this action, for the whole Attempt. */
   lineColors?: OrdinaryColor[][];
@@ -1222,11 +1526,25 @@ export interface RubyGain {
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
 export interface ActionScore {
+  ledger?: { page: LedgerEntry[]; closed: LedgerEntry[][] };
+  notched?: string[];
+  resonantLines?: number[];
+  polymath?: string[];
+  orchardPaid?: number[];
+  firstFigure?: { id: FormationId; extra: number };
+  forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];
+  /** The three replays after Spectrum. They do not form new lines or earn practice. */
+  principles?: MillBreakdown[];
+  /** The Opposition replays the standing mill across the board, without completing it again. */
+  opposition?: MillBreakdown[];
+  /** The Silver Diptych replays the older mill of the awarded Reflection. */
+  diptych?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];
   infusionGains: RubyGain[];
+  orchardGains?: RubyGain[];
   relics: RelicId[];
   double: boolean;
   achievements: BoardAchievement[];
@@ -1250,20 +1568,24 @@ export interface ActionScore {
   /** Exact action total. `points` is this value, or the safe-integer edge when it does not fit. */
   exact: string;
   aftermath: ScoreAftermath;
-  /** Lines to light in a preview, including a Spectrum, Equilibrium or Perfect Ring that this action completes. */
+  /** Lines to light in a preview, including a Spectrum, Reflection or Perfect Ring that this action completes. */
   highlight: LineHighlight[];
   /** Lines this action completed that an Omen kept from scoring. They still stand on the board. */
   suppressed: number[];
   /** Auspices this action woke, in board order. Each is spent once the action resolves. */
   boons: AuspiceBoon[];
-  /** The Three Accounts completed its run with this action: every stone in its mills played again. */
+  /** The Three Accounts completed its run with this action: its direct mills scored triple. */
   testament?: boolean;
   /** Crooked lines completed beside the one The Crooked Rule let score. They stand without scoring. */
   held?: number[];
   /** Stones an Eclipse absorbed, among those leaving the board (`removed`, `spared`, `returned`). */
   absorbed?: string[];
-  /** Stones an Unstable stone's shattering took off the board, itself included. */
+  /** Newly banked by The Funeral Urn, for a later scoring action. */
+  urnBanked?: number;
+  /** Stones shattered by Unstable after this action, each listed once. */
   shattered?: string[];
+  /** Unstable ghosts vanish without counting as lost collection stones. */
+  fadedGhosts?: string[];
   /** Embers, and Mirrors that copied Ember, that burned out and left the board (among `removed`). */
   burnt?: string[];
 }
@@ -1276,10 +1598,28 @@ export interface Snapshot {
   score: number;
   actions: number;
   money: number;
+  /** How The Firmament's rings stand. */
+  turns?: readonly number[];
+}
+
+export interface RingTurn {
+  ring: number;
+  direction: 1 | -1;
 }
 
 export interface Motion {
-  kind: 'place' | 'move' | 'discard' | 'exchange' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
+  /** The Compass paid for this placement. */
+  compass?: boolean;
+  /** The ring of The Firmament this placement turned, and which way. */
+  turned?: RingTurn;
+  /** The ink stone The Scribe drew for this action. */
+  ink?: InkMark;
+  /** A nonadjacent move to an empty point with The Winged Sandals. */
+  flying?: boolean;
+  inscription?: 'chalcedony';
+  engraving?: 'spring' | 'reversal';
+  wheel?: { ring: number; direction: 1 | -1; ids: string[] };
+  kind: 'place' | 'move' | 'discard' | 'exchange' | 'wheel' | 'procession' | 'altar' | 'invert' | 'transmute' | 'retort' | 'pull';
   stoneId: string;
   from?: number;
   to?: number;
@@ -1309,7 +1649,24 @@ export interface InversionPreview {
   reason: 'fixed' | 'bound' | 'closed' | 'color' | 'spent' | 'empty' | null;
 }
 
+export interface InvestmentOffer {
+  price: number;
+  money: number;
+  stones: { stone: Stone; position: number }[];
+  /** Select a subset of the offered stones. Declining simply plays the original result. */
+  invest(ids: readonly string[]): ActionResult | null;
+}
+
 export interface ActionResult {
+  investment?: InvestmentOffer;
+  /** Paid after growth and mill income, before any Measure rewards. */
+  investmentPaid?: { count: number; cost: number; before: number; after: number };
+  /** Optional alternatives to the default action. Never stored in a run or snapshot. */
+  pyre?: {
+    lines: { millId: number; points: readonly number[]; factor: string }[];
+    stones: readonly Stone[];
+    sacrifice: (millId: number, stoneId: string) => ActionResult;
+  };
   extraActions?: { relic: RelicId; count: number }[];
   replayed?: boolean;
 
@@ -1330,10 +1687,16 @@ export interface ActionResult {
   vanished?: number[];
   /** Fracture points this action cracked. */
   cracked?: number[];
+  /** Geodes this action opened, and the nature each one held. */
+  geodes?: { stoneId: string; position: number | null; nature: IntrinsicId; amount: number }[];
   /** What a discard did, in the order it resolved. Present on every successful discard. */
   discard?: DiscardOutcome;
+  additionalDiscards?: DiscardOutcome[];
   /** The Phoenix rose at the end of this action. */
   phoenix?: PhoenixRise;
+  /** The second side's color and whether a matching stone remained after the ordinary draw. */
+  circlet?: { color: OrdinaryColor; drawn: boolean };
+  compass?: { color: OrdinaryColor; drawn: boolean };
   /** Practice the action's formations earned, and any level reached. Applies from the next action. */
   practice?: PracticeGain[];
   /** Levels a relic granted after the action. */
@@ -1354,6 +1717,9 @@ export interface RelicGain {
  * identity is here for the result and for tests; the discard forecast never shows it.
  */
 export interface DiscardOutcome {
+  /** Original and returned bases, including every copy of The Pelican. */
+  pelican?: { before: number; after: number };
+  dye?: DiscardRecord['dye'];
   stoneId: string;
   /** The discarded stone's own color. */
   color: Color;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { crankArt, leverArt, planchetteArt, stageBack, standDress, workshopRoom } from '../src/art/workshops';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/settings';
-import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from '../src/themes';
+import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, noteRooms, saveEarned, themeShown, type WorkshopTheme } from '../src/themes';
 
 /** The whole of the group that opens with this tag, its own groups and all. */
 function group(svg: string, open: string): string {
@@ -33,25 +33,40 @@ afterEach(() => {
 const ROOMS = WORKSHOP_THEMES.filter((id): id is Exclude<WorkshopTheme, 'lab'> => id !== 'lab');
 
 describe('the Workshop’s other rooms', () => {
-  it('are earned by the Omens overcome and by a Measure kept Beyond the Ninth', () => {
-    expect(earnedBy({ overcome: [], round: 2, phase: 'shop' })).toEqual([]);
-    expect(earnedBy({ overcome: [3], round: 3, phase: 'shop' })).toEqual(['orrery']);
-    expect(earnedBy({ overcome: [3, 6], round: 6, phase: 'shop' })).toEqual(['orrery', 'automaton']);
+  it('are earned by the later Omens overcome, a Degree and a Measure kept well Beyond the Ninth', () => {
+    expect(earnedBy({ overcome: [3], round: 3, phase: 'shop' })).toEqual([]);
+    expect(earnedBy({ overcome: [3, 6], round: 6, phase: 'shop' })).toEqual(['orrery']);
+    expect(earnedBy({ overcome: [6], round: 7, phase: 'playing' })).toEqual(['orrery']);
     // An Omen survived but not overcome earns nothing.
-    expect(earnedBy({ overcome: [6], round: 7, phase: 'playing' })).toEqual(['automaton']);
-    expect(earnedBy({ overcome: [9], round: 9, phase: 'victory' })).toEqual(['seance']);
-    // The Final Omen Beyond the Ninth counts as the Final Omen.
-    expect(earnedBy({ overcome: [12], round: 12, phase: 'shop' })).toEqual(['seance', 'grimoire']);
-    // The grimoire waits for a Measure Beyond the Ninth to be kept, not merely begun.
-    expect(earnedBy({ overcome: [], round: 10, phase: 'playing' })).toEqual([]);
-    expect(earnedBy({ overcome: [], round: 10, phase: 'shop' })).toEqual(['grimoire']);
+    expect(earnedBy({ overcome: [], round: 9, phase: 'victory', degree: 9 })).toEqual([]);
+    expect(earnedBy({ overcome: [9], round: 9, phase: 'victory' })).toEqual(['automaton']);
+    expect(earnedBy({ overcome: [9], round: 9, phase: 'victory', degree: 2 })).toEqual(['automaton']);
+    expect(earnedBy({ overcome: [9], round: 9, phase: 'victory', degree: 3 })).toEqual(['automaton', 'seance']);
+    // The grimoire waits for the twelfth Measure to be kept, not merely begun. The Final Omen there counts as one.
+    expect(earnedBy({ overcome: [], round: 11, phase: 'shop' })).toEqual([]);
+    expect(earnedBy({ overcome: [], round: 12, phase: 'playing' })).toEqual([]);
+    expect(earnedBy({ overcome: [12], round: 12, phase: 'shop', degree: 3 })).toEqual(['automaton', 'seance', 'grimoire']);
+  });
+
+  it('are new once, whichever tab earned them, and are never taken back', () => {
+    storage({ 'ninefold-profile': '{"version":3,"rooms":["seance"]}' });
+    const here = loadEarned();
+    const there = loadEarned();
+    // Earned when it asked less, and still held.
+    expect(here.has('seance')).toBe(true);
+    const progress = { overcome: [3, 6], round: 6, phase: 'shop' };
+    expect(noteRooms(there, progress)).toEqual(['orrery']);
+    expect(noteRooms(there, progress)).toEqual([]);
+    expect(noteRooms(here, progress)).toEqual([]);
+    expect(here).toEqual(new Set(['lab', 'seance', 'orrery']));
+    expect(loadEarned()).toEqual(here);
   });
 
   it('stay earned in the browser, and the laboratory is always open', () => {
     const map = storage();
     expect([...loadEarned()]).toEqual(['lab']);
     saveEarned(new Set<WorkshopTheme>(['lab', 'seance', 'orrery']));
-    expect(JSON.parse(map.get('ninefold-workshops') ?? '')).toEqual(['orrery', 'seance']);
+    expect(JSON.parse(map.get('ninefold-profile') ?? '').rooms).toEqual(['orrery', 'seance']);
     expect(loadEarned()).toEqual(new Set(['lab', 'orrery', 'seance']));
     storage({ 'ninefold-workshops': '["orrery","ballroom",4]' });
     expect(loadEarned()).toEqual(new Set(['lab', 'orrery']));

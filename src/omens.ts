@@ -1,9 +1,9 @@
 import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
 import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
-import { ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, STONE_TYPES, enhancementsOf } from './game/defs';
+import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_TYPES, enhancementsOf } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, hollowNinthNote, omenEffect } from './game/omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
 import { RELIC_DEFS } from './game/relics';
 import { roman } from './art/notebook';
 import type {
@@ -74,10 +74,10 @@ export function ruleContext(
   return {
     instrument,
     natures,
-    inscriptions: STONE_TYPES.filter((type) => cut.has(type)),
+    inscriptions: SAVED_STONE_TYPES.filter((type) => cut.has(type)),
     inscribed,
     relics: [...relics],
-    engravings: ENGRAVING_IDS.filter((id) => engraved.has(id)),
+    engravings: (Object.keys(ENGRAVING_DEFS) as EngravingId[]).filter((id) => engraved.has(id)),
     engraved: engravings.filter((marks) => marks.length > 0).length,
     echoes: engravings.filter((marks) => marks.includes('echo')).length,
     studied: FORMATION_IDS.filter((id) => (mastery[id] ?? 1) > 1).map((id) => ({ id, level: mastery[id] })),
@@ -128,7 +128,7 @@ function extraActivations(ctx: RuleContext): string[] {
   if (has(ctx, 'eternal')) out.push('your Eternal stones');
   if (has(ctx, 'ember')) out.push('your Ember stones');
   if (ctx.echoes) out.push(ctx.echoes === 1 ? 'the Echo engraving' : `${counted(ctx.echoes)} Echo engravings`);
-  for (const relic of ['the-returning-note', 'the-last-word', 'the-chromatic-testament'] as const) {
+  for (const relic of ['the-returning-note', 'the-last-word'] as const) {
     if (ctx.relics.includes(relic)) out.push(RELIC_DEFS[relic].name);
   }
   return out;
@@ -139,7 +139,7 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   const group = (names: string[], one: string, many: string) => (names.length ? [`${names.length === 1 ? one : many}`.replace('#', listed(names))] : []);
   // The Crown nature's ×2 multiplies the whole mill, so The Long Shadow leaves it be.
   const natures = (['void'] as const).filter((nature) => has(ctx, nature)).map((nature) => NATURE_NAMES[nature]);
-  const cuts = (['crown', 'onyx', 'obsidian', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
+  const cuts = (['crown', 'onyx', 'obsidian', 'lapis', 'opal', 'unstable'] as const).filter((type) => ctx.inscriptions.includes(type)).map((type) => STONE_DEFS[type].name);
   const marks = (['royal', 'lens'] as const).filter((id) => ctx.engravings.includes(id)).map((id) => ENGRAVING_DEFS[id].name);
   const relics = (['the-single-cut', 'the-prodigy', 'the-colorless-crown'] as const).filter((relic) => ctx.relics.includes(relic)).map((relic) => RELIC_DEFS[relic].name);
   return [
@@ -150,21 +150,13 @@ function stoneMultipliers(ctx: RuleContext): string[] {
   ];
 }
 
-const DIMMED: Record<InstrumentId, string> = {
-  astrolabe: "The Astrolabe's bonus for a mill on a new line is halved, rounded down.",
-  carillon: "The Carillon's chime scores half as much, rounded down.",
-  balance: 'The Balance adds half as much to each mill, rounded down.',
-  automaton: 'The Automaton gives no action back. It still begins the Measure with its penalty.',
-  prism: 'The Prism is not affected: it has no number to halve.',
-  reckoner: 'The Reckoner adds half of what it knows, rounded down, and learns half as much.',
-};
-
 const CLOSED: Record<InstrumentId, string> = {
   astrolabe: 'The Astrolabe is inactive this Measure: a mill on a new line earns no bonus.',
   carillon: 'The Carillon is inactive this Measure: it neither counts nor chimes.',
-  balance: 'The Balance is inactive this Measure: equal colors add nothing.',
+  balance: 'The Balance is inactive this Measure: color sets give no bonus and equal counts do not double mills.',
   automaton: 'The Automaton is inactive this Measure, for better and for worse: it takes no actions at the start and gives none back.',
   prism: 'The Prism is inactive this Measure: no stone in your hand turns wild.',
+  scribe: 'The Scribe is inactive this Measure: it draws no ink and writes nothing down. The strip already in it is kept.',
   reckoner: 'The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.',
 };
 
@@ -174,7 +166,7 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
   const instrument = INSTRUMENT_DEFS[ctx.instrument].name.replace(/^The /, 'the ');
   switch (id) {
     case 'missing-points':
-      return ctx.engraved ? null : 'About one point in eight begins the Measure sealed. No stone can be placed or moved onto a sealed point.';
+      return ctx.engraved ? null : 'About one point in six begins the Measure sealed. No stone can be placed or moved onto a sealed point.';
     case 'pale-stone': {
       if (!pale) return null;
       const name = NATURE_NAMES[pale];
@@ -184,8 +176,6 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `${name} stones lose their ability for the Measure. Their base values, colors and inscriptions are unchanged.${mirror} ${yours}`;
     }
     case 'dimmed-instrument':
-      return DIMMED[ctx.instrument];
-    case 'closed-eye':
       return CLOSED[ctx.instrument];
     case 'erasure': {
       if (!ctx.inscriptions.length) return 'Every inscription is inactive. None of your stones has one at present.';
@@ -210,9 +200,9 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
       return `Every nature's ability is inactive${lost}. Every stone still scores its base value, and still has its inscriptions and its nature.`;
     }
     case 'hollow': {
-      if (!ctx.relics.length) return `Every relic is inactive. You have none at present.${hollowNinthNote()}`;
+      if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
       const names = ctx.relics.map((relic) => RELIC_DEFS[relic].name);
-      return `Every relic is inactive: ${named(names, 'relics')}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.${hollowNinthNote()}`;
+      return `Every relic is inactive: ${named(names, 'relics')}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.`;
     }
     case 'unwritten': {
       if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';
@@ -247,7 +237,13 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
 export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext | null): string {
   if (ctx) {
     const text = tailored(id, pale, ctx);
-    if (text) return text;
+    if (text) {
+      if (!ctx.inscriptions.includes('hematite')) return text;
+      // Avoid listing Hematite itself among the inscriptions the Omen disables.
+      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. Other stones keep their marks and still count as inscribed.';
+      if (id === 'alchemists-folly') return 'Stones without Hematite score at 10 base with inactive inscriptions. Permanent base values and gains are preserved.';
+      return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
+    }
   }
   return omenEffect(id, pale, NATURE_NAMES);
 }
@@ -273,16 +269,14 @@ export function relicNote(measure: MeasureChallenge | null | undefined): string 
  * Measure in play (The Hollow silences it with every other relic). In the Workshop it answers again, for
  * the Measures ahead. The Ledger and the table's "Mastery increased" both read it, so they agree.
  */
-export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none', measure: MeasureChallenge | null | undefined): boolean {
-  return relics.includes('the-rosetta-stone') && !(phase === 'playing' && relicNote(measure));
+export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none', measure: MeasureChallenge | null | undefined, spent: readonly RelicId[] = []): boolean {
+  return relics.includes('the-rosetta-stone') && !(phase === 'playing' && (relicNote(measure) || (suppressionFor(measure).relicsOnce && spent.includes('the-rosetta-stone'))));
 }
 
-/** The instrument, still on the case, doing nothing or less. */
+/** The inactive device stays on the case. */
 export function instrumentNote(measure: MeasureChallenge | null | undefined): string | null {
   const closed = culprit(measure, (rules) => rules.instrument === 'closed');
-  if (closed) return `Inactive during ${during(closed)}. Nothing it has learned is lost.`;
-  const dimmed = culprit(measure, (rules) => rules.instrument === 'dimmed');
-  return dimmed ? `Halved during ${during(dimmed)}.` : null;
+  return closed ? `Inactive during ${during(closed)}. Nothing it has learned is lost.` : null;
 }
 
 /** A stone's nature, silenced this Measure. */
@@ -352,7 +346,12 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     const def = SEAL_DEFS[seal.kind];
     notes.push({ name: def.name, text: seal.open ? `Opened. (${def.condition})` : `Closed. Opens by itself when you ${def.condition.charAt(0).toLowerCase()}${def.condition.slice(1)}` });
   }
-  if (measure.dormant.includes(pos)) add('dormant');
+  if (measure.dormant.includes(pos)) {
+    const stone = board[pos];
+    if (stone && enhancementsOf(stone).includes('hematite')) {
+      notes.push({ name: AFFLICTION_DEFS.dormant.name, text: 'Hematite keeps this stone active. Engravings on this point remain dormant.' });
+    } else add('dormant');
+  }
   if (measure.bound.includes(pos)) add('binding');
   if (measure.insulated.includes(pos)) add('insulated');
   if (measure.fracture.includes(pos)) {
@@ -423,10 +422,12 @@ export function prismaticCutNote(measure: MeasureChallenge | null | undefined, p
   if ((measure.discord ?? []).some(([a, b]) => a === pos || b === pos)) passes.push('Discord');
   const glass = (measure.stained ?? []).some((point) => point.pos === pos);
   if (!passes.length && !glass) return '';
-  const wording = passes.length ? `any stone may enter here past ${passes.join(' and ')}` : '';
-  const tint = glass ? 'a stone here stays wild under the glass' : '';
-  const dormant = measure.dormant.includes(pos) ? ' Dormancy on this point makes the engraving inactive this Measure.' : '';
-  return `Prismatic: ${[wording, tint].filter(Boolean).join('; ')}.${dormant}`;
+  const name = ENGRAVING_DEFS.prismatic.name;
+  if (measure.dormant.includes(pos)) return `Dormancy disables ${name} here this Measure.`;
+  if (suppressionFor(measure).engravings) return '';
+  const entry = passes.length ? ` Any stone may enter here past ${passes.join(' and ')}.` : '';
+  const tint = glass ? ' The stone stays wild under the glass.' : '';
+  return `${name} is active here.${entry}${tint}`;
 }
 
 /** The color marks at one point, said plainly: the glass and what it does to the stone on it, a lock, the turn, a Discord. */
@@ -438,7 +439,7 @@ function colorNotes(measure: MeasureChallenge, pos: number, context: EntryContex
   if (glass) {
     let now = '';
     if (stone && stone.color === glass) now = ` The stone here is ${glass} already.`;
-    // Wild as scoring reads it: by nature, a Prism inscription, the Prismatic engraving or a grant for now.
+    // Wild as scoring reads it: by nature, a Tourmaline inscription, the Prismatic engraving or a grant for now.
     else if (stone && wildAt(stone, pos, context)) now = ` The ${stone.color} stone here is tinted ${glass} and stays wild.`;
     else if (stone) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
     notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });

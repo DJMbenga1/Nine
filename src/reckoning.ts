@@ -1,3 +1,5 @@
+import { copies, isDirectFormation } from './game/defs';
+import { GEODE } from './game/intrinsic';
 /**
  * The reckoning: an action's resolved score, read back as the beats the table plays out.
  *
@@ -8,18 +10,19 @@
  */
 import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { suppressionFor } from './game/challenge';
-import { toBig } from './game/points';
-import { simultaneousName, simultaneousShout } from './game/scoring';
+import { formatPoints, toBig } from './game/points';
+import { RETURNING_NOTE_FACTOR, monochordApplies, simultaneousName, simultaneousShout } from './game/scoring';
 import type {
   AuspiceBoon,
   ActionResult,
   ActionScore,
   Color,
   BoardAchievementId,
-  DirectFormation,
+  DiscardRecord,
   EngravingHit,
   FlatBonus,
   FormationId,
+  LedgerEntry,
   MasteryGrant,
   PracticeGain,
   RelicGain,
@@ -31,7 +34,28 @@ import type {
   RelicId,
   SealPoint,
   Stone,
+  StonePart,
 } from './game/types';
+
+/** Each copy plays the same stone. Sum the actual awards before formatting. */
+export function forecastReturningNote(score: ActionScore): string | null {
+  if (!score.returning) return null;
+  const notes = score.bonuses.filter(bonus => bonus.relic === 'the-returning-note');
+  if (!notes.length) return null;
+  const amount = formatPoints(score.returning.exact ?? score.returning.amount);
+  const total = notes.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
+  const plays = notes.length > 1 ? ` ×${notes.length}` : '';
+  return `${notes[0].label} · ${amount} ×${RETURNING_NOTE_FACTOR}${plays} = ${formatPoints(String(total))}`;
+}
+
+/** A product applies to each line independently, even when two relics share a factor. */
+export function forecastMultipliers(mills: readonly Pick<ActionScore['mills'][number], 'factor' | 'factorExact'>[]): string[] {
+  if (!mills.some(mill => mill.factor > 1)) return [];
+  const products = mills.map(mill => `×${formatPoints(mill.factorExact ?? String(mill.factor))}`);
+  if (products.length === 1) return products;
+  if (mills.every(mill => mill.factor === mills[0].factor && mill.factorExact === mills[0].factorExact)) return [`${products[0]} per line`];
+  return products.map((product, i) => `Line ${i + 1} ${product}`);
+}
 
 /** One stone's part in a beat: a single activation, or several gathered together. */
 export interface Touch {
@@ -47,13 +71,15 @@ export interface Touch {
   /** The stone completed the line but gave nothing of its own, or an Omen silenced its nature. */
   quiet: boolean;
   notes: string[];
+  scales?: StonePart['scales'];
+  relicAdds?: StonePart['relicAdds'];
 }
 
 export interface MillBeat {
   kind: 'mill';
   millId: number;
   color: MillColor;
-  formation: DirectFormation;
+  formation: FormationId;
   /** "Linked Mill", or "Triple Mill" when several lines closed at once. */
   name: string;
   shout: string;
@@ -70,7 +96,9 @@ export interface MillBeat {
    */
   mastery: number | null;
   /** The formation's bonus on this line, after the Corpus Hermeticum. 0 when it has none. */
-  bonus: number;
+  bonus: number | string;
+  /** Its row in flats, even when a replay gives the line a relic's name. */
+  bonusIndex?: number;
   /** The formation's breakthrough multiplier on this line: 1 for none. */
   breakthrough: number;
   /** Stones and flats before multipliers. */
@@ -80,14 +108,14 @@ export interface MillBeat {
   reformed: boolean;
   /** The instrument added to this line from inside it. */
   instrument: boolean;
-  /** Bridge: the two mills it joined. Exchange: the mills the moved stone left. Otherwise empty. */
+  /** Supporting lines light with their scoring stones. Exchange also shows the mills left behind. */
   joins: number[];
   leaves: number[];
   relics: RelicId[];
 }
 
 export interface InstrumentBeat { kind: 'instrument'; label: string; mills: number[]; points: bigint; relics: RelicId[] }
-/** Spectrum, Equilibrium or Perfect Ring. An Equilibrium names the three lines that earned it. */
+/** Spectrum and Reflection identify their scoring lines. Perfect Ring identifies its ring. */
 export interface FormationBeat {
   kind: 'formation';
   id: BoardAchievementId;
@@ -109,6 +137,7 @@ export interface ResonanceBeat {
   path: number[];
   color: MillColor;
   distance: number;
+  aqueduct?: boolean;
   retention: number;
   position: number;
   points: bigint;
@@ -117,9 +146,12 @@ export interface ResonanceBeat {
   rising: boolean;
   relics: RelicId[];
 }
-export interface AftershockBeat { kind: 'aftershock'; millId: number; points: bigint; relics: RelicId[] }
+export interface AftershockBeat { kind: 'aftershock'; millId: number; color: MillColor; points: bigint; relics: RelicId[] }
 export interface BonusBeat {
+  page?: LedgerEntry[];
   kind: 'bonus';
+  /** The Returning Note repeats this contribution outside the mill multipliers. */
+  returningBase?: bigint;
   label: string;
   points: bigint;
   count: number;
@@ -127,6 +159,7 @@ export interface BonusBeat {
   relics: RelicId[];
 }
 export interface Growth {
+  temporary?: boolean;
   stoneId: string;
   position: number | null;
   /** A stone in the hand: its slot there. */
@@ -136,10 +169,16 @@ export interface Growth {
   sources: { label: string; amount: number }[];
 }
 /**
- * Permanent growth, pinned as a tag and never counted as points: stones' base values, and the relics
+ * Growth, pinned as a tag and never counted as points: stones' base values, and the relics
  * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
  */
-export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[]; relicGains?: RelicGain[] }
+export interface GrowthBeat {
+  kind: 'growth';
+  stones: Growth[];
+  relics: RelicId[];
+  relicGains?: RelicGain[];
+  investmentPaid?: ActionResult['investmentPaid'];
+}
 /**
  * What the action taught, said once everything else has resolved: the practice each completed
  * formation earned and the levels it reached, then the levels a relic granted (The Keystone, the
@@ -147,6 +186,7 @@ export interface GrowthBeat { kind: 'growth'; stones: Growth[]; relics: RelicId[
  */
 export interface MasteryBeat { kind: 'mastery'; practice: PracticeGain[]; granted: MasteryGrant[]; relics: RelicId[] }
 export interface MoneyBeat {
+  shownInOffer?: boolean;
   kind: 'money';
   gains: { source: string; amount: number; position: number | null; relic?: RelicId }[];
   total: number;
@@ -155,12 +195,14 @@ export interface MoneyBeat {
 export interface Place { stoneId: string; position: number | null }
 /**
  * Stones that leave the board after an action: `spent` burnt out, `absorbed` taken in by an Eclipse,
- * `shattered` by an Unstable stone. Each comes back when the Measure ends.
+ * or `shattered` by Unstable. The Black Testament can keep shattered stones.
  */
-export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
+export interface FateBeat { kind: 'fate'; spent: Place[]; absorbed: Place[]; shattered: Place[]; fadedGhosts?: Place[]; spared: Place[]; returned: Place[]; relics: RelicId[] }
 export interface SilentBeat { kind: 'silent'; lines: number[]; relics: RelicId[] }
 export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[] }
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
+/** Geodes that opened, and what was inside. */
+export interface GeodeBeat { kind: 'geodes'; opened: NonNullable<ActionResult['geodes']>; relics: RelicId[] }
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
 export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope' | 'relic'; count: number; relics: RelicId[] }
 /** The Reed Basket paid for a discard. */
@@ -187,16 +229,20 @@ export type Beat =
   | SealBeat
   | CrackBeat
   | VanishBeat
+  | GeodeBeat
   | ActionBeat
   | FreeBeat
+  | { kind: 'equilibrium'; relics: RelicId[] }
+  | { kind: 'painted'; stoneId: string; dye: NonNullable<DiscardRecord['dye']>; relics: RelicId[] }
   | BrushBeat
+  | { kind: 'circlet' | 'compass'; drawn: boolean; message: string; relics: RelicId[] }
   | PhoenixBeat
   | AuspiceBeat;
 
 export type ScoreBeat = MillBeat | InstrumentBeat | FormationBeat | ResonanceBeat | AftershockBeat | BonusBeat;
 
 const INSTRUMENT_FLATS = new Set(['Astrolabe', 'Balance', 'Reckoner']);
-const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'ouroboric-echo'];
+const RESONANCE_RELICS: RelicId[] = ['perpetuity', 'amplifier', 'resonant-wire', 'chromatic-bridge'];
 
 /** Points a beat adds to the score. Zero for growth, money, fates and the challenge. */
 export function pointsOf(beat: Beat): bigint {
@@ -232,10 +278,10 @@ export function paysPoints(score: ActionScore | null | undefined): score is Acti
 
 /** Whether an action is kept for the reckoning sheet: it scored, an Omen silenced it, or it was a discard or woke The Phoenix. */
 export function recordsReckoning(result: ActionResult, beats: readonly Beat[]): boolean {
-  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.phoenix);
+  return !!result.score && beats.length > 0 && (paysPoints(result.score) || beats.some((beat) => beat.kind === 'silent') || !!result.discard || !!result.circlet || !!result.compass || !!result.motion?.compass || !!result.phoenix);
 }
 
-function touchOf(part: { stoneId: string; position: number; color: Color; amount: number; exact?: string; notes: string[] }): Touch {
+function touchOf(part: StonePart): Touch {
   const mark = part.notes.find((note) => (
     note.includes('×') || note.startsWith('Mirrors') || note === 'Ember again' || note === 'Scores again' || note === 'Echo'
   )) ?? null;
@@ -249,7 +295,78 @@ function touchOf(part: { stoneId: string; position: number; color: Color; amount
     color: part.color,
     quiet: part.notes.includes('Dormant') || part.notes.some((note) => note.startsWith('Nature inactive')),
     notes: part.notes.slice(),
+    ...(part.scales ? { scales: part.scales } : {}),
+    ...(part.relicAdds ? { relicAdds: part.relicAdds } : {}),
   };
+}
+
+/** Unwind only factors the scorer applied to this activation. Repeats, suppressed
+ * effects and additive notes can also contain a ×, so never parse the prose. */
+export function stoneSteps(touch: Touch, limit = Infinity) {
+  const steps: { label: string; factor: bigint; before: bigint; value: bigint }[] = [];
+  if (!touch.scales || touch.count !== 1 || !touch.amount) return steps;
+  let value = touch.amount;
+  for (const scale of [...touch.scales].reverse()) {
+    const factor = BigInt(scale.factor);
+    if (factor < 2n || value % factor) return [];
+    const before = value / factor;
+    steps.push({ label: scale.label, factor, before, value });
+    value = before;
+  }
+  // Bound pauses across long actions. Earlier effects are included in the
+  // opening figure. The sheet always requests every step.
+  return steps.slice(0, Math.max(0, limit)).reverse();
+}
+
+/** A winning line ends the Measure. Fold routine side effects into its receipt,
+ * keeping every original beat for the detailed reckoning and any rank-up on stage. */
+export function winReceipt(beats: readonly Beat[]) {
+  const folded = new Set<Beat>();
+  const details: string[] = [];
+  for (const beat of beats) {
+    switch (beat.kind) {
+      case 'auspice':
+        // A Seed is already included in growth. Keep scoring and action boons distinct.
+        if (!beat.boons.every(b => b.growth > 0 && b.factor === 1 && !b.actions && !b.money)
+          || !beats.some(b => b.kind === 'growth' && b.stones.length)) continue;
+        break;
+      case 'growth':
+        if (beat.investmentPaid) continue;
+        const king = beat.stones.flatMap(stone => stone.sources)
+          .filter(source => source.label === RELIC_DEFS['the-red-king'].name)
+          .reduce((sum, gain) => sum + gain.amount, 0);
+        if (king) details.push(`Red King +${king} base`);
+        const ghosts = beat.stones.filter(s => s.temporary).length;
+        const stones = beat.stones.length - ghosts;
+        if (stones) details.push(stones === 1 ? '1 stone grew' : `${stones} stones grew`);
+        if (ghosts) details.push(ghosts === 1 ? '1 ghost grew' : `${ghosts} ghosts grew`);
+        if (beat.relicGains?.length) details.push(beat.relicGains.length === 1 ? '1 relic grew' : `${beat.relicGains.length} relics grew`);
+        break;
+      case 'money':
+        if (beat.shownInOffer) continue;
+        details.push(`+$${beat.total}`);
+        break;
+      case 'fate':
+        if (beat.fadedGhosts?.length) details.push(beat.fadedGhosts.length === 1 ? '1 ghost shattered' : `${beat.fadedGhosts.length} ghosts shattered`);
+        for (const fate of ['spent', 'absorbed', 'shattered', 'spared', 'returned'] as const) {
+          if (beat[fate].length) details.push(`${beat[fate].length} ${fate === 'shattered' ? (beat.relics.includes('black-testament') ? 'shattered until next Measure' : 'shattered permanently') : fate}`);
+        }
+        break;
+      case 'geodes':
+        details.push(beat.opened.length === 1 ? '1 Geode opened' : `${beat.opened.length} Geodes opened`);
+        break;
+      case 'vanished':
+        details.push(beat.positions.length === 1 ? '1 point vanished' : `${beat.positions.length} points vanished`);
+        break;
+      case 'mastery':
+        if (beat.granted.length || beat.practice.some(gain => gain.to > gain.from)) continue;
+        details.push(`+${beat.practice.reduce((sum, gain) => sum + gain.earned, 0)} practice`);
+        break;
+      default: continue;
+    }
+    folded.add(beat);
+  }
+  return { folded, details: details.join(' · ') };
 }
 
 /**
@@ -287,14 +404,23 @@ function findStone(state: ActionResult['state'], id: string): Stone | null {
   return null;
 }
 
-function formationName(formation: DirectFormation, count: number): { name: string; shout: string } {
+export const STONE_SCORE = 'Stone Score';
+
+function formationName(formation: FormationId, count: number): { name: string; shout: string } {
+  // The board award has its own beat. This step shows only the line's points.
+  if (!isDirectFormation(formation)) return { name: STONE_SCORE, shout: STONE_SCORE.toUpperCase() };
   if (formation === 'double') return { name: simultaneousName(count), shout: simultaneousShout(count) };
   return { name: FORMATION_DEFS[formation].name, shout: FORMATION_DEFS[formation].shout };
 }
 
+/** A single action can close a new line and restore another. Label each line on the sheet. */
+export function millHeading(beat: MillBeat): string {
+  return beat.formation === 'double' && beat.reformed ? `${beat.name} · Restored` : beat.name;
+}
+
 /**
  * Every beat of one resolved action, in the order the rules settled it: the mills stone by stone,
- * Spectrum, Equilibrium and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses
+ * Spectrum, Reflection and Perfect Ring, resonance (with The Long Road), Mesmer's Harmonica, the independent bonuses
  * and the instrument, then what was changed for good: growth, mastery, the purse, stones spent or
  * spared, the Measure's challenge, and actions given back.
  */
@@ -311,33 +437,37 @@ export function reckon(result: ActionResult): Beat[] {
   };
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
-    const count = score.mills.filter((mill) => mill.formation === 'double').length;
-    for (const mill of score.mills) {
+    const count = score.mills.filter((mill) => !mill.crooked).length;
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych') => {
       const names = formationName(mill.formation, count);
+      const bonusIndex = mill.flats.findIndex(flat => !flat.relic && flat.label === names.name);
+      const bonus = mill.flats[bonusIndex];
       const touches = mill.parts.map(touchOf);
       const stones = touches.reduce((sum, touch) => sum + touch.amount, 0n);
-      const flats = mill.flats.reduce((sum, flat) => sum + flat.amount, 0);
+      const flats = mill.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
       const relics = new Set<RelicId>();
       for (const flat of mill.flats) if (flat.relic) relics.add(flat.relic);
       for (const mult of mill.multipliers) if (mult.relic) relics.add(mult.relic);
       if (mill.boost) relics.add(mill.boost.relic);
+      if (replay) relics.add(replay);
       beats.push({
         kind: 'mill',
         millId: mill.millId,
         color: mill.color,
         formation: mill.formation,
-        name: names.name,
-        shout: names.shout,
+        name: replay ? RELIC_DEFS[replay].name : names.name,
+        shout: replay === 'three-principles' ? 'THREE PRINCIPLES' : replay ? RELIC_DEFS[replay].name.toUpperCase() : names.shout,
         touches,
         flats: mill.flats.slice(),
         multipliers: mill.multipliers.slice(),
         factor: mill.factor,
         penalties: mill.penalties?.slice() ?? [],
         boost: mill.boost ? { ...mill.boost } : null,
-        mastery: levelOf(mill.formation),
-        bonus: mill.flats.find((flat) => flat.label === names.name)?.amount ?? 0,
+        mastery: isDirectFormation(mill.formation) ? levelOf(mill.formation) : null,
+        bonus: bonus?.exact ?? bonus?.amount ?? 0,
+        ...(bonus && { bonusIndex }),
         breakthrough: mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1,
-        raw: stones + BigInt(flats),
+        raw: stones + flats,
         points: toBig(mill.exact ?? mill.total),
         hits: mill.hits.slice(),
         reformed: mill.reformed,
@@ -346,7 +476,8 @@ export function reckon(result: ActionResult): Beat[] {
         leaves: mill.leaves?.slice() ?? [],
         relics: [...relics],
       });
-    }
+    };
+    for (const mill of score.mills) readMill(mill);
 
     for (const award of score.achievements) {
       beats.push({
@@ -355,21 +486,34 @@ export function reckon(result: ActionResult): Beat[] {
         name: FORMATION_DEFS[award.id].name,
         ring: award.ring ?? null,
         mills: award.mills?.slice() ?? [],
-        points: BigInt(award.points),
-        base: BigInt(award.base ?? award.points),
+        points: toBig(award.exact ?? award.points),
+        base: toBig(award.baseExact ?? award.base ?? award.exact ?? award.points),
         breakthrough: award.breakthrough ?? 1,
         mastery: levelOf(award.id),
         // Crown of Rings multiplies a Perfect Ring's award and nothing else: it lights with the ring.
         relics: [
           ...(score.relics.includes('the-rosetta-stone') ? ['the-rosetta-stone' as const] : []),
           ...(award.id === 'perfect-ring' && score.relics.includes('crown-of-rings') ? ['crown-of-rings' as const] : []),
+          ...(award.id === 'reflection' && award.mixed ? ['the-dichroscope' as const] : []),
         ],
       });
     }
 
+    for (const mill of score.principles ?? []) readMill(mill, 'three-principles');
+    for (const mill of score.opposition ?? []) readMill(mill, 'the-opposition');
+    for (const mill of score.diptych ?? []) readMill(mill, 'the-silver-diptych');
+
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
     for (const award of order) {
+      // Different arms can win different recipients. A Bell bypasses the
+      // graph and never inherits its multipliers or retention bonuses.
+      const source = score.mills.find(mill => mill.millId === award.sourceId);
+      const pulse = award.bell ? [] : resonant.slice();
+      if (!award.bell && source) {
+        if (source.reformed && score.relics.includes('ouroboric-echo')) pulse.push('ouroboric-echo');
+        if (monochordApplies(source) && score.relics.includes('harmonic-crown')) pulse.push('harmonic-crown');
+      }
       beats.push({
         kind: 'resonance',
         millId: award.millId,
@@ -377,12 +521,18 @@ export function reckon(result: ActionResult): Beat[] {
         path: award.path.slice(),
         color: award.color,
         distance: award.distance,
+        ...(award.aqueduct ? { aqueduct: true } : {}),
         retention: award.retention,
         position: award.position,
         points: toBig(award.exact ?? award.points),
-        road: BigInt(award.road),
+        road: BigInt(award.roadExact ?? award.road),
         rising: award.retention > 100,
-        relics: [...resonant, ...(award.road > 0 ? ['the-long-road' as const] : []), ...(award.half ? [award.half] : [])],
+        relics: [
+          ...pulse,
+          ...(award.thread ? ['the-invisible-thread' as const] : []),
+          ...(award.road > 0 ? ['the-long-road' as const] : []),
+          ...(award.half ? [award.half] : []),
+        ],
       });
     }
 
@@ -391,41 +541,61 @@ export function reckon(result: ActionResult): Beat[] {
       const farthest = order.reduce((best, award) => (
         award.distance > best.distance || (award.distance === best.distance && award.millId < best.millId) ? award : best
       ));
-      beats.push({ kind: 'aftershock', millId: farthest.millId, points: aftershock, relics: ['aftershock'] });
+      beats.push({ kind: 'aftershock', millId: farthest.millId, color: farthest.color, points: aftershock, relics: ['aftershock'] });
     }
 
+    let pageIndex = 0;
     for (const bonus of score.bonuses) {
+      // The final multiplier is shown after the device has contributed.
+      if (bonus.relic === 'equilibrium') continue;
       const returning = bonus.label === RELIC_DEFS['the-returning-note'].name ? score.returning : null;
       beats.push({
         kind: 'bonus',
         label: bonus.label,
+        ...(bonus.relic === 'shopkeepers-ledger' ? { page: score.ledger?.closed[pageIndex++] } : {}),
         points: toBig(bonus.exact ?? bonus.amount),
         count: 1,
         position: returning?.position ?? null,
+        ...(returning ? { returningBase: toBig(returning.exact ?? returning.amount) } : {}),
         relics: bonus.relic ? [bonus.relic] : [],
       });
     }
     if (score.instrument.bonus > 0) {
-      beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: BigInt(score.instrument.bonus), relics: [] });
+      beats.push({ kind: 'instrument', label: score.instrument.label, mills: score.instrument.mills.slice(), points: toBig(score.instrument.exact ?? score.instrument.bonus), relics: [] });
     }
+  }
 
+  if (score?.aftermath.equilibriumActive) beats.push({ kind: 'equilibrium', relics: ['equilibrium'] });
+  if (score?.mills.length) {
+    const bonus = score.bonuses.find(entry => entry.relic === 'equilibrium');
+    if (bonus) beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: ['equilibrium'] });
+  }
+
+  if (score && (score.mills.length || score.aftermath.amber.length)) {
     // Growth the rules apply after the snapshot: the Pearl, Infusion, Amber, Jasper, the Crucible.
     const grown = new Map<string, Growth>();
     const sources = [
       // Unlabelled growth is the Growth inscription's; "Pearl" (code: ruby) is the stone's own nature.
       ...score.rubyGains.map((gain) => ({ ...gain, label: gain.label ?? STONE_DEFS.ruby.name })),
+      ...(score.forge ?? []).map(gain => ({ ...gain, label: 'The Forge' })),
+      ...(score.orchardGains ?? []).map((gain) => ({ ...gain, label: 'The Orchard' })),
       ...score.infusionGains.map((gain) => ({ ...gain, label: 'Infusion' })),
       ...score.aftermath.amber.map((gain) => ({ ...gain, label: 'Amber' })),
       ...score.aftermath.jasper.map((gain) => ({ ...gain, label: 'Jasper' })),
       ...score.aftermath.crucible.map((gain) => ({ ...gain, label: 'Crucible' })),
     ];
+    // Investments double the value after the Forge and every other change.
+    if (result.investmentPaid) sources.sort((a, b) => Number(a.label === 'Malachite') - Number(b.label === 'Malachite'));
     for (const gain of sources) {
-      if (gain.amount <= 0) continue;
+      if (!gain.amount || (score.shattered?.includes(gain.stoneId) && !score.relics.includes('black-testament'))) continue;
       let entry = grown.get(gain.stoneId);
       if (!entry) {
         const position = positionOf(before, gain.stoneId);
+        const temporary = position != null && before[position]?.spectral;
+        // A ghost that fades or shatters this action never uses the new base.
+        if (temporary && !result.state.board.some(s => s?.id === gain.stoneId)) continue;
         const was = position != null ? before[position]?.baseValue ?? 0 : findStone(result.state, gain.stoneId)?.baseValue ?? 0;
-        entry = { stoneId: gain.stoneId, position, before: was, after: was, sources: [] };
+        entry = { stoneId: gain.stoneId, position, before: was, after: was, sources: [], ...(temporary ? { temporary } : {}) };
         grown.set(gain.stoneId, entry);
       }
       entry.after += gain.amount;
@@ -433,20 +603,30 @@ export function reckon(result: ActionResult): Beat[] {
       if (same) same.amount += gain.amount;
       else entry.sources.push({ label: gain.label, amount: gain.amount });
     }
-    // The Split Pearl can reach a Pearl still in the bag. Off-board values are read after growth.
+    // Bloodline reaches the hand and The Split Pearl can reach the bag.
+    // Off-board values are read after growth, but the drawer shows the snapshot's slots.
     for (const entry of grown.values()) {
       if (entry.position == null) {
         entry.after = entry.before;
+        const slot = positionOf(result.snapshot?.hand ?? result.state.hand, entry.stoneId);
+        if (slot != null) entry.slot = slot;
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }
-    const relicGains = result.relicGrowth ?? [];
-    if (grown.size > 0 || relicGains.length > 0) beats.push(growthBeat([...grown.values()], [], relicGains));
+    const relicGains = score.mills.length ? result.relicGrowth ?? [] : [];
+    if (grown.size > 0 || relicGains.length > 0 || result.investmentPaid) {
+      const growth = growthBeat([...grown.values()], [], relicGains);
+      if (result.investmentPaid) growth.investmentPaid = result.investmentPaid;
+      beats.push(growth);
+    }
+  }
 
+  if (score && score.mills.length > 0) {
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
       beats.push({
         kind: 'money',
+        shownInOffer: !!(result.investment || result.investmentPaid),
         gains: score.money.map((gain) => ({
           source: gain.source,
           amount: gain.amount,
@@ -458,26 +638,30 @@ export function reckon(result: ActionResult): Beat[] {
       });
     }
 
-    if (score.removed.length || score.spared.length || score.returned.length) {
+    if (score.removed.length || score.spared.length || score.returned.length || score.fadedGhosts?.length) {
       const place = (id: string): Place => ({ stoneId: id, position: positionOf(before, id) });
-      const absorbed = new Set(score.absorbed ?? []);
-      const shattered = new Set((score.shattered ?? []).filter((id) => !absorbed.has(id)));
+      const shattered = new Set(score.shattered ?? []);
+      const absorbed = new Set((score.absorbed ?? []).filter((id) => !shattered.has(id)));
       const gone = (ids: Set<string>) => score.removed.filter((id) => ids.has(id)).map(place);
       beats.push({
         kind: 'fate',
         spent: score.removed.filter((id) => !absorbed.has(id) && !shattered.has(id)).map(place),
         absorbed: gone(absorbed),
         shattered: gone(shattered),
+        ...(score.fadedGhosts?.length ? { fadedGhosts: score.fadedGhosts.map(place) } : {}),
         spared: score.spared.map(place),
         returned: score.returned.map(place),
-        relics: score.returned.length ? ['second-life'] : [],
+        relics: [
+          ...(score.returned.length ? ['second-life' as const] : []),
+          ...(score.relics.includes('black-testament') ? ['black-testament' as const] : []),
+        ],
       });
     }
 
     // A relic that shaped the stones themselves (The Unremarkable, Hall of Mirrors, The Prodigy…)
     // has no beat of its own: it lights with the first line it changed.
     const shown = new Set(beats.flatMap((beat) => beat.relics));
-    const rest = score.relics.filter((id) => !shown.has(id));
+    const rest = score.relics.filter((id) => id !== 'first-figure' && !shown.has(id));
     const first = beats.find((beat): beat is MillBeat => beat.kind === 'mill');
     if (first && rest.length) first.relics = [...first.relics, ...rest];
   }
@@ -491,15 +675,35 @@ export function reckon(result: ActionResult): Beat[] {
     if (result.relicGrowth?.length && !result.discard) beats.push(growthBeat([], [], result.relicGrowth));
   }
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
+  if (result.geodes?.length) {
+    const hammered = result.geodes.some(geode => geode.amount === GEODE.hammered.growth);
+    beats.push({ kind: 'geodes', opened: result.geodes.slice(), relics: hammered ? ['the-assayers-hammer'] : [] });
+  }
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });
   if (result.vanished?.length) beats.push({ kind: 'vanished', positions: result.vanished.slice(), relics: [] });
   if (result.refunded) beats.push({ kind: 'action', source: 'automaton', count: 1, relics: [] });
-  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 3, relics: ['the-accompanist'] });
+  if (result.accompanied) beats.push({ kind: 'action', source: 'accompanist', count: 3 * Math.max(1, copies(result.state.relics, 'the-accompanist')), relics: ['the-accompanist'] });
   for (const { relic, count } of result.extraActions ?? []) {
     beats.push({ kind: 'action', source: 'relic', count, relics: [relic] });
   }
   if (result.discard) beats.push(...discardBeats(result));
+  for (const discard of result.additionalDiscards ?? []) {
+    beats.push(...discardBeats({ ...result, discard, relicGrowth: undefined }));
+  }
+  if (result.circlet) {
+    const { color, drawn } = result.circlet;
+    const message = drawn ? 'Drew an extra ' + color + ' stone' : 'No ' + color + ' stone left in the bag';
+    beats.push({ kind: 'circlet', drawn, message, relics: ['the-circlet'] });
+  }
+  if (result.compass) {
+    const { color, drawn } = result.compass;
+    const message = drawn ? 'Drew a ' + color + ' stone to place for free' : 'No ' + color + ' stone left in the bag';
+    beats.push({ kind: 'compass', drawn, message, relics: ['the-compass'] });
+  }
+  if (result.motion?.compass) {
+    beats.push({ kind: 'compass', drawn: false, message: 'Placed the drawn stone for free', relics: ['the-compass'] });
+  }
   if (result.phoenix) {
     beats.push({ kind: 'phoenix', returned: result.phoenix.returned.slice(), amount: result.phoenix.amount, relics: ['the-phoenix'] });
   }
@@ -510,7 +714,7 @@ export function reckon(result: ActionResult): Beat[] {
       kind: 'mastery',
       practice: result.practice?.map((gain) => ({ ...gain })) ?? [],
       granted,
-      relics: [...new Set(granted.map((entry) => entry.relic))],
+      relics: [...new Set(granted.map((entry) => entry.relic)), ...(score?.firstFigure ? ['first-figure' as const] : [])],
     });
   }
   return beats;
@@ -535,7 +739,7 @@ function discardBeats(result: ActionResult): Beat[] {
   const outcome = result.discard;
   if (!outcome) return [];
   const beats: Beat[] = [];
-  if (outcome.cost === 0) beats.push({ kind: 'free', relics: ['the-wastebasket'] });
+  if (outcome.relics.includes('the-wastebasket')) beats.push({ kind: 'free', relics: ['the-wastebasket'] });
   if (outcome.money.length) {
     beats.push({
       kind: 'money',
@@ -544,6 +748,7 @@ function discardBeats(result: ActionResult): Beat[] {
       relics: [...new Set(outcome.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))],
     });
   }
+  if (outcome.dye) beats.push({ kind: 'painted', stoneId: outcome.replacementId, dye: outcome.dye, relics: ['painter'] });
   // The relics the discard grew (The Scavenger, The Patient Purse), with the drawn stone's growth.
   const relicGains = result.relicGrowth ?? [];
   if (outcome.growth.length) {
@@ -559,6 +764,14 @@ function discardBeats(result: ActionResult): Beat[] {
       sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
     }], outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
   } else if (relicGains.length) beats.push(growthBeat([], [], relicGains));
+  if (outcome.pelican) {
+    const { before, after } = outcome.pelican;
+    const slot = result.snapshot?.hand.findIndex(stone => stone.id === outcome.stoneId) ?? -1;
+    if (slot >= 0) beats.push(growthBeat([{
+      stoneId: outcome.stoneId, slot, position: null, before, after,
+      sources: [{ label: RELIC_DEFS['the-pelican'].name, amount: after - before }],
+    }], ['the-pelican'], []));
+  }
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });
   return beats;
@@ -618,7 +831,7 @@ function halve(value: bigint): bigint {
 }
 
 /** A multiplier's name without its factor: "Crown ×2" is "Crown". */
-function bareLabel(label: string): string {
+export function bareLabel(label: string): string {
   return label.replace(/\s*×\s*[\d½]+$/, '').trim();
 }
 

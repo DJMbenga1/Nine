@@ -1,21 +1,32 @@
 # The prelude
 
-The Shopkeeper's short film, played over the study when Ninefold is opened (`src/prelude.ts`). It is a recording, `public/prelude.webm` with `public/prelude.mp4` beside it, made from the game's own art so it follows `src/art`. The engraved edition plays its own, `public/prelude-engraved.webm` and `public/prelude-engraved.mp4`: the same film, beat for beat, drawn as an engraved plate.
+Ninefold plays an opening film over the study. A press or a key skips it. Reduced motion and `?debug` go straight to the study. The game applies the effects volume and mute setting to both editions.
 
-- `beats.ts` is the film's timing: when the lamps catch, he rises, the light breaks, the wares burst, each letter is struck and the slip is written, and the camera's path between; and every motion timed to those beats, in the painted stage's terms: the flames and their light, his brows, grin, hat and head, the glints, the flashes and the fade, the wares' flight, the sparks, the letters' fall and their dust, and the slip. Both films are cut to it, each only scaling it to its own units, so a number changed there changes both.
-- `film.ts` draws the painted film with the den, the Shopkeeper, stones, relics and the wordmark from `src/art`. `render(t)` sets every element for time `t`, so a capture is exact.
-- `film-engraved.ts` draws the engraved film: the Workshop's plate III (`src/art/engraved/plates/workshop.ts`) opened out across a leaf, its shelves, lamps and crocodile cut by the plate's own hands, and `egKeeper` moved as the painted Shopkeeper moves. It comes up under the press's roller in open crosshatch, the lamps open the hatching into bare paper, the dark's lines stop short of him while he is in it, his ink opens into his engraving at the reveal, NINEFOLD is struck letter by letter into the plate on his counter, and it ends on the bare leaf the study is printed on. Every field of lines is cut from its own seed at every frame, so lines swell and thin but never move on the plate. Its camera follows the painted film's, except that it goes in less deep at the push-in, where plate III's taller hat would leave the picture, and it stays still once the whip is over, where the painted film drifts: a drift would set the fine lines crawling.
-- `score.py` synthesizes the sound in the game's idiom: plucked strings on the Crescendo's D major pentatonic, a small bell, wood and torches. Its beats are copied from `beats.ts`: change one and change the other. Both films use the same score.
-- `capture.cjs` saves a film frame by frame in Chromium. With times after the arguments it saves stills, for checking a beat: `node capture.cjs <work>/film.html stills 30 1 4.2 6.4`.
-- `make.sh` does all of it and writes both files of one film into `public/`. The sound is set to -22 LUFS; the game plays it at the effects volume.
+## Engraved
+
+The nineteen-second shot fades in over the Workshop rafters. The camera eases down to the Shopkeeper in silhouette over the first five seconds. He winds a clock and puts it and a bottle of ink on priced stands. The camera descends to the board. The name on the counter fades in once the view has settled.
+
+- `film-engraved.ts` uses the Workshop’s Shopkeeper and shelves and the study’s board, stones and desk objects. Each frame is a function of time.
+- `workshop.json` sets the timing in seconds. The opening fade and pan start are measured from the first frame. The remaining cues and duration are relative to the end of the opening pan.
+- `workshop.py` reads those cues and synthesizes stereo room tone, sleeves brushing the counter, the clock’s winding and escapement, wood and glass. The mix is mastered at −31 LUFS.
+
+## Painted
+
+`film.ts` draws the painted opening. The lamp lighting, reveal, flying wares and lettering follow `beats.ts`. Keep the timing in `score.py` in sync with those beats. Its score is mastered at −22 LUFS.
+
+## Rebuild
+
+Install the game dependencies with `npm ci`. The capture script also needs Playwright with Chromium, Python 3 with NumPy and SciPy, and FFmpeg with ffprobe, VP9, Opus, H.264 and AAC. Set `CHROMIUM_PATH` to use an installed Chromium executable. Set `PRELUDE_WORK` to a dedicated work directory to keep the frames and audio. The script replaces the frames directory on each run.
 
 ```bash
-bash scripts/prelude/make.sh            # the painted film: public/prelude.webm, public/prelude.mp4
-bash scripts/prelude/make.sh engraved   # the engraved film: public/prelude-engraved.webm, public/prelude-engraved.mp4
+bash scripts/prelude/make.sh engraved   # public/prelude-engraved.webm and .mp4
+bash scripts/prelude/make.sh painted    # public/prelude.webm and .mp4
 ```
 
-The engraved film's hatching is fine detail on every frame, and all of it moves when the camera does, so it is encoded harder than the painted one, to stay near 4 MB a file: H.264 at CRF 34 against the painted film's 25, and VP9 at CRF 58 against 36, in two passes at libvpx's slowest speed, with a key frame on each beat where the whole picture changes at once (the lamps catch, the reveal, the eruption, the slip) and nowhere else. In one pass those beats broke up into blocks, and left to place its own key frames libvpx starved the blank plate the page shows while it waits for a key. It ends on bare paper over the paper the page is printed on, so its colors are converted and tagged as BT.709 and the paper matches. Set `PRELUDE_WORK` to leave the frames and the score in a folder of your choosing.
+`capture.cjs` serves the local bundle and fonts inside Playwright. It captures at 30 fps. The engraved film is supersampled at 2560 × 1440 to keep the fine hatching steady during the pan. Both encodings are 1600 × 900. The engraved film uses BT.709 so the closing paper matches the study.
 
-It needs Node with Playwright's Chromium, Python 3 with numpy and scipy, and ffmpeg with libvpx-vp9, libopus and libx264.
+To inspect specific frames from a retained bundle, supply times in seconds after the frame rate and scale.
 
-In the game a press or a key skips the film. Reduced motion, and a page opened with `?debug`, go straight to the study.
+```bash
+node scripts/prelude/capture.cjs "$PRELUDE_WORK/film.html" "$PRELUDE_WORK/stills" 30 1.5 1.5 3 5 7.5 10.6 13.5 17.4
+```

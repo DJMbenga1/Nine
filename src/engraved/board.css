@@ -1,3 +1,110 @@
 /* The engraved edition: the board. See ./index.css. */
 @supports (--engraved: 1) {
+  /* One slip for the whole reckoning, from the first stone to the verdict. */
+  :root.edition-engraved .banner {
+    top: 50%;
+    width: max-content;
+    max-width: 90%;
+    box-sizing: border-box;
+    padding: .4em .85em;
+    border: 3px double var(--print);
+    clip-path: none;
+    background: var(--leaf);
+    color: var(--print);
+    font: 400 clamp(16px, 3.8vmin, 34px) / 1.12 'IM Fell English', serif;
+    text-align: center;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  :root.edition-engraved .banner::before { content: none; }
+  :root.edition-engraved .banner .banner-note {
+    margin-top: .25em;
+    font: 500 max(13px, .68em) / 1.2 'EB Garamond', serif;
+    color: var(--rubric);
+    letter-spacing: .01em;
+    text-transform: none;
+  }
+  :root.edition-engraved .banner.stamp { animation: eg-score-in 110ms ease-out; }
+  @keyframes eg-score-in {
+    from { opacity: 0; translate: 0 3px; }
+  }
+}
+
+@supports (--engraved: 1) {
+  :root.edition-engraved .floats { container-type: inline-size; z-index: 7; }
+  :root.edition-engraved .mill-seal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 49%;
+    aspect-ratio: 1;
+    font-size: 49cqw;
+    animation: mill-impression 210ms ease-out;
+  }
+  :root.edition-engraved .mill-seal svg { display: block; width: 100%; overflow: visible; }
+  :root.edition-engraved .mill-seal :is(.strike-rim, .strike-rays) { transform-origin: 160px 160px; }
+  :root.edition-engraved .strike-rim { transition: rotate 280ms cubic-bezier(.2,.85,.3,1.15); }
+  :root.edition-engraved .mill-seal :is(span, b, em) {
+    position: absolute;
+    left: 50%;
+    translate: -50% -50%;
+    text-align: center;
+    white-space: nowrap;
+    line-height: 1;
+    font-family: 'IM Fell English', serif;
+    font-style: normal;
+    color: var(--leaf);
+  }
+  :root.edition-engraved .mill-seal span { top: 32.5%; width: 66%; letter-spacing: .05em; }
+  :root.edition-engraved .mill-seal b { top: 51%; width: 51%; font-family: 'Bodoni Moda', serif; font-weight: 600; }
+  :root.edition-engraved .mill-seal em { top: 69%; width: 63%; color: var(--print); }
+  :root.edition-engraved :is(.piece,.reflection).hot::after {
+    content: "";
+    position: absolute;
+    inset: -9%;
+    border: 4px double var(--rubric);
+    border-radius: 50%;
+    animation: strike-ring 245ms ease-out both;
+  }
+  @keyframes strike-ring { from { scale: .82; } to { scale: 1.55; opacity: 0; } }
+  @keyframes mill-impression {
+    from { scale: 1.32; rotate: -9deg; opacity: 0; }
+    66% { scale: .94; rotate: 2deg; }
+    to { scale: 1; rotate: 0deg; opacity: 1; }
+  }
+}
+
+@supports (--engraved: 1) {
+  :root.edition-engraved .banner.celebrating {
+    padding: .58em 1.1em .32em;
+    border: 5px double var(--print);
+    box-shadow: 0 0 0 3px var(--leaf), 0 0 0 5px var(--print), 0 8px 0 4px var(--rubric);
+    animation: eg-victory 350ms cubic-bezier(.23,.8,.29,1.18);
+  }
+  :root.edition-engraved .celebrating .shout {
+    letter-spacing: .08em;
+    font-variant: small-caps;
+  }
+  :root.edition-engraved .celebrating .shout::before,
+  :root.edition-engraved .celebrating .shout::after {
+    content: " ✦ ";
+    color: var(--rubric);
+  }
+  :root.edition-engraved .banner.celebrating .banner-note {
+    margin: .04em 0 0;
+    font: 600 2.25em/1.12 'Bodoni Moda', serif;
+    border-top: 1px solid var(--print);
+  }
+  @keyframes eg-victory {
+    from { scale: 1.6; rotate: -6deg; opacity: 0; }
+    48% { scale: .91; rotate: 1deg; opacity: 1; }
+    to { scale: 1; rotate: 0deg; }
+  }
+}
+
+:root.edition-engraved .card.draw-focus {
+  outline: 2px solid var(--rubric);
+  outline-offset: -3px;
 }

@@ -24,11 +24,15 @@ function connected(id: BoardId): boolean {
 function collinear(id: BoardId, mill: readonly [number, number, number]): boolean {
   const board = boardOf(id);
   const [a, b, c] = mill.map((point) => board.points[point]);
-  const sameX = a.x === b.x && b.x === c.x;
-  const sameY = a.y === b.y && b.y === c.y;
+  const level = (i: number, j: number) => Math.abs(i - j) < 1e-9;
+  const sameX = level(a.x, b.x) && level(b.x, c.x);
+  const sameY = level(a.y, b.y) && level(b.y, c.y);
+  // The Firmament's side mills are quarter arcs: three points running along one circle.
+  const arc = id === 'firmament' && a.ring === b.ring && b.ring === c.ring
+    && Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(b.x - c.x, b.y - c.y)) < 1e-6;
   const diagonal = a.x - b.x === a.y - b.y && b.x - c.x === b.y - c.y
     || a.x - b.x === b.y - a.y && b.x - c.x === c.y - b.y;
-  return sameX || sameY || (id === 'weaver' && diagonal);
+  return sameX || sameY || arc || (id === 'weaver' && diagonal);
 }
 
 describe('board catalog', () => {
@@ -51,6 +55,7 @@ describe('board catalog', () => {
       labyrinth: { points: 32, mills: 24, rings: 4 },
       ascetic: { points: 16, mills: 8, rings: 2 },
       fractured: { points: 24, mills: 14, rings: 3 },
+      firmament: { points: 24, mills: 16, rings: 3 },
     };
     for (const id of ids) {
       const board = boardOf(id);

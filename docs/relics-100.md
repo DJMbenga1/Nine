@@ -30,7 +30,7 @@ All permanent growth lasts for the current Attempt. The rack shows accumulated b
 | Relic | Rarity | Effect |
 | --- | --- | --- |
 | The Apprentice | Common | Each Simple Mill permanently adds 2 points to future direct mills. |
-| The Historian | Uncommon | Each distinct direct formation scored per Measure permanently adds 5 points to future direct mills. |
+| The Historian | Uncommon | Each distinct direct formation scored per Measure permanently adds 8 points to future direct mills. |
 | The Scavenger | Uncommon | Each discard permanently adds 3 points to direct mills. |
 | The Miser | Uncommon | Leave the Workshop without a purchase to permanently add 20 points to direct mills. Restocks are allowed. |
 | Last Rites | Legendary | Once per Attempt, replay a failed Measure with five extra actions. The Hollow silences this relic. |
@@ -67,7 +67,7 @@ All permanent growth lasts for the current Attempt. The rack shows accumulated b
 | --- | --- | --- |
 | Ashes to Ashes | Uncommon | Each stone culled in the Workshop permanently adds 15 points to direct mills. |
 | The Butcher | Uncommon | Culling a stone shares its entire base value as permanent growth among the remaining stones, in bag order. |
-| Shopkeeper’s Favor | Common | The first restock of each Workshop visit is free. |
+| Shopkeeper’s Favor | Common | One extra free restock each Workshop visit, including this one. It does not raise the next price. |
 | Event Horizon | Rare | When you cull a stone, one Void absorbs its base value permanently. Turn a plain Stone into a Void on arrival. |
 | The Ransom | Common | Receive $7 after culling a stone in the Workshop. |
 

@@ -9,7 +9,7 @@ The rules live in `src/game/mastery.ts`, and the numbers in `src/game/defs.ts` (
 - **One practice per completion.** Each legitimate completion of a formation earns 1 practice toward its next level.
 - **No rising requirement.** Every level of a formation asks the same number of completions (the table below). Practice beyond a level carries over toward the next one, and there is no maximum level.
 - **A level counts from the next action.** The action that reaches a level is scored at the old level, and the preview says so.
-- **Several formations in one action.** Each distinct formation earns 1 practice. A Double Mill earns 1 for the Double, however many lines it closed. Spectrum, Equilibrium and Perfect Ring each earn 1 every time they are awarded. Two Perfect Rings awarded at once earn 2.
+- **One formation in one action.** An action scores the highest formation it completes, and only that one earns practice. A Double Mill earns 1 for the Double, however many lines it closed. Two Perfect Rings closed at once score one ring and earn 1.
 - **What earns nothing.** Resonance and relic retriggers earn no practice: they are not completions. A formation an Omen or Affliction prevents is never completed, so it earns nothing.
 - **Kept apart.** Lifetime completions (`practised` levels × threshold + `practice`) are recorded separately from levels bought (`studied`) and levels granted by relics (`granted`). A study never adds completions.
 - **Restarting a Measure** (Last Rites, a forced challenge) gives back what the Measure taught: its practice, and the levels practice and relics added in it (`measureStart`, `forget`). Studies and breakthroughs were bought before it and stay. Nothing earned in an earlier Measure is lost. Besides these, `restartRound` takes back the Measure's score, its counts (mills, formations, largest action), what The Reckoner learned in it and what the Workshop read of it (`forgetPending`). Its money, the base value its stones gained and its relics' growth (`relicGrowth`) remain, as Last Rites' text says, and its once-a-Measure limits start fresh (`beginRound`).
@@ -21,14 +21,24 @@ Level I pays the Level I bonus. Each level above I adds the per-level bonus. Eac
 | Formation | Completions a level | Level I | Per level | Paid |
 | --- | --- | --- | --- | --- |
 | Simple Mill | 5 | +0 | +30 | per line |
-| Linked Mill | 4 | +30 | +45 | per line |
 | Restoration | 4 | +15 | +40 | per line |
-| Double Mill | 3 | +50 | +50 | per line |
-| Exchange | 3 | +50 | +65 | per line |
-| Bridge | 2 | +70 | +80 | per line |
-| Spectrum | 2 | +150 | +200 | once a Measure |
-| Equilibrium | 2 | +75 | +125 | once a Measure |
-| Perfect Ring | 1 | +300 | +350 | once a Measure |
+| Linked Mill | 3 | +40 | +55 | per line |
+| Double Mill | 3 | +55 | +55 | per line |
+| Exchange | 3 | +105 | +120 | per line |
+| Bridge | 3 | +150 | +165 | per line |
+| Reflection | 3 | +300 | +450 | once per opposite pair per Measure |
+| Spectrum | 2 | +375 | +450 | per set of three unused lines |
+| Perfect Ring | 1 | +1000 | +1000 | once per ring per Measure |
+
+Each action scores one formation. A new Perfect Ring takes priority over Spectrum, then Reflection. The winning board award replaces the direct bonus, breakthrough and practice of every line the action closed. Each line still sends resonance from its own points using the winning formation’s mastery.
+
+When two lines close together, either is new this Measure and no board award scores, each line receives the Double Mill bonus. The action earns one Double Mill practice.
+
+Rebuilding a scored line normally earns Restoration. If the line completes a new Spectrum, Reflection or Perfect Ring, that formation replaces Restoration for points, breakthroughs and practice. Two returning sides that close one new ring earn one Perfect Ring practice. Close the same two sides again this Measure and you earn two Restoration bonuses and one Restoration practice. Relics such as Ouroboros still recognize each reformed line.
+
+Reflection requires two different mills of the same color that map onto each other under a half turn about the center. With The Dichroscope the two mills may have different ordinary colors. Wilds take the color of their mill. At Mastery III, Reflection pays 1,200 points. Its first breakthrough doubles the award to 2,400. A three-color Spectrum alone earns no Reflection practice.
+
+Spectrum requires a standing mill in each ordinary color. Each line can contribute to one Spectrum per Measure, even if it changes color later. A mill that earned Reflection can support Spectrum on a later action. An action that completes both a Spectrum and a Reflection scores the Spectrum. Two sets completed at once score one and earn one practice, using the mastery level at the start of the action.
 
 Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum still doubles a positive bonus at every level.
 
@@ -44,15 +54,15 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 - **One a visit.** A visit sells one study or breakthrough. Restocking the case does not reset this (`visit.studied`).
 - **Practice is kept.** Studies and relic grants keep the practice already earned toward the next level.
-- **What the bay offers.** The bay rolls its kind first: Standard 65, Advanced 25, Breakthrough 10. A breakthrough is rolled only when some formation can take one: its owned mastery has reached the next tier's level, and the tiers below are held. With none ready, the breakthrough's share goes to the other two in proportion.
-- **Which formation.** The formation is drawn by the Workshop's leanings (`src/game/affinity.ts`). The leanings include a moderate pull toward formations the practitioner has developed, from their mastery, the levels bought for them and their breakthroughs. A capped signal adds to what the practitioner plays, so an unplayed formation still turns up.
+- **What the bay offers.** The fourth bay normally offers a Study 40% of the time. If at least one formation can take its next Breakthrough, a Study offer has a fixed 20% chance to be a Breakthrough (8% per ordinary display). This applies on opening and every restock. Standard and Advanced divide the remaining share in a 65 to 25 ratio. With no formation ready they divide the entire Study share.
+- **Which formation.** Each eligible formation has the same chance. Mastery and prior tiers determine eligibility for a Breakthrough. Completions, near misses and previous offers never raise the odds.
 - **Seeded.** Every roll comes from the run's seed. The same seed and the same choices give the same case.
 
 ## Breakthroughs
 
 - **Bought in order.** First, then Second, then Third. Each replaces the one before: a third breakthrough scores ×4, not ×2 × 3 × 4.
 - **On a line** (Simple, Linked, Restoration, Double, Exchange, Bridge), the breakthrough is the mill's first multiplier. It multiplies the whole mill, stones and formation bonus alike, before every other multiplier. A Double Mill applies it once to each of its lines, never twice to one.
-- **On a board formation** (Spectrum, Equilibrium, Perfect Ring), it multiplies the award after every other change to the award.
+- **On a board formation** (Spectrum, Reflection, Perfect Ring), it multiplies the award after every other change to the award.
 - **The worked example.** A Restoration at Mastery IX has a bonus of 15 + 8 × 40 = 335, which the Corpus Hermeticum doubles to 670. With 370 in stones, a Second Breakthrough (×3) and a ×2 relic, it scores (370 + 670) × 3 × 2 = 6,240. `tests/mastery.test.ts` checks this case.
 - Big scores stay exact: the bigint path multiplies in the same order.
 
@@ -61,6 +71,14 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | Thing | What it does now |
 | --- | --- |
 | Threefold Pact | On completing Spectrum, raises Simple, Double, Linked and Restoration one level each, keeping practice. Counted as `granted`, not as completions. |
+| The Turnstile | The first Exchange each Measure returns two actions per copy. |
+| The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
+| The Dichroscope | Opposite mills of different ordinary colors can form a Reflection. Each keeps its color. Each distinct opposite pair can score once per Measure. |
+| The Silver Diptych | Each copy scores the older of the two mills again when Reflection scores. The replay earns no practice. |
+| The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
+| The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
+| Equilibrium | Once three mutually separate mills stand at the same time, triple each subsequent action’s total score until the Measure ends. The bonus survives a broken mill. |
+| The Unison | Blocks both Spectrum and Reflection awards and practice. |
 | The Keystone | A Bridge scores ×4 and raises Bridge one level after scoring, keeping practice. A Bridge breakthrough multiplies the line first, then the ×4. |
 | The Corpus Hermeticum | Doubles a positive bonus at every level. A breakthrough multiplies the doubled bonus. |
 | Crown of Rings and the other multiplier relics | Unchanged. On a line they apply after the breakthrough. On an award the breakthrough comes last. The product is the same either way. |
@@ -72,7 +90,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 ## On the table
 
-- **Practice ticks.** After the reckoning, each formation that earned practice shows a small hand-written tick: "+1 practice · Linked Mill 3/4 toward IV".
+- **Practice ticks.** After the reckoning, each formation that earned practice shows a small hand-written tick: "+1 practice · Linked Mill 2/3 toward IV".
 - **A new level** gets its own plate: "MASTERY INCREASED", then the formation, the old and new level, and the old and new bonus. The relic is named when a relic granted the level. The Ledger's key glows for a moment.
 - **Breakthroughs in the cascade.** A mill with a breakthrough shows the breakthrough as its own step, with its own sound, before the other multipliers. A board award with one shows its base, then "Breakthrough ×N".
 - **Each formation's flourish.** Each formation lights its own lines in its own way: a Linked Mill lights the mills it touches, an Exchange the line it left, a Bridge its two supports, a Double every fresh line, a Spectrum each line in its own colour, and a Perfect Ring sounds its flourish.
@@ -82,7 +100,11 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 ## The Ledger
 
-The Formation Ledger is a two-page manuscript. Each of the nine entries shows:
+The Ledger lists formations by the bonus currently printed in each entry. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately. Entries with equal bonuses keep their starting order. The Codex uses the starting order throughout.
+
+The Engraved Ledger shows the bonus per mill, line, pair, set or ring. It lists the practice earned and the increase per mastery level. The Double Mill entry also shows the combined bonus for two lines before multipliers. During play, the Ledger counts the pairs, sets and rings scored this Measure.
+
+Each entry shows the following information.
 
 - the formation's sketch, with three wax seals beneath it for its breakthroughs, filled as they are bought;
 - its level as a red Roman numeral in a ring, with its practice toward the next level as small red dots under the ring;
@@ -109,7 +131,11 @@ Buying one lays a card over the Workshop: the formation, the change, and for a b
 
 ## Saves
 
-A run saved before this change has no `progress`. `progressOf` fills it in: no practice yet, every level above I counted as studied, and no breakthroughs. Old shop offers without a `type` are Standard Studies. Old saves load and play on.
+Version 1 attempts carry Equilibrium mastery, practice, breakthroughs, studies, Workshop offers and the current Measure’s award flag into Reflection. Previous receipts retain their original names and scores. Version 2 stores Equilibrium as a separate relic. Version 3 converts four-practice Linked Mill levels to three-practice levels in the current game and the Measure restart snapshot. Earned practice carries over, and the conversion leaves purchased and granted levels intact.
+
+Version 4 keeps the number of Spectrum and Bridge completions in the current game and the Measure restart snapshot. Every two Spectrums and every three Bridges now earn a level. Studies, relic grants, breakthroughs and past scores stay unchanged.
+
+A run saved before mastery was introduced has no `progress`. `progressOf` fills it in: no practice yet, every level above I counted as studied, and no breakthroughs. Old shop offers without a `type` are Standard Studies. Old saves load and play on.
 
 ## Balance lab
 
@@ -161,7 +187,7 @@ Setup:
   - keep it;
   - raise the late targets (VII–IX) by about 10–15%;
   - trim the per-level bonus of the common direct formations (Simple +30, Linked +45), which carry most of the gain.
-- After discussing it, the late targets were raised. That made Playtest 7, now the default (see below).
+- After discussing it, the late targets were raised. That made Playtest 7, the previous default (see below).
 
 **Caveats:**
 - The rollout shoppers rate a ware by the next Measure alone, so they undervalue a breakthrough, whose worth grows with the formation's level.
@@ -207,3 +233,21 @@ Playtest 7 is Playtest 6 with Measures VI to IX a fifth higher. Everything else 
 - From there the climb looks much as it did under Playtest 6. The Sixth is the steepest step, and each later Measure loses a few more.
 - The Ninth is kept a little more often than before mastery changed, not twice as often.
 - Nobody keeps the Ninth without the Workshop, and `newcomer` still never does.
+
+### Historical test of Spectrum and Equilibrium in Playtest 8
+
+This test isolates the reward for repeating one layout. Starting at seed 1, we took the first 100 Classic/Astrolabe seeds with four stones of each color. We made all starting stones plain, disabled keepsakes, challenges and Auspices, and used the same seeds for each variant.
+
+Each Measure, place the first usable stone in hand on line 0 for red, 4 for blue or 8 for green. Stop after nine placements or a clear. Buy only studies and breakthroughs for Spectrum or Equilibrium. Pick the affordable offer with the largest immediate increase in points, using the free reroll if no offer qualifies.
+
+| Practice per level | Formation payouts | Wins in 100 attempts | Wins with at most two purchases |
+| --- | --- | ---: | ---: |
+| 2 | Original | 74 | 32 |
+| **3** | **Original** | **27** | **0** |
+| 3 | Both base and per-level values reduced by 10%, rounded | 22 | 0 |
+
+Three practice per level made every winning attempt in this sample invest at least three times. Cutting points as well cost another five wins and would also weaken each formation when earned alone. These figures describe a fixed strategy under controlled conditions. Players can adapt to the board and buy other upgrades.
+
+### Repeating the Spectrum test after Reflection
+
+The same 100 seeds and placement policy won 27 times on `b1decc2` and 7 times after the change. The updated policy buys only Spectrum upgrades because its three fixed mills never satisfy Reflection. The old policy bought upgrades for both formations. Of the 100 attempts with Reflection, 83 fell short on Measure VI, 2 on VII, 7 on VIII and 1 on IX. This measures the cost of repeating the same nine placements with plain stones, without relics or Omens. A player who spends more actions or changes strategy has other ways to score.

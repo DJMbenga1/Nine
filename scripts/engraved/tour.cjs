@@ -2,12 +2,12 @@
  * A tour of the engraved edition: every screen and every overlay, photographed from the game itself, to
  * look at while drawing it. Run against `npm run dev`:
  *   node scripts/engraved/tour.cjs <outDir> [scene ...]
- * NINEFOLD_URL picks the page (default http://localhost:5173/engraved.html; give .../index.html to see
+ * NINEFOLD_URL picks the page (default http://localhost:5173/; give .../painted.html to see
  * the painted edition the same way), NINEFOLD_SIZE the window (1440x900) and NINEFOLD_SCALE the pixel
  * ratio (1). The press kit's scenes (scripts/press/screens.cjs) come first; then the ones below; then any
  * in scripts/engraved/scenes/*.cjs, each of which exports an object of scenes, `name: async (browser, kit) => page`.
  */
-process.env.NINEFOLD_URL ||= 'http://localhost:5173/engraved.html';
+process.env.NINEFOLD_URL ||= 'http://localhost:5173/';
 process.env.NINEFOLD_SCALE ||= '1';
 const path = require('path');
 const fs = require('fs');
@@ -40,7 +40,7 @@ const TOUR = {
   async contents(browser) {
     const page = await open(browser);
     await debug(page, false);
-    await click(page, 'codex');
+    await page.locator('.study-menu [data-act="codex"]').click();
     await page.waitForTimeout(900);
     await shoot(page, '13-codex-contents');
     return page;

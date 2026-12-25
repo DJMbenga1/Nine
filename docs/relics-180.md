@@ -14,7 +14,7 @@ Under the default balance (Playtest 7, and Playtest 6 before it), keepsakes that
 | The Copper Nail | Common | $5 | A stone that scores in a second different line in one Measure gains +10 base value. Once a Measure for each stone. |
 | The Brimming Cup | Common | $5 | When you complete a Measure, earn $1 for every 25% by which its score passes the target, up to $4. |
 | The Ashen Coin | Common | $5 | The first direct mill each Measure that runs through an afflicted point or groove scores ×2. |
-| The Worn Sandal | Common | $5 | When a stone slides and scores nothing, its next direct mill gains +40 points, adding up to +120. The bonus is used when the stone scores and lost when the Measure ends. |
+| The Worn Sandal | Common | $5 | When a stone slides and scores nothing, its next direct mill gains +80 points, adding up to +240. The bonus is used when the stone scores and lost when the Measure ends. |
 | The Letter Opener | Common | $5 | Gain 2 actions when you open a Seal by meeting its condition. Once a Measure. |
 | The Unfinished Work | Uncommon | $7 | Once a Measure, when an action breaks a standing mill and scores nothing, gain 2 actions if your next action forms a different mill. |
 | The Copper Alembic | Uncommon | $7 | When you cull an inscribed stone in the Workshop, move one of its inscriptions to another of your stones that lacks it. |

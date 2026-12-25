@@ -209,6 +209,102 @@
   }
   :root.edition-engraved .bag-key span { color: var(--print); }
 
+  :root.edition-engraved .instrument .purse,
+  :root.edition-engraved .instrument .bag-key {
+    padding: 4px 6px;
+    border: 1px solid var(--print);
+  }
+  :root.edition-engraved .instrument .bag-key { justify-content: center; }
+
+  /* The ability tray follows the frame on the scrolling table. The wide sheet gives it its own slot. */
+  :root.edition-engraved .instrument .stage .relic-tray {
+    position: static;
+    inset: auto;
+    transform: none;
+    width: min(100%, 680px);
+    max-width: 100%;
+    min-width: 0;
+    max-height: none;
+    margin-top: 8px;
+    padding: 6px 8px 8px;
+    box-sizing: border-box;
+    align-items: stretch;
+    background: var(--mark);
+    border: 1px solid var(--print);
+    box-shadow: none;
+    color: var(--print);
+    overflow: visible;
+  }
+  :root.edition-engraved .relic-tray .tray-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+    gap: 5px;
+  }
+  :root.edition-engraved .relic-tray .key {
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid var(--print);
+    border-image: none;
+    color: var(--print);
+    background: var(--leaf);
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :root.edition-engraved .relic-tray .key::before,
+  :root.edition-engraved .relic-tray .key::after { content: none; }
+  :root.edition-engraved .relic-tray .key:hover:not(:disabled),
+  :root.edition-engraved .relic-tray .key.on {
+    background: color-mix(in srgb, var(--mark) 85%, var(--rubric));
+    border-color: var(--rubric);
+  }
+  :root.edition-engraved .medal-mark {
+    background: var(--leaf);
+    border-color: var(--print);
+  }
+  :root.edition-engraved .medal-mark b { color: var(--print); }
+  :root.edition-engraved .medal-mark .mark-state {
+    border: 1px solid var(--rubric);
+    box-shadow: none;
+    background: none;
+  }
+  :root.edition-engraved .medal-mark .mark-state.ready { background: var(--rubric); }
+  :root.edition-engraved .medal-mark .color-shape.hollow g { stroke: var(--print); }
+  :root.edition-engraved .relic-tray .tray-prompt { color: var(--print); }
+  :root.edition-engraved .relic-tray .tray-note { color: var(--rubric); white-space: nowrap; }
+  :root.edition-engraved .relic-tray .book-pages { justify-content: center; }
+  :root.edition-engraved .relic-tray .tray-controls {
+    display: grid;
+    gap: 6px;
+    align-items: center;
+  }
+
+  /* Keep the selection and its controls together on short tables. */
+  :root.edition-engraved .instrument .stage .relic-tray.stone-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .tray-controls {
+    grid-area: 1 / 2;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .tray-controls .tray-row {
+    display: flex;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .choices {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 153px), 1fr));
+    gap: 3px;
+  }
+  :root.edition-engraved .relic-tray.stone-picker .key {
+    min-height: 27px;
+    padding: 2px 5px;
+    font-size: 12px;
+  }
+
   /* ───────────── the board ───────────── */
 
   /* An oak frame cut in lines along each side, its corners mitred; its shadow is the frame's own dark sides. */
@@ -319,7 +415,7 @@
   /* A point the stone may go to is ringed in pencil, as the prototype marks a move offered. */
   :root.edition-engraved .seat.legal::after,
   :root.edition-engraved .seat.scores::after {
-    inset: -38%;
+    inset: var(--target-inset, -38%);
     border: max(1px, calc(var(--pu, 3px) * 0.8)) dashed var(--hand-ink);
   }
   :root.edition-engraved .seat.scores::after { border-color: var(--rubric); }
@@ -378,6 +474,11 @@
 
   /* ───────────── the relics: a case of ruled cells ───────────── */
 
+  :root.edition-engraved button.medal { padding: 0; background: none; border: 0; }
+  :root.edition-engraved button.medal:is(:hover, :focus-visible) {
+    outline: 2px solid var(--rubric);
+    outline-offset: 1px;
+  }
   :root.edition-engraved .medal::before {
     inset: -3px;
     border-radius: 2px;
@@ -414,7 +515,10 @@
   /* The device, engraved (Fig. 8). Its figure is drawn in the plate's units, a box of 30 by 22, so the
      painted motions are scaled to it: a bead travels a few units, not fourteen. A device out of play is
      printed fainter, never grayed by a filter. */
-  :root.edition-engraved .fitting-mount.inactive .fitting { filter: none; opacity: 0.4; }
+  /* Each drawing supplies its own base and shadow, including on the black Omen page. */
+  :root.edition-engraved .fitting-mount .fitting { filter: none; }
+  :root.edition-engraved .fitting-mount .fitting::before { content: none; }
+  :root.edition-engraved .fitting-mount.inactive .fitting { opacity: 0.4; }
   :root.edition-engraved .eg-device .bead { transition: transform 600ms ease; }
   :root.edition-engraved .awake .eg-device .bead:not(.rest) { transform: translateX(3.4px); }
   :root.edition-engraved .eg-device .bead.rest { animation-name: eg-bead-idle; }

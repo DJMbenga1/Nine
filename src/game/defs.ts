@@ -1,6 +1,6 @@
 import { publish, toBig } from './points';
 import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS } from './relics';
-import type { AuspiceKind, DirectFormation, EngravingId, FormationId, FormationLevels, OmenId, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
+import type { AuspiceKind, DirectFormation, EngravingId, FormationId, FormationLevels, Rarity, RelicId, ServiceId, Stone, StoneType } from './types';
 
 export type { RelicDef } from './relics';
 export { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_OFFER_WEIGHTS };
@@ -31,43 +31,43 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   ruby: {
     type: 'ruby',
     name: 'Growth',
-    ability: 'Gains +3 base value whenever it scores.',
+    ability: 'Permanently gains +10 base value whenever it scores.',
     special: true,
   },
   mercury: {
     type: 'mercury',
     name: 'Mercury',
-    ability: 'Gains +40 points when this stone\'s own move formed the mill.',
+    ability: 'Gains +50 points when its own move forms a mill, or +100 when it restores the line.',
     special: true,
   },
   crown: {
     type: 'crown',
     name: 'Sovereign',
-    ability: 'Triples its own points when its action forms two or more mills.',
+    ability: 'Scores ×4 its own points in a Double Mill, Triple Mill or higher.',
     special: true,
   },
   emerald: {
     type: 'emerald',
     name: 'Emerald',
-    ability: 'Gains +12 points for each empty point next to it.',
+    ability: 'For one action, move a neighboring stone around this stone to another empty neighboring point along two open grooves.',
     special: true,
   },
   sapphire: {
     type: 'sapphire',
     name: 'Sapphire',
-    ability: 'Gains +25 points when its line has not scored yet this Measure.',
+    ability: 'On a line scoring for the first time this Measure, gains +25 points and +10 per formation mastery level above I, up to +75.',
     special: true,
   },
   prism: {
     type: 'prism',
-    name: 'Prism',
+    name: 'Tourmaline',
     ability: 'This stone is wild: it counts as any one color in a mill. Three wild stones alone are not a mill.',
     special: true,
   },
   amethyst: {
     type: 'amethyst',
     name: 'Amethyst',
-    ability: 'Resonance passing through this stone gains +30% retention.',
+    ability: 'Resonance passing through this stone gains +50% retention.',
     special: true,
   },
   onyx: {
@@ -79,31 +79,31 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   quartz: {
     type: 'quartz',
     name: 'Quartz',
-    ability: 'Gains +15 points for each mastery level of its mill\'s formation.',
+    ability: 'In a direct mill, each partner scores with at least this stone’s base value. Their permanent values do not change.',
     special: true,
   },
   opal: {
     type: 'opal',
     name: 'Opal',
-    ability: 'Gains +20 points for each different inscription on the other two stones of its mill.',
+    ability: 'Doubles its own points for each different inscription on its two partners, up to ×8.',
     special: true,
   },
   amber: {
     type: 'amber',
     name: 'Amber',
-    ability: 'The first time it scores each Measure, it gains +2 base value for each action it has stood on its point. The new value counts from its next scoring.',
+    ability: 'Permanently gains 2 base value after each action while on the board.',
     special: true,
   },
   jasper: {
     type: 'jasper',
     name: 'Jasper',
-    ability: 'Gains +5 base value the first time each Measure that it scores in each formation. The new value counts from its next scoring.',
+    ability: 'Starts each Measure in your opening hand, space permitting.',
     special: true,
   },
   topaz: {
     type: 'topaz',
     name: 'Topaz',
-    ability: 'Earn $1 whenever a mill through this stone receives resonance.',
+    ability: 'Earn $2 per hop whenever a mill through this stone receives resonance.',
     special: true,
   },
   obsidian: {
@@ -112,26 +112,45 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
     ability: 'Triples its own points when its line has already scored this Measure.',
     special: true,
   },
+  hematite: {
+    type: 'hematite',
+    name: 'Hematite',
+    ability: 'Omens and Dormancy cannot suppress this stone’s nature, inscriptions, base value or individual multipliers. Movement restrictions still apply.',
+    special: true,
+  },
   magnetic: {
     type: 'magnetic',
     name: 'Magnetic',
     ability: 'After this stone slides and forms no mill, you may pull one stone from a neighboring point into the point it left, for no action. A mill the pulled stone forms scores as usual. The offer lasts until your next action.',
     special: true,
-    price: 5,
   },
   unstable: {
     type: 'unstable',
     name: 'Unstable',
-    ability: 'Scores ×5 its own points. After it scores in a direct mill, it shatters: it and every stone on a neighboring point leave the board until the Measure ends.',
+    ability: 'Scores ×7 its own points. After the scoring action and all repeats, this stone shatters. It is lost permanently unless The Black Testament saves it.',
     special: true,
-    price: 5,
+  },
+  chalcedony: {
+    type: 'chalcedony',
+    name: 'Chalcedony',
+    ability: 'The first time this stone scores in a direct mill each Measure, you may return it to your hand for free after scoring. The choice expires on your next action.',
+    special: true,
+  },
+  lapis: {
+    type: 'lapis',
+    name: 'Lapis',
+    ability: 'Multiplies its own points by 1 plus the number of empty neighboring points.',
+    special: true,
   },
 };
 
 /** What a stone's own points are multiplied by while it carries Unstable. */
-export const UNSTABLE_FACTOR = 5;
+export const UNSTABLE_FACTOR = 7;
 
-export const STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
+// Retired cuts remain readable on stones and offers in saved Attempts.
+export const SAVED_STONE_TYPES = Object.keys(STONE_DEFS) as StoneType[];
+const retired = new Set<StoneType>(['crown', 'sapphire', 'onyx', 'amber', 'topaz', 'obsidian', 'magnetic']);
+export const STONE_TYPES = SAVED_STONE_TYPES.filter(id => !retired.has(id));
 
 /** What cutting this inscription costs in the Workshop. */
 export function inscriptionPrice(type: StoneType): number {
@@ -156,19 +175,19 @@ export interface StartingBag {
  * the balance lab (npm run balance) without touching the rules.
  */
 export interface BalanceConfig {
+  /** Workshop rule set. Absent on the original presets. */
+  duplication?: 'none' | 'stacks' | 'relics';
   /** A short name for playtesters. */
   label: string;
   /** What the preset is trying, in a sentence. */
   note: string;
-  /** Score targets for Measures I to IX. Beyond the Ninth each is half again the last, from the Ninth. */
+  /** Score targets for Measures I to IX. Beyond the Ninth, see targetExactForRound. */
   targets: readonly number[];
   /**
    * Base actions for Measures I to IX, before the instrument, relics and Omens adjust them (the
    * Flamel's Hourglass, the Automaton, The Piece of Eight, The Short Night, The Hollow). Beyond the Ninth, the last.
    */
   actions: readonly number[];
-  /** The Ninth's target when The Hollow falls on it, or null for the standard target. Its relics stay silent. */
-  hollowNinthTarget: number | null;
   handSize: number;
   startingMoney: number;
   /** The color makeups a starting bag is drawn from. */
@@ -228,10 +247,11 @@ const STANDARD_NATURES: readonly { rarity: Rarity; weight: number }[] = [
  * pool; every one is still offered in the Workshop.
  */
 const QUIET_KEEPSAKES: readonly RelicId[] = [
-  // Uncommon: 9 of 36.
-  'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'understudy', 'springboard',
+  // Uncommon: 10 of 37.
+  'the-pawnbroker', 'the-curator', 'scavenger', 'painter', 'the-undertaker', 'the-censer', 'understudy', 'springboard',
   'the-unfinished-work', 'the-broken-circle',
-  // Rare: 10 of 33.
+  // Rare: 11 of 34.
+  'the-pelican',
   'the-kaleidoscope', 'the-limners-brush', 'the-chromatic-funeral', 'ouroboric-echo', 'amplifier', 'revolving-door',
   'the-palimpsest', 'the-unclosed-door', 'the-second-sun', 'the-chromatic-testament',
   // Legendary: 3 of 11.
@@ -248,7 +268,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'The depth overhaul: twelve-stone bags, Auspices on the board, a leaner purse ($4 to start, $6 a Measure and $1 for each action left, up to $3) and targets set so that placing matching stones alone fades by the Fourth, while a practitioner who plans and builds can see the Ninth.',
     targets: [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 1700,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -265,7 +284,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 5 with a livelier start: Measure I\'s hand is dealt once more when no two of its stones could share a mill, and keepsakes that do little in the first Measures stay in the Workshop instead of opening an Attempt.',
     targets: [100, 200, 350, 620, 1000, 1600, 2600, 3600, 4200],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 1700,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -284,7 +302,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 6 with Measures VI to IX a fifth higher, for formation mastery that now grows from practice and pays more a level (docs/formation-mastery.md).',
     targets: [100, 200, 350, 620, 1000, 1900, 3100, 4300, 5000],
     actions: [11, 11, 11, 11, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 2050,
     handSize: 4,
     startingMoney: 4,
     startingBags: LEAN_BAGS,
@@ -303,7 +320,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Each target half again the last, from 100: a practitioner who never shops is out by about the Fifth, one who shops has a real Ninth to face.',
     targets: [100, 150, 230, 350, 520, 780, 1150, 1700, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1250,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -316,7 +332,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Playtest 2 with a harder Eighth and Ninth, for practitioners who find it easy.',
     targets: [100, 150, 240, 360, 540, 800, 1200, 2000, 3300],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1650,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -329,7 +344,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'Relics priced by rarity ($5, $7, $10, $15) and offered rarer as the Attempt goes on, fewer actions late (twelve down to ten) and targets that climb fast from the Fourth: a build, not a pile of relics, has to carry the last Measures.',
     targets: [100, 160, 240, 390, 610, 900, 1150, 1280, 1550],
     actions: [12, 12, 12, 12, 11, 11, 11, 10, 10],
-    hollowNinthTarget: 620,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -343,10 +357,9 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-3': {
     label: 'Playtest 3',
-    note: 'Playtest 2 with a harder middle, dearer relics and a gentler Hollow: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
+    note: 'Playtest 2 with a harder middle and dearer relics: losses spread over the Fifth to the Ninth instead of gathering at the Ninth, and buying every relic no longer wins on its own.',
     targets: [100, 160, 260, 420, 650, 975, 1440, 2000, 2500],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 1000,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -356,10 +369,9 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
   'playtest-1': {
     label: 'Playtest 1',
-    note: 'The first balance playtest build: lower early action budgets, a steeper climb, The Hollow\'s Ninth at 400.',
+    note: 'The first balance playtest build: lower early action budgets and a steeper climb.',
     targets: [70, 100, 125, 150, 210, 275, 375, 450, 660],
     actions: [12, 12, 13, 13, 13, 14, 14, 14, 14],
-    hollowNinthTarget: 400,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -372,7 +384,6 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
     note: 'The targets and action budgets before the balance playtests, for comparison. Afflictions and the Reckoner stay as in this build.',
     targets: [60, 90, 120, 150, 200, 260, 340, 440, 600],
     actions: [14, 14, 14, 14, 14, 14, 14, 14, 14],
-    hollowNinthTarget: null,
     handSize: 4,
     startingMoney: 6,
     startingBags: STANDARD_BAGS,
@@ -382,7 +393,28 @@ export const BALANCE_PRESETS: Record<string, BalanceConfig> = {
   },
 };
 
-export const DEFAULT_BALANCE = 'playtest-7';
+BALANCE_PRESETS['playtest-8'] = {
+  ...BALANCE_PRESETS['playtest-7'],
+  label: 'Playtest 8',
+  note: 'A gentler climb through the Greater Omen to the Ninth.',
+  targets: [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000],
+};
+
+BALANCE_PRESETS['playtest-9'] = {
+  ...BALANCE_PRESETS['playtest-8'],
+  label: 'Playtest 9',
+  duplication: 'stacks',
+  note: 'Repeat relics, inscriptions on one stone and engravings on one point.',
+};
+BALANCE_PRESETS['playtest-10'] = {
+  ...BALANCE_PRESETS['playtest-9'],
+  label: 'Playtest 10',
+  duplication: 'relics',
+  note: 'Four duplication relics, higher targets and one more base action at Measures IV and VII.',
+  actions: [11, 11, 11, 12, 12, 12, 13, 13, 13],
+  targets: [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500],
+};
+export const DEFAULT_BALANCE = 'playtest-10';
 
 function copyBalance(config: BalanceConfig): BalanceConfig {
   return {
@@ -402,15 +434,20 @@ function copyBalance(config: BalanceConfig): BalanceConfig {
 export const BALANCE: BalanceConfig = copyBalance(BALANCE_PRESETS[DEFAULT_BALANCE]);
 
 /** What this relic costs in the Workshop under the balance in play. */
-export function relicPrice(id: RelicId): number {
-  return BALANCE.relicPrices[RELIC_DEFS[id].rarity];
+export function relicPrice(id: RelicId, degree = 0): number {
+  return BALANCE.relicPrices[RELIC_DEFS[id].rarity] + Number(degree >= 11);
+}
+
+/** Ordinary and bonus offers use the Measure just completed. Endless keeps the ninth weights. */
+export function workshopProgress(round: number): number {
+  return Math.min(1, Math.max(0, (round - 1) / 8));
 }
 
 /** How often each rarity is offered among relics in the Workshop after Measure `round`, under the balance in play. */
 export function relicOfferWeights(round = 1): readonly { rarity: Rarity; weight: number }[] {
   const odds = BALANCE.relicOdds;
   if (!odds) return RELIC_OFFER_WEIGHTS;
-  const along = Math.min(1, Math.max(0, (round - 1) / 8));
+  const along = workshopProgress(round);
   return RELIC_OFFER_WEIGHTS.map(({ rarity }) => ({
     rarity,
     weight: odds.first[rarity] + (odds.ninth[rarity] - odds.first[rarity]) * along,
@@ -445,7 +482,7 @@ function replaceBalance(next: BalanceConfig): void {
 }
 
 export const PRICES = {
-  stone: 4,
+  stone: 3,
   mastery: 4,
   carve: 3,
   cull: 4,
@@ -574,35 +611,37 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
 
 export const AUSPICE_KINDS = Object.keys(AUSPICE_DEFS) as AuspiceKind[];
 
+export const ENGRAVING_PRICE = 3;
+
 export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   empowered: {
     id: 'empowered',
     name: 'Empowered',
-    effect: 'The stone on this point gains +30 points whenever it scores.',
+    effect: 'The stone here gains +30 points in a direct mill, or +90 in a Double. A shared stone gains this bonus once.',
     price: 4,
   },
   gilded: {
     id: 'gilded',
     name: 'Coffer',
-    effect: 'Earn $2 whenever the stone on this point scores. It scores its points as usual.',
+    effect: 'Earn $2 each time the stone here scores, including repeats.',
     price: 4,
   },
   royal: {
     id: 'royal',
     name: 'Royal',
-    effect: 'The stone on this point doubles its own points. The rest of the mill is not multiplied.',
-    price: 5,
+    effect: 'The stone here doubles its own points. At 60 base or more it triples them instead.',
+    price: 4,
   },
   prismatic: {
     id: 'prismatic',
-    name: 'Prismatic',
-    effect: 'The stone on this point is wild while it stands here. When it leaves, it is its own color again.',
-    price: 5,
+    name: 'The Prism Cut',
+    effect: 'The stone here is wild and triples its own points while it stands here.',
+    price: ENGRAVING_PRICE,
   },
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The stone on this point gains +5 base value whenever it scores here.',
+    effect: 'The stone here gains +7 base when it scores directly, once even if shared. Both partners on each rebuilt line gain +7 base too.',
     price: 5,
   },
   momentum: {
@@ -620,7 +659,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   discovery: {
     id: 'discovery',
     name: 'Discovery',
-    effect: 'The stone on this point gains +15 points for each different line that has scored this Measure, its own included.',
+    effect: 'Gain +20 points here per distinct line scored this Measure, this one included. After the first scoring action, earn $2 for each new line scored here, including both lines of a Double.',
     price: 4,
   },
   conductor: {
@@ -632,37 +671,37 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   'amplifying-seal': {
     id: 'amplifying-seal',
     name: 'Swell',
-    effect: 'Resonance passing through this point gains +60 points, after retention.',
-    price: 5,
+    effect: 'After retention, this junction adds 10% of the retained points, rounded down. It also adds +60 points, or +120 if at least three mills stand.',
+    price: 4,
   },
   echo: {
     id: 'echo',
-    name: 'Echo',
-    effect: 'A stone on this point that scores in a direct mill scores again, once each action, however many mills it scores in. That second scoring makes nothing else score again.',
-    price: 6,
+    name: 'The Echo',
+    effect: 'The stone here scores twice more on its first direct mill each action, even if shared. These extra scorings cannot trigger more.',
+    price: ENGRAVING_PRICE,
   },
   sanctuary: {
     id: 'sanctuary',
     name: 'Sanctuary',
-    effect: 'A stone on this point is never taken off the board, by an Ember burning out or anything else. A cull in the Workshop still removes it from your bag.',
-    price: 5,
+    effect: 'Prevents removal by stone effects except Unstable. Omens cannot silence its nature or inscriptions, change its base value or cancel its own multipliers. Dormancy and The Unwritten disable Sanctuary.',
+    price: ENGRAVING_PRICE,
   },
   convergence: {
     id: 'convergence',
     name: 'Convergence',
-    effect: 'The stone on this point gains +40 points for each other standing mill through this point.',
+    effect: 'The stone on this point gains +50 points for each other standing mill through this point.',
     price: 5,
   },
   reservoir: {
     id: 'reservoir',
     name: 'Reservoir',
-    effect: 'The stone on this point gains +20 points for each earlier direct mill through this point this Measure.',
+    effect: 'The stone on this point gains +20 points, plus +25 for each earlier direct mill through this point this Measure.',
     price: 5,
   },
   anchor: {
     id: 'anchor',
     name: 'Anchor',
-    effect: 'The stone on this point gains +8 points for each earlier action it has stood here.',
+    effect: 'Gain +10 points per action spent here. Finish the Measure with a stone here to draw it in your next opening hand, space permitting.',
     price: 4,
   },
   lens: {
@@ -687,36 +726,104 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'palimpsest',
     name: 'Palimpsest',
     effect: 'A mill formed again through this point scores ×2.',
-    price: 4,
+    price: ENGRAVING_PRICE,
   },
   crucible: {
     id: 'crucible',
     name: 'Crucible',
-    effect: 'The stone on this point gains +5 base value whenever it scores again. The new value counts from its next scoring.',
+    effect: 'The stone on this point gains +8 base value for each extra scoring from an effect such as Echo. Forming another mill does not count.',
     price: 5,
+  },
+  forge: {
+    id: 'forge',
+    name: 'The Forge',
+    price: ENGRAVING_PRICE,
+    effect: 'After a mill scores directly here, this stone permanently takes all but 1 base from each partner. Real stones only. Copies cannot transfer value. Forges share the proceeds.',
+  },
+  spring: {
+    id: 'spring',
+    name: 'The Spring',
+    price: ENGRAVING_PRICE,
+    effect: 'After a mill scores here, you may return one of its stones to hand for free. It cannot be placed back on the same point on your next action.',
+  },
+  crossroads: {
+    id: 'crossroads',
+    name: 'The Crossroads',
+    price: ENGRAVING_PRICE,
+    effect: 'Slide from here to any empty point, or from anywhere to this empty point. Each slide costs an action.',
+  },
+  bell: {
+    id: 'bell',
+    name: 'The Bell',
+    price: ENGRAVING_PRICE,
+    effect: 'A direct mill here sends its full score to every other standing mill, even on a repeat. Only the strongest resonance reaches each mill.',
+  },
+  doppelganger: {
+    id: 'doppelganger',
+    name: 'The Doppelgänger',
+    price: 6,
+    effect: 'Choose a stone on the board before placing or sliding here. The arriving stone copies its color, base, nature and inscriptions until it leaves. The Forge cannot draw from a copy.',
+  },
+  reversal: {
+    id: 'reversal',
+    name: 'The Reversal',
+    price: 5,
+    effect: 'Swap the stone here with another stone anywhere for free. New mills score. Take a normal action to ready the swap again.',
   },
   wormhole: {
     id: 'wormhole',
     name: 'Wormhole',
-    effect: 'When you cut it, choose a second point with no engraving; it is cut there too. A stone may slide from either point to the other, however far apart they are, as if a groove joined them.',
-    price: 6,
+    effect: 'Choose a second point with no engraving. Slide between the two points in either direction. The first slide through this pair each Measure is free.',
+    price: ENGRAVING_PRICE,
   },
   'looking-glass': {
     id: 'looking-glass',
     name: 'Looking Glass',
     effect: 'While no stone stands here, it reflects the stone on the point opposite it across the board\'s center: the reflection has that stone\'s color and base value, but no nature or inscriptions. It can form mills and scores as a stone does. It fades as soon as that stone leaves its point, and a stone may still be placed or slid here. While this point is sealed, closed or under Dormancy, it shows nothing.',
+    price: ENGRAVING_PRICE,
+  },
+  'pyre': {
+    id: 'pyre',
+    name: 'The Pyre',
+    price: ENGRAVING_PRICE,
+    effect: 'Direct red mills here score ×3. Offer a red stone from your hand to raise that to ×9 for one mill. The stone returns next Measure.',
+  },
+  'whirlpool': {
+    id: 'whirlpool',
+    name: 'The Whirlpool',
+    price: ENGRAVING_PRICE,
+    effect: 'When a blue stone slides away from here, you may pull another movable stone into its place for free. Mills formed by the pull score ×3.',
+  },
+  'orchard': {
+    id: 'orchard',
+    name: 'The Orchard',
+    price: ENGRAVING_PRICE,
+    effect: 'Each direct green mill here permanently gives its real stones +15 base. Earn $3 the first time a green mill scores here each Measure.',
+  },
+  aqueduct: {
+    id: 'aqueduct',
+    name: 'The Aqueduct',
     price: 6,
+    effect: 'Link this point to a second unengraved point. Mills through the two ends pass resonance in either direction as neighbors, even across colors. Stones cannot slide along the link.',
   },
 };
 
-export const ENGRAVING_IDS = Object.keys(ENGRAVING_DEFS) as EngravingId[];
+export function pairedEngraving(id: EngravingId): boolean {
+  return id === 'wormhole' || id === 'aqueduct';
+}
+
+// Retired cuts still resolve in existing saves, but never appear in new stock.
+export const ENGRAVING_IDS: EngravingId[] = [
+  'forge', 'crossroads', 'bell', 'wormhole', 'looking-glass', 'spring', 'palimpsest',
+  'pyre', 'whirlpool', 'orchard', 'prismatic', 'sanctuary', 'echo',
+];
 
 /** Every special cut into the stone, ignoring Ordinary. */
 export function enhancementsOf(stone: Pick<Stone, 'type' | 'enhancements'>): StoneType[] {
   const list: StoneType[] = [];
   if (stone.type !== 'ordinary') list.push(stone.type);
   for (const extra of stone.enhancements ?? []) {
-    if (extra !== 'ordinary' && !list.includes(extra)) list.push(extra);
+    if (extra !== 'ordinary') list.push(extra);
   }
   return list;
 }
@@ -726,10 +833,10 @@ export function hasEnhancement(stone: Pick<Stone, 'type' | 'enhancements'>, type
   return enhancementsOf(stone).includes(type);
 }
 
-/** Brotherhood and Communion compare this signature. An uninscribed stone is its own signature. */
-export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>): string {
+/** Communion compares sets of types. The balance simulator also distinguishes stack sizes. */
+export function stoneSignature(stone: Pick<Stone, 'type' | 'enhancements'>, distinct = false): string {
   const extras = enhancementsOf(stone);
-  return extras.length ? extras.slice().sort().join('+') : 'ordinary';
+  return extras.length ? (distinct ? [...new Set(extras)] : extras).sort().join('+') : 'ordinary';
 }
 
 /** Shared inscription, or three stones with none. Order does not matter. Brotherhood counts only the first. */
@@ -743,15 +850,22 @@ export function sharesInscription(stones: readonly Pick<Stone, 'type' | 'enhance
 export function stoneTitle(stone: Pick<Stone, 'type' | 'enhancements'>): string {
   const extras = enhancementsOf(stone);
   if (!extras.length) return 'Uninscribed';
-  return extras.map((type) => STONE_DEFS[type].name).join(' · ');
+  return [...new Set(extras)].map(type => stackName(STONE_DEFS[type].name, copies(extras, type))).join(' · ');
 }
 
-/** Exact endless target. Half-up rounding matches the earlier Math.round(target * 1.5) loop. */
+/**
+ * Exact endless target, rounded half up at each Measure. X to XII are half again the last. After
+ * that the multiplier itself climbs by 0.05 a Measure (XIII ×1.55, XXII ×2, XXXV ×2.65), so a
+ * stone that doubles every Measure can run ahead for a while but not for ever.
+ */
 export function targetExactForRound(round: number): string {
   const targets = BALANCE.targets;
   if (round <= 9) return String(targets[Math.max(0, round - 1)] ?? targets[0]);
   let target = BigInt(targets[8]);
-  for (let current = 10; current <= round; current++) target = (target * 3n + 1n) / 2n;
+  for (let current = 10; current <= round; current++) {
+    const twentieths = BigInt(30 + Math.max(0, current - 12));
+    target = (target * twentieths + 10n) / 20n;
+  }
   return target.toString();
 }
 
@@ -765,30 +879,64 @@ export function actionsForRound(round: number): number {
   return actions[Math.min(actions.length, Math.max(1, Math.floor(round))) - 1];
 }
 
-/** Whether a Measure's target is lowered because The Hollow falls on the Ninth. */
-export function hollowNinth(round: number, omens: readonly OmenId[]): boolean {
-  return round === 9 && BALANCE.hollowNinthTarget != null && omens.includes('hollow');
-}
-
-/**
- * The target a Measure is played to, given the Omens on it: the standard target, except that The
- * Hollow on the Ninth asks for BALANCE.hollowNinthTarget. Targets Beyond the Ninth never change.
- */
-export function measureTargetExact(round: number, omens: readonly OmenId[] = []): string {
-  if (hollowNinth(round, omens)) return String(BALANCE.hollowNinthTarget);
-  return targetExactForRound(round);
-}
-
 /** The reward for completing a Measure: `base`, plus $1 for every `step` unused actions (two when unset), that extra at most `cap` ($6, plus $1 for each action left up to $3, in the default balance). */
-export function clearReward(actionsLeft: number): number {
+export function clearReward(actionsLeft: number, degree = 0): number {
   const { base, cap, step = 2 } = BALANCE.clearReward;
-  return base + Math.min(cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
+  return base + Math.min(degree >= 7 ? Math.min(cap, 2) : cap, Math.floor(Math.max(0, actionsLeft) / Math.max(1, step)));
 }
 
 /** The Inheritance's gift to a stone bought or carved: half the highest base value held, rounded down. */
 export function inheritanceBonus(relics: readonly RelicId[], stones: readonly { baseValue: number }[]): number {
   if (!hasRelic(relics, 'the-inheritance')) return 0;
-  return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5);
+  return Math.floor(stones.reduce((max, stone) => Math.max(max, stone.baseValue), 0) * 0.5) * copies(relics, 'the-inheritance');
+}
+
+export function copies<T>(items: readonly T[], id: T): number {
+  let count = 0;
+  for (const item of items) if (item === id) count++;
+  return count;
+}
+
+export function stackName(name: string, count: number): string {
+  return count > 1 ? `${name} ×${count}` : name;
+}
+
+export function stacking(): boolean {
+  return BALANCE.duplication === 'stacks' || BALANCE.duplication === 'relics';
+}
+
+const duplicationRelics = new Set<RelicId>(['philosophers-cabinet', 'second-creation', 'multiplication', 'master-engraver']);
+export function availableRelic(id: RelicId): boolean {
+  return !duplicationRelics.has(id) || BALANCE.duplication === 'relics';
+}
+
+// A switch or a single choice cannot fire twice. Don't sell a second copy with no benefit.
+export const uniqueRelics = new Set<RelicId>([
+  'the-reversal', 'the-doppelganger', 'perpetuity', 'equilibrium', 'shopkeepers-ledger',
+  'the-curator', 'the-limners-brush',
+  'understudy', 'kings-decree', 'secret-passage',
+  'painter', 'springboard', 'colorblind', 'the-copper-crucible',
+  'the-second-sun', 'the-unclosed-door', 'the-invisible-thread',
+  'the-living-board', 'the-empty-seat', 'the-alchemical-marriage', 'the-great-transmutation',
+  'moneylenders-stone', 'the-penumbra', 'black-testament',
+  'the-red-king', 'the-dichroscope', 'the-compass',
+  'the-assayers-hammer', 'the-bestiary', 'the-ninth-lamp',
+]);
+
+export function canOwn(ids: readonly RelicId[], id: RelicId): boolean {
+  return availableRelic(id) && (!ids.includes(id) || (stacking() && !uniqueRelics.has(id)));
+}
+
+export function repeatCut(id: StoneType): boolean {
+  return stacking() && !['ordinary', 'prism', 'magnetic', 'chalcedony', 'emerald', 'quartz', 'jasper', 'hematite'].includes(id);
+}
+
+const repeatedMarks = new Set<EngravingId>([
+  'empowered', 'gilded', 'royal', 'infusion', 'momentum', 'discovery', 'amplifying-seal',
+  'echo', 'reservoir', 'anchor', 'keystone', 'palimpsest', 'pyre', 'orchard', 'reversal',
+]);
+export function repeatMark(id: EngravingId): boolean {
+  return stacking() && repeatedMarks.has(id);
 }
 
 export function hasRelic(relics: readonly RelicId[], id: RelicId): boolean {
@@ -800,7 +948,7 @@ export interface FormationDef {
   name: string;
   shout: string;
   requirement: string;
-  /** Level I bonus. Double Mill is per scoring line. Spectrum, Equilibrium and Perfect Ring are separate awards. */
+  /** Level I bonus. Double Mill is per scoring line. Spectrum, Reflection and Perfect Ring are separate awards. */
   base: number;
   /** Added for each mastery level above I. */
   perLevel: number;
@@ -809,9 +957,8 @@ export interface FormationDef {
 }
 
 /**
- * The nine formations, in the order the Ledger and the Codex keep them: three rows of three. The
- * first row is a line on its own or beside another, the second the craft of one action, the third the
- * board as a whole. The values are the first playtest's: they are kept for human playtesting.
+ * The nine formations. Both the starting bonus and the gain per level are multiples of five.
+ * The Ledger and Codex arrange them for display with formationRows.
  */
 export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
   simple: {
@@ -827,16 +974,16 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'linked',
     name: 'Linked Mill',
     shout: 'LINKED MILL',
-    requirement: 'Form a mill that shares a stone with another standing mill.',
-    base: 30,
-    perLevel: 45,
-    practice: 4,
+    requirement: 'Form a mill touching a standing mill. Score both lines, five stones in all. If several qualify, use the first in board order.',
+    base: 40,
+    perLevel: 55,
+    practice: 3,
   },
   restoration: {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Break a mill that has already scored this Measure, then form it again.',
+    requirement: 'Reform a scored line this Measure. A new board formation takes priority.',
     base: 15,
     perLevel: 40,
     practice: 4,
@@ -845,9 +992,9 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'double',
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
-    requirement: 'Form two mills with one action.',
-    base: 50,
-    perLevel: 50,
+    requirement: 'Form two mills at once, at least one new this Measure. Count shared stones once. Each line earns the bonus unless the action scores a board formation.',
+    base: 55,
+    perLevel: 55,
     practice: 3,
   },
   exchange: {
@@ -855,74 +1002,84 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     name: 'Exchange',
     shout: 'EXCHANGE',
     requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
-    base: 50,
-    perLevel: 65,
+    base: 105,
+    perLevel: 120,
     practice: 3,
   },
   bridge: {
     id: 'bridge',
     name: 'Bridge',
     shout: 'BRIDGE',
-    requirement: 'Form a mill that joins two separate standing mills, sharing a different stone with each.',
-    base: 70,
-    perLevel: 80,
-    practice: 2,
+    requirement: 'Join two separate standing mills with a new mill. Score all seven stones.',
+    base: 150,
+    perLevel: 165,
+    practice: 3,
   },
   spectrum: {
     id: 'spectrum',
     name: 'Spectrum',
     shout: 'SPECTRUM',
-    requirement: 'Have a red, a blue and a green mill standing at once.',
-    base: 150,
-    perLevel: 200,
+    requirement: 'Stand one red, one blue and one green mill. Score up to nine distinct stones. Each line counts toward one set per Measure.',
+    base: 375,
+    perLevel: 450,
     practice: 2,
   },
-  equilibrium: {
-    id: 'equilibrium',
-    name: 'Equilibrium',
-    shout: 'EQUILIBRIUM',
-    requirement: 'Have three mills standing at once that share no stone.',
-    base: 75,
-    perLevel: 125,
-    practice: 2,
+  reflection: {
+    id: 'reflection',
+    name: 'Reflection',
+    shout: 'REFLECTION',
+    requirement: 'Stand two mills of one color opposite each other across the center. Score both lines once per pair each Measure.',
+    base: 300,
+    perLevel: 450,
+    practice: 3,
   },
   'perfect-ring': {
     id: 'perfect-ring',
     name: 'Perfect Ring',
     shout: 'PERFECT RING',
-    requirement: 'Have mills standing on all four sides of one ring.',
-    base: 300,
-    perLevel: 350,
+    requirement: 'Complete all four sides of a ring to score all eight stones. This takes priority over every other formation.',
+    base: 1000,
+    perLevel: 1000,
     practice: 1,
   },
 };
 
 export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
-/** The Ledger's three rows: Simple, Linked, Restoration; Double, Exchange, Bridge; Spectrum, Equilibrium, Perfect Ring. */
-export const FORMATION_ROWS: readonly (readonly FormationId[])[] = [
-  FORMATION_IDS.slice(0, 3),
-  FORMATION_IDS.slice(3, 6),
-  FORMATION_IDS.slice(6, 9),
-];
+// Keep the seeded Workshop pool in declaration order. The Ledger and Codex
+// present the same formations in ascending order of the printed point bonus.
+export function formationRows(points: (id: FormationId) => number = id => FORMATION_DEFS[id].base): FormationId[][] {
+  const ids = FORMATION_IDS.slice().sort((a, b) => points(a) - points(b) || FORMATION_DEFS[a].base - FORMATION_DEFS[b].base);
+  return [ids.slice(0, 3), ids.slice(3, 6), ids.slice(6, 9)];
+}
 
-/** The six formations that name a scoring line. Spectrum, Equilibrium and Perfect Ring are awarded beside them. */
+export const FORMATION_ROWS = formationRows();
+
+/** The six formations whose bonuses are paid directly on scoring lines. */
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
 
 /** The four formations Threefold Pact raises, as its text names them. */
 export const PACT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration'];
 
 /** Level 1 pays the base. The Corpus Hermeticum doubles the whole bonus at every level; a penalty stays as it is. */
-export function formationBonus(id: FormationId, level: number, rosetta = false): number {
+export function formationBonus(id: FormationId, level: number, rosetta: boolean | number = false): number {
+  return publish(exactFormationBonus(id, level, rosetta));
+}
+
+export function exactFormationBonus(id: FormationId, level: number, rosetta: boolean | number = false): bigint {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
   const bonus = def.base + steps * def.perLevel;
   // The Corpus Hermeticum doubles a formation's bonus at every level. A penalty stays as it is.
-  return rosetta && bonus > 0 ? bonus * 2 : bonus;
+  return rosetta && bonus > 0 ? BigInt(bonus) << BigInt(rosetta) : BigInt(bonus);
 }
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */
-export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'equilibrium', 'perfect-ring'];
+export const BOARD_FORMATIONS: readonly FormationId[] = ['spectrum', 'reflection', 'perfect-ring'];
+
+export function isDirectFormation(id: FormationId): id is DirectFormation {
+  return !BOARD_FORMATIONS.includes(id);
+}
 
 /**
  * Standard resonance retention for a line of this formation's mastery, before relics and engravings:
@@ -939,10 +1096,10 @@ export const STUDY_LEVELS: Record<'study' | 'advanced', number> = { study: 1, ad
 export const STUDY_PRICES: Record<'study' | 'advanced', number> = { study: 4, advanced: 8 };
 
 /**
- * How often the study bay holds each kind, relative to one another. A kind with nothing to offer (no
- * formation ready for a breakthrough) gives its share to the others.
+ * Standard and advanced relative weights, and the fixed Breakthrough percentage within a Study bay.
+ * Without an eligible formation, only the two ordinary weights participate.
  */
-export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 10 };
+export const STUDY_WEIGHTS: Record<'study' | 'advanced' | 'breakthrough', number> = { study: 65, advanced: 25, breakthrough: 20 };
 
 export interface BreakthroughDef {
   /** 1, 2 or 3. */
@@ -980,7 +1137,7 @@ export function emptyFormationLevels(level: number): FormationLevels {
 
 /**
  * Every formation's level, filling any the record lacks. A state built before Exchange, Bridge and
- * Equilibrium existed has no entry for them: they start where an unstudied formation starts.
+ * Reflection existed has no entry for them: they start where an unstudied formation starts.
  */
 export function formationLevels(levels: Partial<FormationLevels> | null | undefined, fallback: number): FormationLevels {
   const filled = emptyFormationLevels(fallback);

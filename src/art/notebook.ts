@@ -141,29 +141,34 @@ const SKETCH: Record<FormationId, (r: Rand) => string> = {
     penRing(16, 36, 8, r), penRing(104, 36, 8, r),
     penArrow(curve(60, 12, 57, 20, 60, 28, r), r, INK.oxblood),
   ].join(''),
-  // Three lines, each its own, set apart so that no stone is shared; the dotted weighing marks the balance.
-  equilibrium: (r) => {
-    const lines: { from: Pt; to: Pt; color: Color }[] = [
-      { from: { x: 34, y: 10 }, to: { x: 86, y: 10 }, color: 'blue' },
-      { from: { x: 12, y: 28 }, to: { x: 12, y: 64 }, color: 'red' },
-      { from: { x: 108, y: 28 }, to: { x: 108, y: 64 }, color: 'red' },
-    ];
-    const centers = lines.map(({ from, to }) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }));
-    const balance = roughPoly([
-      { x: centers[0].x, y: centers[0].y + 11 },
-      { x: centers[2].x - 12, y: centers[2].y + 6 },
-      { x: centers[1].x + 12, y: centers[1].y + 6 },
-    ], r, 0.6);
-    return [
-      `<path d="${balance}" fill="none" stroke="${INK.oxblood}" stroke-width="0.7" stroke-dasharray="1 2.2"/>`,
-      ...lines.map(({ from, to }) => penLine(from.x, from.y, to.x, to.y, r)),
-      ...lines.flatMap(({ from, to, color }) => [0, 0.5, 1].map((t) => penStone(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, color, r))),
-    ].join('');
-  },
+  // A half-turn about the little star carries one green line onto the other.
+  reflection: (r) => [
+    penLine(18, 12, 18, 60, r, 0.65, true), penLine(102, 12, 102, 60, r, 0.65, true),
+    penOpen(18, 36, r), penOpen(102, 36, r),
+    ...[12, 60].flatMap(y => [
+      penLine(18, y, 102, y, r, 1.3),
+      ...[18, 60, 102].map(x => penStone(x, y, 'green', r)),
+    ]),
+    penArrow(curve(40, 25, 27, 36, 40, 47, r), r, INK.oxblood),
+    penArrow(curve(80, 47, 93, 36, 80, 25, r), r, INK.oxblood),
+    `<path d="M60 26L62 34 69 36 62 38 60 46 58 38 51 36 58 34Z" fill="${INK.oxblood}"/>`,
+  ].join(''),
 };
 
+export function formationDiagram(id: FormationId, seed: number): string {
+  return SKETCH[id](rand(hash(id) + seed));
+}
+
+/** Center the ink on a loose Study leaf. The notebook originals leave space for marginal notes. */
+export function studySketch(id: FormationId, seed: number): string {
+  const offsets: Partial<Record<FormationId, string>> = {
+    simple: '0 -7', linked: '-7 4', double: '-4 3', exchange: '0 -2', spectrum: '0 2', reflection: '0 1',
+  };
+  return `<svg class="sketch" viewBox="${offsets[id] ?? '0 0'} 120 72" aria-hidden="true">${formationDiagram(id, seed)}</svg>`;
+}
+
 export function formationSketch(id: FormationId, seed = 0, className = 'sketch'): string {
-  return `<svg class="${className}" viewBox="0 0 120 72" aria-hidden="true">${SKETCH[id](rand(hash(id) + seed))}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 120 72" aria-hidden="true">${formationDiagram(id, seed)}</svg>`;
 }
 
 /** Tally marks for completions, gated in fives, as a pen would make them. */

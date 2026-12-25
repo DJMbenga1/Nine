@@ -2,9 +2,9 @@
 
 *Every screen one engraving on one leaf: cream paper, the warm black of printing ink, tone made only of lines, and color laid on by hand only where play needs it.*
 
-Ninefold is published twice from the same code. The **painted edition** (`index.html`) is the game as it has always looked: a walnut case, brass, lacquer and nine inks. The **engraved edition** (`engraved.html`) is the same game drawn the way the Omens' plates are drawn, as leaves of an engraved book. Rules, words, sounds, the seed and saves are the same in both; only the art differs.
+The **engraved edition** opens by default at `index.html` and draws the game as leaves of an engraved book. The **painted edition** is at `painted.html` with its walnut case, brass, lacquer and nine inks. Both editions share the rules, words, seed and browser saves.
 
-The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/concepts/plate-world.html` on the dev server; `?s=study`, `table`, `workshop` or `omen` shows one plate alone). Its four plates are pictured in `docs/screens/plate-world/`. The direction for the edition is to import the prototype and base the rest of the art on it, so that the prototype's pictures are the game. Plates I to IV in the game are drawn by the prototype's own code, from its own seeds. Every screen the prototype never drew is drawn after them, by hand, in their vocabulary.
+The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/concepts/plate-world.html` on the dev server; `?s=study`, `table`, `workshop` or `omen` shows one plate alone). Its four plates are pictured in `docs/screens/plate-world/`. The direction for the edition is to import the prototype and base the rest of the art on it, so that the prototype's pictures are the game. Plate I keeps the prototype’s layout with new cuts in `src/art/engraved/plates/study-cuts.ts`. The open book leads to the Codex and the key to Settings. Press the cat, vine, bird, stack of books, skull, quill, moth, compass, coins or purse to change the picture. Press again to put it back. In portrait, swipe across the room to see the sides. Plates II to IV use the prototype's seeds. Plate III frames the Shopkeeper against the prelude’s leaded window, with the same view of the rooftops behind the shelves on a narrow page. Every screen the prototype never drew is drawn after them, by hand, in their vocabulary.
 
 | Pl. I. The study | Pl. II. The table |
 |---|---|
@@ -14,17 +14,17 @@ The engraved edition began as a prototype, `concepts/plate-world.ts` (open `/con
 
 ## How it is reached
 
-- **On the web:** `engraved.html` beside `index.html` at the root of the published site, so https://djmbenga1.github.io/Nine/engraved.html. The build writes both pages (`vite.config.ts` names `engraved.html` as an input), and the Pages workflow publishes both.
-- **On the dev server:** `npm run dev`, then http://localhost:5173/engraved.html.
-- **From the game:** Settings, in the study, ends with an **Edition** row whose link opens the other edition: "Open the painted edition" from the engraved one, "Open the engraved edition" from the painted one. The link is relative (`./index.html`, `./engraved.html`), so it works from any folder the game is served from. It is offered only from the study's Settings, not from the pause over the table, because changing edition opens the game afresh.
+- **On the web:** Engraved opens at https://djmbenga1.github.io/Nine/. Painted opens at https://djmbenga1.github.io/Nine/painted.html. Existing `engraved.html` links still work.
+- **On the dev server:** `npm run dev`, then http://localhost:5173/ for Engraved or http://localhost:5173/painted.html for Painted.
+- **From the game:** Settings, in the study, ends with an **Edition** row whose link opens the other edition: "Open the painted edition" from the engraved one, "Open the engraved edition" from the painted one. The link is relative (`./index.html`, `./painted.html`), so it works from any folder the game is served from. It is offered only from the study's Settings, not from the pause over the table, because changing edition opens the game afresh.
 
-Both pages are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened (each edition plays its own; see [The prelude](#the-prelude)); a press or a key skips it.
+Both editions are served from the same place, so they read and write the same browser storage. What carries over is everything the game saves: the settings (volumes, tempo, reduced motion, the Workshop room chosen), the sound key, the rooms earned, the Omens met, and whether the opening has been read and the Shopkeeper met. An Attempt under way is not saved by either edition (leaving one through the pause says it "cannot be resumed"), so opening the other edition always starts at the study. The prelude film plays on arrival, as it does every time the game is opened (each edition plays its own; see [The prelude](#the-prelude)); a press or a key skips it.
 
 ## The edition flag
 
 `src/edition.ts` says which edition a page is.
 
-- The page names its edition on its root element before any script runs: `engraved.html` opens with `<html lang="en" data-edition="engraved" class="edition-engraved">`; `index.html` names none. Nothing is asked of the address.
+- The page names its edition on its root element before any script runs: `index.html` and `engraved.html` declare `data-edition="engraved"` and `class="edition-engraved"`. `painted.html` declares `data-edition="painted"`. Nothing is asked of the address.
 - `EDITION` is `'painted'` or `'engraved'`, read once when the module loads. Only the exact value `engraved` makes the engraved edition. Outside a browser (the tests, the simulator, the balance lab) it is always the painted edition.
 - `ENGRAVED` is `EDITION === 'engraved'`. Code that draws differently in the two editions branches on it.
 - `otherEdition(edition = EDITION)` gives `{ href, name }` for the Settings link.
@@ -32,7 +32,7 @@ Both pages are served from the same place, so they read and write the same brows
 Two rules follow from it:
 
 1. **The painted edition does not change.** Any markup the engraved edition needs is added as `ENGRAVED ? engraved : painted`, so the painted page's markup stays byte for byte what it was. Take screenshots of the painted edition before and after any change and compare them.
-2. **The engraved stylesheet is scoped.** `engraved.html` loads the painted stylesheets first and then `src/engraved/index.css`. Every engraved rule sits inside `@supports (--engraved: 1) { ... }` and every selector starts with `:root.edition-engraved` (a few of `base.css`'s first rules use the shorter `.edition-engraved`), so it never reaches the painted page and wins over the painted rules it restyles.
+2. **The engraved stylesheet is scoped.** The Engraved pages load the painted stylesheets first and then `src/engraved/index.css`. Every engraved rule sits inside `@supports (--engraved: 1) { ... }` and every selector starts with `:root.edition-engraved` (a few of `base.css`'s first rules use the shorter `.edition-engraved`), so it never reaches the painted page and wins over the painted rules it restyles.
 
 `src/main.ts` calls `installEngraving()` (`src/art/engrave/index.ts`) when `ENGRAVED` is true, before anything is drawn. Nothing in `src/art/engrave/` runs in the painted edition.
 
@@ -143,7 +143,7 @@ So a running head in Fell small capitals at size 6 on the baseline at 40 has `to
 |---|---|---|---|
 | Pl. I. | The study (the title, with New Attempt, the Codex and Settings) | `src/art/engraved/plates/study.ts`, through `src/art/study.ts` | `src/engraved/study.css` (the first sheet: it fits the leaf to the window on every shape and measures in `--u`, a 480th of the leaf) |
 | Pl. II. | The table | `src/art/engraved/plates/table.ts`, with the live parts in `src/art/engraved/table.ts` | `src/engraved/table-sheet.css`, `src/engraved/table.css`, `src/engraved/board.css` |
-| Pl. III. | The Workshop (his own room, the laboratory) | `src/art/engraved/plates/workshop.ts` (`egWorkshopPlate`, and `egKeeper` for the Shopkeeper the page moves) | `src/engraved/workshop-sheet.css`, `src/engraved/workshop.css` |
+| Pl. III. | The Workshop (his own room, the laboratory) | `src/art/engraved/plates/workshop.ts` (`egWorkshopPlate`) and `egKeeper` for the animated portrait | `src/engraved/workshop-sheet.css`, `src/engraved/workshop.css` |
 | Pl. IV. | An Omen announced: a book open across the leaf, the Omen's plate under tissue | `src/art/engraved/plates/omen.ts`, through `src/omenview.ts` | `src/engraved/omen-sheet.css` |
 
 These are the prototype's own pictures, drawn by the same code from the same seeds (`src/art/engraved/plates/proto.ts` is the prototype's small hands, copied exactly). The parts the page sets live are still drawn in the prototype's order and set aside, so every hatch the plate shows is cut as the prototype cut it.
@@ -159,7 +159,7 @@ These are the prototype's own pictures, drawn by the same code from the same see
 | A leaf over Pl. II. | The pause | `src/art/engraved/plates/pages.ts` (`egPauseLeaf`) | `src/engraved/pages-sheet.css` |
 | Pl. VII. | Settings: five figures of the study's apparatus, each with its control | `src/art/engraved/plates/settings.ts` (`SETTINGS`) | `src/engraved/settings-sheet.css` |
 | A leaf over Pl. II. | Settings opened from the pause | `src/art/engraved/plates/settings.ts` (`egPauseSettingsLeaf`) | `src/engraved/settings-sheet.css` |
-| Pl. VIII. | The Codex: an open book, the contents and the find on the left page, the text in a frame on the right | `src/art/engraved/plates/codex.ts` (`CODEX`) | `src/engraved/codex-sheet.css` |
+| Pl. VIII. | The Codex, with contents or an inspected entry on the left and illustrated pages on the right | `src/folios.ts`, `src/reader.ts` | `src/reader.css` |
 | A leaf over Pl. II. | The Formation Ledger, a gatefold | `src/art/engraved/plates/ledger.ts` (`LEDGER`) | `src/engraved/ledger-sheet.css` |
 | A leaf over Pl. II. | The relic case, a catalog of the relics | `src/art/engraved/plates/ledger.ts` (`CASE`) | `src/engraved/ledger-sheet.css` |
 | Frontispiece. | The opening, before a first Attempt | `src/art/engraved/plates/pages.ts` (`PAGES`, `egOpeningPlate`) | `src/engraved/pages-sheet.css` |
@@ -170,7 +170,9 @@ The rest of the game (the Workshop's four other rooms, the inspect sheet, tips a
 
 ### The prelude
 
-The film that opens the game is the engraved edition's own: `public/prelude-engraved.webm` and `public/prelude-engraved.mp4`, which `src/prelude.ts` plays when `EDITION` is `'engraved'` (`preludeFilms`, covered in `tests/prelude.test.ts`). The painted page asks only for `prelude.webm` and `prelude.mp4`. It is plate III opened out across a leaf and brought up under the press's roller: `scripts/prelude/film-engraved.ts` hangs the room's parts as the plate draws them (`egShelf`, `egBook`, `egJar`, `egCrystals`, `egCabinet`, `egSkull`, `egLamp` and `egCrocodile` in `src/art/engraved/plates/workshop.ts`) and moves `egKeeper` on the painted film's beats (`scripts/prelude/beats.ts`), so the one score fits both. It ends on bare paper, and `study.css` shows it on the leaf, so the study comes up through it, with the key to skip it set in the corner of the film's plate mark. `bash scripts/prelude/make.sh engraved` makes it again; see `scripts/prelude/README.md`.
+The engraved opening is a nineteen-second shot of the Workshop. It fades in on the crocodile hanging from the rafters and pans slowly down to the counter. Against the high window the Shopkeeper winds a clock and sets it and a bottle of red ink out for sale. The view moves down to the study board. NINEFOLD appears on the counter above it, then the picture fades to the bare leaf. The sounds come from his work and the room around him.
+
+`scripts/prelude/film-engraved.ts` shares `egKeeper` and `egWorkshopWindow` with plate III and takes the board, stones and desk objects from plate I. It shares `workshop.json` with the sound in `workshop.py`. Run `bash scripts/prelude/make.sh engraved` to rebuild `public/prelude-engraved.webm` and `public/prelude-engraved.mp4` (see `scripts/prelude/README.md`). The painted opening has its own timing and score. `src/prelude.ts` chooses the recording and handles skipping, mute and reduced motion.
 
 ## Drawing a new plate
 
@@ -190,11 +192,11 @@ The film that opens the game is the engraved edition's own: `public/prelude-engr
 `scripts/engraved/tour.cjs` photographs the engraved edition from the game itself: every screen and every overlay, from seeded Attempts, so the same pictures come out each time. With the dev server running:
 
 ```bash
-NINEFOLD_URL=http://localhost:5173/engraved.html NINEFOLD_SIZE=1440x900 NINEFOLD_SCALE=1 \
+NINEFOLD_URL=http://localhost:5173/ NINEFOLD_SIZE=1440x900 NINEFOLD_SCALE=1 \
   node scripts/engraved/tour.cjs <outDir> [scene ...]
 ```
 
-- `NINEFOLD_URL` picks the page; give `.../index.html` to photograph the painted edition the same way.
+- `NINEFOLD_URL` picks the page; give `.../painted.html` to photograph the painted edition the same way.
 - `NINEFOLD_SIZE` is the window. Use 1440x900, 1280x800 and 1024x768 for the sheet, and 820x1180 for the narrow page it falls back to.
 - `NINEFOLD_SCALE` is the pixel ratio; 2 is for cropping and checking detail.
 - The scenes: `study`, `settings`, `contents` (the Codex's contents), `codex`, `preparation`, `table` (with a scoring moment), `workshop` (with the record of a Measure), `omen`, `overlays` (the bag, the ledger, the relic case, the discard pile, a stone's tip and the pause), `closing`, `victory`, and `rooms` (the Workshop in each of its five rooms). With no scene named, it takes them all.

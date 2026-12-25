@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
 import {
-  createRun, discardStone, editMeasure, grantEngraving, measureOf, moveEntryBlock, moveStone, moveTargets,
-  placeStone, previewMove, previewProcession, processionMove, processionSteps,
+  createRun, discardStone, editMeasure, grantEngraving, leaveShop, setTarget, measureOf, moveEntryBlock, moveStone, moveTargets,
+  placeStone, previewMove, previewProcession, processionMove, processionSteps, unlockAffliction, wormholeOf,
 } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
+import { relicTray } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
 /** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
@@ -69,23 +70,50 @@ describe('The Procession and tenure', () => {
     expect(part('f').notes.join('|')).not.toContain('Anchor');
   });
 
-  it('grows an Amber follower by nothing for the leader\'s stay', () => {
+  it('grows an Amber follower once regardless of the leader\'s stay', () => {
     const state = line([], { type: 'amber' });
     const { result } = parts(state);
-    expect(result.score!.aftermath.amber).toEqual([{ stoneId: 'f', amount: 0, label: 'Amber' }]);
+    expect(result.score!.aftermath.amber).toEqual([{ stoneId: 'f', amount: 2, label: 'Amber' }]);
   });
 
   it('starts a Phantom follower\'s new ghost on its point as a plain slide would', () => {
     // A red leader: the ghost at 4, the follower at 5 and the leader at 6 close [4, 5, 6] as well.
-    const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary' }, {});
+    const state = line(['ancient-foundation'], { intrinsic: 'phantom', rarity: 'legendary', type: 'sapphire', enhancements: ['golden'] }, {});
     const { result, part } = parts(state, 4);
-    expect(result.state.board[4]?.spectral).toBe(true);
+    expect(result.state.board[4]).toMatchObject({ spectral: true, type: 'sapphire', enhancements: ['golden'] });
     expect(part('ghost-f-4').notes.join('|')).not.toContain('Temple Step');
     expect(part('f').notes.join('|')).not.toContain('Temple Step');
     expect(result.state.memory.tenure[4]).toBe(1);
     const slide = moveStone(state, 4, 3);
     expect(slide.ok).toBe(true);
     expect(slide.state.memory.tenure[4]).toBe(1);
+  });
+});
+
+describe('Dormancy and movement', () => {
+  function sleeping(nature: Stone['intrinsic']) {
+    const state = lay(run(), { 0: stone({ id: 'sleeper', intrinsic: nature }) });
+    return editMeasure(state, m => ({ ...m, dormant: [0] }));
+  }
+
+  it('silences a Trickster swap and a Phantom ghost while still allowing an ordinary slide', () => {
+    const trickster = sleeping('trickster');
+    trickster.board[1] = stone({ id: 'other' });
+    expect(moveTargets(trickster, 0)).not.toContain(1);
+    expect(previewMove(trickster, 0, 1)).toBeNull();
+    expect(moveStone(trickster, 0, 1).ok).toBe(false);
+    const phantom = sleeping('phantom');
+    const slide = moveStone(phantom, 0, 1);
+    expect(slide.ok).toBe(true);
+    expect(slide.state.board[0]).toBeNull();
+    expect(slide.score).toEqual(previewMove(phantom, 0, 1));
+    expect(moveStone(slide.state, 1, 2).state.board[1]?.spectral).toBe(true);
+  });
+
+  it('silences the Void glide without disabling a separate glide from the Staff', () => {
+    const s = sleeping('void');
+    expect(moveTargets(s, 0)).not.toContain(2);
+    expect(moveTargets({ ...s, relics: ['traveler'] }, 0)).toContain(2);
   });
 });
 
@@ -96,12 +124,71 @@ describe('A Trickster beside its Wormhole partner', () => {
   }
   const trickster = () => stone({ id: 't', intrinsic: 'trickster', rarity: 'uncommon' });
 
+  it('shares one free slide across both directions and resets it after the Workshop', () => {
+    const s = table(22, { 22: stone({ id: 'traveler' }), 0: stone({ id: 'a' }), 2: stone({ id: 'b' }) });
+    const preview = previewMove(s, 22, 1);
+    expect(preview?.mills).toHaveLength(1);
+    expect(s.memory.usedWormholes).toBeUndefined();
+    const first = moveStone(s, 22, 1);
+    expect(first.score).toEqual(preview);
+    expect(first.state.actions).toBe(s.actions);
+    expect(first.state.memory.actionNumber).toBe(s.memory.actionNumber);
+    const back = moveStone(first.state, 1, 22);
+    expect(back.state.actions).toBe(s.actions - 1);
+    expect(leaveShop(setTarget(back.state, 0)).memory.usedWormholes).toBeUndefined();
+  });
+
+  it('keeps the free slide separate for each pair and preserves Undertow', () => {
+    const s = table(22, { 1: stone({ id: 'a' }), 2: stone({ id: 'b' }) });
+    s.engravings[2] = ['wormhole'];
+    s.engravings[18] = ['wormhole'];
+    s.wormholes!.push([2, 18]);
+    s.memory.freeSlides = 1;
+    const first = moveStone(s, 1, 22).state;
+    const second = moveStone(first, 2, 18).state;
+    expect(second.memory.usedWormholes).toEqual([1, 2]);
+    expect(second.memory.freeSlides).toBe(1);
+    const third = moveStone(second, 22, 1).state;
+    expect(third.memory.freeSlides).toBe(0);
+    expect(third.actions).toBe(s.actions);
+  });
+
+  it('allows only the unused tunnel after the last paid action', () => {
+    const s = table(22, { 0: stone({ id: 'traveler' }) });
+    s.actions = 1;
+    const last = moveStone(s, 0, 1).state;
+    expect(last.actions).toBe(0);
+    expect(last.phase).toBe('playing');
+    expect(moveTargets(last, 1)).toEqual([22]);
+    expect(relicTray(last, null, null)?.prompt).toContain('Wormhole');
+    expect(moveStone(last, 1, 0).ok).toBe(false);
+    const free = moveStone(last, 1, 22);
+    expect(free.ok).toBe(true);
+    expect(free.state.actions).toBe(0);
+    expect(free.state.phase).toBe('defeat');
+  });
+
+  it.each([1, 22])('needs both Wormhole ends awake and reopens after unlocking point %i', pos => {
+    const s = table(22, { 1: stone({ id: 'traveler' }) });
+    s.relics = ['the-black-key'];
+    const dormant = editMeasure(s, m => ({ ...m, kind: 'affliction', afflictions: ['dormant'], dormant: [pos] }));
+    expect(wormholeOf(dormant, 1)).toBeNull();
+    expect(wormholeOf(dormant, 22)).toBeNull();
+    expect(moveTargets(dormant, 1)).not.toContain(22);
+    expect(moveStone(dormant, 1, 22).ok).toBe(false);
+    const opened = unlockAffliction(dormant, { affliction: 'dormant', pos });
+    expect(opened.ok).toBe(true);
+    expect(moveTargets(opened.state, 1)).toContain(22);
+  });
+
   it('swaps with the stone on the neighboring end, as offered and previewed', () => {
     const state = table(9, { 1: trickster(), 9: stone({ id: 'b', color: 'blue' }) });
     expect(moveTargets(state, 1)).toContain(9);
     const preview = previewMove(state, 1, 9);
     const result = moveStone(state, 1, 9);
     expect(result.ok).toBe(true);
+    expect(result.state.actions).toBe(state.actions - 1);
+    expect(result.state.memory.usedWormholes).toBeUndefined();
     expect(result.state.board[9]?.id).toBe('t');
     expect(result.state.board[1]?.id).toBe('b');
     expect(result.score).toEqual(preview);

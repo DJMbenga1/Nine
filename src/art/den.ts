@@ -1,7 +1,6 @@
 import { LOOK_NEW } from '../look';
 import { INK } from './palette';
 import { shopkeeper } from './shopkeeper';
-import { takeAhead } from './ahead';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
 import {
   LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, toy, type Curio,
@@ -103,7 +102,7 @@ const CASE_LOAD: readonly (readonly (readonly [number, Curio, number?])[])[] = [
 ];
 
 /** The bookcase behind him, full. */
-function bookcase(r: Rand): string {
+function bookcase(r: Rand, windowArt: string): string {
   const { x0, x1, top, shelves, base } = LAB.case;
   const inner0 = x0 + 18;
   const inner1 = x1 - 18;
@@ -112,7 +111,10 @@ function bookcase(r: Rand): string {
   for (let bx = inner0 + 60; bx < inner1; bx += 62) back += `<path d="${roughLine(bx, top + 22, bx, H, r, 0.8, 6)}" stroke="${INK.lacquer}" stroke-width="2" opacity="0.5"/>`;
   let load = '';
   shelves.forEach((y, i) => {
-    load += shelfLoad(inner0, inner1, y, shelfRoom(y), rand(700 + i * 13), CASE_LOAD[i] ?? [], gapsOn(y, inner0, inner1));
+    // On the narrow engraved page leave daylight between the curios.
+    const gaps: (readonly [number, number])[] = gapsOn(y, inner0, inner1);
+    if (windowArt && i > 0) gaps.push([618, 982]);
+    load += shelfLoad(inner0, inner1, y, shelfRoom(y), rand(700 + i * 13), CASE_LOAD[i] ?? [], gaps);
   });
   const planks = shelves.map((y) => plank(inner0 - 2, inner1 + 2, y, r)).join('');
   const side = (sx: number) => `<path d="${roughPoly([{ x: sx, y: top + 8 }, { x: sx + 18, y: top + 8 }, { x: sx + 18, y: H }, { x: sx, y: H }], r, 0.8)}" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="2.6"/><path d="${roughLine(sx + (sx < 800 ? 15 : 3), top + 12, sx + (sx < 800 ? 15 : 3), H, r, 0.5, 8)}" stroke="${INK.gilt}" stroke-width="1.3" opacity="0.35"/>`;
@@ -124,6 +126,7 @@ function bookcase(r: Rand): string {
     return solid(roughPoly([{ x: dx + 4, y: base + 14 }, { x: dx + dw - 4, y: base + 14 }, { x: dx + dw - 4, y: H }, { x: dx + 4, y: H }], r, 0.8), INK.umber, 2.2)
       + solid(roughCircle(dx + (k ? 14 : dw - 14), base + 50, 4, r, 0.3, 8), INK.brass, 1.2);
   }).join('');
+  if (windowArt) back += `<g data-engraved transform="translate(380 236) scale(1.75 2.62)">${windowArt}</g>`;
   return `<g class="case">${back}${load}${planks}${doors}${side(x0)}${side(x1 - 18)}${cornice}</g>`;
 }
 
@@ -165,17 +168,7 @@ function hangings(r: Rand): string {
   return out;
 }
 
-const scenes = new Map<number, string>();
-
-/** The laboratory behind him. The drawing is fixed for a seed, so it is built once, or drawn ahead (src/art/drawer.ts). */
-export function denScene(seed = 5): string {
-  let scene = scenes.get(seed) ?? takeAhead(`den:${seed}`);
-  if (!scene) scene = drawScene(seed);
-  scenes.set(seed, scene);
-  return scene;
-}
-
-function drawScene(seed: number): string {
+export function denScene(seed = 5, windowArt = ''): string {
   const r = rand(seed);
   let blocks = '';
   for (let row = 0; row < 14; row++) {
@@ -195,7 +188,7 @@ function drawScene(seed: number): string {
     ${cobweb(0, 38, 1, r)}${cobweb(W, 34, -1, r)}
     ${hangings(r)}
     ${wallShelves(r)}
-    ${bookcase(r)}
+    ${bookcase(r, windowArt)}
     ${bench(r)}
     ${cabinet(r)}
     <rect x="0" y="${LAB.floor}" width="${W}" height="${H - LAB.floor}" fill="${INK.umber}"/>

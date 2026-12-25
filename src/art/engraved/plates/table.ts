@@ -108,7 +108,7 @@ export function egTablePlate(): string {
   }
   out += lines(pt2, 0.35, PRINT);
   live += solid(pen([pt(pd.x, pd.y), pt(pd.x + 3, pd.y - 8)], 0.9, { profile: (t) => 1 - t * 0.7, straight: true, r }), PRINT);
-  out += txt(388, 32, 'Phenomena', { font: FONT.fellSc, size: 5.6, ls: 0.5 });
+  out += txt(388, 32, 'Intensity', { font: FONT.fellSc, size: 5.6, ls: 0.5 });
   // A pinned leaf with a sign on it.
   out += `<g transform="rotate(4 450 36)">${hatchShadow(440, 20, 22, 28, r, 1.2)}${ruled(440, 20, 22, 28, { fill: MARK, width: 0.5 })}<path d="M451 26l-5 9h10z" fill="none" stroke="${PIGMENT.lapis}" stroke-width="0.9"/><circle cx="451" cy="31.6" r="4.6" fill="none" stroke="${PIGMENT.lapis}" stroke-width="0.5"/>${lines('M443.5 40h15M443.5 42.6h15M443.5 45.2h10', 0.3, PRINT)}<circle cx="451" cy="21.6" r="1" fill="${PRINT}"/></g>`;
 
@@ -132,8 +132,9 @@ export function egTablePlate(): string {
     live += lines(fill(inEllipse(bx + 1, by + 1.4, 4, 3), [bx - 4, by - 3, 10, 8], 135, 0.55, { r, keep: (x, y) => !inEllipse(bx, by, 4, 4)(x, y) }), 0.3, PRINT);
     live += toneLines([bx - 4, by - 4, 8, 8], 90, 0.7, (x, y) => (inEllipse(bx, by, 3.9, 3.9)(x, y) ? 0.3 : 0), { r: sub(r) });
   }
-  // The purse: the bag; what is in the purse and the bag is the page's.
-  out += ruled(L.x, 204, L.w, 44, { width: 0.8 });
+  // The stone bag and the purse have separate frames. The page sets the count and the money.
+  out += ruled(L.x, 204, 51, 44, { width: 0.8 });
+  out += ruled(L.x + 56, 204, L.w - 56, 44, { width: 0.8 });
   out += fig(L.x + L.w - 2, 210, '4');
   const bag = spline([pt(34, 236), pt(24, 229), pt(26, 216), pt(36, 212), pt(48, 217), pt(50, 229), pt(42, 237)], 4);
   out += lines(fill(inEllipse(40, 237, 14, 2.4), [26, 234, 28, 6], 0, 0.6, { r }), 0.3, PRINT);
@@ -157,15 +158,15 @@ export function egTablePlate(): string {
   out += fig(BD.x + BD.w - 2, BD.y - 2.4, '5');
   const fw = BD.frame;
   const inner = { x: BD.x + fw, y: BD.y + fw, w: BD.w - fw * 2, h: BD.h - fw * 2 };
-  out += toneLines([BD.x, BD.y, BD.w, BD.h], 0, 0.9, (x, y) => {
+  out += toneLines([BD.x, BD.y, BD.w, BD.h], 0, 1.45, (x, y) => {
     const inFrame = !(x > inner.x && x < inner.x + inner.w && y > inner.y && y < inner.y + inner.h);
     if (!inFrame) return 0;
     return y < inner.y ? 0.35 : x < inner.x ? 0.5 : x > inner.x + inner.w ? 0.75 : 0.82;
-  }, { r: sub(r), wave: 0.35 });
-  out += toneLines([BD.x, BD.y, BD.w, BD.h], 90, 0.9, (x, y) => {
+  }, { r: sub(r), max: .7, wave: 0.35 });
+  out += toneLines([BD.x, BD.y, BD.w, BD.h], 90, 1.45, (x, y) => {
     const side = (x < inner.x || x > inner.x + inner.w) && y > inner.y && y < inner.y + inner.h;
     return side ? (x < inner.x ? 0.5 : 0.75) : 0;
-  }, { r: sub(r), wave: 0.35 });
+  }, { r: sub(r), max: .7, wave: 0.35 });
   out += `<rect x="${inner.x}" y="${inner.y}" width="${inner.w}" height="${inner.h}" fill="${MARK}" stroke="${PRINT}" stroke-width="0.8"/>`;
   out += lines(`M${BD.x} ${BD.y}L${inner.x} ${inner.y}M${BD.x + BD.w} ${BD.y}L${inner.x + inner.w} ${inner.y}M${BD.x} ${BD.y + BD.h}L${inner.x} ${inner.y + inner.h}M${BD.x + BD.w} ${BD.y + BD.h}L${inner.x + inner.w} ${inner.y + inner.h}`, 0.5, PRINT);
   out += dots(stipple(BD.x + BD.w / 2, BD.y + BD.h / 2, 80, 80, 260, sub(r), 0.9), 0.32, PRINT, ' opacity="0.3"');

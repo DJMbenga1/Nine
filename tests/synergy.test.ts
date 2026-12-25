@@ -23,6 +23,7 @@ import { NO_SUPPRESSION } from '../src/game/omens';
 import { formatPoints, fullPoints } from '../src/game/points';
 import { evaluateTransition, type ScoreQuery } from '../src/game/scoring';
 import type { EngravingId, FormationId, GameState, RelicId, Stone, StoneType } from '../src/game/types';
+import { legacyPool } from './legacyPool';
 import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 function piece(id: string, patch: Partial<Stone> = {}): Stone {
@@ -57,11 +58,11 @@ const reds = (ids: string[], patch: Partial<Stone> = {}): [number, Stone][] =>
   ids.map((id, index) => [index, piece(id, patch)]);
 
 describe('synergy inventory', () => {
-  it('includes twelve intrinsics and adds the new relics, enhancements, and engravings', () => {
-    expect(INTRINSIC_IDS).toHaveLength(12);
-    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(17);
-    expect(ENGRAVING_IDS).toHaveLength(22);
-    expect(RELIC_IDS).toHaveLength(180);
+  it('includes fifteen intrinsics and adds the new relics, enhancements, and engravings', () => {
+    expect(INTRINSIC_IDS).toHaveLength(15);
+    expect(STONE_TYPES.filter((type) => type !== 'ordinary')).toHaveLength(13);
+    expect(ENGRAVING_IDS).toHaveLength(13);
+    expect(RELIC_IDS).toHaveLength(253);
     expect(FORMATION_IDS).toHaveLength(9);
     expect(INSTRUMENT_IDS).toHaveLength(6);
     const rarities = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
@@ -69,7 +70,7 @@ describe('synergy inventory', () => {
       expect(RELIC_DEFS[id].effect.length).toBeGreaterThan(12);
       rarities[RELIC_DEFS[id].rarity] += 1;
     }
-    expect(rarities).toEqual({ common: 51, uncommon: 63, rare: 49, legendary: 17 });
+    expect(rarities).toEqual({ common: 63, uncommon: 92, rare: 73, legendary: 25 });
     for (const id of ENGRAVING_IDS) expect(engravingMark(id)).toContain('<svg');
     for (const type of STONE_TYPES) {
       if (type === 'ordinary') continue;
@@ -82,22 +83,21 @@ describe('synergy inventory', () => {
 });
 
 describe('formation and identity relics', () => {
-  it('adds 20 per level of Simple mastery to a Simple Mill only, for The Compasses', () => {
+  it('applies The Compasses at 30 per Simple mastery level and excludes Doubles', () => {
     const simple = play(reds(['a', 'b', 'c']), { relics: ['first-principles'] });
     expect(simple.mills[0]?.multipliers).toEqual([]);
-    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Compasses', amount: 20, relic: 'first-principles' }]);
-    // 30 from the stones, 20 for Simple mastery I.
-    expect(simple.points).toBe(50);
+    expect(simple.mills[0]?.flats).toEqual([{ label: 'The Compasses', amount: 30, relic: 'first-principles' }]);
+    // 30 from the stones, 30 for Simple mastery I.
+    expect(simple.points).toBe(60);
 
-    // At Simple III the flat is 60. It follows the relic flats and comes before the formation's own bonus
+    // At Simple III the flat is 90. It comes before the formation's own bonus
     // (Simple III: 0 + 2 × 30 = 60).
     const studied = play(reds(['a', 'b', 'c']), { relics: ['master-mason', 'first-principles'], mastery: { simple: 3 } });
     expect(studied.mills[0]?.flats.map((flat) => [flat.label, flat.amount])).toEqual([
-      ['The Mason\'s Mark', 30],
-      ['The Compasses', 60],
+      ['The Compasses', 90],
       ['Simple Mill', 60],
     ]);
-    expect(studied.points).toBe(30 + 30 + 60 + 60);
+    expect(studied.points).toBe(30 + 90 + 60);
 
     const both = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
@@ -106,13 +106,13 @@ describe('formation and identity relics', () => {
     expect(both.double).toBe(true);
     expect(both.mills.every((mill) => mill.formation === 'double')).toBe(true);
     expect(both.relics).not.toContain('first-principles');
-    // 30 from the stones and the Double Mill's 50 on each line.
-    expect(both.mills.every((mill) => mill.total === 80)).toBe(true);
+    // Both lines earn 55 and the five unique stones score once.
+    expect(both.mills.map(m => m.total)).toEqual([85, 75]);
   });
 
-  it('lets The Grand Design strengthen only later actions', () => {
+  it('counts the current formation exactly once for The Grand Design', () => {
     const first = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: [] });
-    expect(first.points).toBe(30);
+    expect(first.points).toBe(70);
     const later = play(reds(['a', 'b', 'c']), { relics: ['the-grand-design'], seen: ['simple', 'linked'] });
     // 40 for each of the two formations seen.
     expect(later.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
@@ -125,18 +125,18 @@ describe('formation and identity relics', () => {
       finalAction: true,
     });
     expect(last.mills[0]?.multipliers).toEqual([{ label: 'The Ninth Bell', factor: 4, relic: 'the-ninth-bell' }]);
-    // (30 + The Compasses 20) × 4. The bell is a mill multiplier now, not a separate award.
-    expect(last.mills[0]?.total).toBe(200);
-    expect(last.points).toBe(200);
+    // (30 + The Compasses 30) × 4. The bell is a mill multiplier now, not a separate award.
+    expect(last.mills[0]?.total).toBe(240);
+    expect(last.points).toBe(240);
     expect(last.bonuses).toHaveLength(0);
     expect(last.relics).toContain('the-ninth-bell');
 
-    // Every mill the last action completes rings: a Double Mill is ×4 on each line, (30 + Double 50) × 4.
+    // The Bell multiplies both arms by four after each earns Double Mill.
     const pair = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
       [3, piece('d')], [4, piece('e')],
     ], { relics: ['the-ninth-bell'], finalAction: true });
-    expect(pair.mills.map((mill) => mill.total)).toEqual([320, 320]);
+    expect(pair.mills.map((mill) => mill.total)).toEqual([340, 300]);
 
     // Any earlier action, however many lines the Measure has already scored, is not the last.
     const earlier = play(reds(['a', 'b', 'c']), { relics: ['the-ninth-bell'], finalAction: false, scoredLines: [1, 2, 3, 4, 5] });
@@ -165,7 +165,7 @@ describe('formation and identity relics', () => {
     expect(apart.points).toBe(100);
 
     // Mill 3 stands through point 0 and touches the new mill 0: neither The Anchorite's Cell nor Onyx answers.
-    // 30 from the stones and the Linked Mill's 30.
+    // 50 from the stones and 40 for Linked Mill.
     const touching = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
       [6, piece('d')], [7, piece('e')],
@@ -174,7 +174,7 @@ describe('formation and identity relics', () => {
     expect(touching.mills[0]?.multipliers).toEqual([]);
     expect(touching.relics).not.toContain('isolation');
     expect(touching.mills[0]?.parts.find((part) => part.stoneId === 'a')?.notes.some((note) => note.includes('Onyx'))).toBe(false);
-    expect(touching.mills[0]?.total).toBe(60);
+    expect(touching.mills[0]?.total).toBe(90);
   });
 
   it('doubles the mastery bonus at every level and leaves resonance retention alone', () => {
@@ -186,14 +186,14 @@ describe('formation and identity relics', () => {
     };
     const plain = play([...standing, ...fresh], query);
     const doubled = play([...standing, ...fresh], { ...query, relics: ['the-rosetta-stone'] });
-    // Linked III is 30 + 2 × 45 = 120, doubled to 240. Restoration is a bonus now (15), so it doubles too.
-    expect(formationBonus('linked', 3, true)).toBe(240);
-    expect(formationBonus('linked', 1, true)).toBe(60);
+    // Linked III pays 40 + 2 × 55 = 150, doubled to 300.
+    expect(formationBonus('linked', 3, true)).toBe(300);
+    expect(formationBonus('linked', 1, true)).toBe(80);
     expect(formationBonus('restoration', 1, true)).toBe(30);
-    expect(doubled.mills[0]?.flats.find((flat) => flat.label.startsWith('Linked'))?.amount).toBe(240);
-    // Both kept at Linked III's 60%: (30 + 120) and (30 + 240).
-    expect(plain.resonance[0]?.points).toBe(90);
-    expect(doubled.resonance[0]?.points).toBe(162);
+    expect(doubled.mills[0]?.flats.find((flat) => flat.label.startsWith('Linked'))?.amount).toBe(300);
+    // Linked III retains 60% of 50 + 150 or 50 + 300.
+    expect(plain.resonance[0]?.points).toBe(120);
+    expect(doubled.resonance[0]?.points).toBe(210);
     expect(doubled.resonance[0]?.retention).toBe(plain.resonance[0]?.retention);
   });
 
@@ -217,15 +217,16 @@ describe('formation and identity relics', () => {
   it('multiplies each new Perfect Ring by one more than its completion order', () => {
     const board: [number, Stone][] = [];
     for (let pos = 0; pos < 24; pos++) board.push([pos, piece(`s${pos}`)]);
+    // Rings closed together score one, and the next one closed is still the second.
     const crowned = play(board, { relics: ['crown-of-rings'] });
-    const rings = crowned.achievements.filter((award) => award.id === 'perfect-ring');
-    expect(rings.map((award) => award.points)).toEqual([600, 900, 1200]);
+    expect(crowned.achievements).toEqual([{ id: 'perfect-ring', ring: 0, points: 2000 }]);
+    expect(crowned.aftermath.rings).toEqual([0]);
     const later = play(reds(['a', 'b', 'c']).concat([[3, piece('d')], [4, piece('e')], [5, piece('f')], [6, piece('g')], [7, piece('h')]]), {
       relics: ['crown-of-rings'],
       rings: [1],
       ringsAwarded: [false, true, false],
     });
-    expect(later.achievements.find((award) => award.id === 'perfect-ring')?.points).toBe(900);
+    expect(later.achievements.find((award) => award.id === 'perfect-ring')?.points).toBe(3000);
   });
 
   it('gives Threefold Pact to the earliest lowest direct mastery after Spectrum', () => {
@@ -255,13 +256,27 @@ describe('intrinsic and enhancement relics', () => {
     expect(scored.mills[0]?.factor).toBe(18);
     expect(scored.points).toBe(540);
 
-    // A plain Stone among the three keeps The Menagerie out.
+    // Plain Stone counts as one nature, regardless of its inscriptions.
     const plain = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'stone' })],
       [1, piece('b', { type: 'mercury', enhancements: ['ruby'], intrinsic: 'gold' })],
       [2, piece('c', { type: 'mercury', enhancements: ['crown'], intrinsic: 'ruby' })],
     ], { relics: ['the-menagerie'] });
-    expect(plain.relics).not.toContain('the-menagerie');
+    expect(plain.relics).toContain('the-menagerie');
+    expect(plain.mills[0]?.factor).toBe(3);
+  });
+
+  it('The Menagerie requires three distinct natures and never counts a ghost or reflection as Stone', () => {
+    for (const third of [piece('c', { intrinsic: 'gold' }), piece('c', { spectral: true }),
+      piece('c', { spectral: true, reflection: true })]) {
+      const scored = play([
+        [0, piece('a', { intrinsic: 'ruby' })],
+        [1, piece('b', { intrinsic: 'gold' })],
+        [2, third],
+      ], { relics: ['the-menagerie'] });
+      expect(scored.mills).toHaveLength(1);
+      expect(scored.relics).not.toContain('the-menagerie');
+    }
   });
 
   it('pays The Unremarkable and The Unadorned on ordinary stones, enhanced or not', () => {
@@ -323,7 +338,7 @@ describe('intrinsic and enhancement relics', () => {
     expect(lent.money.filter((gain) => gain.source === 'Gilded').map((gain) => gain.stoneId)).toEqual(['m', 'g']);
   });
 
-  it('triples only innate Pearl growth, to +15 or +45 in a Restoration, and adds lineage only for a real Gold stone', () => {
+  it('triples only innate Pearl growth to +30 in both Simple Mills and Restorations and adds lineage only for a real Gold stone', () => {
     const rubyLine: [number, Stone][] = [
       [0, piece('r', { intrinsic: 'ruby', rarity: 'rare', type: 'ruby' })],
       [1, piece('b')],
@@ -331,15 +346,14 @@ describe('intrinsic and enhancement relics', () => {
     ];
     const innate = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label === 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
     const growth = (result: ReturnType<typeof play>) => result.rubyGains.filter((gain) => gain.label !== 'Pearl').reduce((sum, gain) => sum + gain.amount, 0);
-    // The nature's 5 × 3; the Growth inscription's 3 is not tripled.
+    // The Pearl earns 10 × 3. Its Growth inscription still earns 10.
     const ruby = play(rubyLine, { relics: ['redoubled'] });
-    expect(innate(ruby)).toBe(15);
-    expect(growth(ruby)).toBe(3);
-    // A Restoration: 15 × 3.
+    expect(innate(ruby)).toBe(30);
+    expect(growth(ruby)).toBe(10);
     const restored = play(rubyLine, { relics: ['redoubled'], scoredLines: [0] });
     expect(restored.mills[0]?.formation).toBe('restoration');
-    expect(innate(restored)).toBe(45);
-    expect(growth(restored)).toBe(3);
+    expect(innate(restored)).toBe(30);
+    expect(growth(restored)).toBe(10);
 
     const gilded = play(reds(['a', 'b', 'c'], { type: 'golden' }), { relics: ['gilded-lineage'] });
     expect(gilded.money.some((gain) => gain.source === 'The Chrysopoeia')).toBe(false);
@@ -355,14 +369,14 @@ describe('intrinsic and enhancement relics', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const echoed = play(eternals, { relics: ['the-last-word'], engravings: marks });
-    expect(echoed.mills[0]?.parts).toHaveLength(16);
-    expect(echoed.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
-    // Five extra activations at point 0 (its Echo and two from each other Eternal), +5 each.
-    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(25);
-    // Echo is not spent for the Measure: a later action that has seen it answer still echoes once.
+    expect(echoed.mills[0]?.parts).toHaveLength(17);
+    expect(echoed.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
+    // Two Echo plays and two from each other Eternal, +8 each.
+    expect(echoed.aftermath.crucible.find((gain) => gain.stoneId === '0')?.amount).toBe(48);
+    // Echo is not spent for the Measure: a later action that has seen it answer still echoes twice.
     const later = play(eternals, { relics: ['the-last-word'], engravings: marks, echo: [true] });
-    expect(later.mills[0]?.parts).toHaveLength(16);
-    expect(later.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
+    expect(later.mills[0]?.parts).toHaveLength(17);
+    expect(later.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
   });
 });
 
@@ -373,10 +387,10 @@ describe('acquired enhancements', () => {
       [1, piece('b', { type: 'opal' })],
       [2, piece('c', { type: 'quartz' })],
     ], { mastery: { simple: 10 } });
-    // Onyx 10 × 3; Quartz 10 + 15 × 10; Opal 10 + 20 for each of the two other inscriptions.
+    // Quartz has no weaker partner. Opal sees two distinct cuts.
     expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
-    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(160);
-    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(50);
+    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10);
+    expect(isolated.mills[0]?.parts.find((part) => part.stoneId === 'b')?.amount).toBe(40);
 
     const joined = play([
       [0, piece('a', { type: 'onyx' })], [1, piece('b')], [2, piece('c')],
@@ -393,22 +407,30 @@ describe('acquired enhancements', () => {
     expect(restored.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(30);
   });
 
-  it('grows Amber and Jasper after the action, once per allowed event', () => {
+  it('grows legacy Amber but leaves Jasper unchanged after the action, once per allowed event', () => {
     const amber = play([
       [0, piece('a', { type: 'amber' })],
       [1, piece('b', { type: 'jasper' })],
       [2, piece('c')],
     ], { tenure: [5] });
-    expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 10, label: 'Amber' }]);
-    expect(amber.aftermath.jasper).toEqual([{ stoneId: 'b', amount: 5, label: 'Jasper', key: 'b:simple' }]);
+    expect(amber.aftermath.amber).toEqual([{ stoneId: 'a', amount: 2, label: 'Amber' }]);
+    expect(amber.aftermath.jasper).toEqual([]);
     expect(amber.mills[0]?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(10);
     const again = play([
       [0, piece('a', { type: 'amber' })],
       [1, piece('b', { type: 'jasper' })],
       [2, piece('c')],
-    ], { amber: ['a'], jasper: ['b:simple'] });
-    expect(again.aftermath.amber).toHaveLength(0);
+    ], { jasper: ['b:simple'] });
+    expect(again.aftermath.amber).toEqual(amber.aftermath.amber);
     expect(again.aftermath.jasper).toHaveLength(0);
+  });
+
+  it('banks no growth for duplicate legacy Jaspers for a new formation after scoring the line', () => {
+    const result = play([
+      [0, piece('a')], [1, piece('b', { type: 'jasper', enhancements: ['jasper'] })], [2, piece('c')],
+    ], { jasper: ['b:linked'] });
+    expect(result.mills[0].parts.find(part => part.stoneId === 'b')?.amount).toBe(10);
+    expect(result.aftermath.jasper).toEqual([]);
   });
 
   it('pays Topaz once when a mill receives resonance and does not retrigger Gold', () => {
@@ -416,7 +438,7 @@ describe('acquired enhancements', () => {
       [0, piece('a')], [1, piece('b')], [2, piece('c', { type: 'topaz', intrinsic: 'gold', rarity: 'uncommon' })],
       [6, piece('d', { type: 'topaz' })], [7, piece('e')],
     ], { previousCompleted: [3] });
-    expect(scored.money.filter((gain) => gain.source === 'Topaz')).toHaveLength(1);
+    expect(scored.money.filter((gain) => gain.source === 'Topaz')).toMatchObject([{ amount: 2 }]);
     expect(scored.money.filter((gain) => gain.source === 'Gold')).toHaveLength(1);
     const quiet = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c', { type: 'topaz' })],
@@ -436,16 +458,23 @@ describe('acquired enhancements', () => {
       [4, piece('b3', { color: 'blue' })],
     ], { previousCompleted: [0], relics: ['chromatic-bridge'], engravings: marks });
     // 50 base, Conductor 30, Amethyst 30, The Painted Span 30 for each of red and blue.
-    expect(hopped.resonance[0]?.retention).toBe(170);
+    expect(hopped.resonance[0]?.retention).toBe(190);
     expect(hopped.resonance[0]?.amethyst).toBe(true);
     expect(hopped.resonance[0]?.conductor).toBe(true);
-    // The Linked Mill's 60 kept at 170%.
-    expect(hopped.resonance[0]?.points).toBe(102);
+    // The Linked Mill sends 90 at 190% retention.
+    expect(hopped.resonance[0]?.points).toBe(171);
     expect(hopped.relics).toContain('chromatic-bridge');
   });
 });
 
 describe('engravings and resonance relics', () => {
+  it('adds Convergence to one scoring line at a shared corner', () => {
+    const scored = play([...reds(['a', 'b', 'c']), [6, piece('d')], [7, piece('e')]], {
+      engravings: [['convergence']],
+    });
+    expect(scored.mills.map(m => m.parts.find(p => p.stoneId === 'a')?.amount)).toEqual([60, undefined]);
+  });
+
   it('scores the new position engravings from the board that is actually in play', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['anchor', 'keystone'];
@@ -467,15 +496,15 @@ describe('engravings and resonance relics', () => {
     });
     const mill = classic.mills.find((entry) => entry.millId === 0);
     expect(mill?.reformed).toBe(true);
-    // Anchor 8 × 4 actions stayed, Keystone 20 × 2 neighbors.
-    expect(mill?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50 + 32 + 40);
-    // Reservoir 20 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
-    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 60) * 2);
+    // Anchor 10 × 4 actions stayed, Keystone 20 × 2 neighbors.
+    expect(mill?.parts.find((part) => part.stoneId === 'a')?.amount).toBe(50 + 40 + 40);
+    // Reservoir 20 + 25 × 3 earlier activations, then Lens ×2 (base 50 is at least 30, under 60).
+    expect(mill?.parts.find((part) => part.stoneId === 'b')?.amount).toBe((50 + 95) * 2);
     // Chromatic Seal 60. Palimpsest no longer adds to the stone: it raises the re-formed line ×2, whole.
     expect(mill?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 60);
     expect(mill?.multipliers).toEqual([{ label: 'Palimpsest ×2', factor: 2 }]);
     // The three stones and the Restoration's 15, doubled.
-    expect(mill?.total).toBe((122 + 220 + 70 + 15) * 2);
+    expect(mill?.total).toBe((130 + 290 + 70 + 15) * 2);
     expect(classic.aftermath.reservoir[0]).toBe(1);
     expect(classic.aftermath.seal[2]).toBe('red');
 
@@ -497,9 +526,11 @@ describe('engravings and resonance relics', () => {
       [3, piece('d')], [4, piece('e')],
       [6, piece('f')], [7, piece('g')],
     ];
-    const plain = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road'] });
-    const crowned = play(entries, { previousCompleted: [3], relics: ['aftershock', 'the-long-road', 'harmonic-crown'] });
-    expect(crowned.resonance[0]?.points).toBe((plain.resonance[0]?.points ?? 0) * 3);
+    const plain = play(entries, { previousCompleted: [3], reflectionAwarded: true, relics: ['aftershock', 'the-long-road'] });
+    const crowned = play(entries, { previousCompleted: [3], reflectionAwarded: true, relics: ['aftershock', 'the-long-road', 'harmonic-crown'] });
+    // The Monochord triples the 85-point pulse before the 50% retention rounds down.
+    expect(plain.resonance[0]?.points).toBe(42);
+    expect(crowned.resonance[0]?.points).toBe(127);
     expect(crowned.resonance[0]?.road).toBe(plain.resonance[0]?.road);
     expect(crowned.aftershock).toBe((crowned.resonance[0]?.points ?? 0) * 2);
     expect(crowned.resonance[0]?.road).toBe(60);
@@ -516,8 +547,8 @@ describe('engravings and resonance relics', () => {
       scoredLines: [0, 3],
       relics: ['ouroboric-echo', 'harmonic-crown'],
     });
-    // The Restoration's 30 + 15, kept at 50% and rounded down.
-    expect(echoed.resonance[0]?.points).toBe(22);
+    // The Restoration sends twice its 45 points, retained at 50%.
+    expect(echoed.resonance[0]?.points).toBe(45);
     expect(echoed.relics).not.toContain('harmonic-crown');
   });
 
@@ -528,11 +559,11 @@ describe('engravings and resonance relics', () => {
     const crowned = play(linked, { previousCompleted: [0], relics: ['harmonic-crown'] });
     expect(crowned.double).toBe(false);
     expect(crowned.mills.map((mill) => mill.formation)).toEqual(['linked']);
-    // The mill still scores 30 + Linked 30; only the pulse it sends is tripled, then kept at 50%.
-    expect(crowned.mills[0]?.total).toBe(60);
-    expect(plain.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 30]]);
-    expect(crowned.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 90]]);
-    expect(crowned.points).toBe(60 + 90);
+    // The mill scores 50 + 40. The Monochord triples its pulse before 50% retention.
+    expect(crowned.mills[0]?.total).toBe(90);
+    expect(plain.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 45]]);
+    expect(crowned.resonance.map((award) => [award.millId, award.points])).toEqual([[0, 135]]);
+    expect(crowned.points).toBe(90 + 135);
     expect(crowned.relics).toContain('harmonic-crown');
 
     // A Simple Mill is neither a Double nor a Linked Mill.
@@ -560,17 +591,17 @@ describe('engravings and resonance relics', () => {
     const extraReds: [number, Stone][] = [16, 17, 18].map((pos) => [pos, piece(`x${pos}`)]);
     const hop = (result: ReturnType<typeof play>) => result.resonance.map((award) => [award.millId, award.retention, award.points]);
 
-    // The Linked Mill sends 60.
-    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 30]]);
+    // Spectrum sends eight stone values. The two-color Linked Mill sends 90.
+    expect(hop(play([...linked, ...greens], { previousCompleted: [0, 8] }))).toEqual([[0, 50, 40]]);
     // Red and blue: +60.
     const two = play(linked, { previousCompleted: [0], relics: ['chromatic-bridge'] });
-    expect(hop(two)).toEqual([[0, 110, 66]]);
+    expect(hop(two)).toEqual([[0, 110, 99]]);
     expect(two.relics).toContain('chromatic-bridge');
     // Red, blue and green: +90, though the green mill is nowhere on the path.
     const three = play([...linked, ...greens], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] });
-    expect(hop(three)).toEqual([[0, 140, 84]]);
+    expect(hop(three)).toEqual([[0, 140, 112]]);
     // A second red mill adds no color.
-    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 66]]);
+    expect(hop(play([...linked, ...extraReds], { previousCompleted: [0, 8], relics: ['chromatic-bridge'] }))).toEqual([[0, 110, 99]]);
 
     // With no recipient the bridge carries nothing and does not light.
     const lone = play(reds(['a', 'b', 'c']), { relics: ['chromatic-bridge'] });
@@ -593,7 +624,7 @@ describe('engravings and resonance relics', () => {
     expect(scored.bonuses.map((bonus) => bonus.amount)).toEqual([200]);
     expect(scored.removed).toHaveLength(0);
     expect(scored.resonance).toHaveLength(1);
-    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 5)).toBe(true);
+    expect(scored.rubyGains.some((gain) => gain.stoneId === 'a' && gain.label === 'Pearl' && gain.amount === 20)).toBe(true);
 
     // An Ember plays again, three times as it always does, each play worth five times its score; then it burns out.
     const ember = play([
@@ -609,7 +640,7 @@ describe('engravings and resonance relics', () => {
     expect(ember.removed).toEqual(['ember']);
   });
 
-  it('gives Echo one extra activation an action and Crucible one spark for each extra activation', () => {
+  it('gives Echo two extra activations an action and Crucible one spark for each extra activation', () => {
     const marks: EngravingId[][] = Array.from({ length: 24 }, () => []);
     marks[0] = ['echo', 'crucible'];
     const ember = play([
@@ -617,12 +648,13 @@ describe('engravings and resonance relics', () => {
       [1, piece('b')],
       [2, piece('c')],
     ], { engravings: marks });
-    // The Ember burns three times, and its Echo burns three times again.
-    expect(ember.mills[0]?.parts.filter((part) => part.stoneId === 'e')).toHaveLength(6);
-    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(1);
+    // The Ember burns three times. Its two Echo plays do not start more burns.
+    expect(ember.mills[0]?.parts.filter((part) => part.stoneId === 'e')).toHaveLength(5);
+    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Echo'))).toHaveLength(2);
+    expect(ember.mills[0]?.parts.filter((part) => part.notes.includes('Ember again from Echo'))).toHaveLength(0);
     expect(ember.removed).toEqual(['e']);
-    // Five extra activations (two Ember burns, the Echo, and its two burns), +5 each.
-    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(25);
+    // Four extra activations at +8 each.
+    expect(ember.aftermath.crucible.find((gain) => gain.stoneId === 'e')?.amount).toBe(32);
 
     // Once an action: a stone on the Echo that scores in two lines at once is echoed in the first only.
     const twice = play([
@@ -630,8 +662,8 @@ describe('engravings and resonance relics', () => {
       [6, piece('d')], [7, piece('e')],
     ], { engravings: marks });
     expect(twice.mills.map((mill) => mill.millId)).toEqual([0, 3]);
-    expect(twice.mills.map((mill) => mill.parts.filter((part) => part.notes.includes('Echo')).length)).toEqual([1, 0]);
-    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 5, label: 'Crucible' }]);
+    expect(twice.mills.map((mill) => mill.parts.filter((part) => part.notes.includes('Echo')).length)).toEqual([2, 0]);
+    expect(twice.aftermath.crucible).toEqual([{ stoneId: 'a', amount: 16, label: 'Crucible' }]);
   });
 });
 
@@ -644,21 +676,19 @@ describe('economy, color, and movement', () => {
     ], {
       relics: ['crownless-fortune', 'the-collector', 'the-hoarder', 'small-fortune', 'monochrome', 'the-unplayed', 'the-mint'],
       money: 4,
-      // Blue has already scored this Measure, so red is The Mint's second color and pays.
-      mint: ['blue'],
       hand: [piece('h1'), piece('h2', { color: 'blue' }), piece('wild', { type: 'prism' })],
       collection: [
         piece('g', { intrinsic: 'gold' }),
         piece('b', { intrinsic: 'ruby' }),
         piece('c'),
-        ...Array.from({ length: 14 }, (_, index) => piece(`x${index}`)),
+        ...Array.from({ length: 12 }, (_, index) => piece(`x${index}`)),
       ],
     });
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'crownless-fortune')?.amount).toBe(20);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(30);
-    // 3 for each of the 17 stones in the collection.
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(51);
-    // Seventeen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-collector')?.amount).toBe(54);
+    // 5 for each of the 15 stones in the collection.
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-hoarder')?.amount).toBe(75);
+    // Fifteen red stones: past Monochrome's nine, and the mill is heavy enough that doubling beats adding 45.
     expect(scored.mills[0]?.flats.some((flat) => flat.relic === 'monochrome')).toBe(false);
     expect(scored.mills[0]?.multipliers).toEqual([{ label: 'Monochrome', factor: 2, relic: 'monochrome' }]);
     expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-unplayed')?.amount).toBe(30);
@@ -693,12 +723,12 @@ describe('economy, color, and movement', () => {
     expect(flat(small({ relics: ['crownless-fortune'], money: 95 }), 'crownless-fortune')).toBe(75);
     const rich = heavy({ relics: ['crownless-fortune'], money: 15 });
     expect([flat(rich, 'crownless-fortune'), doubled(rich, 'crownless-fortune'), rich.exact]).toEqual([undefined, true, '600']);
-    // The Hoarder: 3 a stone up to 18.
-    expect(flat(small({ relics: ['the-hoarder'], collection: collection(17) }), 'the-hoarder')).toBe(51);
-    expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(54);
-    const hoard = heavy({ relics: ['the-hoarder'], collection: collection(18) });
+    // The Hoarder: 5 a stone up to 16.
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(15) }), 'the-hoarder')).toBe(75);
+    expect(flat(small({ relics: ['the-hoarder'], collection: collection(30) }), 'the-hoarder')).toBe(80);
+    const hoard = heavy({ relics: ['the-hoarder'], collection: collection(16) });
     expect([flat(hoard, 'the-hoarder'), hoard.factor]).toEqual([undefined, 2]);
-    expect(heavy({ relics: ['the-hoarder'], collection: collection(17) }).factor).toBe(1);
+    expect(heavy({ relics: ['the-hoarder'], collection: collection(15) }).factor).toBe(1);
     // Monochrome counts only the mill's own color: eight red stones add 40, nine double a heavy mill.
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(8, 'red'), ...collection(6)] }), 'monochrome')).toBe(40);
     expect(flat(small({ relics: ['monochrome'], collection: [...collection(9, 'red'), ...collection(3)] }), 'monochrome')).toBe(45);
@@ -709,8 +739,8 @@ describe('economy, color, and movement', () => {
     const first = linked.mills.find((mill) => mill.millId === 0)!;
     expect([flat(first, 'the-junction'), doubled(first, 'the-junction')]).toEqual([50, false]);
     const hub = (patch: Partial<Stone>) => play([...reds(['a', 'b', 'c'], patch), [3, piece('d')], [4, piece('e')], [6, piece('f')], [7, piece('g')]], { relics: ['the-junction'], previousCompleted: [1, 3] }).mills.find((mill) => mill.millId === 0)!;
-    // A plain Bridge: 30 + 70 + 100 = 200 either way, and a tie doubles.
-    expect(hub({}).exact).toBe('200');
+    // A plain Bridge: 30 + 150 doubles to 360, beating the flat +100.
+    expect(hub({}).exact).toBe('440');
     expect([flat(hub({ baseValue: 100 }), 'the-junction'), doubled(hub({ baseValue: 100 }), 'the-junction')]).toEqual([undefined, true]);
   });
 
@@ -750,15 +780,14 @@ describe('economy, color, and movement', () => {
     expect(wilds.points).toBe(0);
   });
 
-  it('lets The Mint pass over the Measure\'s first color and pay $2 for each new color after it', () => {
+  it('pays $2 for each distinct ordinary color per Measure with The Mint', () => {
     const mint = { source: 'The Mint', amount: 2, relic: 'the-mint' };
     const blues = (ids: string[]) => reds(ids, { color: 'blue' });
     const greens = (ids: string[]) => reds(ids, { color: 'green' });
 
-    // The first color is remembered and pays nothing.
     const first = play(reds(['a', 'b', 'c']), { relics: ['the-mint'] });
-    expect(first.money).toEqual([]);
-    expect(first.relics).not.toContain('the-mint');
+    expect(first.money).toEqual([mint]);
+    expect(first.relics).toContain('the-mint');
     expect(first.aftermath.mint).toEqual(['red']);
     // Each new color after it pays $2; a color already minted pays nothing again.
     const second = play(blues(['a', 'b', 'c']), { relics: ['the-mint'], mint: ['red'] });
@@ -770,14 +799,14 @@ describe('economy, color, and movement', () => {
     expect(third.money).toEqual([mint]);
     expect(third.aftermath.mint).toEqual(['red', 'blue', 'green']);
 
-    // Two colors in the Measure's first scoring action: red goes first and is free, blue pays.
+    // Both colors pay when a wild completes two lines at once.
     const pair = play([
       [0, piece('r1')], [1, piece('r2')],
       [2, piece('wild', { color: 'prismatic' })],
       [3, piece('b1', { color: 'blue' })], [4, piece('b2', { color: 'blue' })],
     ], { relics: ['the-mint'] });
     expect(pair.mills.map((mill) => mill.color)).toEqual(['red', 'blue']);
-    expect(pair.money).toEqual([mint]);
+    expect(pair.money).toEqual([mint, mint]);
     expect(pair.aftermath.mint).toEqual(['red', 'blue']);
   });
 
@@ -887,6 +916,7 @@ describe('shop, services, and a played action', () => {
     }
     expect(counts.legendary).toBeGreaterThan(0);
 
+    legacyPool();
     const owned = RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity !== 'legendary');
     const legendary = shopOf(9, owned).shop?.relics ?? [];
     expect(legendary.length).toBeGreaterThanOrEqual(1);
@@ -1015,12 +1045,13 @@ describe('shop, services, and a played action', () => {
     // The starting 10 and The Lapidary's 15.
     expect(inscribed?.baseValue).toBe(25);
     expect(cut.state.money).toBe(20 - PRICES.stone);
-    const blocked = buyStone({
+    const repeated = buyStone({
       ...cut.state,
       shop: { ...cut.state.shop!, stones: [{ type: 'amber', sold: false }] },
     }, 0, run.bag[1].id);
-    expect(blocked.ok).toBe(false);
-    expect(blocked.state.money).toBe(cut.state.money);
+    expect(repeated.ok).toBe(true);
+    expect(repeated.state.money).toBe(cut.state.money - PRICES.stone);
+    expect(repeated.state.bag.find(s => s.id === inscribed?.id)).toMatchObject({ baseValue: 40, enhancements: ['amber'] });
   });
 
   it('matches the preview and grants The Accompanist once', () => {
@@ -1039,8 +1070,8 @@ describe('shop, services, and a played action', () => {
     const thirdIndex = second.state.hand.findIndex((entry) => entry.id === ids[2]);
     const before = second.state.actions;
     const third = placeStone(second.state, thirdIndex, 2);
-    // 30 from the stones and The Compasses' 20 at Simple I.
-    expect(third.score?.points).toBe(50);
+    // 30 from the stones and The Compasses' 30 at Simple I.
+    expect(third.score?.points).toBe(60);
     expect(third.state.actions).toBe(before + 2);
     expect(third.state.memory.accompanist).toBe(true);
     expect(third.state.instrument.knowledge).toBe(5);
@@ -1166,8 +1197,8 @@ describe('extreme builds', () => {
       ['Palimpsest ×2', 2],
     ]);
     expect(full.mills[0]?.factor).toBe(72);
-    // Only Mercury's 40 for moving in is added to the stone itself.
-    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 40);
+    // Only Mercury's 100 for restoring the line is added to the stone itself.
+    expect(full.mills[0]?.parts.find((part) => part.stoneId === 'c')?.amount).toBe(10 + 100);
     const quiet = play([
       [0, piece('a')], [1, piece('b')], [2, piece('c')],
     ], { ...base, cast: ['a,b,c'], lastAction: 'move' });
@@ -1217,17 +1248,17 @@ describe('extreme builds', () => {
     const purist = play(reds(['a', 'b', 'c']), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
-    // Each plain stone is 10 + The Unremarkable 10 (its base again) + The Unadorned 12, plus The Compasses 20. Uncut
+    // Each plain stone is 10 + The Unremarkable 10 (its base again) + The Unadorned 12, plus The Compasses 30. Uncut
     // stones share no inscription, so Brotherhood stays out.
     expect(purist.relics).not.toContain('brotherhood');
-    expect(purist.points).toBe(3 * 32 + 20);
-    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 20) × 3.
+    expect(purist.points).toBe(3 * 32 + 30);
+    // One shared cut brings Brotherhood ×3 and costs The Unadorned: (3 × 20 + 30) × 3.
     const sworn = play(reds(['a', 'b', 'c'], { type: 'ruby' }), {
       relics: ['brotherhood', 'the-unremarkable', 'the-unadorned', 'first-principles'],
     });
     expect(sworn.relics).toContain('brotherhood');
     expect(sworn.relics).not.toContain('the-unadorned');
-    expect(sworn.points).toBe(240);
+    expect(sworn.points).toBe(270);
 
     const collector = play([
       [0, piece('a', { type: 'mercury', enhancements: ['golden'], intrinsic: 'crown', rarity: 'rare' })],
@@ -1256,12 +1287,12 @@ describe('extreme builds', () => {
       mastery: { simple: 4 },
       seen: ['double', 'linked'],
     });
-    // Quartz 15 × Simple IV.
-    expect(scored.mills[0]?.parts[0]?.amount).toBe(10 + 60);
-    // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × two formations seen.
+    // Quartz no longer scales with mastery.
+    expect(scored.mills[0]?.parts[0]?.amount).toBe(10);
+    // Simple IV is 0 + 3 × 30 = 90, doubled by The Corpus Hermeticum; The Grand Design 40 × three formations including Simple.
     expect(scored.mills[0]?.flats.find((flat) => flat.label.startsWith('Simple'))?.amount).toBe(180);
-    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(80);
+    expect(scored.mills[0]?.flats.find((flat) => flat.relic === 'the-grand-design')?.amount).toBe(120);
     expect(scored.mills[0]?.parts.every((part) => !part.notes.includes('Scores again'))).toBe(true);
-    expect(scored.aftermath.jasper).toHaveLength(3);
+    expect(scored.aftermath.jasper).toHaveLength(0);
   });
 });

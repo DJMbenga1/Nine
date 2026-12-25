@@ -143,10 +143,20 @@ describe("K122: a stone's tip and the Trickster", () => {
     board[1] = plain('b');
     board[9] = plain('c');
     return {
-      board, boardId: 'classic', engravings: emptyEngravings(boardOf('classic')), reflections: [], moon: {}, wilds: [], auspices: [],
-      phase: 'playing', challenge: { measure: null, closed: [] }, relics: [], selectedHand: null, selectedPos: null, legal: [], swaps: [], ...extra,
+      board, boardId: 'classic', engravings: emptyEngravings(boardOf('classic')), reflections: [], ink: [], memo: [], strokes: [], moon: {}, wilds: [], auspices: [],
+      phase: 'playing', challenge: { measure: null, closed: [] }, relics: [], selectedHand: null, selectedPos: null, legal: [], blocked: [], swaps: [], ...extra,
     } as unknown as Model;
   };
+
+  it('shows when an Omen silences ghost inscriptions unless Sanctuary protects them', () => {
+    const model = tableModel({});
+    model.board[1] = { ...plain('ghost'), spectral: true, ghostActions: 1, type: 'golden' };
+    const measure = measureOf(forceChallenge(createRun(5, { keepsakes: false }), { omens: ['erasure'] }));
+    model.challenge = { ...model.challenge, measure };
+    expect(positionTip(model, 1)).toContain('Inscriptions inactive during The Unread Marks');
+    model.engravings[1] = ['sanctuary'];
+    expect(positionTip(model, 1)).not.toContain('Inscriptions inactive');
+  });
 
   it('says nothing of a Trickster on the stones a relic key waits on', () => {
     // The Retort (or The Lodestone, or The Procession) marks these stones; no Trickster is selected.
@@ -154,10 +164,59 @@ describe("K122: a stone's tip and the Trickster", () => {
     for (const pos of [0, 1, 9]) expect(positionTip(model, pos)).not.toContain('Trickster');
   });
 
+  it('scales each printed amount once when another amount matches the result', () => {
+    const model = tableModel({});
+    model.board[0] = { ...plain('a'), type: 'opal', enhancements: ['opal'] };
+    model.engravings[0] = ['empowered', 'empowered', 'empowered', 'reservoir', 'reservoir', 'amplifying-seal', 'amplifying-seal'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('Scores ×4 per different inscription on its partners, up to ×64');
+    expect(tip).toContain('gains +90 points in a direct mill, or +270 in a Double. A shared stone gains this bonus once.');
+    expect(tip).toContain('gains +40 points, plus +50 for each earlier');
+    expect(tip).toContain('Per copy · After retention, this junction adds 10%');
+  });
+
+  it('scales the Sapphire cap, both Mercury rates and the new engraving amounts for duplicate cuts', () => {
+    const model = tableModel({});
+    model.board[0] = { ...plain('a'), type: 'sapphire', enhancements: ['sapphire', 'mercury', 'mercury'] };
+    model.engravings[0] = ['anchor', 'anchor', 'discovery', 'discovery'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('gains +50 points and +20 per formation mastery level above I, up to +150');
+    expect(tip).toContain('Gains +100 points when its own move forms a mill, or +200');
+    expect(tip).toContain('Gain +20 points per action');
+    expect(tip).toContain('Gain +40 points here per distinct line');
+    expect(tip).toContain('earn $4 for each new line scored here');
+  });
+
+  it('shows stacked Coffer and Infusion amounts for repeat scores and rebuilt partners', () => {
+    const model = tableModel({});
+    model.board[0] = plain('a');
+    model.engravings[0] = ['gilded', 'gilded', 'infusion', 'infusion'];
+    const tip = positionTip(model, 0);
+    expect(tip).toContain('Earn $4 each time the stone here scores, including repeats.');
+    expect(tip).toContain('gains +14 base when it scores directly, once even if shared.');
+    expect(tip).toContain('Both partners on each rebuilt line gain +14 base too.');
+  });
+
+  it('shows the last ordinary scoring color only on Contrast points', () => {
+    const model = tableModel({ contrastColors: ['blue', null, 'red'] });
+    model.engravings[0] = ['chromatic-seal'];
+    model.engravings[1] = ['chromatic-seal'];
+    expect(positionTip(model, 0)).toContain('Last scoring color here: <b>blue</b>');
+    expect(positionTip(model, 1)).toContain('No scoring color yet.');
+    expect(positionTip(model, 2)).not.toContain('Last scoring color');
+  });
+
   it('still offers the swap beside a selected Trickster', () => {
     const model = tableModel({ selectedPos: 0, legal: [1, 3], swaps: [1] });
     expect(positionTip(model, 1)).toContain('Swap with the selected Trickster.');
     expect(positionTip(model, 9)).not.toContain('Trickster');
+  });
+
+  it('answers a placement in the point tip and clears it with the selection', () => {
+    const model = tableModel({ selectedHand: 0, legal: [3], blocked: [{ pos: 4, text: 'Color Lock: blue or wild only' }] });
+    expect(positionTip(model, 3)).toContain('Place here');
+    expect(positionTip(model, 4)).toContain('Color Lock: blue or wild only');
+    expect(positionTip(tableModel({}), 3)).toContain('empty');
   });
 });
 
@@ -223,7 +282,16 @@ describe('K125: tips for the keys', () => {
       bestStone: best, inscriptions: 0, engravings: 0,
     } satisfies RunStats;
     const model = { boardId: 'classic', instrumentId: 'astrolabe', challenge: { ended: null } } as unknown as Model;
-    const hosts = [...elements(parse(recordMarkup(model, stats)))].filter((el) => el.attrs['data-tip'] != null);
+    expect(recordMarkup(model, stats)).not.toContain('data-act="reckoning"');
+    model.reckoning = { total: stats.highest } as Reckoned;
+    const record = recordMarkup(model, stats);
+    expect(record).toContain('data-act="reckoning"');
+    expect(record).toContain('Inspect best action, 300 points');
+    const stack = { ...best, type: 'onyx' as const, enhancements: Array(12).fill('unstable') };
+    const stacked = recordMarkup(model, { ...stats, bestStone: stack });
+    expect(stacked).toContain('Stone · 13 inscriptions');
+    expect(stacked).toContain('aria-label="Most valuable stone, Stone · Onyx · Unstable ×12, blue, base 40"');
+    const hosts = [...elements(parse(record))].filter((el) => el.attrs['data-tip'] != null);
     expect(hosts.map((el) => el.attrs['data-tip']).sort()).toEqual(['relic', 'relic', 'stone']);
     for (const host of hosts) expect(reachable(host), host.classes.join('.')).toBe(true);
   });

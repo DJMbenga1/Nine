@@ -1,0 +1,115 @@
+/* The Last School (schoolView.ts, composeView.ts): the tablet, the schoolroom, its table and its shelves. */
+.drawer-tablet { display: grid; justify-items: center; gap: 6px; margin: 14px 0; text-align: center; }
+.drawer-tablet .tablet-art { width: min(190px, 50vw); }
+.drawer-tablet p { margin: 0; }
+.tablet-art { display: block; width: 100%; height: auto; }
+.tablet-face { width: min(380px, 76vw, 48dvh); margin: 4px auto; }
+.tablet-face.lit .tablet-art { filter: drop-shadow(0 0 16px #efc766); }
+.tablet-said { min-height: 2.7em; }
+.tablet-under { text-align: center; }
+:is(.tablet-page, .compose-page) :is(select, input, textarea) { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: .3em .45em; min-height: 38px; box-sizing: border-box; max-width: 100%; border-radius: 0; }
+:is(.tablet-page, .compose-page) option { color: #17120d; background: #efe5ca; }
+.bell-page.tablet-page { width: min(860px, 96vw); }
+.tablet-page .paper-table { grid-template-columns: min(48dvh, 52%) minmax(0, 1fr); }
+.tablet-rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tablet-rings circle { fill: none; stroke-width: 1.5; stroke-dasharray: 34 2; }
+.tablet-rings .ink-red { stroke: #96281d; }
+.tablet-rings .ink-blue { stroke: #24508a; }
+.tablet-rings .ink-green { stroke: #39664a; }
+.tablet-rings .ink-ash { stroke: #6f6b63; stroke-width: 2.2; }
+.tablet-rings .fades { animation: ink-fades 1.4s ease-in forwards; }
+@keyframes ink-fades { to { opacity: .08; } }
+.tablet-inks { display: flex; flex-wrap: wrap; gap: 8px; border: 1px solid; padding: 6px 10px 10px; margin: 0 0 12px; }
+.pencil-note { font: 400 1.7em/1.1 var(--hand); color: #24508a; }
+.bell-page .pencil-note { margin: .4em 0; }
+.pencil-note svg { width: .8em; height: .8em; vertical-align: -.05em; }
+.pencil-note.faint { opacity: .28; }
+.pencil-note:not(.faint), .f-shines { animation: note-shines 2.8s ease-in-out infinite; }
+@keyframes note-shines { 50% { filter: drop-shadow(0 0 5px #6fa8e0) brightness(1.2); } }
+.f-shines { outline: 1px solid #24508a; outline-offset: 3px; }
+/* From the far side of the table the page is the other way up. */
+.tablet-far { width: min(360px, 74vw, 46dvh); margin: 12px auto; rotate: 180deg; }
+.tablet-far .paper-point svg { rotate: 180deg; }
+.tablet-restored { text-align: center; font: 400 1.7em/1.1 'IM Fell English', serif; letter-spacing: .12em; }
+.school-says { font: italic 400 1.06em/1.35 'IM Fell English', serif; }
+.school-names { list-style: none; margin: 12px auto; padding: 16px 24px; width: min(320px, 80%); box-sizing: border-box; border: 1px solid; font: 400 1.9em/1.35 var(--hand); }
+.school-names .copy-blank { display: inline-block; width: 60%; border-bottom: 1px solid; }
+.school-names .writing span::after { content: ''; display: inline-block; width: 1.5px; height: .8em; margin-left: 2px; background: currentColor; animation: note-writes 1.1s steps(2) infinite; }
+@keyframes note-writes { 50% { opacity: 0; } }
+
+/* ── the schoolroom ── */
+.school-scene .school-desk.next { filter: drop-shadow(0 0 5px #efc766); }
+.school-key { bottom: 66px; }
+.school-key ~ .study-news { max-width: 60%; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .tenth-key.school-key { bottom: 118px; }
+  .school-key ~ .study-news { bottom: 172px; max-width: 92%; }
+  .school .below-stage { height: 50dvh; }
+}
+.dispute-index.fire-index > div { flex-wrap: wrap; }
+.fire-index button { flex: 1 1 60px; }
+.fire-index button:disabled { opacity: .4; }
+.fire .paper-table, .compose-sheet > .paper-table { margin-top: 10px; }
+.fire h3 { margin: 0; font: 400 1.35em/1.2 'IM Fell English', serif; color: inherit; letter-spacing: 0; text-transform: none; }
+.fire-lit { border-top: 1px solid; margin-top: 12px; }
+.fire-reply { display: grid; grid-template-columns: 180px 1fr; gap: 14px; align-items: center; margin-top: 12px; }
+.paper-point.theirs svg { outline: 2px solid #24508a; outline-offset: 1px; border-radius: 50%; }
+.bell-page.school-ending { width: min(820px, 96vw); }
+.ending-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid; }
+.ending-art svg.school-scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Asleep: his eyes are shut, and he does not follow anybody. */
+.keeper-asleep .lid { transform: none !important; opacity: 1 !important; animation: none !important; }
+.keeper-asleep :is(.pupil, .arm-point) { visibility: hidden; }
+.keeper-asleep { animation: keeper-breathes 5.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes keeper-breathes { 50% { transform: scaleY(1.012); } }
+@media (prefers-reduced-motion: reduce) { .keeper-asleep { animation: none; } }
+:root[data-motion="still"] .keeper-asleep { animation: none; }
+/* The study, in the morning. The candle is out. */
+.study.day :is(.study-flame, .flame-gust, .scene-light, .mote, .sky-over, .candle-moth) { visibility: hidden; }
+:root:not(.edition-engraved) .study.day .study-scene { filter: brightness(1.2); }
+
+/* ── the Archive and the Composition Table ── */
+.archive-page h3 { margin: 1.1em 0 .3em; font: 400 1.25em/1.2 'IM Fell English', serif; color: inherit; letter-spacing: 0; text-transform: none; }
+.archive-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.archive-shelf button { display: grid; text-align: left; }
+.archive-shelf b, .archive-codes b { font-weight: 400; }
+.archive-shelf span, .archive-codes span { font-style: italic; font-size: .9em; }
+.archive-shelf button:disabled { opacity: .5; }
+.archive-codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.archive-codes li { display: flex; gap: 6px; }
+.archive-codes li button:first-child { flex: 1; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.archive-page summary, .composition-proof summary { cursor: pointer; padding: .25em 0; }
+.compose-page .compose-table { grid-template-columns: min(48dvh, 46%) minmax(0, 1fr); }
+.compose-tool, .compose-fields { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 10px 0; }
+.compose-tool label, .compose-fields label { display: grid; font-size: .92em; }
+.compose-tool p { margin: 0; flex: 1 1 100%; font-size: .92em; line-height: 1.25; }
+.compose-tool input[type="number"], .compose-fields input[type="number"] { width: 5em; }
+.compose-goal { border: 1px solid; padding: 6px 10px 10px; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.compose-goal input { width: 6.5em; }
+.compose-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.compose-chips button { font-size: .9em; min-height: 32px !important; }
+.compose-tabs { justify-content: flex-start; margin: 10px 0; }
+.compose-page button:disabled { opacity: .45; }
+.compose-seal { display: grid; gap: 10px; }
+.compose-seal label { display: grid; }
+.compose-seal p { margin: 0; }
+.compose-code textarea { width: 100%; font-family: monospace; font-size: 14px; word-break: break-all; }
+.compose-open { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; border-top: 1px solid; margin-top: 16px; padding-top: 12px; }
+.compose-open label { display: grid; flex: 1 1 220px; }
+.compose-kept { font-size: .92em; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .tablet-page .paper-table, .compose-page .compose-table { grid-template-columns: minmax(0, 1fr); }
+  .fire-reply { grid-template-columns: 1fr; justify-items: center; }
+  .fire-index button { flex-basis: 18%; }
+}
+@media (prefers-reduced-motion: reduce) { .pencil-note, .f-shines, .tablet-rings .fades, .school-names .writing span::after { animation: none !important; } .tablet-rings .fades { opacity: .08; } }
+:root[data-motion="still"] :is(.pencil-note, .f-shines, .tablet-rings .fades) { animation: none; }
+:root[data-motion="still"] .tablet-rings .fades { opacity: .08; }
+@supports (--engraved: 1) {
+  :root.edition-engraved .pencil-note, :root.edition-engraved .f-shines { color: #24508a; }
+  :root.edition-engraved .tablet-rings .ink-red { stroke: #96281d; }
+  :root.edition-engraved .tablet-rings .ink-blue { stroke: #24508a; }
+  :root.edition-engraved .tablet-rings .ink-green { stroke: #39664a; }
+  :root.edition-engraved .tablet-rings .ink-ash { stroke: #6f6b63; }
+}

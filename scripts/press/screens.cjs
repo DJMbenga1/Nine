@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 
-const BASE = process.env.NINEFOLD_URL || 'http://localhost:5173/';
+const BASE = process.env.NINEFOLD_URL || 'http://localhost:5173/painted.html';
 // The game is laid out for a 1440 × 900 window; the pictures are taken at 4/3 of that, 1920 × 1200.
 const [W, H] = (process.env.NINEFOLD_SIZE || '1440x900').split('x').map(Number);
 const SIZE = { width: W, height: H };
@@ -288,9 +288,9 @@ const SCENES = {
   async codex(browser) {
     const page = await open(browser);
     await debug(page, false);
-    await click(page, 'codex');
+    await page.locator('.study-menu [data-act="codex"]').click();
     await page.waitForTimeout(800);
-    await click(page, 'codex-go', '[data-page="stones"]');
+    await page.locator('.f-groups [data-page="stones"]').click();
     await page.waitForTimeout(900);
     await shoot(page, '09-codex');
     return page;

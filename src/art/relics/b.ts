@@ -1,3 +1,4 @@
+import { ENGRAVED } from '../../edition';
 import type { RelicId } from '../../game/types';
 import { INK } from '../palette';
 import type { RelicDraw } from './kit';
@@ -18,7 +19,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     return [
       k.part(post(38.5), INK.brass, 0.9),
       k.shade(post(38.5), 0, 1.2, 0.6),
-      k.tone(glass, INK.bone, 0.16),
+      k.tone(glass, k.finish(INK.bone, 'glass'), 0.16),
       k.line(glass, 1),
       k.inlay(sandTop, INK.brass, 0.7),
       k.fine(k.shade(sandTop, 35, 1.5, 0.35)),
@@ -31,11 +32,11 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(post(48.8), INK.brass, 1),
       k.shade(post(48.8), 0, 1, 0.7),
       k.glint('M14.6 16 V48', 0.6),
-      k.part(topCap, INK.umber),
+      k.part(topCap, k.finish(INK.umber, 'wood')),
       k.shade(topCap, 90, 1.4, 0.55),
       k.line('M14 11.2 H50', 0.6, INK.lacquer, 0.7),
       k.glint('M16 8.4 H38', 0.8),
-      k.part(botCap, INK.umber),
+      k.part(botCap, k.finish(INK.umber, 'wood')),
       k.shade(botCap, 90, 1.4, 0.55),
       k.line('M14 52.8 H50', 0.6, INK.lacquer, 0.7),
       k.glint('M16 51.6 H30', 0.7),
@@ -106,8 +107,10 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.line('M28.1 28.6 L28.4 27.5 M33.3 31.9 L34.2 31.1 M36 43.5 L37.1 43.8 M32.7 48.7 L33.5 49.6 M21.1 51.4 L20.8 52.5 M15.9 48.1 L15 48.9 M13.2 36.5 L12.1 36.2 M16.5 31.3 L15.7 30.4', 0.6),
       k.line('M22.2 29.7 L21.7 27.2 M34.9 37.6 L37.4 37.1 M14.3 42.4 L11.8 42.9 M26.9 50.3 L27.4 52.8', 1),
       k.fine(k.line('M22.8 46.2 A3.2 3.2 0 1 1 29.3 46.2 A3.2 3.2 0 1 1 22.8 46.2 Z M26 46.2 L25.7 48.8', 0.4)),
+      ENGRAVED ? '<g class="watch-hands">' : '',
       k.line('M24.6 40 L17.3 37.5 M24.6 40 L32.4 32.2', 0.9),
       k.inlay('M17.5 38 A1.2 1.2 0 1 1 19.9 38 A1.2 1.2 0 1 1 17.5 38 Z M29.9 33.6 A1 1 0 1 1 31.9 33.6 A1 1 0 1 1 29.9 33.6 Z', INK.bone, 0.6),
+      ENGRAVED ? '</g>' : '',
       `<circle cx="24.6" cy="40" r="1.1" fill="${INK.lacquer}"/>`,
       k.glint('M10.1 36.1 A15 15 0 0 1 18.3 26.4', 1.3),
       // The collar and lead.
@@ -250,7 +253,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const face = 'M6.7 46.9 L52.9 12.5 L58.3 19.9 L12.1 54.3 Z';
     return [
       k.part('M12.1 54.3 L58.3 19.9 L59 21.9 L13.9 55.5 Z', INK.umber, 1),
-      k.part(face, INK.vellum),
+      k.part(face, k.finish(INK.vellum, 'wood')),
       k.shade('M11.3 53.2 L57.5 18.8 L58.3 19.9 L12.1 54.3 Z', 0, 0.8, 0.35),
       k.fine(k.line('M15.9 47.5 L34.5 34.1 M28.8 39.9 L51.9 22.2 M17.2 44.3 L29.3 35.5 M36.2 31.4 L47.6 23.3', 0.35, INK.umber, 0.55)),
       k.glint('M11.3 44.2 L48.9 16.2', 0.9),

@@ -52,7 +52,7 @@ describe('The Chisel and an engraving under Dormancy', () => {
   const chisel = () => engrave(lay(run('the-chisel'), lineZero()), { 1: ['foundation'] });
 
   it('pays for an engraving on an awake point', () => {
-    expect(flat(play(chisel(), 2), 'the-chisel')).toBe(40);
+    expect(flat(play(chisel(), 2), 'the-chisel')).toBe(60);
   });
 
   it('pays nothing for the same engraving on a dormant point', () => {
@@ -63,7 +63,7 @@ describe('The Chisel and an engraving under Dormancy', () => {
 
   it('still pays for the awake engravings of a line with a dormant point', () => {
     const state = measure(engrave(chisel(), { 0: ['foundation'] }), { dormant: [1] });
-    expect(flat(play(state, 2), 'the-chisel')).toBe(40);
+    expect(flat(play(state, 2), 'the-chisel')).toBe(60);
   });
 });
 
@@ -87,34 +87,12 @@ describe('The Architect and an engraving under Dormancy', () => {
   });
 });
 
-describe('Sundial and inactive engravings', () => {
-  // Line 0 is formed in the Measure's first scoring action; the engraving is far from it, on point 12.
-  const sundial = (...points: number[]) => engrave(lay(run('sundial'), lineZero()), Object.fromEntries(points.map((pos) => [pos, ['empowered']])));
-
-  it('counts an engraved point that is open and awake', () => {
-    expect(flat(play(sundial(12), 2), 'sundial')).toBe(12);
-  });
-
-  const inactive: [string, Partial<MeasureChallenge>][] = [
-    ['sealed', { sealed: [12] }],
-    ['vanished', { vanished: [12] }],
-    ['behind an unopened Seal', { seals: [{ pos: 12, kind: 'royal', open: false }] }],
-    ['under Dormancy', { dormant: [12] }],
-  ];
-  it.each(inactive)('does not count an engraved point %s', (_, patch) => {
-    const result = play(measure(sundial(12), patch), 2);
-    expect(result.score?.mills.map((mill) => mill.millId)).toEqual([0]);
-    expect(flat(result, 'sundial')).toBe(0);
-  });
-
-  it('counts the open engraved points beside a sealed one', () => {
-    expect(flat(play(measure(sundial(12, 13), { sealed: [12] }), 2), 'sundial')).toBe(12);
-    expect(flat(play(measure(sundial(12, 13), { dormant: [13] }), 2), 'sundial')).toBe(12);
-  });
-
-  it('counts the same beside The Empty Seat, which reads the closed points too', () => {
-    const state = measure(engrave(lay(run('sundial', 'the-empty-seat'), lineZero()), { 12: ['empowered'], 13: ['empowered'] }), { sealed: [12] });
-    expect(flat(play(state, 2), 'sundial')).toBe(12);
+describe('Sundial records the mill as it scored', () => {
+  it('keeps only the contributions from awake points', () => {
+    const state = measure(lay(run('sundial'), lineZero()), { dormant: [0] });
+    const result = play(state, 2);
+    expect(result.score?.mills[0].parts.find(part => part.position === 0)?.amount).toBe(0);
+    expect(result.state.memory.sundial?.exact).toBe(result.score?.mills[0].exact);
   });
 });
 
@@ -183,18 +161,18 @@ describe('A Sanctuary under Dormancy', () => {
     expect(result.state.ashes.map((entry) => entry.id)).toContain('sheltered');
   });
 
-  it('spares nothing beside an Unstable stone that shatters, when its point is dormant', () => {
+  it('leaves a neighbor alone whether its Sanctuary is active or dormant', () => {
     const base = engrave(lay(run(), {
       0: stone({ id: 'r0' }),
       1: stone({ id: 'wild', type: 'unstable' }),
       9: stone({ id: 'sheltered', color: 'blue' }),
     }), { 9: ['sanctuary'] });
     const awake = play(base, 2);
-    expect(awake.score?.spared).toEqual(['sheltered']);
+    expect(awake.score?.spared).toEqual([]);
     expect(awake.state.board[9]?.id).toBe('sheltered');
     const asleep = play(measure(base, { dormant: [9] }), 2);
     expect(asleep.score?.spared ?? []).toEqual([]);
-    expect(asleep.score?.shattered).toContain('sheltered');
-    expect(asleep.state.board[9]).toBeNull();
+    expect(asleep.score?.shattered).toEqual(['wild']);
+    expect(asleep.state.board[9]?.id).toBe('sheltered');
   });
 });

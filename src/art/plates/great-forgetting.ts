@@ -497,7 +497,7 @@ export const plate: PlateDef | null = {
     out += solid(heavy) + solid(mid) + solid(pale, PAPER);
 
     // ── The names over the bays, in gilt once: the figures, still in order.
-    const names: [number, string[]][] = [[-1, ['SIMPLE', 'DOUBLE', 'LINKED', 'BRIDGE']], [1, ['EXCHANGE', 'RESTORATION', 'SPECTRUM', 'EQUILIBRIUM']]];
+    const names: [number, string[]][] = [[-1, ['SIMPLE', 'DOUBLE', 'LINKED', 'BRIDGE']], [1, ['EXCHANGE', 'RESTORATION', 'SPECTRUM', 'REFLECTION']]];
     let plates = '';
     let words = '';
     for (const [s, list] of names) {

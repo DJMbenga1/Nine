@@ -1,3 +1,4 @@
+import { HIS_RELICS } from '../src/game/relics';
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '../src/game/board';
 import { BALANCE, ENGRAVING_DEFS, PRICES, RELIC_IDS, actionsForRound, clearReward, relicPrice, targetForRound } from '../src/game/defs';
@@ -23,6 +24,7 @@ import {
   upgradeStone,
 } from '../src/game/game';
 import type { GameState } from '../src/game/types';
+import { legacyPool } from './legacyPool';
 import { arrange, asOrdinary, colorsBySize, idsWhere } from './helpers';
 
 /** Every starting bag holds twelve stones (LEAN_BAGS: 4/4/4, 5/4/3, 6/4/2, 6/3/3, 7/3/2). */
@@ -258,10 +260,10 @@ describe('rounds, economy, and determinism', () => {
     step = placeStone(step, step.hand.findIndex((stone) => stone.id === otherBlues[1]), line[2]).state;
     expect(step.phase).toBe('shop');
     // Growth: +3 base each time it scores.
-    expect(allStones(step).find((stone) => stone.id === rubyId)?.baseValue).toBe(13);
+    expect(allStones(step).find((stone) => stone.id === rubyId)?.baseValue).toBe(20);
     const carried = leaveShop(step);
     expect(carried.round).toBe(3);
-    expect(allStones(carried).find((stone) => stone.id === rubyId)?.baseValue).toBe(13);
+    expect(allStones(carried).find((stone) => stone.id === rubyId)?.baseValue).toBe(20);
     expect(census(carried)).toHaveLength(BAG_SIZE);
   });
 
@@ -291,7 +293,7 @@ describe('rounds, economy, and determinism', () => {
     expect(state.relics).toHaveLength(6);
     expect(state.relicsAcquired).toContain('traveler');
     expect(state.relicsAcquired).toContain('twin-crown');
-    expect(buyRelic({ ...state, shop: { ...state.shop!, relics: [{ id: 'twin-crown', sold: false }] } }, 0).reason).toBe('relic-owned');
+    expect(buyRelic({ ...state, money: 20, shop: { ...state.shop!, relics: [{ id: 'twin-crown', sold: false }] } }, 0).ok).toBe(true);
 
     const next = leaveShop(state);
     expect(next.round).toBe(2);
@@ -299,13 +301,17 @@ describe('rounds, economy, and determinism', () => {
     const granted = grantRelic(restartRound(createRun(1)), 'hourglass');
     expect(granted.actions).toBe(BALANCE.actions[0]);
     expect(restartRound(granted).actions).toBe(BALANCE.actions[0] + 2);
+    expect(restartRound(grantRelic(granted, 'hourglass')).actions).toBe(BALANCE.actions[0] + 4);
+    legacyPool();
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
 
-    const owned = RELIC_IDS.slice(0, RELIC_IDS.length - 1);
+    // Without his lamp an Attempt can own all but the Shopkeeper's three.
+    const all = RELIC_IDS.filter(id => !HIS_RELICS.includes(id));
+    const owned = all.slice(0, -1);
     // The Unclosed Door is among them, so the reached Measure waits to be ended.
     const almost = endRound(setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0));
     expect(almost.shop?.relics).toHaveLength(1);
-    expect(almost.shop?.relics[0]?.id).toBe(RELIC_IDS[RELIC_IDS.length - 1]);
+    expect(almost.shop?.relics[0]?.id).toBe(all.at(-1));
     // With every relic owned, the relic bay takes a stand-in and the case still holds four wares.
     const full = endRound(setTarget({ ...createRun(4), relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }, 0));
     expect(full.shop?.relics).toHaveLength(0);

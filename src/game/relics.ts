@@ -1,10 +1,19 @@
-import type { Rarity, RelicId } from './types';
+import type { NatureGift, Rarity, RelicId } from './types';
 
 export interface RelicDef {
   id: RelicId;
   name: string;
+  /** Expanded title for the Codex and the inspection tooltip. */
+  fullName?: string;
   rarity: Rarity;
   effect: string;
+  /** Nature conferred on acquisition, before the starting deal or by choice in the Workshop. */
+  natureGift?: NatureGift['nature'];
+}
+
+export function relicNatureGift(relic: RelicId): NatureGift | undefined {
+  const nature = RELIC_DEFS[relic].natureGift;
+  if (nature) return { relic, nature, count: relic === 'royal-blood' ? 2 : 1 };
 }
 
 /** Relic offers roll rarity first. Weights sum to 100. */
@@ -14,6 +23,19 @@ export const RELIC_OFFER_WEIGHTS: readonly { rarity: Rarity; weight: number }[] 
   { rarity: 'rare', weight: 17 },
   { rarity: 'legendary', weight: 3 },
 ];
+
+export const FLIGHT_LIMIT = 6;
+
+/**
+ * The three relics the Shopkeeper gives up with his lamp, out of the old game (src/firstGame.ts). An
+ * Attempt that carries no pool deals from everything else: only a pool that names them can deal them.
+ */
+export const HIS_RELICS: readonly RelicId[] = ['the-ninth-lamp', 'the-running-mill', 'the-taken-men'];
+
+/** The Shopkeeper’s Lamp counts to this, and multiplies by it. */
+export const LAMP_COUNT = 9;
+/** The most The Running Mill multiplies by. */
+export const RUNNING_CAP = 5;
 
 export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   ouroboros: {
@@ -26,13 +48,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'twin-crown',
     name: 'Twin Crown',
     rarity: 'rare',
-    effect: 'When one action forms two or more mills, each of them scores ×4.',
+    effect: 'Each line awarded Double Mill, Triple Mill or higher scores ×4.',
   },
   'architects-seal': {
     id: 'architects-seal',
     name: 'The Natal Chart',
     rarity: 'uncommon',
-    effect: 'Each different line that has scored this Measure adds +15 points to every later direct mill this Measure.',
+    effect: 'Each different line that has scored this Measure adds +45 points to every later direct mill this Measure.',
   },
   'opening-move': {
     id: 'opening-move',
@@ -86,7 +108,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'master-mason',
     name: 'The Mason\'s Mark',
     rarity: 'common',
-    effect: 'Each direct mill gains +30 points.',
+    effect: 'Each direct mill permanently increases the base value of its middle stone by 5.',
   },
   perpetuity: {
     id: 'perpetuity',
@@ -116,7 +138,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'ouroboric-echo',
     name: 'The Second Serpent',
     rarity: 'rare',
-    effect: 'A mill formed again sends resonance at its full score. Without this relic, a mill formed again sends none.',
+    effect: 'Re-formed mills send resonance at 200% of their score.',
   },
   'the-hermit': {
     id: 'the-hermit',
@@ -128,13 +150,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'first-principles',
     name: 'The Compasses',
     rarity: 'common',
-    effect: 'A Simple Mill gains +20 points for each mastery level of Simple Mill.',
+    effect: 'Simple Mills and Restorations that share no stone with another standing mill gain +30 points per Simple Mill mastery level.',
   },
   'the-grand-design': {
     id: 'the-grand-design',
     name: 'The Grand Design',
     rarity: 'rare',
-    effect: 'Each direct mill gains +40 points for each different formation already scored this Measure.',
+    effect: 'Each direct mill gains +40 points for each different formation scored this Measure, including its own.',
   },
   'the-ninth-bell': {
     id: 'the-ninth-bell',
@@ -146,7 +168,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-rosetta-stone',
     name: 'The Corpus Hermeticum',
     rarity: 'rare',
-    effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Equilibrium and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
+    effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Reflection and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -159,6 +181,38 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'Crown of Rings',
     rarity: 'rare',
     effect: 'Each Perfect Ring scores ×(1 + the number of different Perfect Rings this Measure, itself included): ×2 for the first, ×3 for the second.',
+  },
+  'the-circlet': {
+    id: 'the-circlet',
+    name: 'The Circlet',
+    rarity: 'common',
+    effect: 'The first time you complete two sides of a ring each Measure, draw a stone of the second mill’s color from your bag.',
+  },
+  'the-conjunction': {
+    id: 'the-conjunction',
+    name: 'The Conjunction',
+    rarity: 'rare',
+    effect: 'A stone shared by mills of different colors scores three times.',
+  },
+  'the-philosophers-stone': {
+    id: 'the-philosophers-stone',
+    name: "Philosopher's Stone",
+    fullName: "The Philosopher's Stone",
+    rarity: 'rare',
+    effect: 'A line scores ×5 when reformed in a different color this Measure.',
+  },
+  'the-opposition': {
+    id: 'the-opposition',
+    name: 'The Opposition',
+    rarity: 'uncommon',
+    effect: 'Complete a new mill across the center from a standing mill of a different ordinary color. The standing mill scores again.',
+  },
+  'three-principles': {
+    id: 'three-principles',
+    name: 'The Three Principles',
+    fullName: 'Paracelsus’s Three Principles',
+    rarity: 'rare',
+    effect: 'When you complete a Spectrum, the highest-scoring mill of each ordinary color scores again.',
   },
   'threefold-pact': {
     id: 'threefold-pact',
@@ -182,13 +236,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'Direct mills score ×2 while two standing mills share no stone, or ×4 while three standing mills share no stone with one another.',
+    effect: 'Direct mills score ×3 while a Reflection stands, including the mill that makes it.',
+  },
+  equilibrium: {
+    id: 'equilibrium',
+    name: 'Equilibrium',
+    rarity: 'rare',
+    effect: 'Once three standing mills share no stones with one another, every later action scores ×3 for the rest of the Measure.',
   },
   'the-menagerie': {
     id: 'the-menagerie',
     name: 'The Menagerie',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×3 when its three stones have three different natures and none of them is a plain Stone.',
+    effect: 'A direct mill scores ×3 for three different natures, including plain Stone.',
   },
   'the-unremarkable': {
     id: 'the-unremarkable',
@@ -198,45 +258,52 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'second-life': {
     id: 'second-life',
+    natureGift: 'ember',
     name: 'The Rekindling',
     rarity: 'uncommon',
-    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'The first two times each Measure that an Ember would burn out, it does not: it goes back to your hand instead, or to the top of the bag when your hand is full. Unstable still destroys it. When you gain this relic, choose a plain Stone to become an Ember.',
   },
   'hall-of-mirrors': {
     id: 'hall-of-mirrors',
+    natureGift: 'mirror',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, choose a plain Stone to become a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
+    natureGift: 'gold',
     name: 'The Chrysopoeia',
     rarity: 'uncommon',
-    effect: 'A Gold stone earns twice as much from its ability. When you gain this relic, your weakest plain Stone becomes Gold.',
+    effect: 'A Gold stone earns twice as much from its ability. When you gain this relic, choose a plain Stone to become Gold.',
   },
   redoubled: {
     id: 'redoubled',
+    natureGift: 'ruby',
     name: 'The Rubedo',
     rarity: 'rare',
-    effect: 'A Pearl gains three times as much from its ability: +15 base value when it scores, +45 in a Restoration. When you gain this relic, your weakest plain Stone becomes a Pearl.',
+    effect: 'Triples the base value a Pearl gains from its ability. When you gain this relic, choose a plain Stone to become a Pearl.',
   },
   'sleight-of-hand': {
     id: 'sleight-of-hand',
+    natureGift: 'trickster',
     name: 'Sleight of Hand',
     rarity: 'rare',
-    effect: 'Each direct mill with a Trickster in it gains +30 points, or +60 when a Trickster\'s swap formed it. When you gain this relic, your weakest plain Stone becomes a Trickster.',
+    effect: 'Each direct mill with a Trickster in it gains +30 points, or +60 when a Trickster\'s swap formed it. When you gain this relic, choose a plain Stone to become a Trickster.',
   },
   'spirit-lantern': {
     id: 'spirit-lantern',
+    natureGift: 'phantom',
     name: 'Spirit Lantern',
     rarity: 'rare',
-    effect: 'Each direct mill with a Phantom\'s ghost in it gains +80 points. When you gain this relic, your weakest plain Stone becomes a Phantom.',
+    effect: 'Each direct mill with a Phantom\'s ghost in it gains +80 points. When you gain this relic, choose a plain Stone to become a Phantom.',
   },
   'the-last-word': {
     id: 'the-last-word',
+    natureGift: 'eternal',
     name: 'The Last Word',
     rarity: 'legendary',
-    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its mill scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, your weakest plain Stone becomes an Eternal.',
+    effect: 'When an Eternal scores, or a Mirror copying Eternal, every other stone in its formation scores again twice instead of once. Those extra scorings make no stone score again. When you gain this relic, choose a plain Stone to become an Eternal.',
   },
   'the-inheritance': {
     id: 'the-inheritance',
@@ -248,13 +315,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collectors-eye',
     name: "The Collector's Eye",
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +25 points for each different inscription among its stones.',
+    effect: 'Stones with multiple inscriptions score once for each inscription they bear.',
   },
   'the-unadorned': {
     id: 'the-unadorned',
     name: 'The Unadorned',
     rarity: 'common',
-    effect: 'An uninscribed stone gains +12 points whenever it scores.',
+    effect: 'An uninscribed stone scores +12, plus 6 for each mastery level above I of its formation.',
   },
   'the-single-cut': {
     id: 'the-single-cut',
@@ -284,7 +351,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chromatic-bridge',
     name: 'The Painted Span',
     rarity: 'rare',
-    effect: 'While there are standing mills of at least 2 ordinary colors, each scoring action gains +30 points. Retention gains +30% for each ordinary color among the standing mills.',
+    effect: 'Each ordinary color among standing mills adds +30% retention. With 2 or more colors, each scoring action also gains +30 points per color.',
   },
   'ancient-foundation': {
     id: 'ancient-foundation',
@@ -302,13 +369,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-chisel',
     name: 'The Chisel',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +40 points for each engraving on its three points.',
+    effect: 'Each direct mill gains +60 points for each engraving on its three points.',
   },
   'the-long-road': {
     id: 'the-long-road',
     name: 'The Long Road',
     rarity: 'rare',
-    effect: 'A mill that receives resonance gains +60 points for each step it is from the mill that sent it: +60 for the nearest, +120 for the next. Those points do not pass on.',
+    effect: 'A mill gains 30% of the resonance it receives per hop, up to 90%. It gains at least +60 points per hop. This bonus does not travel on.',
   },
   'harmonic-crown': {
     id: 'harmonic-crown',
@@ -326,7 +393,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collector',
     name: 'The Collector',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +10 points for each different nature among your stones.',
+    effect: 'Each direct mill gains +18 points for each different nature among your stones.',
   },
   'crownless-fortune': {
     id: 'crownless-fortune',
@@ -350,7 +417,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hoarder',
     name: 'The Hoarder',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +3 points for each stone you own, counting up to 18. With 18 or more, it scores ×2 instead, if that is more.',
+    effect: 'Each direct mill gains +5 points for each stone you own, counting up to 16. With 16 or more, it scores ×2 instead, if that is more.',
   },
   'the-dividend': {
     id: 'the-dividend',
@@ -362,7 +429,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-mint',
     name: 'The Mint',
     rarity: 'common',
-    effect: 'Earn $2 the first time each ordinary color scores in a Measure, except the first color to score.',
+    effect: 'Earn $2 the first time each ordinary color scores in a Measure.',
   },
   trinity: {
     id: 'trinity',
@@ -424,7 +491,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-kaleidoscope',
     name: 'The Kaleidoscope',
     rarity: 'rare',
-    effect: 'Once you have discarded a red, a blue and a green stone in one Measure, gain 4 actions. Once a Measure.',
+    effect: 'Once you have discarded a red, a blue and a green stone in one Measure, gain 5 actions. Once a Measure.',
   },
   'the-curator': {
     id: 'the-curator',
@@ -454,7 +521,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-undertaker',
     name: 'The Undertaker',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +15 points for each stone in the discard pile.',
+    effect: 'Each direct mill gains +25 points for each stone in the discard pile.',
   },
   'the-chromatic-funeral': {
     id: 'the-chromatic-funeral',
@@ -466,19 +533,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'apprentice',
     name: 'The Apprentice',
     rarity: 'common',
-    effect: 'Each Simple Mill adds +2 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Simple Mill adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'historian': {
     id: 'historian',
     name: 'The Historian',
     rarity: 'uncommon',
-    effect: 'Each different formation you score with a direct mill in a Measure adds +5 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each different formation you score with a direct mill in a Measure adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'scavenger': {
     id: 'scavenger',
     name: 'The Scavenger',
     rarity: 'uncommon',
-    effect: 'Each discard adds +3 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each discard adds +5 points to every later direct mill, for the rest of the Attempt.',
   },
   'ashes-to-ashes': {
     id: 'ashes-to-ashes',
@@ -502,55 +569,61 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crimson-harvest',
     name: 'Crimson Harvest',
     rarity: 'common',
-    effect: 'The first direct red mill each Measure gives each of its stones +3 base value.',
+    effect: 'The first red mill on each line every Measure increases each of its stones’ base values by 3.',
   },
   'blue-moon': {
     id: 'blue-moon',
     name: 'Blue Moon',
-    rarity: 'uncommon',
+    rarity: 'common',
     effect: 'Gain 1 action for every third direct blue mill in a Measure.',
   },
   'emerald-ledger': {
     id: 'emerald-ledger',
     name: 'The Green Ledger',
     rarity: 'common',
-    effect: 'Earn $2 for each of the first two direct green mills each Measure.',
+    effect: 'Earn $1 for each direct green mill.',
   },
   'understudy': {
     id: 'understudy',
+    natureGift: 'trickster',
     name: 'The Understudy',
     rarity: 'uncommon',
-    effect: 'Gain 1 action after your first Trickster swap each Measure. When you gain this relic, your weakest plain Stone becomes a Trickster.',
+    effect: 'A stone swapped by a Trickster can swap like one for the rest of the Measure. When you gain this relic, choose a plain Stone to become a Trickster.',
   },
   'haunted-ground': {
     id: 'haunted-ground',
+    natureGift: 'phantom',
     name: 'Haunted Ground',
     rarity: 'rare',
-    effect: 'A Phantom\'s ghost stays on its point for 3 actions after the slide, instead of 1. When you gain this relic, your weakest plain Stone becomes a Phantom.',
+    effect: 'A Phantom\'s ghost stays on its point for 3 actions after the slide, instead of 1. When you gain this relic, choose a plain Stone to become a Phantom.',
   },
   'furnace': {
     id: 'furnace',
+    natureGift: 'ember',
     name: 'The Furnace',
     rarity: 'uncommon',
-    effect: 'When an Ember burns out, its base value is split as base value between the other two stones of the first mill it scored in. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'When an Ember burns out, its base value is split as base value between the other two stones of the first mill it scored in. When you gain this relic, choose a plain Stone to become an Ember.',
   },
   'royal-blood': {
     id: 'royal-blood',
+    natureGift: 'ruby',
     name: 'The Split Pearl',
     rarity: 'uncommon',
-    effect: 'When a Pearl gains base value from its ability, another Pearl gains half as much, rounded down. When you gain this relic, your two weakest plain Stones become Pearls.',
+    effect: 'When a Pearl gains base value from its ability, another Pearl gains half as much, rounded down. When you gain this relic, choose two plain Stones to become Pearls.',
   },
   'kings-decree': {
     id: 'kings-decree',
+    natureGift: 'crown',
     name: 'King\'s Decree',
     rarity: 'rare',
-    effect: 'A Crown also doubles a mill formed through it when a point next to the Crown belongs to another standing mill. When you gain this relic, your weakest plain Stone becomes a Crown.',
+    effect: 'A Crown also doubles a mill formed through it when a point next to the Crown belongs to another standing mill. When you gain this relic, choose a plain Stone to become a Crown.',
   },
   'looking-glass': {
     id: 'looking-glass',
+    natureGift: 'mirror',
     name: 'Dee\'s Black Mirror',
     rarity: 'uncommon',
-    effect: 'A Mirror scores as if its base value were its own +20, or the highest base value of the non-Mirror stones beside it in its mill, whichever is greater. When you gain this relic, your weakest plain Stone becomes a Mirror.',
+    effect: 'When a Mirror borrows a base value, it doubles that value for scoring. When you gain this relic, choose a plain Stone to become a Mirror.',
   },
   'common-man': {
     id: 'common-man',
@@ -574,7 +647,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'shopkeepers-favor',
     name: 'Shopkeeper\'s Favor',
     rarity: 'common',
-    effect: 'The first restock of each Workshop visit is free.',
+    effect: 'One extra free restock per Workshop visit, including this one. It does not raise the next price.',
   },
   'last-rites': {
     id: 'last-rites',
@@ -596,15 +669,17 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'event-horizon': {
     id: 'event-horizon',
+    natureGift: 'void',
     name: 'The Bottomless Drawer',
     rarity: 'rare',
-    effect: 'When you cull a stone, a Void in your bag gains its base value. When you gain this relic, your weakest plain Stone becomes a Void.',
+    effect: 'When you cull a stone, a Void in your bag gains its base value. When you gain this relic, choose a plain Stone to become a Void.',
   },
   'fools-gold': {
     id: 'fools-gold',
+    natureGift: 'gold',
     name: 'Fool\'s Gold',
     rarity: 'common',
-    effect: 'Earn $3 when you discard a Gold stone. When you gain this relic, your weakest plain Stone becomes Gold.',
+    effect: 'Earn $3 when you discard a Gold stone. When you gain this relic, choose a plain Stone to become Gold.',
   },
   'compound-interest': {
     id: 'compound-interest',
@@ -622,19 +697,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'bookends',
     name: 'Bookends',
     rarity: 'common',
-    effect: 'A direct mill gains +45 points when its two end stones have the same nature and its middle stone has a different one.',
+    effect: 'A direct mill gains +30 points if both end stones share a nature, or +90 if the middle stone also differs from them.',
   },
   'crossroads': {
     id: 'crossroads',
-    name: 'Crossroads',
+    name: 'The Twin Roads',
     rarity: 'common',
-    effect: 'Each direct mill gains +15 points for each of its points where four grooves meet.',
+    effect: 'The shared stone scores once more on each line awarded Double Mill. With two such lines it scores three times in all.',
   },
   'outer-watch': {
     id: 'outer-watch',
     name: 'Outer Watch',
     rarity: 'common',
-    effect: 'A direct mill entirely on the outer ring gains +50 points.',
+    effect: 'A direct mill entirely on the outer ring gains +100 points.',
   },
   'spindle': {
     id: 'spindle',
@@ -652,19 +727,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'night-shift',
     name: 'The Midnight Oil',
     rarity: 'common',
-    effect: 'Direct mills gain +60 points when the action is one of your last 2 in the Measure.',
-  },
-  'first-light': {
-    id: 'first-light',
-    name: 'First Light',
-    rarity: 'common',
-    effect: 'Earn $2 on your first scoring action each Measure.',
+    effect: 'Direct mills gain +120 points with 2 actions left and +250 with 1 action left.',
   },
   'steady-hand': {
     id: 'steady-hand',
     name: 'Steady Hand',
     rarity: 'common',
-    effect: 'Each direct mill gains +45 points when its action is a placement and your previous scoring action was a placement too.',
+    effect: 'Each direct mill formed by placement gains +30 points, or +90 if your previous scoring action was also a placement.',
   },
   'courier': {
     id: 'courier',
@@ -676,49 +745,49 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'empty-sleeve',
     name: 'Empty Sleeve',
     rarity: 'common',
-    effect: 'A direct mill gains +50 points when no stone left in your hand has its color.',
+    effect: 'A direct mill gains +90 points when no stone left in your hand has its color.',
   },
   'three-pockets': {
     id: 'three-pockets',
     name: 'Three Pockets',
     rarity: 'common',
-    effect: 'Each direct mill gains +40 points while your hand has stones of all three ordinary colors.',
+    effect: 'Once a Measure, discard a red, a blue and a green stone together for 1 action.',
   },
   'scarlet-seal': {
     id: 'scarlet-seal',
     name: 'Scarlet Wax',
     rarity: 'common',
-    effect: 'A direct red mill gains +20 points for each blue stone left in your hand.',
+    effect: 'A direct red mill gains +60 points for each blue stone left in your hand.',
   },
   'indigo-seal': {
     id: 'indigo-seal',
     name: 'Indigo Wax',
     rarity: 'common',
-    effect: 'A direct blue mill gains +20 points for each green stone left in your hand.',
+    effect: 'A direct blue mill gains +60 points for each green stone left in your hand.',
   },
   'jade-seal': {
     id: 'jade-seal',
     name: 'Jade Wax',
     rarity: 'common',
-    effect: 'A direct green mill gains +20 points for each red stone left in your hand.',
+    effect: 'A direct green mill gains +60 points for each red stone left in your hand.',
   },
   'chalk': {
     id: 'chalk',
     name: 'Chalk',
     rarity: 'common',
-    effect: 'Each direct mill gains +8 points for each of its points that has no engraving.',
+    effect: 'Once a Measure, draw a wild stone on an empty point for free. It vanishes after scoring.',
   },
   'mortar': {
     id: 'mortar',
     name: 'Mortar',
     rarity: 'common',
-    effect: 'Each direct mill gains +10 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
+    effect: 'Each direct mill gains +20 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
   },
   'low-tide': {
     id: 'low-tide',
     name: 'Low Tide',
     rarity: 'common',
-    effect: 'Each direct mill gains +35 points while exactly one other mill is standing.',
+    effect: 'Each direct mill gains +65 points while exactly one other mill is standing.',
   },
   'penny-pincher': {
     id: 'penny-pincher',
@@ -753,8 +822,8 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'tax-rebate': {
     id: 'tax-rebate',
     name: 'The Returned Tithe',
-    rarity: 'common',
-    effect: 'Earn $2 when you leave a Workshop visit in which you spent $6 or more on purchases. Restocking does not count.',
+    rarity: 'rare',
+    effect: 'Each stone you buy earns back its full price the first time it scores.',
   },
   'whetstone': {
     id: 'whetstone',
@@ -784,7 +853,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'painter',
     name: 'The Painter',
     rarity: 'uncommon',
-    effect: 'Your first discard each Measure: if the discarded stone is red, blue or green, its replacement is dyed that color, unless the replacement is prismatic.',
+    effect: 'On your first discard each Measure, the stone you draw permanently takes the discarded stone’s color. If either stone is prismatic, the chance is spent without dyeing it.',
   },
   'borrowed-time': {
     id: 'borrowed-time',
@@ -796,13 +865,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'springboard',
     name: 'The Vaulting Pole',
     rarity: 'uncommon',
-    effect: 'Once a Measure, a stone may jump over the stone on the middle point of its line to the empty far end.',
+    effect: 'A stone may jump over the stone on the middle point of its line to the empty far end.',
   },
   'undertome': {
     id: 'undertome',
     name: 'The Undertome',
     rarity: 'uncommon',
-    effect: 'When you cull a stone whose nature is not Stone, a plain Stone in your bag takes that nature, if there is one.',
+    effect: 'When you cull a stone with a special nature, choose a plain Stone in your bag to inherit it, if available.',
   },
   'offering': {
     id: 'offering',
@@ -826,19 +895,20 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'rain-check',
     name: 'The Morning Token',
     rarity: 'uncommon',
-    effect: 'Complete a Measure with 3 or more actions left to begin the next with 1 extra action.',
+    effect: 'Carry up to 2 unused actions into the next Measure.',
   },
   'yardstick': {
     id: 'yardstick',
     name: 'Yardstick',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +10 points for each mastery level of your lowest mill formation: Simple Mill, Linked Mill, Restoration, Double Mill, Exchange or Bridge.',
+    effect: 'Each direct mill gains the combined base value of all stones left in hand.',
   },
   'bellows': {
     id: 'bellows',
+    natureGift: 'ember',
     name: 'Bellows',
     rarity: 'uncommon',
-    effect: 'Each Ember that burns out adds +12 points to every later direct mill, for the rest of the Attempt. When you gain this relic, your weakest plain Stone becomes an Ember.',
+    effect: 'Each Ember that burns out adds +12 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Ember.',
   },
   'counterweight': {
     id: 'counterweight',
@@ -850,19 +920,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sundial',
     name: 'Sundial',
     rarity: 'uncommon',
-    effect: 'In your first scoring action each Measure, each direct mill gains +12 points for each engraved point on the board.',
+    effect: 'Every 3 actions after your first mill each Measure, score that mill’s points again.',
   },
   'needle': {
     id: 'needle',
     name: 'Compass Needle',
     rarity: 'uncommon',
-    effect: 'When your previous action was a move, a direct mill through the point that stone moved to gains +75 points.',
+    effect: 'Once a Measure, choose the next stone you draw from the bag.',
   },
   'vault': {
     id: 'vault',
     name: 'The Vault',
     rarity: 'uncommon',
-    effect: 'When you complete a Measure, every $15 in your purse adds +5 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'When you complete a Measure, every $10 in your purse adds +8 points to every later direct mill, for the rest of the Attempt.',
   },
   'gambler': {
     id: 'gambler',
@@ -880,7 +950,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'revolving-door',
     name: 'Llull\'s Wheels',
     rarity: 'rare',
-    effect: 'Once a Measure, a stone may slide to any empty point on its own ring.',
+    effect: 'Once a Measure, spend 1 action to turn a ring one point in either direction.',
   },
   'double-or-nothing': {
     id: 'double-or-nothing',
@@ -902,9 +972,10 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   },
   'timekeeper': {
     id: 'timekeeper',
+    natureGift: 'eternal',
     name: 'Timekeeper',
     rarity: 'legendary',
-    effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, your weakest plain Stone becomes an Eternal.',
+    effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eternal.',
   },
   'colorblind': {
     id: 'colorblind',
@@ -946,13 +1017,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-worn-sandal',
     name: 'The Worn Sandal',
     rarity: 'common',
-    effect: 'When a stone slides and scores nothing, its next direct mill gains +40 points, adding up to +120. The bonus is used when the stone scores and lost when the Measure ends.',
+    effect: 'When a stone slides and scores nothing, its next direct mill gains +80 points, adding up to +240. The bonus is used when the stone scores and lost when the Measure ends.',
   },
   'the-wax-seal': {
     id: 'the-wax-seal',
     name: 'The Letter Opener',
     rarity: 'common',
-    effect: 'Gain 2 actions when you open a Seal by meeting its condition. Once a Measure.',
+    effect: 'Begin each Measure with 2 extra stones in hand.',
   },
   'the-unfinished-work': {
     id: 'the-unfinished-work',
@@ -1018,7 +1089,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-chromatic-testament',
     name: 'The Three Accounts',
     rarity: 'rare',
-    effect: 'When 3 scoring actions in a row each score a different single ordinary color, every stone in the third action’s direct mills scores again. Actions that score nothing do not break the run.',
+    effect: 'Score three different ordinary colors in three consecutive scoring actions to triple the third action’s direct mills.',
   },
   'the-self-cutting-burin': {
     id: 'the-self-cutting-burin',
@@ -1060,7 +1131,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-invisible-thread',
     name: 'The Invisible Thread',
     rarity: 'legendary',
-    effect: 'Standing mills of the same ordinary color carry resonance to one another as if they shared a stone.',
+    effect: 'Separate mills of the same ordinary color carry resonance as if they shared a stone. An insulated point on either line breaks the thread.',
   },
   'the-living-board': {
     id: 'the-living-board',
@@ -1098,7 +1169,428 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     rarity: 'legendary',
     effect: 'When you form a mill of an ordinary color, you may turn 1 neighboring stone of another ordinary color to the mill’s color until the Measure ends.',
   },
+  'the-grand-census': {
+    id: 'the-grand-census',
+    name: 'The Grand Census',
+    rarity: 'rare',
+    effect: 'Each stone gains +2 points for every other stone you own, before multipliers.',
+  },
+  'bloodline': {
+    id: 'bloodline',
+    name: 'Bloodline',
+    rarity: 'uncommon',
+    effect: 'Each red stone left in your hand gains +5 base value per direct red mill.',
+  },
+  'the-red-king': {
+    id: 'the-red-king',
+    name: "Maier's Red King",
+    rarity: 'legendary',
+    effect: 'The first direct red mill each Measure permanently raises its lower bases to the highest in that line. Equal bases use it up without a gain.',
+  },
+  'the-undertow': {
+    id: 'the-undertow',
+    name: 'The Undertow',
+    rarity: 'uncommon',
+    effect: 'Gain 1 free slide to an empty point for the first direct blue mill on each line each Measure.',
+  },
+  'the-blue-hour': {
+    id: 'the-blue-hour',
+    name: "Agrippa's Blue Hour",
+    rarity: 'legendary',
+    effect: 'Your first blue Double Mill each Measure restores your opening number of actions.',
+  },
+  'the-golden-bough': {
+    id: 'the-golden-bough',
+    name: 'The Golden Bough',
+    rarity: 'uncommon',
+    effect: 'Each direct green mill earns $1 for every other standing green mill.',
+  },
+  'the-merchant-king': {
+    id: 'the-merchant-king',
+    name: "Newton's Guinea",
+    rarity: 'legendary',
+    effect: 'Each $5 spent on wares in the last Workshop raises the multiplier of direct green mills by 1.',
+  },
+  'the-pelican': {
+    id: 'the-pelican',
+    name: 'The Pelican',
+    rarity: 'rare',
+    effect: 'The first stone you discard each Measure returns to your hand with double its base value.',
+  },
+  'philosophers-cabinet': {
+    id: 'philosophers-cabinet',
+    name: "Della Porta's Treasury",
+    rarity: 'legendary',
+    effect: 'On purchase, copy every relic you already own, including repeats. Copies never repeat an acquisition. Unique rules still apply only once.',
+  },
+  'second-creation': {
+    id: 'second-creation',
+    name: "Huygens's Iceland Spar",
+    rarity: 'legendary',
+    effect: 'On purchase, add one exact copy of every stone you own to the bag, including its base value, nature, color and inscriptions.',
+  },
+  multiplication: {
+    id: 'multiplication',
+    name: 'Multiplication',
+    fullName: 'The Multiplication of Matter',
+    rarity: 'rare',
+    effect: 'Each repeatable inscription you purchase is cut one additional time into the same stone.',
+  },
+  'master-engraver': {
+    id: 'master-engraver',
+    name: 'The Master Engraver',
+    rarity: 'rare',
+    effect: 'Each repeatable engraving you purchase is cut one additional time into the same point.',
+  },
+  'the-censer': {
+    id: 'the-censer',
+    name: 'The Censer',
+    rarity: 'uncommon',
+    effect: 'Each stone you discard adds its base value plus 60 points to your next direct mill this Measure.',
+  },
+  accord: {
+    id: 'accord',
+    name: 'Accord',
+    rarity: 'uncommon',
+    effect: 'If all three stones in a direct mill carry active inscriptions, add three times the lowest stone score before mill multipliers. Count each stone once.',
+  },
+  'shopkeepers-ledger': {
+    id: 'shopkeepers-ledger',
+    name: 'Shopkeeper’s Ledger',
+    fullName: 'The Shopkeeper’s Ledger',
+    rarity: 'legendary',
+    effect: 'Record each stone’s first score in a direct mill. At nine different stones, score nine times the recorded total and start a new page. Entries carry across Measures.',
+  },
+  'ninth-notch': {
+    id: 'ninth-notch',
+    name: 'The Ninth Notch',
+    rarity: 'common',
+    effect: 'Each stone scores +20 points the first time it scores in a direct mill each Measure.',
+  },
+  'first-figure': {
+    id: 'first-figure',
+    name: 'The First Figure',
+    rarity: 'common',
+    effect: 'The first formation you complete each Measure earns 1 extra practice.',
+  },
+  'wells-due': {
+    id: 'wells-due',
+    name: 'The Well’s Due',
+    rarity: 'common',
+    effect: 'Earn $1 the first time each mill receives resonance each Measure, up to $3 per Measure.',
+  },
+  'unwound-watch': {
+    id: 'unwound-watch',
+    name: 'The Unwound Watch',
+    rarity: 'common',
+    effect: 'Once per Measure, gain 1 action after three consecutive actions without scoring.',
+  },
+  'moneylenders-stone': {
+    id: 'moneylenders-stone',
+    natureGift: 'malachite',
+    name: "Moneylender's Stone",
+    fullName: "The Moneylender's Stone",
+    rarity: 'rare',
+    effect: 'Malachite investments cost $3 per stone. When you gain this relic, choose a plain Stone to become Malachite.',
+  },
+  'the-penumbra': {
+    id: 'the-penumbra',
+    name: 'The Penumbra',
+    rarity: 'rare',
+    effect: 'Once each Measure, the first Eclipse that would absorb its partners gains 100% of their combined base value while leaving them on the board at full value.',
+  },
+  'resonant-wire': {
+    id: 'resonant-wire',
+    name: 'The Resonant Wire',
+    rarity: 'common',
+    effect: 'Each standing mill beyond the first adds 15 percentage points to resonance retention, up to 30.',
+  },
+  'black-testament': {
+    id: 'black-testament',
+    name: 'The Black Testament',
+    rarity: 'rare',
+    effect: 'Shattered stones return next Measure with their base value, nature and all inscriptions, including Unstable.',
+  },
+  'funeral-urn': {
+    id: 'funeral-urn',
+    name: 'The Funeral Urn',
+    rarity: 'uncommon',
+    effect: 'The first real stone that burns out or is absorbed each Measure adds twice its base value to your next direct mill that Measure, with a minimum bonus of 120 points.',
+  },
+  'the-winged-sandals': {
+    id: 'the-winged-sandals',
+    name: 'The Winged Sandals',
+    rarity: 'rare',
+    effect: `While you own ${FLIGHT_LIMIT} or fewer stones, your stones may fly to any empty point beyond their neighbors. Each direct mill formed by flying scores ×2.`,
+  },
+  'the-turnstile': {
+    id: 'the-turnstile',
+    name: 'The Turnstile',
+    rarity: 'uncommon',
+    effect: 'Gain 2 actions on your first Exchange each Measure.',
+  },
+  'the-abutments': {
+    id: 'the-abutments',
+    name: 'The Abutments',
+    rarity: 'uncommon',
+    effect: 'Gain 2 actions the first time each Measure you form two separate groups of standing mills. Mills sharing a stone belong to the same group.',
+  },
+  'the-memory-glass': {
+    id: 'the-memory-glass',
+    name: 'The Memory Glass',
+    rarity: 'uncommon',
+    effect: 'Each Reflection adds +40 points to every later direct mill for the rest of the Attempt.',
+  },
+  'the-silver-diptych': {
+    id: 'the-silver-diptych',
+    name: 'The Silver Diptych',
+    rarity: 'uncommon',
+    effect: 'When you score a Reflection, the older of the two mills scores again.',
+  },
+  'the-dichroscope': {
+    id: 'the-dichroscope',
+    name: 'The Dichroscope',
+    rarity: 'rare',
+    effect: 'Two opposite mills can form a Reflection even when their ordinary colors differ.',
+  },
+  'the-compass': {
+    id: 'the-compass',
+    name: 'The Compass',
+    rarity: 'uncommon',
+    effect: 'The first time you complete three sides of a ring each Measure, draw a stone of the third mill’s color from your bag. Its next placement this Measure is free.',
+  },
+  'the-reservoir': {
+    id: 'the-reservoir',
+    name: 'The Cistern',
+    rarity: 'uncommon',
+    effect: 'Each stone scoring directly gains +10 points per earlier direct mill through its point this Measure, up to +30. Extra scorings do not repeat this bonus.',
+  },
+  'the-polymath': {
+    id: 'the-polymath',
+    name: 'The Polymath',
+    rarity: 'common',
+    effect: 'Each stone remembers the formation types it scores in directly this Measure. Each new type after its first permanently gives it +5 base value.',
+  },
+  'the-wake': {
+    id: 'the-wake',
+    name: 'The Wake',
+    rarity: 'uncommon',
+    effect: 'Twice a Measure, after a paid slide forms no mill, you may pull a neighboring stone into the vacated point for free before your next action.',
+  },
+  'the-reversal': {
+    id: 'the-reversal',
+    name: 'The Turning Key',
+    rarity: 'rare',
+    effect: 'Once a Measure, swap any two movable stones on the board for free. New mills score normally.',
+  },
+  'the-doppelganger': {
+    id: 'the-doppelganger',
+    name: 'Kircher’s Mask',
+    rarity: 'legendary',
+    effect: 'Once a Measure, choose a real stone on the board. The next stone you place copies its color, base value, nature and inscriptions until it leaves its point.',
+  },
+  'the-pyre': {
+    id: 'the-pyre',
+    name: 'The Brazier',
+    rarity: 'common',
+    effect: 'Each direct mill of an ordinary color gains the combined base value of all stones of that color in your discard pile.',
+  },
+  'amber-resin': {
+    id: 'amber-resin',
+    name: 'Fossil Resin',
+    rarity: 'common',
+    effect: 'At the end of each completed Measure, the real stone that stood longest on its point permanently gains +10 base. Ties favor the lowest point number.',
+  },
+  'the-peacocks-tail': {
+    id: 'the-peacocks-tail',
+    name: 'The Peacock\'s Tail',
+    rarity: 'rare',
+    effect: 'Direct mills score ×3 while a red, a blue and a green mill stand together, including the mill that completes them.',
+  },
+  'solomons-circle': {
+    id: 'solomons-circle',
+    name: 'Solomon\'s Circle',
+    rarity: 'rare',
+    effect: 'Direct mills score ×4 while a Perfect Ring stands, including the mill that closes it.',
+  },
+  'the-golden-chain': {
+    id: 'the-golden-chain',
+    name: 'Homer\'s Golden Chain',
+    rarity: 'uncommon',
+    effect: 'A Linked Mill scores ×3.',
+  },
+  'the-plumb-line': {
+    id: 'the-plumb-line',
+    name: 'The Plumb Line',
+    rarity: 'uncommon',
+    effect: 'A Simple Mill scores ×2.',
+  },
+  'the-twin-cupels': {
+    id: 'the-twin-cupels',
+    name: 'The Twin Cupels',
+    rarity: 'uncommon',
+    effect: 'Gain 2 actions on your first Double Mill each Measure.',
+  },
+  'the-mended-vessel': {
+    id: 'the-mended-vessel',
+    name: 'The Mended Vessel',
+    rarity: 'common',
+    effect: 'Each Restoration adds +12 points to every later direct mill, for the rest of the Attempt.',
+  },
+  'the-moneychanger': {
+    id: 'the-moneychanger',
+    name: 'The Moneychanger',
+    rarity: 'common',
+    effect: 'Earn $2 for each Exchange.',
+  },
+  'the-pontifex': {
+    id: 'the-pontifex',
+    name: 'The Pontifex',
+    rarity: 'uncommon',
+    effect: 'Each Bridge adds +30 points to every later direct mill, for the rest of the Attempt.',
+  },
+  'the-iris-glass': {
+    id: 'the-iris-glass',
+    name: 'The Iris Glass',
+    rarity: 'uncommon',
+    effect: 'Each Spectrum adds +50 points to every later direct mill, for the rest of the Attempt.',
+  },
+  'the-athanor': {
+    id: 'the-athanor',
+    name: 'The Athanor',
+    rarity: 'rare',
+    effect: 'When you score a Perfect Ring, each stone on that ring permanently gains +20 base value.',
+  },
+  'the-grafting-knife': {
+    id: 'the-grafting-knife',
+    name: 'The Grafting Knife',
+    rarity: 'uncommon',
+    effect: 'Each stone in the line that forms a Linked Mill permanently gains +5 base value.',
+  },
+  'the-rebis': {
+    id: 'the-rebis',
+    name: 'The Rebis',
+    rarity: 'uncommon',
+    effect: 'A stone shared by two lines of a Double Mill permanently gains +15 base value.',
+  },
+  'the-tetraktys': {
+    id: 'the-tetraktys',
+    name: 'The Tetraktys',
+    rarity: 'rare',
+    effect: 'A direct mill scores ×3 once you have scored 4 different formations this Measure, including its own.',
+  },
+  'the-stylite': {
+    id: 'the-stylite',
+    name: 'The Stylite\'s Pillar',
+    rarity: 'uncommon',
+    effect: 'A direct mill scores ×2 if one of its stones has stood on its point for 4 or more earlier actions.',
+  },
+  'the-plain-habit': {
+    id: 'the-plain-habit',
+    name: 'The Plain Habit',
+    rarity: 'uncommon',
+    effect: 'A direct mill scores ×2 if its three stones are uninscribed plain Stones.',
+  },
+  'the-illuminated-page': {
+    id: 'the-illuminated-page',
+    name: 'The Illuminated Page',
+    rarity: 'rare',
+    effect: 'A direct mill scores ×3 if its stones have 6 or more inscriptions in all.',
+  },
+  'the-drained-flask': {
+    id: 'the-drained-flask',
+    name: 'The Drained Flask',
+    rarity: 'rare',
+    effect: 'Direct mills score ×3 while your bag is empty when the action begins.',
+  },
+  'the-tarocchi': {
+    id: 'the-tarocchi',
+    name: 'The Tarocchi',
+    rarity: 'uncommon',
+    effect: 'A direct mill scores ×2 while the stones left in your hand include red, blue and green. A prismatic stone counts as all three.',
+  },
+  'the-touchstone': {
+    id: 'the-touchstone',
+    name: 'The Touchstone',
+    rarity: 'uncommon',
+    effect: 'A direct mill scores ×2 if one of its stones has a base value of 50 or more.',
+  },
+  'torricellis-tube': {
+    id: 'torricellis-tube',
+    name: 'Torricelli\'s Tube',
+    rarity: 'uncommon',
+    effect: 'Each direct mill with a Void in it gains +6 points for each empty point on the board. When you gain this relic, choose a plain Stone to become a Void.',
+    natureGift: 'void',
+  },
+  'the-moon-almanac': {
+    id: 'the-moon-almanac',
+    name: 'The Moon Almanac',
+    rarity: 'uncommon',
+    effect: 'Each Moonstone begins the Measure with 1 charge. When you gain this relic, choose a plain Stone to become a Moonstone.',
+    natureGift: 'moonstone',
+  },
+  'the-black-drop': {
+    id: 'the-black-drop',
+    name: 'The Black Drop',
+    rarity: 'rare',
+    effect: 'Each stone an Eclipse absorbs adds +20 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eclipse.',
+    natureGift: 'eclipse',
+  },
+  'the-lituus': {
+    id: 'the-lituus',
+    name: 'The Lituus',
+    rarity: 'uncommon',
+    effect: 'A direct mill that uses an Auspice scores ×3.',
+  },
+  'the-sounding-board': {
+    id: 'the-sounding-board',
+    name: 'The Sounding Board',
+    rarity: 'common',
+    effect: 'Each mill that receives resonance adds +4 points to every later direct mill, for the rest of the Attempt.',
+  },
+  'the-full-lamp': {
+    id: 'the-full-lamp',
+    name: 'The Full Lamp',
+    rarity: 'common',
+    effect: 'Each direct mill gains +8 points for each action you have left, counting the one you are taking.',
+  },
+  'the-assayers-hammer': {
+    id: 'the-assayers-hammer',
+    name: 'The Assayer\'s Hammer',
+    rarity: 'uncommon',
+    effect: 'A Geode opens the first time it scores in a direct mill and gains +40 base value instead of +20. When you gain this relic, choose a plain Stone to become a Geode.',
+    natureGift: 'geode',
+  },
+  'the-bestiary': {
+    id: 'the-bestiary',
+    name: 'The Bestiary',
+    rarity: 'rare',
+    effect: 'A Chimera takes only rare and legendary natures. When you gain this relic, choose a plain Stone to become a Chimera.',
+    natureGift: 'chimera',
+  },
+  'the-ninth-lamp': {
+    id: 'the-ninth-lamp',
+    name: 'The Shopkeeper\'s Lamp',
+    rarity: 'legendary',
+    effect: 'Counts your direct mills from the moment you gain it, through every Measure. Each ninth one scores ×9.',
+  },
+  'the-running-mill': {
+    id: 'the-running-mill',
+    name: 'The Running Mill',
+    rarity: 'rare',
+    effect: 'When a move breaks one mill and forms another, the new mill scores ×2. Each time in a row raises this by 1, up to ×5.',
+  },
+  'the-taken-men': {
+    id: 'the-taken-men',
+    name: 'The Taken Men',
+    rarity: 'uncommon',
+    effect: 'Each direct mill gains twice the combined base value of the stones on the board that stand in no mill.',
+  },
 };
+
+export function censusBonus(owned: number): number {
+  return 2 * Math.max(0, owned - 1);
+}
 
 /** Relics built around the discard. */
 export const DISCARD_RELICS: readonly RelicId[] = [
@@ -1111,6 +1603,7 @@ export const DISCARD_RELICS: readonly RelicId[] = [
   'the-limners-brush',
   'the-phoenix',
   'the-inkwell',
+  'the-censer', 'the-pelican',
   'the-undertaker',
   'the-chromatic-funeral',
 ];
@@ -1121,18 +1614,20 @@ export const DISCARD_RELICS: readonly RelicId[] = [
 export const INTEREST = { per: 5, cap: 4 } as const;
 
 export const DISCARD_VALUES = {
+  /** The Censer adds this much on top of each discarded stone’s base value. */
+  censer: 60,
   /** The Pawnbroker: dollars per discarded stone, more for an inscribed one, and its cap per Measure. */
   pawnPlain: 1,
   pawn: 2,
   pawnCap: 4,
   /** The Kaleidoscope: actions once all three ordinary colors are discarded. */
-  kaleidoscope: 4,
+  kaleidoscope: 5,
   /** The Phoenix: base value each returned stone gains. */
   phoenix: 5,
   /** The Inkwell: base value the replacement gains. */
   inkwell: 5,
   /** The Undertaker: points per stone in the discard pile, per direct mill. */
-  undertaker: 15,
+  undertaker: 25,
   /** The Chromatic Funeral: percent per distinct ordinary color discarded. */
   funeral: 15,
 } as const;

@@ -42,7 +42,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     return [
       k.line('M8 29.4H58.6', 1.6),
       k.part('M55.6 28H59V36.8H55.6Z', INK.brass, 0.8),
-      k.tone(glass, INK.bone, 0.2),
+      k.tone(glass, k.finish(INK.bone, 'glass'), 0.2),
       k.line(glass, 0.6),
       k.odd([
         k.inlay('M30.3 26.8H32V32H30.3Z', INK.bone, 0.8),

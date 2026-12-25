@@ -38,7 +38,9 @@ describe('K230: the playtest notes count a cull bought with The Ransom at its pr
     expect(state.money).toBe(20 - PRICES.cull + 7);
     expect(log.measures.at(-1)!.spent).toBe(PRICES.cull);
 
+    state = restockShop(state).state;
     const fee = restockCost(state.shop, state.relics);
+    expect(fee).toBe(2);
     const restocked = restockShop(state);
     expect(restocked.ok).toBe(true);
     observe(log, restocked.state);
@@ -69,7 +71,7 @@ describe("K232: the free restock under Shopkeeper's Favor reads Free, as every o
   }) as unknown as Model;
 
   it('reads Free on the key and in its label, then the fee once the free one is used', () => {
-    let state = workshop(createPlaylog(), ['shopkeepers-favor']);
+    let state = workshop(createPlaylog(), []);
     const free = restockMarkup(modelOf(state));
     expect(free).toContain('<b class="restock-fee free">Free</b>');
     expect(free).toContain('aria-label="Restock the stand, free"');
@@ -80,7 +82,7 @@ describe("K232: the free restock under Shopkeeper's Favor reads Free, as every o
     expect(restocked.state.money).toBe(state.money);
     state = restocked.state;
     const fee = restockCost(state.shop, state.relics);
-    expect(fee).toBeGreaterThan(0);
+    expect(fee).toBe(2);
     const paid = restockMarkup(modelOf(state));
     expect(paid).toContain(`<b class="restock-fee">$${fee}</b>`);
     expect(paid).toContain(`aria-label="Restock the stand, $${fee}"`);

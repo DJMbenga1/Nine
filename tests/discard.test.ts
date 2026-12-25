@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
-import { DISCARD_RELICS, DISCARD_VALUES } from '../src/game/defs';
+import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS } from '../src/game/defs';
 import {
   allStones,
   createRun,
@@ -192,18 +192,26 @@ describe('The Pawnbroker', () => {
 describe('The Kaleidoscope', () => {
   const colors = () => [s('r', 'red'), s('b', 'blue'), s('g', 'green')];
 
-  it('gives four actions once a red, a blue and a green stone are discarded, once a Measure', () => {
-    let state = table({ hand: colors(), bag: [s('x'), s('y'), s('z'), s('w', 'blue'), s('v', 'green')], relics: ['the-kaleidoscope'] });
+  it('stays rare and advertises the actual refund', () => {
+    const relic = RELIC_DEFS['the-kaleidoscope'];
+    expect(relic.rarity).toBe('rare');
+    expect(relic.effect).toContain(`gain ${DISCARD_VALUES.kaleidoscope} actions`);
+  });
+
+  it.each([1, 2])('refunds five actions per copy once a Measure (copies held: %i)', count => {
+    const relics = Array<RelicId>(count).fill('the-kaleidoscope');
+    const bag = [s('x'), s('y', 'blue'), s('z', 'green'), s('u'), s('v'), s('w')];
+    let state = table({ hand: colors(), bag, relics });
     state = ok(discardStone(state, 0)).state;
     state = ok(discardStone(state, 1)).state;
     expect(state.actions).toBe(8);
     const third = ok(discardStone(state, 2));
-    expect(third.discard).toMatchObject({ refund: 4, relics: ['the-kaleidoscope'], colors: ['red', 'blue', 'green'] });
-    expect(third.state.actions).toBe(7 + 4);
-    // Three more colors: no second payment.
+    expect(third.discard).toMatchObject({ refund: 5 * count, relics: ['the-kaleidoscope'], colors: ['red', 'blue', 'green'] });
+    expect(third.state.actions).toBe(7 + 5 * count);
+    // A second set of all three colors in the same Measure pays nothing.
     let after = third.state;
-    for (let i = 0; i < 2; i++) after = ok(discardStone(after, 0)).state;
-    expect(after.actions).toBe(9);
+    for (let i = 0; i < 3; i++) after = ok(discardStone(after, i)).state;
+    expect(after.actions).toBe(third.state.actions - 3);
   });
 
   it('a prismatic stone counts for no color', () => {
@@ -220,20 +228,20 @@ describe('The Kaleidoscope', () => {
     const last = ok(discardStone(state, 2));
     expect(last.outcome).toBeUndefined();
     expect(last.state.phase).toBe('playing');
-    expect(last.state.actions).toBe(4);
+    expect(last.state.actions).toBe(5);
     const without = { ...state, relics: [] as RelicId[] };
     const fallen = ok(discardStone(without, 2));
     expect(fallen.outcome).toBe('lose');
     expect(fallen.state.phase).toBe('defeat');
   });
 
-  it('with The Reed Basket, a free discard that refunds gives four and no more', () => {
+  it('refunds five actions even when The Reed Basket made the first discard free', () => {
     let state = table({ hand: colors(), bag: [s('x'), s('y'), s('z')], relics: ['the-kaleidoscope', 'the-wastebasket'] });
     state = ok(discardStone(state, 0)).state; // free
     expect(state.actions).toBe(10);
     state = ok(discardStone(state, 1)).state;
     const third = ok(discardStone(state, 2));
-    expect(third.state.actions).toBe(9 - 1 + 4);
+    expect(third.state.actions).toBe(9 - 1 + 5);
   });
 
   it('counts the history, so stones the Phoenix returned still count', () => {
@@ -243,7 +251,7 @@ describe('The Kaleidoscope', () => {
     expect(risen.phoenix?.returned.sort()).toEqual(['b', 'r']);
     expect(risen.state.discard).toEqual([]);
     const third = ok(discardStone(risen.state, 2));
-    expect(third.discard?.refund).toBe(4);
+    expect(third.discard?.refund).toBe(5);
   });
 });
 
@@ -325,10 +333,11 @@ describe("The Limner's Brush", () => {
     expect(result.state.memory.brushed).toEqual([]);
   });
 
-  it('The Hollow silences the Brush; The Closed Eye silences only the Prism', () => {
+  it('The Hollow silences the Brush and The Closed Eye lets it trigger once', () => {
     const base = { hand: [s('a')], bag: [s('w'), s('x')], relics: ['the-limners-brush'] as RelicId[], challenges: true };
     const eye = ok(discardStone(table({ ...base, omens: ['closed-eye'] }), 0)).state;
     expect(temporaryWilds(eye)).toEqual(['w']);
+    expect(ok(discardStone(eye, 0)).discard?.wild).toBe(false);
     const hollow = ok(discardStone(table({ ...base, omens: ['hollow'] }), 0)).state;
     expect(temporaryWilds(hollow)).toEqual([]);
   });
@@ -415,15 +424,15 @@ describe('The Phoenix', () => {
 });
 
 describe('The Undertaker', () => {
-  it('adds +15 to each direct mill for every stone in the discard pile', () => {
+  it('adds +25 to each direct mill for every stone in the discard pile', () => {
     const board = { 0: s('r1'), 1: s('r2') };
     const plain = table({ hand: [s('r3')], bag: [s('x')], board, discard: [s('d1'), s('d2'), s('d3')] });
     const buried = { ...plain, relics: ['the-undertaker'] as RelicId[] };
     const before = previewPlace(plain, 0, 2)!;
     const after = previewPlace(buried, 0, 2)!;
-    // Three stones in the pile, +15 each.
-    expect(after.mills[0].flats).toContainEqual({ label: 'The Undertaker', amount: 45, relic: 'the-undertaker' });
-    expect(after.points - before.points).toBe(45);
+    // Three stones in the pile, +25 each.
+    expect(after.mills[0].flats).toContainEqual({ label: 'The Undertaker', amount: 75, relic: 'the-undertaker' });
+    expect(after.points - before.points).toBe(75);
     const placed = placeStone(buried, 0, 2);
     expect(placed.score?.points).toBe(after.points);
     expect(placed.score?.relics).toContain('the-undertaker');
@@ -648,7 +657,7 @@ describe('the discard, as the table plays and shows it', () => {
     expect(text).toContain("The Limner's Brush");
     expect(text).toContain('The Chromatic Funeral: +15% → +30%');
     // One stone in the pile, two after the discard, +15 each.
-    expect(text).toContain('The Undertaker: +15 → +30 a mill');
+    expect(text).toContain('The Undertaker: +25 → +50 a mill');
     expect(text).toContain('blue still to discard');
     expect(text).not.toMatch(/ruby|33|\bx\b/i);
     expect(discardSlip(table({ hand: [s('a')], bag: [] }), 0)).toBeNull();
@@ -675,7 +684,7 @@ describe('the discard, as the table plays and shows it', () => {
     const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
     expect(text).toContain('The Phoenix');
     // Three stones at +15, then none once the Phoenix takes the pile back.
-    expect(text).toContain('The Undertaker: +45 → +0 a mill');
+    expect(text).toContain('The Undertaker: +75 → +0 a mill');
     expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
   });
 
@@ -688,7 +697,8 @@ describe('the discard, as the table plays and shows it', () => {
     expect(marks['the-pawnbroker']?.coins).toEqual({ paid: 2, cap: 4 });
     expect(marks['the-kaleidoscope']?.pips?.filter((pip) => pip.done).map((pip) => pip.color)).toEqual(['green']);
     expect(marks['the-chromatic-funeral']?.figure).toBe('+15%');
-    expect(marks['the-undertaker']?.note).toBe('1 stone in the discard pile: +15 to each direct mill.');
+    expect(marks['the-pelican']).toMatchObject({ state: 'spent' });
+    expect(marks['the-undertaker']?.note).toBe('The discard pile is empty.');
     expect(marks['the-phoenix']).toMatchObject({ state: 'ready' });
     expect(marks['the-curator']).toBeUndefined();
   });
@@ -698,5 +708,38 @@ describe('the discard, as the table plays and shows it', () => {
     expect(curatorOffer(state, 0)?.offer.map((stone) => stone.id)).toEqual(['b', 'c']);
     expect(curatorOffer({ ...state, relics: [] }, 0)).toBeNull();
     expect(curatorOffer(state, null)).toBeNull();
+  });
+});
+
+describe('The Painter at the table', () => {
+  it('announces the chosen replacement before growth and wildness, and remembers the result', () => {
+    const state = table({ hand: [s('a')], bag: [s('b', 'green'), s('c', 'blue'), s('d')],
+      relics: ['painter', 'the-curator', 'foundling', 'the-limners-brush'] });
+    expect(relicMarks(state).painter?.state).toBe('ready');
+    const result = ok(discardStone(state, 0, { pick: 1 }));
+    const beats = reckon(result);
+    expect(beats.map(b => b.kind)).toEqual(['painted', 'growth', 'brushed']);
+    expect(beats[0]).toMatchObject({ stoneId: 'c', dye: { from: 'blue', to: 'red' }, relics: ['painter'] });
+    expect(totalOf(beats)).toBe(0n);
+    const mark = relicMarks(result.state).painter;
+    expect(mark?.state).toBe('spent');
+    expect(mark?.note).toContain('blue → red');
+    const again = ok(discardStone(result.state, 0));
+    expect(reckon(again).some(b => b.kind === 'painted')).toBe(false);
+    expect(relicMarks(again.state).painter).toEqual(mark);
+  });
+
+  it('keeps the draw hidden and explains a matching color without claiming a change', () => {
+    const deal = (color: Color) => table({ hand: [s('a')], bag: [s('b',color), s('c')], relics: ['painter'] });
+    expect(discardSlip(deal('blue'),0)).toEqual(discardSlip(deal('prismatic'),0));
+    const result = ok(discardStone(deal('red'),0));
+    expect(relicMarks(result.state).painter?.note).toContain('already red');
+  });
+
+  it.each([['prismatic','red'],['red','prismatic']] as const)('spends the first discard without a dye for %s and %s', (a,b) => {
+    const state = table({ hand: [s('a',a)], bag: [s('b',b),s('c')], relics: ['painter'] });
+    const result = ok(discardStone(state,0));
+    expect(reckon(result).some(beat => beat.kind === 'painted')).toBe(false);
+    expect(relicMarks(result.state).painter?.state).toBe('spent');
   });
 });

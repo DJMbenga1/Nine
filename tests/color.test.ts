@@ -361,6 +361,8 @@ describe('the color marks in words', () => {
     expect(colorMarksLine(marks, (pos) => String(pos + 1))).toBe('Stained Glass, red at 3 · Color Lock, green at 6 · Alternation at 8, now blue · Discord on 1–2');
     expect(prismaticCutNote(marks, 5)).toMatch(/past the Color Lock/);
     expect(prismaticCutNote(marks, 2)).toMatch(/stays wild under the glass/);
+    expect(prismaticCutNote({ ...marks, dormant: [5] }, 5)).toContain('Dormancy disables The Prism Cut');
+    expect(prismaticCutNote({ ...marks, omens: ['unwritten'] }, 5)).toBe('');
     expect(prismaticCutNote(marks, 12)).toBe('');
   });
 

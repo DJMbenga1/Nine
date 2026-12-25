@@ -1,5 +1,5 @@
 import { boardOf, type BoardGeometry } from './boards';
-import { ORDINARY_COLORS, alternationColor } from './color';
+import { ORDINARY_COLORS, alternationColor, effectiveColor, isWildStone } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
 import { nextInt, nextRng, shuffle } from './rng';
 import { linksStanding } from './scoring';
@@ -27,9 +27,8 @@ import type {
  * Omens and Afflictions, as rules.
  *
  * Every challenge is drawn from its own seeded stream, derived from the Attempt's seed and the
- * Measure's number alone. Nothing the practitioner does, buys, previews or inspects can change
- * which Omen falls where or which points an Affliction touches, and nothing here reads the
- * practitioner's collection, relics, engravings or scores.
+ * Measure's number, and the locked Omen. The Omen draw reads the Attempt before its reveal
+ * (omen-draw.ts). Preparing or inspecting the overlay reads no player history.
  *
  * The physical part of a challenge is a temporary overlay on the board: the board's own geometry,
  * ids and engravings are never changed, and the overlay is replaced when the next Measure begins.
@@ -129,7 +128,7 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   dormant: {
     kind: 'dormant',
     name: 'Dormancy',
-    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. The rest of the mill scores as usual.',
+    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. Hematite protects the stone. Engravings remain dormant. The rest of the mill scores as usual.',
   },
   binding: {
     kind: 'binding',
@@ -246,7 +245,7 @@ export function tierAt(round: number): OmenTier | null {
   return null;
 }
 
-/** The three Omens of the first nine Measures, and the nature The Pale Stone would silence. */
+/** Unweighted draws for diagnostics and fixtures. Live Attempts lock their Omens at reveal time. */
 export function drawSchedule(seed: number): { schedule: OmenId[]; pale: IntrinsicId } {
   let rng = streamOf(seed, STREAM.schedule);
   const chosen: OmenId[] = [];
@@ -262,11 +261,16 @@ export function drawSchedule(seed: number): { schedule: OmenId[]; pale: Intrinsi
 }
 
 /** Beyond the Ninth: a Final-tier Omen every third Measure, never the same one twice running. */
-function endlessOmens(seed: number, schedule: readonly OmenId[], round: number, combinedFrom: number | null): OmenId[] {
-  let previous: OmenId[] = [schedule[2]];
+function endlessOmens(seed: number, source: ScheduleSource, round: number): OmenId[] {
+  let previous: OmenId[] = source.schedule[2] ? [source.schedule[2]] : [];
   for (let at = 12; at <= round; at += 3) {
+    const locked = source.endlessSchedule?.[at];
+    if (locked) {
+      previous = locked;
+      continue;
+    }
     const rng = streamOf(seed, STREAM.endless, at);
-    if (combinedFrom != null && at >= combinedFrom) {
+    if (source.combinedFrom != null && at >= source.combinedFrom) {
       const pairs = COMBINED_OMENS.filter((pair) => !pair.some((id) => previous.includes(id)));
       const drawn = nextInt(rng, pairs.length);
       previous = [...pairs[drawn.value]];
@@ -279,32 +283,44 @@ function endlessOmens(seed: number, schedule: readonly OmenId[], round: number, 
   return previous;
 }
 
-export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom'>;
+export type ScheduleSource = Pick<ChallengeState, 'enabled' | 'schedule' | 'pale' | 'combinedFrom' | 'endlessSchedule' | 'second'>;
 
 /** The Omens that fall on a Measure. Empty when none does. */
 export function omensAt(source: ScheduleSource, seed: number, round: number): OmenId[] {
   if (!source.enabled) return [];
-  if (round === 3) return [source.schedule[0]];
-  if (round === 6) return [source.schedule[1]];
-  if (round === 9) return [source.schedule[2]];
-  if (tierAt(round)) return endlessOmens(seed, source.schedule, round, source.combinedFrom);
-  return [];
+  if (!tierAt(round)) return [];
+  if (round <= 9) {
+    const omen = source.schedule[round / 3 - 1];
+    return omen ? [omen, ...(round === 9 && source.second ? [source.second] : [])] : [];
+  }
+  const locked = source.endlessSchedule?.[round];
+  return locked ? [...locked] : endlessOmens(seed, source, round);
 }
 
-/** Measures whose Omen is revealed when the Workshop opens after `round` is kept. */
+/** Omens due by this Workshop that are still ahead of the player. */
 export function revealsAfter(round: number): number[] {
-  const out: number[] = [];
-  if (tierAt(round + 1)) out.push(round + 1);
-  // The Final Omen is shown after the Sixth, with three Workshops to prepare; each endless Omen after the last.
-  if (round === 6 || (round >= 9 && round % 3 === 0)) out.push(round + 3);
-  return out;
+  // The Ninth is visible from the Sixth onward; in Endless, reveal the next Omen after the last.
+  if (round >= 9) return [round + 3 - (round % 3)];
+  if (round >= 6) return [9];
+  if (round >= 4) return [6];
+  return tierAt(round + 1) ? [round + 1] : [];
+}
+
+/** The Afflictions a Measure up to the Ninth draws. From Degree XIII it takes those of the Measure after it. */
+function afflictionsAt(round: number, degree = 0): AfflictionStep | undefined {
+  const drawn = degree >= 13 && round < 9 ? round + 1 : round;
+  const step = CHALLENGE_CONFIG.afflictions[drawn];
+  if (!step || degree < 2) return step;
+  // Degree II's odds stay with IV and V, whatever else they draw.
+  const least = round === 4 ? 0.35 : round === 5 ? 0.5 : 0;
+  return least > (step.tripleChance ?? 0) ? { ...step, tripleChance: least } : step;
 }
 
 /** The physical severity scheduled for a Measure, or null for an unrestricted one. */
-export function severityAt(seed: number, round: number, enabled = true): Severity | null {
+export function severityAt(seed: number, round: number, enabled = true, degree = 0): Severity | null {
   if (!enabled) return null;
   if (round > 9) return 'endless';
-  const step = CHALLENGE_CONFIG.afflictions[round];
+  const step = afflictionsAt(round, degree);
   if (!step) return null;
   if (step.chance != null && step.chance < 1) {
     const roll = nextRng(streamOf(seed, STREAM.chance, round)).value;
@@ -777,6 +793,7 @@ function countIn(rng: Rng, [lo, hi]: [number, number]): { rng: Rng; count: numbe
 }
 
 export interface MeasureSource extends ScheduleSource {
+  degree?: number;
   seed: number;
   boardId: BoardId;
 }
@@ -801,12 +818,12 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
   let rng = streamOf(source.seed, STREAM.placement, round);
   const tier = omens.length ? tierAt(round) ?? OMEN_DEFS[omens[0]].tier : null;
   const scheduled = force.omens === undefined && force.severity === undefined && !force.kinds;
-  const step = scheduled ? CHALLENGE_CONFIG.afflictions[round] : undefined;
+  const step = scheduled ? afflictionsAt(round, source.degree) : undefined;
   let severity: Severity | null = force.omens !== undefined
     ? null
     : force.severity !== undefined
       ? force.severity
-      : force.kinds ? 'moderate' : severityAt(source.seed, round, source.enabled);
+      : force.kinds ? 'moderate' : severityAt(source.seed, round, source.enabled, source.degree);
   let overlay = emptyOverlay();
   let kinds: AfflictionKind[] = [];
   let report: ChallengeReport | null = null;
@@ -817,13 +834,14 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     const board = boards[0];
     severity = board.kind === 'ninth-seal' ? 'final' : 'minor';
     const size = board.kind === 'severance' ? geometry.connections.length : points;
-    const units = Math.max(1, Math.round(size * (board.fraction + extraShare(round))));
+    const fraction = board.fraction + (board.kind === 'ninth-seal' ? extraShare(round) : 0);
+    const units = Math.max(1, Math.round(size * fraction));
     const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
       if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
       if (board.kind === 'severance') {
         return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'severance', units: budget, connections: budget }] } };
       }
-      const sealedUnits = Math.floor(budget / 2);
+      const sealedUnits = Math.floor(budget * 2 / 3);
       return {
         rng: cursor,
         request: { severity: 'final', parts: [{ kind: 'sealed', units: sealedUnits }, { kind: 'seal', units: budget - sealedUnits }] },
@@ -970,6 +988,37 @@ function vacantPoints(challenge: MeasureChallenge, geometry: BoardGeometry, boar
   return geometry.points.map((point) => point.id).filter((pos) => !board[pos] && !closed.has(pos));
 }
 
+/** Favor points on playable lines with stones already in place. Every vacant point stays in the draw. */
+function vanishingWeight(
+  pos: number,
+  geometry: BoardGeometry,
+  board: readonly (Stone | null)[],
+  vacant: ReadonlySet<number>,
+  challenge: MeasureChallenge,
+  inscriptions: boolean,
+): number {
+  let strongest = 1;
+  for (const millId of geometry.millsAt[pos]) {
+    const line = geometry.mills[millId];
+    if (line.some((point) => !board[point] && !vacant.has(point))) continue;
+
+    let occupied = 0;
+    const colors = new Set<OrdinaryColor>();
+    for (const point of line) {
+      const stone = board[point];
+      if (!stone) continue;
+      occupied++;
+      const color = effectiveColor(stone, point, challenge.stained);
+      if (color !== 'prismatic' && !isWildStone(stone, false, false, inscriptions)) colors.add(color);
+    }
+    if (occupied === 0 || colors.size > 1) continue;
+    const candidates = colors.size ? colors : ORDINARY_COLORS;
+    if (![...candidates].some((color) => lineAccepts(geometry, millId, color, challenge))) continue;
+    strongest = Math.max(strongest, occupied === 2 ? 8 : 3);
+  }
+  return strongest;
+}
+
 /**
  * How many points The Vanishing will seal after an action: one for each mill it scores, while a vacant
  * point remains once the Seals it opens and the Fractures it cracks are read. Each seal takes only the
@@ -1005,16 +1054,19 @@ export function settleMeasure(
   const vanished: number[] = [];
   if (score && score.mills.length > 0) {
     ({ challenge: next, opened, cracked } = scoredMarks(next, geometry, score));
-    if (suppressionFor(challenge).vanishing) {
+    const rules = suppressionFor(challenge);
+    if (rules.vanishing) {
       let rng = next.rng;
       const gone = [...next.vanished];
       for (let i = 0; i < score.mills.length; i++) {
         const vacant = vacantPoints({ ...next, vanished: gone }, geometry, board);
         if (vacant.length === 0) break;
-        const drawn = nextInt(rng, vacant.length);
+        const available = new Set(vacant);
+        const weights = new Map(vacant.map((pos) => [pos, vanishingWeight(pos, geometry, board, available, next, !rules.inscriptions)]));
+        const drawn = pickWeighted(rng, vacant, (pos) => weights.get(pos) ?? 1);
         rng = drawn.rng;
-        gone.push(vacant[drawn.value]);
-        vanished.push(vacant[drawn.value]);
+        gone.push(drawn.item);
+        vanished.push(drawn.item);
       }
       next = { ...next, rng, vanished: gone };
     }
@@ -1046,7 +1098,12 @@ export function affectedPoints(challenge: MeasureChallenge): number[] {
 }
 
 /** Rewards for keeping an Omen Measure. The Final Omen at the Ninth is rewarded by the Attempt itself. */
-export function omenReward(challenge: MeasureChallenge): { money: number; relics: number } {
+export function omenReward(challenge: MeasureChallenge, degree = 0): { money: number; relics: number } {
+  const { money, relics } = fullReward(challenge);
+  return { money: Math.max(0, money - (degree >= 14 ? 2 : 0)), relics };
+}
+
+function fullReward(challenge: MeasureChallenge): { money: number; relics: number } {
   if (challenge.kind !== 'omen') return { money: 0, relics: 0 };
   const rewards = CHALLENGE_CONFIG.rewards;
   if (challenge.tier === 'lesser') return { money: rewards.lesser, relics: 0 };

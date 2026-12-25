@@ -40,10 +40,10 @@ describe('the medallions say what each once-relic has left (K90, K91)', () => {
   it('Last Rites is used for the Attempt, Glass House broken, the others used this Measure', () => {
     const base = held('last-rites', 'glass-house', 'springboard');
     expect(relicMarks(base)['last-rites']).toEqual({ state: 'ready', note: 'Ready.' });
-    const marks = relicMarks({ ...base, ritesSpent: true, memory: { ...base.memory, shattered: true, jumped: true } });
+    const marks = relicMarks({ ...base, ritesSpent: true, memory: { ...base.memory, shattered: true } });
     expect(marks['last-rites']).toEqual({ state: 'spent', note: 'Used this Attempt.' });
     expect(marks['glass-house']).toEqual({ state: 'spent', note: 'Broken this Measure.' });
-    expect(marks.springboard).toEqual({ state: 'spent', note: 'Used this Measure.' });
+    expect(marks.springboard).toBeUndefined();
   });
 
   it('The Ninth Bell says whether it has rung this Measure', () => {
@@ -97,7 +97,7 @@ describe('the README states the balance as the presets have it (K146, K147, K148
     // Every discard relic that could open an Attempt is quiet, so the README may name them together.
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toEqual(expect.arrayContaining(discard));
     expect(KEEPSAKES.filter((id) => DISCARD_RELICS.includes(id))).toHaveLength(discard.length);
-    // There are more discard relics than eight: the README names the uncommon and rare ones, which are exactly these.
+    // The README groups the uncommon and rare discard relics together.
     const middling = DISCARD_RELICS.filter((id) => RELIC_DEFS[id].rarity === 'uncommon' || RELIC_DEFS[id].rarity === 'rare');
     expect(DISCARD_RELICS.length).toBeGreaterThan(discard.length);
     expect(sorted(middling)).toEqual(sorted(discard));

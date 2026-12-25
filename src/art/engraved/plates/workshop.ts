@@ -2,21 +2,21 @@ import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, SWELL, TAPER, curve, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines, unique } from '../../ink';
 import { book, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, marginNote, plateLeaf, seeded, txt } from '../kit';
+import { binding, vine } from './study-cuts';
 import { ruled } from './proto';
 import { leafAhead } from '../../ahead';
 
 /**
- * The workshop, as the prototype's plate III (concepts/plate-world.ts, workshop()), drawn by the same
- * code from the same seed, so the screen is the picture. The plate is 480 × 300, fitted to the window
- * as the study's and the table's are.
+ * Plate III keeps the prototype's 480 × 300 layout. The room and the prelude share
+ * the same leaded window, skyline, shelves, lamps and hanging specimen.
  *
  * The leaf keeps his room: the shelves and what is on them, the crocodile under the ceiling, the two
  * lamps, the frame round it all. Everything on his side of the counter that changes (the tabs, the next
  * Measure, the wares, the ware described, the purse and the keys) is the page's, laid over the leaf where
  * the prototype set it (src/engraved/workshop-sheet.css).
  *
- * He is the page's too, so he can still look at you and change his mind about you: the prototype's
- * Shopkeeper, drawn by the same strokes in the same order, is cut into the parts the page moves (his
+ * He is the page's too, so he can still look at you and change his mind about you: the engraved
+ * Shopkeeper, with his uneven eyes and battered stovepipe, is cut into the parts the page moves (his
  * eyes and their lids, his brows, his mouths, his hat, his pointing hand) and set in the measure the
  * page's Shopkeeper is drawn in, 320 across (`egKeeper`).
  */
@@ -156,6 +156,35 @@ export function egCrocodile(r: Rand, top: number = SHOP_PANEL.y): string {
   return out;
 }
 
+// Backlight from the high window falls across the shelves. Its tall panes
+// leave a quiet space behind the two ears and the feather.
+export function egWorkshopWindow(horizon = 156): string {
+  const cut = (d: string, w: number, color = PRINT) => lines(d, w, color);
+  const shape = (d: string, color: string) => solid(d, color, ` stroke="${PRINT}" stroke-width="0.7" stroke-linejoin="round"`);
+  const mirror = (side: string) => side + `<g transform="translate(480 0) scale(-1 1)">${side}</g>`;
+  const r = seeded('leaded-window');
+  const sky = 'M114 205V108A126 99 0 0 1 366 108V205Z';
+  const frame = 'M111 205V108A129 102 0 0 1 369 108V205';
+  let town = '';
+  for (let x = 105; x < 366;) {
+    const w = Math.round(14 + r() * 15);
+    const y = Math.round(horizon + r() * 24);
+    town += shape(`M${x} 202V${y}l${w / 2} -13l${w / 2} 13V202Z`, MARK)
+      + cut(`M${x} ${y}h${w}m-5 -4v-10h3v12`, .65)
+      + [0, 1, 2].map(i => cut(`M${x + 4 + (w - 8) * i / 2} ${y + 4}v4`, 1.6)).join('');
+    x += w;
+  }
+  return unique(shape(frame + 'Z', PRINT) + shape(sky, LEAF)
+    + `<clipPath id="§arch"><path d="${sky}"/></clipPath><g clip-path="url(#§arch)">`
+    + toneLines([113, 8, 254, 195], 0, 1.65, (x, y) => .55 * smooth(55, 158, Math.hypot(x - 240, y - 92)), { r, max: .76 })
+    + cut('M121 124q8 -2 19 -2t28 -1M303 118q11 0 23 -1t29 -1M320 113h24M126 128h17', .48, '#d0a451')
+    + town
+    + mirror(cut('M143 32V204M180 14V203M112 101H240M112 145H180M240 100L132 23M240 100L184 0', 2.2)
+      + cut('M113 97H240M146 35V204M183 12V200M240 96L136 20', .48)
+      + cut('M113 65L143 90L180 65L216 90M114 65L143 40L180 65L215 40', .47))
+    + '</g>' + cut(frame, 2.5) + cut('M107 197V108A133 106 0 0 1 373 108V197', .85));
+}
+
 let drawn: Drawn | null = null;
 
 /** The prototype's plate III, drawn once: the leaf, and his parts set aside for the figure. */
@@ -167,37 +196,53 @@ function draw(): Drawn {
   const SPB = SP.y + SP.h;
   let pic = '';
 
-  // ── The shop: a dim room of shelves, a crocodile under the ceiling, two lamps.
-  const lamps = [pt(36, 166), pt(160, 166)];
-  const dim = (x: number, y: number) => Math.min(...lamps.map((l) => Math.hypot(x - l.x, (y - l.y) * 1.1)));
-  pic += toneLines([SP.x - 1, SP.y - 1, SP.w + 2, SP.h + 2], 90, 1.35, (x, y) => 0.32 + 0.48 * smooth(10, 90, dim(x, y)), { r: sub(r), wave: 0.15 });
-  const shelfYs = [70, 132, 190];
-  for (const sy of shelfYs) pic += egShelf(SP.x, SP.w, sy, r);
-  // On the top shelf: books, a jar with an S in it, crystals, a cabinet with an eye.
-  const S1 = 70;
-  for (const [x, w, h, lean] of [[18, 6, 30, 0], [24.5, 5, 26, 0], [30, 7, 32, 0], [116, 6, 28, 0], [122.5, 5, 24, 0], [128, 6.5, 31, 0], [135, 5, 22, -5]] as [number, number, number, number][]) {
-    pic += egBook(x, S1, w, h, r, 2, lean);
+  // The narrow plate looks straight down the aisle of the prelude. Keep
+  // the new details on a separate seed so they never change his portrait.
+  const detail = seeded('workshop-joinery');
+  const recess = (x: number) => smooth(42, 88, Math.abs(x - 98));
+  pic += toneLines([14, 17, 168, 263], 90, 1.48, x => .36 + .5 * recess(x), { r: sub(r), max: .94 });
+  pic += toneLines([14, 17, 168, 263], 50, 1.49, (x, y) =>
+    .58 * recess(x) + .55 * smooth(58, 18, y), { r: detail, max: .95 });
+  const shelves = [86, 140, 195];
+  for (const y of shelves) {
+    pic += egShelf(SP.x, SP.w, y, r)
+      + toneLines([14, y + 4, 168, 12], 41, 1.18, (_, v) => smooth(y + 16, y + 4, v), { r: detail, max: .82 })
+      + solid(`M17 ${y + 4}h15q-10 3 -12 14h-3Z M179 ${y + 4}h-15q10 3 12 14h3Z`, PRINT);
   }
-  pic += egJar(42, S1, 16, 24, `<path d="M52 ${S1 - 18}q-5 0 -5 3.4q0 3 4.4 3.6q4.4 0.8 4 3.8q-0.4 3.4 -5.4 3" fill="none" stroke="${PRINT}" stroke-width="1.6"/>`, r);
-  pic += egCrystals();
-  pic += egCabinet(r);
-  // The second shelf: a skull, books, bottles, a lamp each side.
-  const S2 = 132;
-  pic += egSkull(r);
-  for (const [x, w, h] of [[66, 7, 30], [73.5, 5, 26], [112, 6, 32], [118.5, 7, 28]] as [number, number, number][]) pic += egBook(x, S2, w, h, r, 3);
-  pic += egJar(130, S2, 12, 18, `<circle cx="136" cy="${S2 - 7}" r="3" fill="none" stroke="${PRINT}" stroke-width="0.6"/>`, r);
-  pic += `<g transform="rotate(-6 92 140)">${ruled(84, 135, 14, 12, { fill: LEAF, width: 0.4 })}${lines('M86 139h10M86 141.6h10M86 144.2h6', 0.3, PRINT)}<circle cx="91" cy="136.6" r="0.9" fill="${PRINT}"/></g>`;
-  for (const l of lamps) pic += egLamp(l, r);
 
-  // ── The crocodile, stuffed, slung from the ceiling, in verdigris.
-  pic += egCrocodile(r);
+  // Above the arch, a run of bindings, his specimens and the little eye cabinet.
+  pic += '<g transform="translate(0 16)">';
+  for (const [x, w, h, lean] of [[18, 6, 30, 0], [24.5, 5, 26, 0], [30, 7, 32, 0], [116, 6, 28, 0], [122.5, 5, 24, 0], [128, 6.5, 31, 0], [135, 5, 22, -5]]) {
+    pic += egBook(x, 70, w, h, r, 2, lean);
+  }
+  pic += egJar(42, 70, 16, 24, lines('M52 52q-5 0 -5 3.4q0 3 4.4 3.6q4.4 .8 4 3.8q-.4 3.4 -5.4 3', 1.6, PRINT), r)
+    + egCrystals() + egCabinet(r) + '</g>';
+  pic += solid('M145 86V69H172V75H175V86Z', MARK);
+  pic += book(146, 86, 29, 6, detail) + book(148, 80, 24, 5, detail) + book(145, 75, 27, 6, detail);
+  pic += egShelf(14, 168, 18, detail)
+    + solid('M14 22H37L14 42Z M182 22H159L182 42Z', PRINT)
+    + lines('M14 38L33 22M182 38L163 22', .65, MARK);
+
+  // The arch masks the middle of the shelves. The sill catches the light
+  // behind his shoulders, clear of the two lamps and the note he pins up.
+  pic += '<g transform="translate(-2.8 92) scale(.42 .71)">' + egWorkshopWindow(133) + '</g>';
+  pic += egShelf(14, 168, 235, detail);
+  pic += '<g transform="translate(69 8)">' + egSkull(r) + '</g>';
+  for (const [x, w, h] of [[16, 7, 30], [23.5, 5, 26], [29, 6, 32], [35.5, 7, 28]]) pic += egBook(x, 195, w, h, r, 3);
+  pic += egJar(163, 195, 12, 18, `<circle cx="169" cy="188" r="3" fill="none" stroke="${PRINT}" stroke-width=".6"/>`, r);
+  pic += '<g transform="translate(0 131)">' + binding(16, 7, 30, 0, 0) + binding(29, 6, 32, 0, 1) + '</g>';
+  pic += '<g transform="translate(30 140) scale(.64) translate(-351 -121)">' + vine() + '</g>';
+  for (const x of [27, 165]) pic += egBook(x, 235, 7, 29, detail, 3) + egBook(x + 7.5, 235, 6, 25, detail, 2, 3);
+  pic += egLamp(pt(48, 161), r, 90) + egLamp(pt(148, 161), r, 90);
+  pic += egCrocodile(r, 22);
 
   // ── The Shopkeeper: drawn here in the prototype's order, each part set aside for the figure.
   const k: Keeper = { body: '', chain: '', ears: '', head: '', eyeL: '', pupilL: '', eyeR: '', pupilR: '', monocle: '', monocleCord: '', browL: '', browR: '', nose: '', grin: '', hat: '', hand: '' };
   const H = pt(92, 222);
   const sr = sub(r);
   const coat: Pt[] = [pt(30, SPB + 2), pt(36, 268), pt(48, 256), pt(70, 250), pt(92, 252), pt(114, 250), pt(136, 256), pt(148, 266), pt(154, SPB + 2)];
-  k.body += `<path d="${poly(coat, true)}" fill="${MARK}"/>`;
+  k.body += `<path d="M80 242H104L101 258H83Z" fill="${PRINT}"/>
+    <path d="${poly(coat, true)}" fill="${MARK}"/>`;
   k.body += toneLines([28, 246, 130, 40], 70, 0.95, (x, y) => (inPoly(coat)(x, y) ? 0.5 + 0.3 * smooth(80, 150, x) - 0.2 * smooth(270, 252, y) : 0), { r: sub(r), wave: 0.25 });
   k.body += solid(pen(coat, 1.2, { profile: EVEN, min: 0.8, r }), PRINT);
   const front: Pt[] = [pt(78, 252), pt(92, 254), pt(106, 252), pt(102, SPB + 2), pt(82, SPB + 2)];
@@ -207,60 +252,88 @@ function draw(): Drawn {
   k.body += `<path d="M86 252l6 6l6 -6l-2 8l-4 -2l-4 2z" fill="${PIGMENT.verdigris}" opacity="0.7"/>` + lines(`M86 252l6 6l6 -6l-2 8l-4 -2l-4 2z`, 0.5, PRINT);
   for (const by of [266, 273]) k.body += `<circle cx="92" cy="${by}" r="1.1" fill="${PRINT}"/>`;
   k.chain += lines(curve([pt(92, 268), pt(98, 274), pt(104, 271)]), 0.5, PRINT, ' stroke-dasharray="0.8 0.5"');
-  // His ears: long, pointed, out to the sides, with a notch in the left one.
-  const earL: Pt[] = [pt(H.x - 20, H.y - 8), pt(H.x - 42, H.y - 22), pt(H.x - 50, H.y - 26), pt(H.x - 44, H.y - 14), pt(H.x - 34, H.y + 2), pt(H.x - 20, H.y + 8)];
-  const earR: Pt[] = earL.map((p) => pt(2 * H.x - p.x, p.y));
-  for (const ear of [earL, earR]) {
-    const sp = spline(ear, 4);
-    k.ears += `<path d="${poly(sp, true)}" fill="${MARK}"/>`;
-    k.ears += toneLines([H.x - 52, H.y - 30, 104, 42], 30, 0.85, (x, y) => (inPoly(sp)(x, y) ? 0.18 + 0.4 * smooth(H.y - 14, H.y + 6, y) : 0), { r: sub(sr) });
-    k.ears += solid(pen([...sp, sp[0]], 0.9, { profile: EVEN, min: 0.7, r }), PRINT);
-  }
-  k.ears += lines(curve([pt(H.x - 24, H.y - 4), pt(H.x - 36, H.y - 14), pt(H.x - 42, H.y - 18)]) + curve([pt(H.x + 24, H.y - 4), pt(H.x + 36, H.y - 14), pt(H.x + 42, H.y - 18)]), 0.4, PRINT);
-  k.ears += `<path d="M${H.x - 46} ${H.y - 21}l3 1.4l-1.6 2.2z" fill="${MARK}"/>`;
-  // The head: long, pale, its far side in shade.
-  const head = spline([pt(H.x - 22, H.y - 18), pt(H.x - 24, H.y + 2), pt(H.x - 18, H.y + 20), pt(H.x - 6, H.y + 30), pt(H.x + 6, H.y + 30), pt(H.x + 18, H.y + 20), pt(H.x + 24, H.y + 2), pt(H.x + 22, H.y - 18)], 4);
-  k.head += `<path d="${poly(head, true)}" fill="${MARK}"/>`;
-  k.head += toneLines([H.x - 26, H.y - 20, 52, 52], 80, 0.8, (x, y) => (inPoly(head)(x, y) ? 0.06 + 0.42 * smooth(H.x + 4, H.x + 24, x) + 0.3 * smooth(H.y + 16, H.y + 30, y) * smooth(H.x - 10, H.x + 16, x) : 0), { r: sub(sr) });
-  k.head += solid(pen(head, 1.1, { profile: EVEN, min: 0.7, r }), PRINT);
-  // Eyes: one wide, the other wider behind a monocle on a chain.
-  k.eyeL = `<ellipse cx="${H.x - 9}" cy="${H.y + 1}" rx="5.6" ry="6" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.8"/>`;
-  k.pupilL = `<circle cx="${H.x - 7.6}" cy="${H.y + 2}" r="2.8" fill="${PRINT}"/><circle class="iris-rim" cx="${H.x - 7.6}" cy="${H.y + 2}" r="2.5" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.4"/><circle class="glint" cx="${H.x - 8.4}" cy="${H.y + 1}" r="0.8" fill="${LEAF}"/>`;
+  // Saw-toothed collar and a ring of keys hanging over the black lapel.
+  k.body += `<path d="M70 250l16 4 4 8-10-5 1 6z M114 250l-16 4-4 8 10-5-1 6z" fill="${LEAF}" stroke="${PRINT}" stroke-width=".65"/>`;
+  k.body += `<g class="keys"><circle cx="108" cy="263" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width=".9"/>`
+    + lines('M107 265l-3 9 2 .6m-1.5-2.5l2 .6M109 266l2 11 3-.6m-3.5-2l2-.4M110 265l6 7 2-2', 1, PIGMENT.gilt) + '</g>';
+  k.body += lines('M56 255q-9 11-8 25M58 255q-8 13-8 25M128 255q10 9 10 24M57 266l9 2-2 10-10-2z', .55, PRINT, ' stroke-dasharray="1.4 .9"');
+  // The blue replacement sleeve, waistcoat and open pocket instrument.
+  const blue = '#344964';
+  const { gilt, vermilion } = PIGMENT;
+  k.body += `<path d="M31 282Q31 255 63 252L54 282Z" fill="${blue}" opacity=".8"/>
+    <path d="M83 256L101 256L98 281H86Z" fill="${vermilion}" stroke="${PRINT}"/>
+    <path d="M85 255H99L95 264L97 280H87L90 264Z" fill="${blue}" stroke="${PRINT}"/>
+    <path d="M88 263H96M89 266H95M90 269H94" stroke="${gilt}"/>
+    <g class="pocket-dial" stroke="${PRINT}" stroke-width="1" stroke-linejoin="round">
+      <path d="M41 282Q42 273 56 262L66 274L61 282" fill="${blue}"/>
+      <path d="M51 267L57 261L67 271L60 278Z" fill="${LEAF}"/>
+      <path d="M57 265Q54 254 63 253L73 263Q72 274 64 272Z" fill="${MARK}"/>
+      <circle cx="66" cy="253" r="2.4" fill="none"/>
+      <circle cx="66" cy="262" r="8" fill="${gilt}"/>
+      <circle cx="66" cy="262" r="6.3" fill="${LEAF}"/>
+      <path class="pocket-hand" d="M62 266L65 261L70 257L67 263Z" fill="${vermilion}" stroke-width=".5"/>
+      <path d="M66 256v2M66 266v2M60 262h2M70 262h2"/>
+      <path d="M57 265Q54 260 58 258Q62 257 61 261L60 265M71 265q6-2 5 2l-3 1q4 1 0 3l-6 1" fill="${MARK}"/>
+    </g>`;
+  // Swept bat ears with folded inner rims, a garnet drop and a brass cuff.
+  const ear = 'M68 215Q47 206 35 197Q38 226 51 231L67 235Z';
+  k.ears = `<g stroke="${PRINT}" stroke-linejoin="round">
+    ${['', 'translate(184 0) scale(-1 1)'].map(transform => `<g transform="${transform}">
+      <path d="${ear}" fill="${MARK}" stroke-width="1.3"/>
+      <path d="M63 220L41 205Q43 224 62 228Z" fill="#bd8458" fill-opacity=".48" stroke-width=".65"/>
+      ${lines('M44 211l15 10M45 214l13 9M47 217l11 8M49 221l6 4M45 226l12 5', .5, PRINT)}
+    </g>`).join('')}
+    <circle cx="44" cy="228" r="2.4" fill="${gilt}"/><path d="M44 230l3 5-3 4-3-4Z" fill="${vermilion}"/>
+    <path d="M142 202q0-8 7-6l2 7-5 3Z" fill="${gilt}"/>
+  </g>`;
+  // A broad, round face. The burin turns across the cheek and under the chin.
+  const head = spline([pt(64, 199), pt(60, 218), pt(64, 236), pt(76, 246), pt(92, 251), pt(109, 245), pt(121, 233), pt(124, 214), pt(118, 199)], 5);
+  k.head = solid(poly(head, true), MARK);
+  const inside = inPoly(head);
+  k.head += toneLines([59, 197, 67, 56], 66, .98, (x,y) => inside(x,y) ? .62 * smooth(102,124,x) + .4 * smooth(241,251,y) : 0, { r: sub(sr) });
+  k.head += toneLines([59, 197, 67, 56], -48, 1.25, (x,y) => inside(x,y) ? .48 * smooth(111,124,x) : 0, { r: sub(sr) });
+  k.head += solid(pen(head, 1.5, { profile: EVEN, min: .8, r }), PRINT);
+  k.head += lines('M61 206l-5-4m6 7-6-2m66 0 6-4m-6 7 6-2M65 227l5 2m-4 0 3 2m44-5 6-3m-5 5 4-2M73 231l3 1', .65, PRINT);
+  // Keep both pupils and lids in their own local coordinates for tracking.
+  k.eyeL = `<ellipse cx="81" cy="222" rx="8.6" ry="8.9" fill="${LEAF}" stroke="${PRINT}" stroke-width=".95"/>`
+    + lines('M72 220q2-10 12-8M72 226q5 9 14 5M76 233l4 1', .5, PRINT);
+  k.pupilL = `<circle cx="81" cy="222" r="4.7" fill="${PRINT}"/><circle class="iris-rim" cx="81" cy="222" r="4" fill="none" stroke="${gilt}" stroke-width=".45"/><circle class="glint" cx="79.6" cy="220.2" r="1.3" fill="${LEAF}"/><circle cx="83" cy="224" r=".6" fill="${LEAF}"/>`;
   k.eyeR = `<ellipse cx="${H.x + 10}" cy="${H.y + 1}" rx="6.6" ry="7" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.8"/>`;
   k.pupilR = `<circle cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3.4" fill="${PRINT}"/><circle class="iris-rim" cx="${H.x + 11.4}" cy="${H.y + 2.2}" r="3" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.4"/><circle class="glint" cx="${H.x + 10.4}" cy="${H.y + 1}" r="0.9" fill="${LEAF}"/>`;
   k.monocle = `<circle cx="${H.x + 10}" cy="${H.y + 1}" r="9.4" fill="none" stroke="${PRINT}" stroke-width="1.6"/><circle cx="${H.x + 10}" cy="${H.y + 1}" r="8.4" fill="none" stroke="${PIGMENT.gilt}" stroke-width="0.6"/>`;
-  k.monocleCord = lines(curve([pt(H.x + 18, H.y + 6), pt(H.x + 26, H.y + 24), pt(H.x + 18, H.y + 36), pt(H.x + 8, 256)]), 0.5, PRINT, ' stroke-dasharray="1 0.6"');
-  k.browL = solid(pen([pt(H.x - 16, H.y - 7), pt(H.x - 9, H.y - 10), pt(H.x - 3, H.y - 7)], 1.3, { profile: SWELL, min: 0.2, r }), PRINT);
-  k.browR = solid(pen([pt(H.x + 3, H.y - 10), pt(H.x + 10, H.y - 13), pt(H.x + 18, H.y - 10)], 1.3, { profile: SWELL, min: 0.2, r }), PRINT);
-  // The nose: long, hooked down past the lip.
-  const nose = [pt(H.x - 1, H.y + 2), pt(H.x - 4, H.y + 14), pt(H.x - 3, H.y + 21), pt(H.x + 1, H.y + 22), pt(H.x + 3, H.y + 17), pt(H.x + 2, H.y + 4)];
-  k.nose += `<path d="${poly(spline(nose, 4), true)}" fill="${MARK}"/>` + toneLines([H.x - 5, H.y, 10, 24], 80, 0.6, (x, y) => (inPoly(spline(nose, 4))(x, y) && x > H.x ? 0.55 : 0), { r: sub(sr) }) + solid(pen(spline(nose, 4).slice(2), 0.8, { profile: EVEN, min: 0.7, r }), PRINT);
-  // The grin, with one tooth that went its own way.
-  k.grin += solid(pen(spline([pt(H.x - 13, H.y + 20), pt(H.x - 4, H.y + 25), pt(H.x + 8, H.y + 24), pt(H.x + 15, H.y + 18)], 4), 1.2, { profile: SWELL, min: 0.25, r }), PRINT);
-  k.grin += `<path d="M${H.x - 6} ${H.y + 24}l1 2.6l1.4 -2.4z" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.4"/><path d="M${H.x + 5} ${H.y + 23.6}l1.6 -3.4l1 3.2z" fill="${LEAF}" stroke="${PRINT}" stroke-width="0.4"/>`;
-  // The hat: tall, battered, a patch, goggles round the band and a feather in it.
-  const hat: Pt[] = [pt(H.x - 20, H.y - 20), pt(H.x - 18, H.y - 62), pt(H.x - 12, H.y - 66), pt(H.x + 16, H.y - 64), pt(H.x + 22, H.y - 58), pt(H.x + 20, H.y - 20)];
-  const brim: Pt[] = spline([pt(H.x - 36, H.y - 18), pt(H.x - 30, H.y - 24), pt(H.x, H.y - 25), pt(H.x + 30, H.y - 24), pt(H.x + 38, H.y - 19), pt(H.x + 28, H.y - 14), pt(H.x, H.y - 14), pt(H.x - 28, H.y - 13)], 4);
-  k.hat += `<path d="${poly(hat, true)}" fill="${MARK}"/>`;
-  k.hat += toneLines([H.x - 22, H.y - 68, 46, 50], 92, 0.85, (x, y) => (inPoly(hat)(x, y) ? 0.84 + 0.16 * smooth(H.x - 4, H.x + 18, x) - (Math.abs(x - (H.x - 10)) < 2.6 ? 0.55 : 0) : 0), { r: sub(sr), wave: 0.1 });
-  k.hat += solid(pen([...hat, hat[0]], 1, { profile: EVEN, straight: true, min: 0.8, r }), PRINT);
-  k.hat += `<path d="${poly(brim, true)}" fill="${PRINT}"/>` + lines(curve(brim.slice(0, 18)), 0.4, MARK);
-  k.hat += `<rect x="${H.x - 19}" y="${H.y - 33}" width="39" height="6" fill="${MARK}"/>` + toneLines([H.x - 19, H.y - 33, 39, 6], 0, 0.6, () => 0.45, { r: sub(sr) }) + lines(`M${H.x - 19} ${H.y - 33}h39M${H.x - 19} ${H.y - 27}h39`, 0.6, PRINT);
-  k.hat += `<circle cx="${H.x - 6}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/><circle cx="${H.x + 4}" cy="${H.y - 30}" r="4" fill="${MARK}" stroke="${PRINT}" stroke-width="1"/>` + lines(`M${H.x - 2} ${H.y - 30}h2`, 0.8, PRINT) + lines(`M${H.x - 8} ${H.y - 31.6}l2 -1M${H.x + 2} ${H.y - 31.6}l2 -1`, 0.4, PRINT);
-  k.hat += `<rect x="${H.x + 6}" y="${H.y - 52}" width="9" height="9" fill="${MARK}" stroke="${PRINT}" stroke-width="0.5" stroke-dasharray="1 0.6" transform="rotate(-8 ${H.x + 10} ${H.y - 48})"/>` + lines(`M${H.x + 7} ${H.y - 46}l7 -1M${H.x + 8} ${H.y - 49}l6 4`, 0.3, PRINT);
-  const plume = [pt(H.x - 16, H.y - 34), pt(H.x - 24, H.y - 56), pt(H.x - 20, H.y - 76), pt(H.x - 12, H.y - 84)];
-  let pb = '';
-  for (let j = 1; j < 16; j++) {
-    const t = j / 16;
-    const q = spline(plume, 4)[Math.floor(t * (spline(plume, 4).length - 1))];
-    pb += `M${n2(q.x)} ${n2(q.y)}l${n2(-3.6 * Math.sin(t * 3))} ${n2(-1.6)}`;
-  }
-  k.hat += lines(pb, 0.4, PRINT) + solid(pen(spline(plume, 4), 0.8, { profile: (t) => 1 - t * 0.7, min: 0.2, r }), PRINT);
+  k.monocleCord = lines(curve([pt(115, 220), pt(125, 242), pt(H.x + 18, H.y + 36), pt(H.x + 8, 256)]), 0.5, PRINT, ' stroke-dasharray="1 0.6"');
+  k.monocle += lines('M93 220q-2-2-4 0M97 216l-2 3M109 226l-3 4M112 221l3-1', .7, PRINT);
+  k.browL = solid(pen([pt(65, 208), pt(73, 203), pt(87, 206)], 2.8, { profile: SWELL, min: .25, r }), PRINT);
+  k.browR = solid(pen([pt(96, 205), pt(105, 201), pt(116, 205)], 2.5, { profile: SWELL, min: .25, r }), PRINT);
+  // The nose hangs over his smile, with a dark nostril on its turned-up tip.
+  k.nose = `<path d="M88 232Q89 218 92 217Q95 216 99 232C108 236 103 243 97 243Q88 243 88 232Z" fill="${MARK}" stroke="${PRINT}" stroke-width="1.25"/>
+    <path d="M98 237q3-3 4 2q-4 3-4-2" fill="${PRINT}"/>`
+    + lines('M94 222l-2 3m3 0-3 4m4-1-4 5m5-3-4 6m5-4-4 6m5-4-4 6m-5-3 3 4', .55, PRINT);
+  k.grin = `<path d="M69 232Q89 248 115 230Q95 259 69 232Z" fill="${PRINT}"/>
+    <path d="M74 236l5 2-1 3zM105 237l4-2-1 4-3 2z" fill="${LEAF}"/>
+    <path d="M81 239l5 1.5-.6 4-4-2z" fill="${gilt}"/>`
+    + lines('M68 235q2-6 7-4M110 229q6-2 7 4M87 247q6 2 13-1', .75, PRINT);
+  // A crushed stovepipe, flared at its base with a rolled brim and a cobalt repair.
+  k.hat = `<g transform="rotate(-5 92 200)" stroke="${PRINT}" stroke-linejoin="round">
+    <path d="M65 198L64 184Q63 178 70 177L71 167Q72 163 79 164L81 155Q81 152 87 152L108 154Q113 154 112 160L111 169Q118 169 117 179L121 195Z" fill="${PRINT}"/>
+    ${lines('M68 186q0-6 5-6l1-12 6-1 3-11 17 1M71 185l2-3M76 177l2-8M85 162l1-4M112 173l2 9M79 180q16-4 31-1', .65, MARK)}
+    <path d="M97 162l11 1-1 10-12-2Z" fill="${blue}" stroke="${LEAF}" stroke-width=".65" stroke-dasharray="1.4 1"/>
+    <path d="M66 187Q92 184 118 186L119 194H66Z" fill="${gilt}"/>
+    ${lines('M67 190q26-3 51-2M67 192q26-3 51-2',.42,PRINT)}
+    <path d="M50 198Q49 193 59 193L124 192Q139 189 133 197Q129 202 108 201L57 203Q51 203 50 198Z" fill="${PRINT}"/>
+    ${lines('M54 198q0-3 9-3l60-1M62 201l53-2M125 199l6-3',.6,MARK)}
+    <g stroke="${gilt}" stroke-width="1.15" fill="${PRINT}">
+      <circle cx="88" cy="183" r="3.6"/><circle cx="97" cy="183" r="3.6"/><path d="M91 183h3m-10 0-12 3m29-3 12 2"/>
+    </g>
+    ${lines('M86 184l3-3m6 3 3-3',.65,LEAF)}
+    <path d="M117 184Q124 154 150 152L143 161L145 162L134 168L137 169Z" fill="${vermilion}" stroke-width=".85"/>
+    ${lines('M114 187Q130 163 148 153M124 175l2-9m4 2 2-8m4 4 5-1m-12 7 5-1',.65,PRINT)}
+  </g>`;
   // The hand, raised, one finger up.
-  const hand = spline([pt(140, 266), pt(144, 246), pt(148, 236), pt(150, 222), pt(153, 222), pt(154, 236), pt(158, 238), pt(160, 246), pt(156, 258), pt(152, 268)], 3);
+  const hand = spline([pt(140, 266), pt(144, 246), pt(144, 235), pt(143, 217), pt(146, 216), pt(149, 233), pt(153, 233), pt(156, 236), pt(159, 238), pt(159, 244), pt(156, 250), pt(153, 254), pt(152, 268)], 3);
   k.hand += `<path d="${poly(hand, true)}" fill="${MARK}"/>` + toneLines([138, 218, 24, 52], 80, 0.7, (x, y) => (inPoly(hand)(x, y) ? 0.1 + 0.45 * smooth(150, 160, x) : 0), { r: sub(sr) }) + solid(pen([...hand, hand[0]], 0.8, { profile: EVEN, min: 0.75, r }), PRINT);
-  k.hand += lines(`M150 242q4 1 8 0M149 248q4 1 9 0`, 0.4, PRINT);
-  k.hand += `<rect x="136" y="262" width="20" height="9" fill="${MARK}" transform="rotate(-10 146 266)"/>` + `<g transform="rotate(-10 146 266)">${toneLines([136, 262, 20, 9], 90, 0.7, () => 0.5, { r: sub(sr) })}${lines('M136 262h20v9h-20z', 0.6, PRINT)}</g>`;
+  k.hand += lines(`M149 233l-1 8q2 3 4 1l1-7M152 242q3 4 4-1l.5-4M156 243q2 2 3 0M144 235q-5 6 0 12M145 241q8-5 9 1l-6 5M145 224l2-.3M148 251l4-.6`, 0.4, PRINT);
+  k.hand += `<rect x="136" y="262" width="20" height="9" fill="${vermilion}" transform="rotate(-10 146 266)"/>` + `<g transform="rotate(-10 146 266)">${toneLines([136, 262, 20, 9], 90, 0.7, () => 0.5, { r: sub(sr) })}${lines('M136 262h20v9h-20z', 0.6, PRINT)}</g>`;
 
   out += `<defs><clipPath id="§shop"><rect x="${SP.x}" y="${SP.y}" width="${SP.w}" height="${SP.h}"/></clipPath></defs><g clip-path="url(#§shop)">${pic}</g>`;
   out += `<rect x="${SP.x}" y="${SP.y}" width="${SP.w}" height="${SP.h}" fill="none" stroke="${PRINT}" stroke-width="0.9"/>`;
@@ -309,7 +382,7 @@ function ancientLines(): string {
 let keeperCache = '';
 
 /**
- * The Shopkeeper as the prototype drew him, for the page: an SVG in his figure's measure (viewBox 0 -20
+ * The Shopkeeper on the page: an SVG in his figure's measure (viewBox 0 -20
  * 320 380, which the page reads to aim his eyes and his hand), with the parts it moves named as the
  * page's own Shopkeeper names them: `.eye` (with `data-cx`, `data-cy`, `data-reach`), `.pupil`, `.iris`,
  * `.lid`, `.brow`, `.mouth` and its `.m-*`, `.hat`, `.chain`, `.ancient`, `.glint`, `.iris-rim`,
@@ -322,7 +395,7 @@ export function egKeeper(): string {
   const m = otherMouths(seeded('eg-keeper-mouths'));
   const H = pt(92, 222);
   // His lids: each covers its eye when shut, hinged at the eye's top, and is kept almost open.
-  const lidL = `<path d="M${H.x - 14.8} ${H.y + 1}C${H.x - 14.4} ${H.y - 6.6} ${H.x - 3.6} ${H.y - 6.6} ${H.x - 3.2} ${H.y + 1}C${H.x - 6} ${H.y + 8.6} ${H.x - 12} ${H.y + 8.6} ${H.x - 14.8} ${H.y + 1}Z" fill="${MARK}" stroke="${PRINT}" stroke-width="0.7"/>`;
+  const lidL = `<ellipse cx="81" cy="222" rx="8.7" ry="9" fill="${MARK}" stroke="${PRINT}" stroke-width=".7"/>`;
   const lidR = `<path d="M${H.x + 3.2} ${H.y + 1}C${H.x + 3.6} ${H.y - 7.8} ${H.x + 16.4} ${H.y - 7.8} ${H.x + 16.8} ${H.y + 1}C${H.x + 13.6} ${H.y + 9.6} ${H.x + 6.4} ${H.y + 9.6} ${H.x + 3.2} ${H.y + 1}Z" fill="${MARK}" stroke="${PRINT}" stroke-width="0.7"/>`;
   // Each pupil is clipped by its eye, in the figure's measure, so it can roam and never leave the white.
   const clip = (id: string, cx: number, cy: number, rx: number, ry: number) => `<clipPath id="${id}"><ellipse cx="${fx(cx)}" cy="${fy(cy)}" rx="${n2(rx * K)}" ry="${n2(ry * K)}"/></clipPath>`;
@@ -330,28 +403,34 @@ export function egKeeper(): string {
   const svg = `<svg class="trader-art eg-keeper" viewBox="0 -20 320 380" aria-hidden="true" data-engraved="">
     <defs>
       <clipPath id="§kroom"><rect x="${fx(panel.x)}" y="${fy(panel.y)}" width="${n2(panel.w * K)}" height="${n2(panel.h * K)}"/></clipPath>
-      ${clip('§keyeL', H.x - 9, H.y + 1, 5.2, 5.6)}${clip('§keyeR', H.x + 10, H.y + 1, 6.2, 6.6)}
+      ${clip('§keyeL', 81, 222, 8.2, 8.5)}${clip('§keyeR', H.x + 10, H.y + 1, 6.2, 6.6)}
     </defs>
     <g clip-path="url(#§kroom)">
       <g class="trader-body">${inFigure(k.body)}<g class="chain">${inFigure(k.chain)}</g></g>
       <g class="trader-head"><g class="mien">
         ${inFigure(k.ears + k.head)}
         <g class="ancient">${inFigure(ancientLines())}</g>
-        <g class="eye left" data-cx="${fx(H.x - 9)}" data-cy="${fy(H.y + 1)}" data-reach="4.5">
+        <g transform="translate(${fx(78)} ${fy(216)}) scale(1.34) translate(-${fx(81)} -${fy(222)})">
+        <g class="eye left" data-cx="${fx(78)}" data-cy="${fy(216)}" data-reach="7">
           ${inFigure(k.eyeL)}
           <g clip-path="url(#§keyeL)"><g class="pupil"><g class="iris">${inFigure(k.pupilL)}</g></g></g>
-          <g class="lid" style="transform-origin:${fx(H.x - 9)}px ${fy(H.y - 5)}px">${inFigure(lidL)}</g>
+          <g class="lid" style="transform-origin:${fx(81)}px ${fy(213)}px">${inFigure(lidL)}</g>
         </g>
-        <g class="eye right" data-cx="${fx(H.x + 10)}" data-cy="${fy(H.y + 1)}" data-reach="5">
+        </g>
+        <g transform="translate(${fx(106)} ${fy(215)}) scale(1.1) translate(-${fx(102)} -${fy(223)})">
+        <g class="eye right" data-cx="${fx(106)}" data-cy="${fy(215)}" data-reach="5">
           ${inFigure(k.eyeR)}
           <g clip-path="url(#§keyeR)"><g class="pupil"><g class="iris">${inFigure(k.pupilR)}</g></g></g>
           <g class="lid" style="transform-origin:${fx(H.x + 10)}px ${fy(H.y - 6)}px">${inFigure(lidR)}</g>
-          ${inFigure(k.monocle)}
+          <g class="monocle" style="transform-origin:${fx(102)}px ${fy(223)}px">${inFigure(k.monocle)}
+            ${inFigure('<path class="lens-glint" d="M96 222l6-6m-5 9 8-8" stroke="#fffbe1" stroke-width="1.5" opacity="0"/>')}
+          </g>
+        </g>
         </g>
         <g class="chain">${inFigure(k.monocleCord)}</g>
         <g class="brow left">${inFigure(k.browL)}</g><g class="brow right">${inFigure(k.browR)}</g>
-        ${inFigure(k.nose)}
         <g class="mouth"><g class="m-grin">${inFigure(k.grin)}</g><g class="m-smirk">${inFigure(m.smirk)}</g><g class="m-flat">${inFigure(m.flat)}</g><g class="m-o">${inFigure(m.oh)}</g></g>
+        ${inFigure(k.nose)}
         <g class="hat">${inFigure(k.hat)}</g>
       </g></g>
       <g class="arm-point">${inFigure(k.hand)}</g>

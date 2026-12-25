@@ -62,19 +62,20 @@ describe('K252: the Ninth Seal\'s seven broken spheres are open where the ladder
  * getEndPositionOfChar and getComputedTextLength in the game's own copy of the font.
  */
 const SET: Partial<Record<OmenId, { width: number; struck: [number, number][] }>> = {
-  'empty-hand': { width: 48.82, struck: [[7.17, 24.45]] },
-  'waning': { width: 71.36, struck: [[0, 14.47]] },
-  'erasure': { width: 111.34, struck: [[0, 29.2]] },
-  'closed-eye': { width: 82.82, struck: [[0, 23.57]] },
-  'false-geometry': { width: 79.32, struck: [[0, 16.3]] },
-  'extinguished': { width: 104.86, struck: [[0, 20.07]] },
+  'empty-hand': { width: 61.11, struck: [[25.84, 33.23]] },
+  'waning': { width: 47.17, struck: [[0, 8.59]] },
+  'erasure': { width: 70.5, struck: [[0, 19.06]] },
+  'closed-eye': { width: 68.89, struck: [[0, 19.02]] },
+  'false-geometry': { width: 60.45, struck: [[0, 27.98]] },
+  'extinguished': { width: 45.83, struck: [[0, 30.58]] },
   'black-sun': { width: 89.46, struck: [[0, 25.58]] },
-  'vanishing': { width: 64.99, struck: [[0, 31.43]] },
-  'ninth-seal': { width: 87.58, struck: [[0, 47.51]] },
-  'unchanging': { width: 71.03, struck: [[0, 18.52]] },
-  'eclipse': { width: 98.21, struck: [[0, 46.61]] },
-  'dissonance': { width: 55.96, struck: [[0, 21.19]] },
+  'vanishing': { width: 55.09, struck: [[0, 13.73]] },
+  'ninth-seal': { width: 63.52, struck: [[0, 20.59]] },
+  'unchanging': { width: 57.31, struck: [[0, 26.5]] },
+  'eclipse': { width: 67.23, struck: [[0, 14.78]] },
+  'dissonance': { width: 57.14, struck: [[0, 13.97]] },
   'alchemists-folly': { width: 85.67, struck: [[0, 41.62]] },
+  'borrowed-shelf': { width: 26.77, struck: [[0, 12.19]] },
 };
 
 /** A note's strikes against the words they strike: each should start a pen's overhang before its word and end one after. */

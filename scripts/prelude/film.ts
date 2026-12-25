@@ -1,8 +1,7 @@
 /**
  * The prelude: a short film of the Shopkeeper, drawn from the game's own art and played frame by
  * frame. window.render(t) puts every element where it belongs at time t, so a capture is exact.
- * Its beats are in beats.ts, which the engraved edition's film (film-engraved.ts) follows too, and
- * score.py copies. See README.md beside this file.
+ * The painted film and its score follow beats.ts. See README.md beside this file.
  */
 import { INK } from '../../src/art/palette';
 import { denScene, trader } from '../../src/art/den';

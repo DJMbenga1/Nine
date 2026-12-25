@@ -3,7 +3,9 @@ import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
 import {
   allStones,
   altarTargets,
-  createRun,
+  chooseCopy, chooseLiving, createRun, editMeasure, grantEngraving, invertWorld, leaveShop, moveStone,
+  openingReserved, placementTargets, previewInvert, previewPlace, previewProcession, previewWheel,
+  processionMove, setTarget, standingLineColors, turnWheel,
   discardStone,
   placeStone,
   sacrificeStone,
@@ -248,5 +250,76 @@ describe('The Painter beside The Great Work', () => {
     expect(dyed.discard?.relics).toContain('painter');
     expect(dyed.state.phase).toBe('shop');
     expect(allStones(dyed.state).find((stone) => stone.id === 'E')?.color).toBe('blue');
+  });
+});
+
+describe('The Veil reads the arriving face', () => {
+  function locked(game: GameState, pos: number) {
+    return editMeasure(game, m => ({ ...m, locked: [{ pos, color: 'green' }] }));
+  }
+
+  const turn = { ring: 0, direction: 1 as const };
+  const step = { follow: 0, lead: 1, to: 2 };
+
+  it.each(['wheel', 'procession', 'inversion'])('keeps the Veil during %s movement at a Color Lock', kind => {
+    const game = table({
+      hand: [s('held')], bag: [], board: { 0: s('wild', 'blue'), 1: s('lead') },
+      relics: ['colorblind', 'revolving-door', 'the-procession', 'the-inverted-world'], wildColor: 'blue',
+    });
+    const to = kind === 'inversion' ? previewInvert(game).map[0] : 1;
+    const state = locked(game, to);
+    const preview = (g: GameState) => kind === 'wheel' ? previewWheel(g, turn)?.score ?? null
+      : kind === 'procession' ? previewProcession(g, step) : previewInvert(g).score;
+    expect(preview({ ...state, memory: { ...state.memory, wildColor: undefined } })).toBeNull();
+    const score = preview(state);
+    expect(score).not.toBeNull();
+    const result = ok(kind === 'wheel' ? turnWheel(state, turn)
+      : kind === 'procession' ? processionMove(state, step) : invertWorld(state));
+    expect(result.score).toEqual(score);
+    expect(result.state.board[to]?.id).toBe('wild');
+  });
+
+  it('accepts a borrowed wild face and checks the original color again on departure', () => {
+    const game = table({
+      hand: [s('played')], bag: [], board: { 0: s('source', 'blue') },
+      relics: ['colorblind'], wildColor: 'blue',
+    });
+    const state = chooseCopy(grantEngraving(locked(game, 1), 1, 'doppelganger'), 0);
+    expect(placementTargets(state, 0)).toContain(1);
+    const placed = ok(placeStone(state, 0, 1)).state;
+    expect(temporaryWilds(placed)).toContain('played');
+    expect(moveStone(locked(placed, 2), 1, 2).reason).toBe('locked');
+  });
+
+  it('does not keep the hand color as a second wild face after copying', () => {
+    const game = table({
+      hand: [s('played', 'blue')], bag: [], board: { 0: s('a'), 2: s('b'), 4: s('source', 'green') },
+      relics: ['colorblind'], wildColor: 'blue',
+    });
+    const state = chooseCopy(grantEngraving(game, 1, 'doppelganger'), 4);
+    const preview = previewPlace(state, 0, 1);
+    const result = ok(placeStone(state, 0, 1));
+    expect(result.score).toEqual(preview);
+    expect(result.score!.mills).toHaveLength(0);
+    expect(result.state.completedMills).toEqual(standingLineColors(result.state).map(line => line.millId));
+    const redLock = editMeasure(state, m => ({ ...m, locked: [{ pos: 1, color: 'red' }] }));
+    expect(placeStone(redLock, 0, 1).reason).toBe('locked');
+  });
+
+  it('uses the next Measure’s Veil for a Living Board reservation and deal', () => {
+    const game = table({
+      hand: [s('third')], bag: [s('x'), s('y'), s('z')], board: { 0: s('a'), 1: s('b') },
+      relics: ['the-living-board', 'colorblind'], wildColor: 'green',
+    });
+    const shop = chooseLiving(placeStone(setTarget(game, 1), 0, 2).state, 0);
+    expect(shop.living?.chosen).toBe(0);
+    shop.bag = shop.bag.map(stone => stone.id === 'a' ? { ...stone, color: 'blue' } : stone);
+    shop.reserved = ['a'];
+    shop.challenge.upcoming = { ...locked(game, 0).challenge.measure!, round: 2 };
+    expect(openingReserved(shop)).toEqual([]);
+    const next = leaveShop(shop);
+    expect(next.memory.wildColor).toBe('blue');
+    expect(next.board[0]?.id).toBe('a');
+    expect(next.completedMills).toContain(0);
   });
 });

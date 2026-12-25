@@ -9,10 +9,9 @@
  * this way applies from the next action, never to the action that earned it.
  *
  * What counts as a completion (`completionsOf`):
- *   - each distinct direct formation that names a scoring line: one practice, however many lines it
- *     named, so a Double Mill (or a Triple) earns one Double Mill practice;
- *   - each Spectrum, Equilibrium and Perfect Ring award: one practice each, so two rings closed at once
- *     earn two.
+ *   - the one formation an action scores: one practice, however many lines it named, so a Double Mill
+ *     (or a Triple) earns one Double Mill practice, and two rings closed at once earn one Perfect Ring.
+ *     A line only a relic lets score, such as a crooked one, never adds practice of its own.
  * Resonance, the Returning Note, Mesmer's Harmonica and every other extra activation score points but complete
  * nothing, and earn none. A line an Omen kept from scoring (The Narrow Door, The Broken Serpent), and an
  * award an Omen forbids (The Unison, The Unclosed Ring), completed nothing either. The False Geometry
@@ -25,7 +24,7 @@
  *
  * Everything here is pure: it reads a state and returns a new one.
  */
-import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationLevels, nextBreakthrough, type BreakthroughDef } from './defs';
+import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationBonus, formationLevels, isDirectFormation, nextBreakthrough, type BreakthroughDef } from './defs';
 import type { ActionScore, FormationId, FormationLevels, FormationProgress, GameState, MasteryGrant, PracticeGain, RelicId } from './types';
 
 export function emptyProgress(): FormationProgress {
@@ -79,6 +78,15 @@ export function breakthroughTier(state: Pick<GameState, 'progress' | 'mastery'>,
   return Math.max(0, Math.min(BREAKTHROUGHS.length, progressOf(state).breakthroughs[id]));
 }
 
+/** Normal bonus per line or award for both the Workshop card and receipt.
+ * Includes the owned breakthrough, before situational multipliers, Omens and resonance. */
+export function studyBonuses(id: FormationId, level: number, nextLevel: number, tier: number, rosetta: boolean | number) {
+  const factor = breakthroughFactor(tier);
+  const from = formationBonus(id, level, rosetta) * factor;
+  const to = formationBonus(id, nextLevel, rosetta) * factor;
+  return { from, to, factor };
+}
+
 /** Every formation's breakthrough multiplier as owned: ×1 for none. */
 export function breakthroughFactors(state: Pick<GameState, 'progress' | 'mastery'>): FormationLevels {
   const progress = progressOf(state);
@@ -102,8 +110,10 @@ export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>
 export function completionsOf(score: ActionScore | null | undefined): { id: FormationId; count: number }[] {
   if (!score) return [];
   const counts = new Map<FormationId, number>();
-  // The Crooked Rule: a crooked mill earns no practice.
-  for (const mill of score.mills) if (!mill.crooked) counts.set(mill.formation, 1);
+  // Board formations earn practice through their award, even when they replace two Restorations.
+  for (const mill of score.mills) {
+    if (!mill.crooked && isDirectFormation(mill.formation)) counts.set(mill.formation, 1);
+  }
   for (const award of score.achievements) counts.set(award.id, (counts.get(award.id) ?? 0) + 1);
   return FORMATION_IDS.filter((id) => counts.has(id)).map((id) => ({ id, count: counts.get(id) ?? 0 }));
 }
@@ -116,6 +126,7 @@ export function practiceFrom(state: Pick<GameState, 'progress' | 'mastery'>, sco
   const progress = progressOf(state);
   const levels = formationLevels(state.mastery, 1);
   return completionsOf(score).map(({ id, count }) => {
+    if (score?.firstFigure?.id === id) count += score.firstFigure.extra;
     const need = practiceNeeded(id);
     const total = progress.practice[id] + count;
     const reached = Math.floor(total / need);

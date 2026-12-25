@@ -25,8 +25,8 @@ describe('board and instrument pairings', () => {
     });
     expect(scored.mills).toHaveLength(3);
     expect(scored.mills.every((mill) => mill.formation === 'double')).toBe(true);
-    // Double Mill pays 50 at level I, to each of the lines, under the Triple Mill's name.
-    expect(scored.mills[0]?.flats).toContainEqual({ label: 'Triple Mill', amount: 50 });
+    // Double Mill pays 55 at level I, to each of the lines, under the Triple Mill's name.
+    expect(scored.mills[0]?.flats).toContainEqual({ label: 'Triple Mill', amount: 55 });
   });
 
   it('opens all 36 pairings and keeps each rule on its own board', () => {

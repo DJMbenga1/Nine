@@ -19,15 +19,14 @@ import { SYNERGY_TAGS, ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAG
 import type { FormationId, GameState, Rarity, RelicId, Shop, ShopWareKind } from '../src/game/types';
 import {
   WORKSHOP_CONFIG,
-  affinityMultiplier,
   baysOf,
-  influence,
   inventoryReport,
   openInventory,
   restockCost,
   rollBays,
   wareId,
 } from '../src/game/workshop';
+import { legacyPool } from './legacyPool';
 import { arrange, asOrdinary, colorsBySize } from './helpers';
 
 /** A Workshop visit, opened the plain way: the Measure is kept at once. */
@@ -117,7 +116,8 @@ describe('the curio case', () => {
     expect(service).toBeGreaterThan(60);
   });
 
-  it('never offers an owned relic, nor a relic an Omen already set out', () => {
+  it('Playtest 8 · never offers an owned relic, nor a relic an Omen already set out', () => {
+    legacyPool();
     const owned = RELIC_IDS.slice(0, 40);
     for (let seed = 1; seed <= 40; seed++) {
       const shop = omenVisit(seed, { relics: owned, relicsAcquired: owned }).shop!;
@@ -128,7 +128,54 @@ describe('the curio case', () => {
     }
   });
 
-  it('fills a bay with nothing usable from its fallbacks, and marks the stand-in', () => {
+  it('keeps delayed rewards available through their last useful visit and brings them back in Endless', () => {
+    const state = visit(4, { relics: [] });
+    const pool = (round: number, endless = false) =>
+      inventoryReport({ ...state, round, endless }).pools.relic.map(row => row.id);
+    const afterFive = pool(5);
+    const afterSix = pool(6);
+    const afterSeven = pool(7);
+    const afterEight = pool(8);
+    expect(afterFive.filter(id => !afterSix.includes(id))).toEqual(['smuggler']);
+    expect(afterSix.filter(id => !afterSeven.includes(id)).sort()).toEqual([
+      'apprentice', 'pilgrim', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault',
+      'the-mended-vessel', 'the-sounding-board',
+    ].sort());
+    expect(afterSeven.filter(id => !afterEight.includes(id)).sort()).toEqual([
+      'the-living-board', 'appraiser', 'historian', 'scavenger', 'merchants-coin', 'the-overflowing-chalice',
+      'the-pontifex', 'the-iris-glass', 'the-black-drop',
+    ].sort());
+    expect(afterEight).toContain('rain-check');
+    expect(pool(9, true)).toEqual(afterFive);
+  });
+
+  it('Playtest 8 · applies the same deadline to new bays, restocks, Omen rewards and Appraiser offers', () => {
+    legacyPool();
+    const state = visit(4);
+    const relics = RELIC_IDS.filter(id => !['vault', 'smuggler', 'the-living-board'].includes(id));
+    const last = { ...state, relics, round: 8, challenge: { ...state.challenge, extraRelics: 1 } };
+    const { shop } = openInventory(last);
+    expect(shop.relics).toEqual([]);
+    expect(shop.bonus).toEqual([]);
+    expect(baysOf(shop)).toHaveLength(4);
+    const rolled = restockShop({ ...last, shop });
+    expect(rolled.ok).toBe(true);
+    expect(rolled.state.shop!.relics).toEqual([]);
+  });
+
+  it('does not give an expired income relic as a Cabinet gift', () => {
+    const state = visit(4);
+    const relics = RELIC_IDS.filter(id => !['the-mint', 'merchants-coin'].includes(id));
+    const shop = { ...state.shop!, relics: [{ id: 'the-mint' as const, sold: false }] };
+    const buy = (round: number) => buyRelic({ ...state, relics, round, shop, money: 10 }, 0);
+    expect(buy(7).state.relics).toContain('merchants-coin');
+    const last = buy(8);
+    expect(last.ok).toBe(true);
+    expect(last.state.relics).not.toContain('merchants-coin');
+  });
+
+  it('Playtest 8 · fills a bay with nothing usable from its fallbacks, and marks the stand-in', () => {
+    legacyPool();
     const shop = visit(4, { relics: [...RELIC_IDS], relicsAcquired: [...RELIC_IDS] }).shop!;
     const bays = baysOf(shop);
     expect(bays).toHaveLength(4);
@@ -137,10 +184,11 @@ describe('the curio case', () => {
     expect(new Set(face(shop)).size).toBe(4);
   });
 
-  it('offers an inscription only where some stone lacks it, and an engraving only where a point is open', () => {
+  it('Playtest 8 · offers an inscription only where some stone lacks it, and an engraving only where a point is open', () => {
+    legacyPool();
     const base = visit(5);
-    // Every stone carries every inscription but sapphire.
-    const carried = SPECIAL_TYPES.filter((type) => type !== 'sapphire');
+    // Every stone carries every inscription but quartz.
+    const carried = SPECIAL_TYPES.filter((type) => type !== 'quartz');
     const inscribed = {
       ...base,
       bag: base.bag.map((stone) => ({ ...stone, type: carried[0], enhancements: carried.slice(1) })),
@@ -148,7 +196,7 @@ describe('the curio case', () => {
       discard: [],
     };
     const types = new Set(draws(inscribed, 80, 'stone'));
-    expect([...types]).toEqual(['sapphire']);
+    expect([...types]).toEqual(['quartz']);
 
     // Every point carries every engraving: no engraving, and the fourth bay holds a study or a relic.
     const engraved = { ...base, engravings: base.engravings.map(() => [...ENGRAVING_IDS]) };
@@ -177,29 +225,49 @@ describe('the curio case', () => {
 });
 
 describe('restocking', () => {
-  it('costs 2, 4, 6, 8 within a visit and starts again at 2 on the next', () => {
+  it('starts each visit free and increases the price by $2 without a cap', () => {
     let state = { ...visit(8), money: 100 };
     const costs: number[] = [];
-    for (let restock = 0; restock < 4; restock++) {
+    for (let restock = 0; restock < 5; restock++) {
       const before = state.money;
-      expect(restockCost(state.shop)).toBe(2 + 2 * restock);
+      expect(restockCost(state.shop)).toBe(restock * 2);
       state = restockShop(state).state;
       costs.push(before - state.money);
     }
-    expect(costs).toEqual([2, 4, 6, 8]);
-    expect(state.shop?.visit?.restocks).toBe(4);
+    expect(costs).toEqual([0, 2, 4, 6, 8]);
+    expect(state.shop?.visit?.restocks).toBe(5);
     expect(restockCost(state.shop)).toBe(10);
-    // No cap: a fifth restock is simply dearer.
+    // No cap: a sixth restock is simply dearer.
     expect(restockShop(state).state.money).toBe(state.money - 10);
 
     const next = setTarget(leaveShop(state), 0);
     expect(next.phase).toBe('shop');
     expect(next.shop?.visit?.restocks).toBe(0);
-    expect(restockCost(next.shop)).toBe(2);
+    expect(restockCost(next.shop)).toBe(0);
+  });
+
+  it('adds a free restock when Favor is bought late without resetting the paid price', () => {
+    const start = visit(3, { money: 50, relics: [] });
+    const paid = restockShop(restockShop(start).state).state;
+    expect(restockCost(paid.shop)).toBe(4);
+    const bought = buyRelic({
+      ...paid,
+      shop: { ...paid.shop!, relics: [{ id: 'shopkeepers-favor', sold: false }] },
+    }, 0);
+    expect(bought.ok).toBe(true);
+    const extra = restockShop(bought.state);
+    expect(extra.ok).toBe(true);
+    expect(extra.state.money).toBe(bought.state.money);
+    expect(restockCost(extra.state.shop, extra.state.relics)).toBe(4);
+    const fresh = setTarget(leaveShop(extra.state), 0);
+    expect(restockShop(restockShop(fresh).state).state.money).toBe(fresh.money);
   });
 
   it('refuses without the fee or outside the Workshop, and charges nothing then', () => {
-    const opened = { ...visit(9), money: 1 };
+    const first = restockShop({ ...visit(9), money: 0 });
+    expect(first.ok).toBe(true);
+    expect(first.state.money).toBe(0);
+    const opened = first.state;
     const refused = restockShop(opened);
     expect(refused.ok).toBe(false);
     expect(refused.reason).toBe('funds');
@@ -207,6 +275,7 @@ describe('restocking', () => {
     const playing = createRun(9);
     expect(restockShop({ ...playing, money: 50 }).reason).toBe('bad-shop');
     // Exactly enough is enough.
+    expect(restockShop({ ...opened, money: 1 }).reason).toBe('funds');
     expect(restockShop({ ...opened, money: 2 }).state.money).toBe(0);
   });
 
@@ -269,7 +338,7 @@ describe('restocking', () => {
 
   it('leaves The Bargain unspent and The Piece of Eight uncounted', () => {
     const opened = { ...visit(13), money: 30, relics: ['the-bargain', 'the-dividend'] as RelicId[] };
-    const restocked = restockShop(opened).state;
+    const restocked = restockShop(restockShop(opened).state).state;
     expect(restocked.money).toBe(28);
     expect(restocked.memory.bargain).toBe(false);
     expect(restocked.memory.spent).toBe(opened.memory.spent);
@@ -281,7 +350,7 @@ describe('restocking', () => {
       null,
     );
     expect(served.ok).toBe(true);
-    expect(served.state.money).toBe(28);
+    expect(served.state.money).toBe(restocked.money);
     expect(served.state.memory.bargain).toBe(true);
     // And a restock after The Bargain is spent does not bring it back.
     expect(restockShop(served.state).state.memory.bargain).toBe(true);
@@ -325,69 +394,65 @@ describe('restocking', () => {
   });
 });
 
+describe('duplicate offer weights', () => {
+  function stacked(n: number) {
+    const s = createRun(1, { keepsakes: false });
+    s.relics = Array(n).fill('opening-move');
+    s.bag[0].type = n ? 'mercury' : 'ordinary';
+    s.bag[0].enhancements = Array(Math.max(0, n - 1)).fill('mercury');
+    s.engravings[0] = Array(n).fill('palimpsest');
+    s.challenge.extraRelics = 1;
+    return s;
+  }
+
+  it.each([[0, 100], [1, 75], [2, 40], [3, 25], [4, 15], [8, 15]])('weights %i copies at %i', (index, weight) => {
+    const { pools } = inventoryReport(stacked(index));
+    expect(pools.relic.find(r => r.id === 'opening-move')?.weight).toBe(weight);
+    expect(pools.stone.find(r => r.id === 'mercury')?.weight).toBe(weight);
+    expect(pools.engraving.find(r => r.id === 'palimpsest')?.weight).toBe(weight);
+  });
+
+  it('counts the largest stack on one real stone or point, including the primary inscription', () => {
+    const s = stacked(1);
+    s.hand[0].type = 'mercury';
+    s.board[0] = { ...s.bag[0], spectral: true, enhancements: ['mercury', 'mercury'] };
+    s.engravings[1] = ['palimpsest'];
+    const weights = () => {
+      const { stone, engraving } = inventoryReport(s).pools;
+      return [stone.find(r => r.id === 'mercury')?.weight, engraving.find(r => r.id === 'palimpsest')?.weight];
+    };
+    expect(weights()).toEqual([75, 75]);
+    s.hand[0].enhancements = ['mercury'];
+    s.engravings[1].push('palimpsest', 'palimpsest');
+    expect(weights()).toEqual([40, 25]);
+  });
+
+  it('reduces actual draws on the shelf and in bonus offers without excluding repeats', () => {
+    function tally(state: GameState) {
+      const hits = [0, 0, 0, 0];
+      for (let i = 1; i <= 1500; i++) {
+        const { shop } = openInventory({ ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } });
+        if (shop.relics[0].id === 'opening-move') hits[0]++;
+        if (shop.bonus?.[0].id === 'opening-move') hits[1]++;
+        if (shop.stones[0]?.type === 'mercury') hits[2]++;
+        if (shop.engravings[0]?.id === 'palimpsest') hits[3]++;
+      }
+      return hits;
+    }
+    const fresh = tally(stacked(0));
+    tally(stacked(2)).forEach((count, i) => {
+      expect(count).toBeGreaterThan(0);
+      expect(count).toBeLessThan(fresh[i] * 0.75);
+    });
+  });
+});
+
 describe('the practitioner’s leanings', () => {
   it('starts every Attempt neutral, and reads nothing from thin evidence', () => {
     expect(createRun(1).affinity).toEqual(emptyAffinity());
     expect(behaviour(emptyAffinity())).toEqual({});
     expect(behaviour({ banked: { double: 3 }, pending: {} })).toEqual({});
     expect(Object.keys(behaviour({ banked: { double: 30 }, pending: {} }))).toEqual(['double']);
-  });
-
-  it('rises in influence from a fifth to three-fifths, smoothly, and holds beyond the Ninth', () => {
-    expect(influence(1)).toBeCloseTo(0.2);
-    expect(influence(2)).toBeCloseTo(0.2);
-    expect(influence(5)).toBeCloseTo(0.4);
-    expect(influence(8)).toBeCloseTo(0.6);
-    expect(influence(9)).toBeCloseTo(0.6);
-    expect(influence(30)).toBeCloseTo(0.6);
-    for (let round = 1; round < 12; round++) {
-      expect(influence(round + 1)).toBeGreaterThanOrEqual(influence(round));
-      expect(influence(round + 1) - influence(round)).toBeLessThan(0.1);
-    }
-  });
-
-  it('bounds every multiplier, never below 1, and keeps relics the least swayed', () => {
-    for (const kind of ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'] as const) {
-      expect(affinityMultiplier(kind, 0, 0)).toBe(1);
-      expect(affinityMultiplier(kind, 1, 1)).toBeLessThanOrEqual(WORKSHOP_CONFIG.cap);
-      expect(affinityMultiplier(kind, 0.5, 0.2)).toBeGreaterThan(1);
-    }
-    expect(affinityMultiplier('relic', 0.5, 0.3)).toBeLessThan(affinityMultiplier('stock', 0.5, 0.3));
-    expect(affinityMultiplier('stock', 0.5, 0.3)).toBeLessThan(affinityMultiplier('mastery', 0.5, 0.3));
-  });
-
-  it('favours what the practitioner uses, without ever shutting anything out', () => {
-    const leaning = doubleBuild();
-    // The same collection with no innate abilities, no relics, no mastery and no record.
-    const plainStones = (stones: GameState['bag']) => stones.map((stone) => ({ ...stone, intrinsic: 'stone' as const }));
-    const plain = {
-      ...leaning,
-      bag: plainStones(leaning.bag),
-      hand: plainStones(leaning.hand),
-      relics: [],
-      relicsAcquired: [],
-      mastery: visit(3).mastery,
-      affinity: emptyAffinity(),
-    };
-    const rolls = 1500;
-    const share = (state: GameState) => {
-      const studies = draws(state, rolls, 'mastery');
-      return { double: studies.filter((id) => id === 'double').length / studies.length, studies };
-    };
-    const leaned = share(leaning);
-    const neutral = share(plain);
-    // Nine studies, drawn evenly when nothing leans: about one in nine.
-    expect(neutral.double).toBeGreaterThan(0.075);
-    expect(neutral.double).toBeLessThan(0.15);
-    expect(leaned.double).toBeGreaterThan(neutral.double * 1.35);
-    // Never anything like a guarantee.
-    expect(leaned.double).toBeLessThan(0.45);
-    const report = inventoryReport(leaning).pools.mastery;
-    const strongest = report.reduce((best, row) => (row.multiplier > best.multiplier ? row : best));
-    // Rows name the study's kind first: "study double", "advanced double", "breakthrough double".
-    expect(strongest.id.split(' ')[1]).toBe('double');
-    // Even leaning hard, every study still turns up.
-    for (const id of FORMATION_IDS) expect(leaned.studies).toContain(id);
   });
 
   it('never moves rarity: the same stream rolls the same rarities, leaning or not', () => {
@@ -489,16 +554,18 @@ describe('the practitioner’s leanings', () => {
 });
 
 describe('the developer’s report', () => {
-  it('reads without drawing or changing anything', () => {
+  it('Playtest 8 · reads without drawing or changing anything', () => {
+    legacyPool();
     const state = { ...doubleBuild(22), money: 30 };
     const frozen = JSON.stringify(state);
     const report = inventoryReport(state);
     expect(JSON.stringify(state)).toBe(frozen);
     expect(report.measure).toBe(9);
-    expect(report.influence).toBeCloseTo(0.6);
-    expect(report.nextRestock).toBe(2);
+    expect(report.relicOdds.map(x => x.weight)).toEqual([35, 30, 25, 10]);
+    expect(report.stockOdds.map(x => x.weight)).toEqual([30, 35, 27, 8]);
+    expect(report.nextRestock).toBe(0);
     expect(report.bays).toHaveLength(4);
-    expect(report.pools.mastery.find((row) => row.id === 'study double')!.multiplier).toBeGreaterThan(1);
+    expect(report.pools.mastery.some(row => row.id === 'study double')).toBe(true);
     // Double Mill IV is ready for its First Breakthrough; Linked Mill I is not.
     expect(report.pools.mastery.some((row) => row.id === 'breakthrough double')).toBe(true);
     expect(report.pools.mastery.some((row) => row.id === 'breakthrough linked')).toBe(false);

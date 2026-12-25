@@ -79,7 +79,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
       k.part(cup, INK.brass, 1.1),
       k.tone('M23.2 31C23.2 29.6 26 28.8 29 28.5L28.6 36.4C27 36.3 26 36 25.4 35.6Z', INK.gilt, 0.7),
       k.shade('M34 28.6C36.6 28.9 38.8 29.6 38.8 31L36.6 35.6C35.8 36.1 34.6 36.4 33.4 36.6Z', 90, 1.1, 0.5),
-      k.part(pearl, INK.oxblood),
+      k.part(pearl, k.finish(INK.oxblood, 'ruby')),
       k.shade('M40.2 10.8A11.6 11.6 0 0 1 24.6 27.6A13.4 13.4 0 0 0 40.2 10.8Z', 50, 1.2, 0.5),
       k.tone(oval(26.4, 12.6, 4.4, 3.2), INK.bone, 0.2),
       k.line('M41 22.4C39.6 25.4 37 27.6 33.8 28.6', 0.6, INK.vellum, 0.6),
@@ -140,8 +140,8 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
     const liquid = 'M6.4 42H29.6A11.8 11.8 0 0 1 6.4 42Z';
     return [
       k.part(oval(18, 53.6, 10.4, 3.4), INK.umber, 1.1),
-      k.part(glass, INK.lacquer, 1.2),
-      k.tone(glass, INK.bone, 0.3),
+      k.part(glass, k.finish(INK.lacquer, 'glass'), 1.2),
+      k.tone(glass, k.finish(INK.bone, 'glass'), 0.3),
       k.tone(liquid, INK.lapis, 0.9),
       k.line('M6.8 42H29.2', 0.6, INK.bone, 0.6),
       k.glint('M7.4 38C8 33.6 10.6 30.4 13.6 29.2', 1.4),
@@ -350,7 +350,7 @@ export const DRAWINGS: Partial<Record<RelicId, RelicDraw>> = {
         iris(29.9, 32.9, 10.5, 1),
         '</g>',
         k.part(oval(35.4, 28.6, 12.4) + oval(35.4, 28.6, 11, 11, 1), INK.brass, 0.9),
-        k.tone(lens, INK.bone, 0.12),
+        k.tone(lens, k.finish(INK.bone, 'glass'), 0.12),
         k.glint('M26.6 23.4C28.2 20.4 31.4 18.6 34.6 18.4', 1.3),
         k.glint('M44 33.6C43.2 35.6 41.6 37.2 39.6 38', 0.7),
         k.part(oval(46.6, 20.2, 1.3) + oval(46.6, 20.2, 0.6, 0.6, 1), INK.brass, 0.6),

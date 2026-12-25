@@ -19,7 +19,7 @@ describe('balance lab practitioners', () => {
   it('play every action of every Measure, and shop between them', () => {
     const record = runCeiling(5, { board: 'classic', instrument: 'astrolabe' }, POLICIES.newcomer);
     expect(record.scores).toHaveLength(9);
-    expect(record.targets).toEqual(BALANCE.targets.slice(0, 8).concat(record.targets[8]));
+    expect(record.targets).toEqual(BALANCE.targets);
     expect(record.spent.reduce((sum, n) => sum + n, 0)).toBeGreaterThan(0);
     expect(record.scores.every((score) => score > 0)).toBe(true);
   });
@@ -48,6 +48,6 @@ describe('balance lab practitioners', () => {
     const at = (round: number, arm: string) => record.arms.find((entry) => entry.round === round && entry.arm === arm)!;
     expect(at(3, 'short-measure').given).toBe(at(3, 'clear').given - 3);
     expect(at(9, 'clear').target).toBe(BALANCE.targets[8]);
-    expect(at(9, 'hollow').target).toBe(BALANCE.hollowNinthTarget);
+    expect(at(9, 'hollow').target).toBe(BALANCE.targets[8]);
   });
 });
