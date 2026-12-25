@@ -121,7 +121,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .instrument {
-  --face: min(calc(100vh - 236px), calc(100vw - 640px), 820px);
+  --degree-row: 0px;
+  --face: min(calc(100vh - 236px - var(--degree-row)), calc(100vw - 640px), 820px);
   --flank: 236px;
   position: relative;
   display: grid;
@@ -137,6 +138,9 @@ button:focus-visible, select:focus-visible, input:focus-visible {
     inset 0 0 0 8px rgba(179, 138, 62, 0.45),
     10px 14px 0 rgba(23, 18, 13, 0.6);
 }
+
+/* The Degree or its Seal takes a row above the board, and the board gives it up, so the relic tray keeps its room below. */
+.instrument:has(.degree-live:not([hidden])) { --degree-row: 26px; }
 
 /* Pediment: two gauges and the crest. */
 .pediment {
@@ -3467,7 +3471,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 /* The case, opened: each relic at a size where its drawing can be read, with its rarity and its words. */
 .case-sheet { width: min(760px, 100%); }
 .case-tally { margin: 0 0 8px; font-family: var(--label); font-size: 15px; letter-spacing: 0.06em; }
-.case-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 18px; }
+.case-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px 18px; }
 .case-entry { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px dashed rgba(59, 42, 29, 0.35); }
 .case-entry .case-medal svg { width: 64px; height: 67px; display: block; }
 .case-entry h3 { margin: 2px 0 2px; font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--lacquer); }
@@ -3711,7 +3715,7 @@ body.debug-on .screen.cabinet-screen,
 body.debug-on .screen.desk { padding-right: 268px; }
 body.debug-on .screen.study { padding: 0; }
 body.debug-on .table { padding-right: 264px; }
-body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px), 820px); }
+body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)), calc(100vw - 920px), 820px); }
 
 /* ───────────── boards: every dial is the same craft ───────────── */
 
@@ -4259,7 +4263,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 
 
 @media (max-height: 760px) and (min-width: 1061px) {
-  .instrument { --face: min(calc(100vh - 270px), calc(100vw - 520px), 760px); }
+  .instrument { --face: min(calc(100vh - 270px - var(--degree-row)), calc(100vw - 520px), 760px); }
+  .instrument:has(.degree-live:not([hidden])) { --degree-row: 40px; }
+  /* The side columns are the taller here. The board keeps to the top beside them, so its tray has the room below. */
+  :root:not(.edition-engraved) .instrument .stage { align-items: start; }
   .pediment { height: 94px; }
   .crest { height: 120px; }
   .crest .wordmark { width: 250px; }
@@ -5653,8 +5660,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 /* An offer has no key of its own beside its words. */
 .relic-tray.cramped.asking > .tray-prompt:not(.tray-row:not(.waiting) + *) { grid-column: 1 / -1; }
 .relic-tray.cramped .tray-row { row-gap: 3px; }
-/* Four stones of the bag keep to one row beneath a board of 560px. */
-.relic-tray.cramped.stone-picker .choices .key { padding-inline: 10px; }
+/* Four stones of the bag keep to one row beneath a board of 540px. */
+.relic-tray.cramped.stone-picker { padding-inline: 8px; }
+.relic-tray.cramped.stone-picker .choices { column-gap: 5px; }
+.relic-tray.cramped.stone-picker .choices .key { padding-inline: 8px; }
 /* However many the choices, the painted tray stays between the keys on either side of the board. */
 @media (min-width: 1061px) {
   :root:not(.edition-engraved) .instrument .stage .relic-tray { max-width: min(760px, 100% + 28px); }
@@ -6183,6 +6192,7 @@ button.investment-stone:disabled { opacity: .55; }
 .reckon-purse b { white-space: nowrap; }
 @media (max-width: 560px) {
   .reckon-sheet:not(.case-sheet) { padding-inline: 12px; }
+  .reckon-sheet.case-sheet { padding-inline: 20px; }
   .reckon-sheet > .hand-eyebrow { padding-right: 54px; }
   .reckon-lines td.who { white-space: normal; }
   .reckon-lines td.how { width: auto; }

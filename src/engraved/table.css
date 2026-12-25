@@ -306,6 +306,8 @@
   :root.edition-engraved .relic-tray.asking .tray-prompt { flex: 1 1 210px; }
   :root.edition-engraved .relic-tray.asking .tray-controls .tray-row { display: flex; flex-wrap: wrap; justify-content: center; }
   :root.edition-engraved .relic-tray.asking > :is(.choices, .book-pages) { order: 1; flex: 1 0 100%; }
+  /* The other relics' keys come after the choices. */
+  :root.edition-engraved .relic-tray.asking > .tray-row.waiting { order: 2; flex: 1 0 100%; }
 
   /* Keep the selection and its controls together on short tables. */
   :root.edition-engraved .instrument .stage .relic-tray.stone-picker {

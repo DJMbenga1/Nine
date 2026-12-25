@@ -66,7 +66,26 @@ describe('the painted relic tray', () => {
   it('keeps the other relics’ keys behind the choices', () => {
     const [waiting] = sheet('style.css').filter((rule) => rule.selector.startsWith('.relic-tray.cramped > .tray-row.waiting'));
     expect(waiting.body).toContain('order: 3');
-    expect(read('view.ts')).toMatch(/row\(tray\.keys\.filter\(\(key\) => !own\.includes\(key\)\), ' waiting'\) \+ row\(own\)/);
+    const view = read('view.ts');
+    expect(view).toContain("const waiting = row(tray.keys.filter((key) => !own.includes(key)), ' waiting');");
+    expect(view).toContain('`${pages}${waiting}${row(own)}${prompt}${choices}`');
+    // The engraved tray scrolls as well, so there they are written after the choices, and stand after them.
+    expect(view).toMatch(/\$\{choices\}\$\{beside \? [^\n]+\$\{waiting\}`\n/);
+    const [choices, others] = [':is(.choices, .book-pages)', '.tray-row.waiting'].map((what) => Number(value('engraved/table.css', `:root.edition-engraved .relic-tray.asking > ${what}`, 'order')));
+    expect(others).toBeGreaterThan(choices);
+  });
+
+  it('keeps its room when a Degree takes a row above the board', () => {
+    const on = '.instrument:has(.degree-live:not([hidden]))';
+    expect(value('style.css', '.instrument', '--degree-row')).toBe('0px');
+    expect(sheet('style.css').find((rule) => rule.selector === on && !rule.media.length)!.body).toContain('--degree-row: 26px');
+    // On a short window the row is taller, and the board stands at the top beside the side columns.
+    expect(value('style.css', on, '--degree-row', 'max-height: 760px')).toBe('40px');
+    expect(value('style.css', ':root:not(.edition-engraved) .instrument .stage', 'align-items', '(max-height: 760px) and (min-width: 1061px)')).toBe('start');
+    const wide = sheet('style.css').filter((rule) => /(^|\s)\.instrument$/.test(rule.selector) && /--face:/.test(rule.body)
+      && (!rule.media.length || rule.media.some((one) => one.includes('(max-height: 760px) and (min-width: 1061px)'))));
+    expect(wide.length).toBeGreaterThanOrEqual(3);
+    for (const rule of wide) expect(rule.body).toMatch(/--face: min\(calc\(100vh - \d+px - var\(--degree-row\)\)/);
   });
 });
 
@@ -113,6 +132,19 @@ describe('The Firmament under the Omens nobody counts', () => {
 });
 
 describe('what ran over what', () => {
+  it('keeps the words of the opened case inside its frame on a phone', () => {
+    expect(value('style.css', '.case-list', 'grid-template-columns')).toContain('minmax(min(300px, 100%), 1fr)');
+    expect(value('style.css', '.reckon-sheet.case-sheet', 'padding-inline', 'max-width: 560px')).toBe('20px');
+  });
+
+  it('leaves a relic’s choice more of the engraved laboratory’s shelf when one row is set apart on it', () => {
+    const lab = ':root.edition-engraved .den[data-theme="lab"]';
+    const units = (selector: string) => ['top', 'max-height'].map((property) => parseFloat(value('engraved/workshop-sheet.css', selector, property)!.match(/calc\(([\d.]+) \* var\(--pu\)\)/)![1]));
+    const [full, one] = [units(`${lab} .with-bonus ~ .den-relics`), units(`${lab} .with-bonus:not(:has(.bonus-wares > :nth-child(3))) ~ .den-relics`)];
+    expect(one[0] + one[1]).toBe(full[0] + full[1]);
+    expect(one[1]).toBeGreaterThanOrEqual(42);
+  });
+
   it('fits two painted Omens and their rules in a window of 861 to 1107px', () => {
     const plate = '.omen-page.with-plate.together .omen-plate';
     const width = value('style.css', plate, 'width', '(min-width: 861px) and (max-width: 1107px)')!;
