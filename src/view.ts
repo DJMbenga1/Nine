@@ -889,6 +889,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     if (target.closest('[inert]')) return;
+    // The second click of a double-click lands on whatever the first one opened, and must not close it.
+    if (event.detail > 1 && /^(pause-)?backdrop$/.test(target.dataset.act ?? '')) return;
     if (target.dataset.act === 'pause-backdrop') {
       hooks.menu(null);
       return;
