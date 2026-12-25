@@ -48,12 +48,12 @@ The Delphic Tripod makes Reflection worth building around. These thirteen do the
 
 > Its nature is hidden. After the action in which it scores in a direct mill for the third time, it opens: it permanently gains +20 base value and becomes another rare or legendary nature.
 
-The seed and the stone decide what is inside, so a restart or a reload never changes it. A Geode cracks once for an action, however many lines it scores in. An Omen that silences its nature also stops it cracking. A small seal beside it counts them, such as 2/3, and they stay between Measures.
+The seed and the stone decide what is inside, so a restart or a reload never changes it. A Geode cracks once for an action, however many lines it scores in. An Omen that silences its nature also stops it cracking. A small seal beside it counts them, such as 2/3, and they stay between Measures. The crystals in the stone stand taller with each.
 
 ## Chimera
 
 > Each Measure it takes a different nature, with that nature’s ability, until the Measure ends. You learn which when the Measure begins.
 
-A Chimera wears each nature once before any returns. It plays, scores and answers relics as the nature it wears. A small “?” and its name, such as Chimera (Gold), tell it apart from a true one. In the Workshop it is a Chimera again. Beginning the Measure again gives the same nature.
+A Chimera wears each nature once before any returns. It plays, scores and answers relics as the nature it wears. A small “?” and its name, such as Chimera (Gold), tell it apart from a true one, and it keeps its scales under whatever it wears. In the Workshop it is a Chimera again. Beginning the Measure again gives the same nature.
 
 A stone that becomes a Chimera in the middle of a Measure takes its first nature when the next one begins.

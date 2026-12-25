@@ -23,7 +23,7 @@ import { collection } from './affinity';
 import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_IDS, SPECIAL_TYPES, STUDY_PRICES, STUDY_WEIGHTS, ENGRAVING_DEFS, hasEnhancement, inscriptionPrice, relicOfferWeights, relicPrice } from './defs';
 import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
-import { rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
+import { openNatures, rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { nextInt, nextRng } from './rng';
 import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
@@ -165,7 +165,7 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
   const free = (id: string) => !taken.has(`${kind}:${id}`);
   if (kind === 'stock') {
     return (Object.keys(TYPE_WEIGHTS) as Rarity[]).flatMap(rarity =>
-      TYPE_WEIGHTS[rarity].map(({ id }) => ({ id, rarity })));
+      openNatures(rarity, state.pool?.natures).map(({ id }) => ({ id, rarity })));
   }
   if (kind === 'relic') {
     if (taken.has(RELIC_BAY_FULL)) return [];
@@ -264,7 +264,7 @@ function drawWare(
   stoneId: string,
 ): { rng: Rng; id: string; study?: StudyKind; stone?: { stone: Stone; price: number } } {
   if (kind === 'stock') {
-    const stock = rollStockStone(rng, stoneId, state.round);
+    const stock = rollStockStone(rng, stoneId, state.round, state.pool?.natures);
     return { rng: stock.rng, id: stock.stone.intrinsic!, stone: stock };
   }
   let cursor = rng;

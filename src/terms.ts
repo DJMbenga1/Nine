@@ -102,7 +102,7 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Color', means: 'Red, blue, green or prismatic. Red, blue and green are the ordinary colors.' },
       { term: 'Wild', means: 'Counts as any one color in a mill. A prismatic stone is always wild.' },
-      { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember, Trickster, Mirror, Moonstone, Malachite, Crown, Void, Geode, Chimera, Eternal, Phantom or Eclipse. Every nature but Stone has an ability.' },
+      { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember and the rest of the Stones chapter. Every nature but Stone has an ability.' },
       { term: 'Charge', means: 'What a Moonstone gathers from slides that form no mill, two at most. Its next direct mill spends them all.' },
       { term: 'Plain Stone', means: 'A stone whose nature is Stone.' },
       { term: 'Changing a nature', means: 'When a relic gives a stone a new nature, choose a plain Stone of an ordinary color. The Undertome also accepts prismatic Stones. A starting relic chooses automatically, favoring a color you have at least three of, then the lowest base value.' },

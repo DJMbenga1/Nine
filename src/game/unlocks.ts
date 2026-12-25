@@ -2,8 +2,8 @@
  * What an Attempt may be dealt, and what opens more of it.
  *
  * A player on the ladder starts with the Classic board, the Astrolabe, a hundred relics, seven
- * inscriptions and seven engravings. Deeds open boards and devices, one at a time and slowly. Every other
- * ware waits on a feat of its own, and an Attempt finds three of them at most. The game never says how a
+ * inscriptions, seven engravings and every nature but two. Deeds open boards, devices and those two
+ * natures, one at a time and slowly. Every other ware waits on a feat of its own, and an Attempt finds three of them at most. The game never says how a
  * locked thing is opened, only what was done once it is.
  *
  * An Attempt carries the lists it was dealt from (`GameState.pool`), so opening something changes nothing
@@ -12,13 +12,17 @@
  * the ladder existed.
  */
 import { achieved, tallyOf, type FeatKind } from './feats';
-import { HIS_RELICS } from './relics';
-import type { BoardId, EngravingId, GameState, InstrumentId, Pool, RelicId, StoneType } from './types';
+import { INTRINSIC_IDS } from './intrinsic';
+import { HIS_RELICS, relicNatureGift } from './relics';
+import type { BoardId, EngravingId, GameState, InstrumentId, IntrinsicId, Pool, RelicId, StoneType } from './types';
 
 export const DEEDS = [
-  'measure-6', 'ninth', 'devices-2', 'devices-3', 'degree-2', 'degree-3', 'degree-5', 'degree-7', 'degree-8', 'degree-9', 'black-sun',
+  'measure-6', 'ninth', 'devices-2', 'devices-3', 'degree-2', 'degree-3', 'degree-5', 'degree-7', 'degree-8', 'degree-9', 'degree-12', 'degree-15', 'black-sun',
 ] as const;
 export type Deed = typeof DEEDS[number];
+
+/** The natures of the high Degrees, which the ladder keeps back. */
+const LATE_NATURES: readonly IntrinsicId[] = ['geode', 'chimera'];
 
 /** 40 common, 38 uncommon, 18 rare and 4 legendary. The First Lesson's gifts are all among them. */
 export const STARTING_POOL: Pool = {
@@ -47,6 +51,7 @@ export const STARTING_POOL: Pool = {
   ],
   inscriptions: ['golden', 'ruby', 'mercury', 'jasper', 'prism', 'quartz', 'amethyst'],
   engravings: ['forge', 'bell', 'spring', 'prismatic', 'pyre', 'whirlpool', 'orchard'],
+  natures: INTRINSIC_IDS.filter(id => !LATE_NATURES.includes(id)),
 };
 
 export interface Rung {
@@ -55,6 +60,7 @@ export interface Rung {
   words: string;
   board?: BoardId;
   device?: InstrumentId;
+  nature?: IntrinsicId;
   /** The painted edition. */
   painted?: true;
   /** Left out of the cabinet and the Codex until it is open. */
@@ -72,10 +78,12 @@ export const LADDER: readonly Rung[] = [
   { deed: 'degree-7', words: 'winning at Degree VII', board: 'ascetic' },
   { deed: 'degree-8', words: 'winning at Degree VIII', device: 'reckoner' },
   { deed: 'degree-9', words: 'winning at Degree IX', painted: true },
+  { deed: 'degree-12', words: 'winning at Degree XII', nature: 'geode' },
+  { deed: 'degree-15', words: 'winning at Degree XV', nature: 'chimera' },
   { deed: 'black-sun', words: 'letting the ninth fire go out', board: 'fractured', unlisted: true },
 ];
 
-type WareKind = keyof Pool;
+type WareKind = 'relics' | 'inscriptions' | 'engravings';
 /** Relics, inscriptions and engravings share some ids, so a find is kept under both its kind and its id. */
 export type FindKey = `${WareKind}:${string}`;
 
@@ -184,12 +192,15 @@ export interface Opened {
 
 export function openedBy(deeds: ReadonlySet<Deed>, found: ReadonlySet<string> = new Set()): Opened {
   const rungs = LADDER.filter(rung => deeds.has(rung.deed));
+  const natures = [...STARTING_POOL.natures!, ...rungs.flatMap(rung => rung.nature ?? [])];
+  /** A relic that comes with a stone of a nature still locked waits for it, found or not. */
+  const waits = (id: RelicId) => { const gift = relicNatureGift(id); return !!gift && !natures.includes(gift.nature); };
   const wares = <K extends WareKind>(kind: K) =>
     [...STARTING_POOL[kind], ...FINDS.filter(find => find.kind === kind && found.has(find.key)).map(find => find.id)] as unknown as Pool[K];
   return {
     boards: ['classic', ...rungs.flatMap(rung => rung.board ?? [])],
     devices: ['astrolabe', ...rungs.flatMap(rung => rung.device ?? [])],
-    pool: { relics: wares('relics'), inscriptions: wares('inscriptions'), engravings: wares('engravings') },
+    pool: { relics: wares('relics').filter(id => !waits(id)), inscriptions: wares('inscriptions'), engravings: wares('engravings'), natures },
     painted: rungs.some(rung => rung.painted),
   };
 }
@@ -203,5 +214,5 @@ export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'b
   return [...(kept >= 6 ? ['measure-6' as const] : []), ...(won ? ['ninth' as const] : []), ...(dark ? ['black-sun' as const] : [])];
 }
 
-export const inPool = (state: Pick<GameState, 'pool'>, kind: keyof Pool, id: string): boolean =>
+export const inPool = (state: Pick<GameState, 'pool'>, kind: WareKind, id: string): boolean =>
   state.pool ? (state.pool[kind] as readonly string[]).includes(id) : kind !== 'relics' || !(HIS_RELICS as readonly string[]).includes(id);

@@ -245,10 +245,10 @@ export const INTRINSIC_SIGILS: Record<IntrinsicId, Prim[]> = {
   ],
   eternal: [C(8.2, 12, 5.2), C(15.8, 12, 5.2), D(12, 12, 1)],
   malachite: [P(12, 2, 21, 10, 12, 22, 3, 10), P(12, 7, 16, 11, 12, 16, 8, 11), D(12, 11, 1)],
-  // A sealed nodule, split by one crack, with a glint of crystal in it.
-  geode: [P(9, 3, 16, 3.5, 21, 9, 20, 17, 14, 21, 7, 20, 3, 14, 4, 7), O(10, 4, 13, 8, 9.5, 12, 14, 15, 12, 20), D(16.5, 10, 1.2)],
-  // Three heads on three necks from one body: a lion, a goat and a serpent.
-  chimera: [O(12, 21, 7, 16, 5, 9), O(12, 21, 12, 7), O(12, 21, 17, 16, 19, 9), C(4.8, 6.4, 2.5), P(9.6, 7, 9, 2.4, 12, 4.4, 15, 2.4, 14.4, 7), P(17, 8.6, 19.2, 3.8, 21.6, 8.6), O(8, 21, 16, 21)],
+  // A nodule with its top knocked off, and three crystals standing in it.
+  geode: [P(2.5, 14, 7.5, 15.5, 12, 14, 16.5, 15.5, 21.5, 14, 19, 20.5, 12, 22, 5, 20.5), O(8.5, 14, 8.5, 6.5, 12, 2, 15.5, 6.5, 15.5, 14), L(12, 2, 12, 14), O(6, 14.5, 3.5, 9, 5, 6, 8.5, 9), O(18, 14.5, 20.5, 9, 19, 6, 15.5, 9)],
+  // One face for three beasts: a lion's, with a goat's horns and a serpent under the chin.
+  chimera: [P(8, 8, 16, 8, 17.5, 12, 15, 17, 9, 17, 6.5, 12), O(8, 8, 6.5, 4, 2, 3.5, 2.5, 7), O(16, 8, 17.5, 4, 22, 3.5, 21.5, 7), D(9.8, 11.4, 1), D(14.2, 11.4, 1), L(10.8, 14.4, 13.2, 14.4), O(4, 17, 7, 21, 15, 21.5, 18.5, 18, 21, 16)],
   // A crescent moon, and the two marks it gathers.
   moonstone: [P(...crescent(10.5, 12, 8.4, 4.2)), D(19.5, 8, 1.3), D(19.5, 16, 1.3)],
   // A dark disk with its corona: the light around what it has taken in.

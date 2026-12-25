@@ -2,12 +2,14 @@ import { HIS_RELICS } from '../src/game/relics';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { catalog } from '../src/folios';
+import { codexMarkup } from '../src/view';
 import { firstLesson, lessonOffers } from '../src/lesson';
 import { emptyBook } from '../src/keeperBook';
 import { createPlaylog } from '../src/playlog';
 import { BOARD_IDS } from '../src/game/boards';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, STONE_DEFS, availableRelic } from '../src/game/defs';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
+import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { KEEPSAKES, buyRelic, createRun, drawKeepsake, leaveShop, restockShop, setTarget } from '../src/game/game';
 import { eligibleRelic, inventoryReport, openInventory } from '../src/game/workshop';
 import { DEEDS, FINDS, LADDER, STARTING_POOL, deedsIn, findsIn, openedBy } from '../src/game/unlocks';
@@ -32,6 +34,26 @@ function memory(entries: Record<string, string> = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the ladder', () => {
+  it('keeps the Geode and the Chimera, with the relics that bring one, for the high Degrees', () => {
+    const late = LADDER.filter(rung => rung.nature);
+    expect(late.map(rung => rung.nature)).toEqual(['geode', 'chimera']);
+    for (const { deed } of late) {
+      const degree = Number(deed.replace('degree-', ''));
+      expect(degree).toBeGreaterThanOrEqual(9);
+      expect(degree).toBeLessThanOrEqual(18);
+    }
+    // Finding The Assayer's Hammer is not enough: it hands over a Geode, so it waits for one.
+    const found = new Set(['relics:the-assayers-hammer', 'relics:the-bestiary']);
+    const at = (...deeds: (typeof DEEDS)[number][]) => openedBy(new Set(deeds), found).pool;
+    expect(at().natures).toEqual(STARTING_POOL.natures);
+    expect(at().relics).toEqual(STARTING_POOL.relics);
+    expect(at('degree-12').natures).toContain('geode');
+    expect(at('degree-12').natures).not.toContain('chimera');
+    expect(at('degree-12').relics.filter(id => !STARTING_POOL.relics.includes(id))).toEqual(['the-assayers-hammer']);
+    expect(sorted(at('degree-12', 'degree-15').natures!)).toEqual(sorted(INTRINSIC_IDS));
+    expect(at('degree-12', 'degree-15').relics).toContain('the-bestiary');
+  });
+
   it('starts with a hundred relics in the planned mix, seven inscriptions and seven engravings', () => {
     const count = (rarity: string) => STARTING_POOL.relics.filter(id => RELIC_DEFS[id].rarity === rarity).length;
     expect(['common', 'uncommon', 'rare', 'legendary'].map(count)).toEqual([40, 38, 18, 4]);
@@ -45,6 +67,7 @@ describe('the ladder', () => {
     expect(sorted([...everything.pool.relics, ...HIS_RELICS])).toEqual(sorted(RELIC_IDS));
     expect(sorted(everything.pool.inscriptions)).toEqual(sorted(SPECIAL_TYPES));
     expect(sorted(everything.pool.engravings)).toEqual(sorted(ENGRAVING_IDS));
+    expect(sorted(everything.pool.natures!)).toEqual(sorted(INTRINSIC_IDS));
     expect(sorted(everything.boards)).toEqual(sorted(BOARD_IDS));
     expect(sorted(everything.devices)).toEqual(sorted(INSTRUMENT_IDS));
     expect(everything.painted).toBe(true);
@@ -82,14 +105,17 @@ describe('the ladder', () => {
 describe('an Attempt’s pool', () => {
   it('deals only open wares, from the starting relic to the Omen’s rewards', () => {
     const { relics, inscriptions, engravings } = STARTING_POOL;
+    const natures = STARTING_POOL.natures!;
     for (let seed = 1; seed <= 60; seed++) {
       let state = createRun(seed, { pool: STARTING_POOL });
       expect(relics).toContain(state.startingRelic);
+      for (const stone of [...state.bag, ...state.hand]) expect(natures).toContain(stone.intrinsic);
       for (let round = 1; round < 9; round++) {
         state = setTarget({ ...state, money: 90, relics: ['smuggler', 'cabinet', ...state.relics.filter(id => id !== 'smuggler' && id !== 'cabinet')], challenge: { ...state.challenge, extraRelics: 2 } }, 0);
         for (let visit = 0; visit < 3; visit++) {
           const shop = state.shop!;
           for (const offer of [...shop.relics, ...(shop.bonus ?? [])]) expect(relics).toContain(offer.id);
+          for (const offer of shop.stock) expect(natures).toContain(offer.stone.intrinsic);
           for (const offer of shop.stones) expect(inscriptions).toContain(offer.type);
           for (const offer of shop.engravings) expect(engravings).toContain(offer.id);
           if (shop.relics.length) state = buyRelic(state, 0).state;
@@ -101,9 +127,24 @@ describe('an Attempt’s pool', () => {
     }
   });
 
+  it('deals a Geode and a Chimera once they are open, and to an Attempt from before they were locked', () => {
+    const { natures: _, ...before } = STARTING_POOL;
+    for (const pool of [everything.pool, before]) {
+      const dealt = new Set<string | undefined>();
+      for (let seed = 1; seed <= 400; seed++) {
+        const run = createRun(seed, { pool, keepsakes: false });
+        for (const stone of [...run.bag, ...run.hand]) dealt.add(stone.intrinsic);
+        for (const offer of openInventory(setTarget(run, 0)).shop!.stock) dealt.add(offer.stone.intrinsic);
+      }
+      expect(dealt).toContain('geode');
+      expect(dealt).toContain('chimera');
+    }
+  });
+
   it('leaves the complete edition’s seeds alone', () => {
-    const full = { relics: RELIC_IDS.filter(id => !HIS_RELICS.includes(id)), inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS };
+    const full = { relics: RELIC_IDS.filter(id => !HIS_RELICS.includes(id)), inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS, natures: INTRINSIC_IDS };
     for (let seed = 1; seed <= 25; seed++) {
+      expect(createRun(seed, { pool: full }).bag).toEqual(createRun(seed).bag);
       expect(drawKeepsake(seed, full)).toBe(drawKeepsake(seed));
       const plain = setTarget(createRun(seed), 0);
       expect(plain.pool).toBeUndefined();
@@ -132,6 +173,12 @@ describe('an Attempt’s pool', () => {
     expect(inventoryReport(setTarget(loaded, 0)).pools.engraving.map(ware => ware.id)).not.toContain('echo');
     expect(saveAttempt({ ...saved, game: { ...game, pool: { ...STARTING_POOL, relics: ['no-such-relic'] } } as unknown as GameState })).toBe(true);
     expect(loadAttempt()).toBeNull();
+    expect(saveAttempt({ ...saved, game: { ...game, pool: { ...STARTING_POOL, natures: ['no-such-nature'] } } as unknown as GameState })).toBe(true);
+    expect(loadAttempt()).toBeNull();
+    // An Attempt from before natures were locked still opens, and is dealt them all.
+    const { natures: _, ...before } = STARTING_POOL;
+    expect(saveAttempt({ ...saved, game: { ...game, pool: before } })).toBe(true);
+    expect(loadAttempt()!.game.pool).toEqual(before);
   });
 });
 
@@ -193,6 +240,12 @@ describe('the profile', () => {
     expect(ladder.unseen.size).toBe(0);
     // Once only: later Attempts have to find their own.
     expect(loadLadder(true, { ...emptyBook(), wins: 9, losses: 9 }).finds.size).toBe(15);
+    for (const [degree, natures] of [[11, []], [12, ['geode']], [18, ['geode', 'chimera']]] as const) {
+      memory({ 'ninefold-degrees-v1': JSON.stringify({ 'classic/astrolabe': degree }) });
+      const high = loadLadder(true, emptyBook());
+      expect(opened(high)!.pool.natures!.filter(id => !STARTING_POOL.natures!.includes(id))).toEqual(natures);
+      expect(high.unseen.size).toBe(0);
+    }
     const none = { marks: {}, rooms: [] };
     expect(deedsBefore(none, emptyBook())).toEqual([]);
     expect(deedsBefore({ marks: {}, rooms: ['automaton'] }, emptyBook())).toEqual(['measure-6']);
@@ -246,8 +299,9 @@ describe('the Codex on the ladder', () => {
   it('shows locked pieces as ???, and never says how to open them', () => {
     // The bell by the board is listed with the devices, but it is not one and is never locked.
     const named = (key: string) => book[key].entries.filter(entry => !entry.secret && entry.act?.act !== 'bell-tag').length;
-    expect([named('relics'), named('inscriptions'), named('engravings'), named('boards'), named('devices')]).toEqual([100, 7, 7, 1, 1]);
-    for (const key of ['relics', 'inscriptions', 'engravings', 'boards', 'devices']) {
+    expect([named('relics'), named('stones'), named('inscriptions'), named('engravings'), named('boards'), named('devices')]).toEqual([100, 13, 7, 7, 1, 1]);
+    expect(JSON.stringify([book, codexMarkup([], openedBy(new Set()))])).not.toMatch(/Geode|Chimera/);
+    for (const key of ['relics', 'stones', 'inscriptions', 'engravings', 'boards', 'devices']) {
       for (const entry of book[key].entries.filter(e => e.secret)) {
         expect(entry).toMatchObject({ name: '???', rule: '', locked: true });
         expect(entry.note ?? entry.margin ?? entry.mark).toBeUndefined();

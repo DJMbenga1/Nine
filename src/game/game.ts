@@ -82,6 +82,7 @@ import type {
   FormationId,
   MasteryGrant,
   Motion,
+  IntrinsicId,
   NatureGift,
   PracticeGain,
   RelicGain,
@@ -133,7 +134,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   const boardId = options.board ?? 'classic';
   const instrumentId = options.instrument ?? 'astrolabe';
   const geometry = boardOf(boardId);
-  const opened = startingStones({ state: normalized });
+  const opened = startingStones({ state: normalized }, options.pool?.natures);
   const challenge: ChallengeState = {
     enabled: options.challenges ?? true,
     schedule: [null, null, null],
@@ -2175,7 +2176,7 @@ function updateSchedule(state: GameState, change: Partial<Pick<ChallengeState, '
   return next;
 }
 
-function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
+function startingStones(rng: Rng, natures?: readonly IntrinsicId[]): { rng: Rng; stones: Stone[] } {
   const picked = weightedIndex(rng, BALANCE.startingBags.map((row) => row.weight));
   const row = BALANCE.startingBags[picked.index];
   const colors = shuffle(picked.rng, [...COLORS]);
@@ -2188,7 +2189,7 @@ function startingStones(rng: Rng): { rng: Rng; stones: Stone[] } {
   let cursor = colors.rng;
   for (const color of COLORS) {
     for (let i = 0; i < countOf[color]; i++) {
-      const rolled = rollIntrinsic(cursor);
+      const rolled = rollIntrinsic(cursor, natures);
       cursor = rolled.rng;
       stones.push({
         id: `s${String(n).padStart(2, '0')}`,

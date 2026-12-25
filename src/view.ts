@@ -5746,10 +5746,10 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
     return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
   };
   const colors: Color[] = ['red', 'blue', 'green'];
-  const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
+  const natures = INTRINSIC_IDS.filter((id) => open?.pool.natures?.includes(id) ?? true).map((id, i) => codexEntry(
     stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
     INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
-  const listed = (kind: keyof Opened['pool'], id: string) => !open || (open.pool[kind] as readonly string[]).includes(id);
+  const listed = (kind: 'relics' | 'inscriptions' | 'engravings', id: string) => !open || (open.pool[kind] as readonly string[]).includes(id);
   const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special && listed('inscriptions', type)).map((type, i) => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
     STONE_DEFS[type].name, STONE_DEFS[type].ability + (stacking() && !repeatCut(type) ? ' Once per stone.' : ''), INSCRIPTION_FLAVOR[type], '$' + inscriptionPrice(type))).join('');

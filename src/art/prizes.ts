@@ -74,9 +74,10 @@ const letter = g('rotate(-9)', path('M-54 -33H54V34H-54Z', white, black, 2.4) + 
 const inset = (x: number, y: number, w: number, h: number, art: string) =>
   `<svg x="${x}" y="${y}" width="${w}" height="${h}">${art}</svg>`;
 
-function openedDie({ board, device }: Rung) {
+function openedDie({ board, device, nature }: Rung) {
   if (board) return inset(-48, -48, 96, 96, boardPlate(boardOf(board)));
   if (device) return inset(-60, -44, 120, 88, egDevice(device, 'prize-device'));
+  if (nature) return inset(-50, -50, 100, 100, stoneSvg({ id: `prize-${nature}`, color: nature === 'geode' ? 'blue' : 'red', type: 'ordinary', intrinsic: nature }, 'stone-art', true));
   return inset(-56, -56, 112, 112, relicMedallion('painter'));
 }
 

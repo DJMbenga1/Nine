@@ -1140,6 +1140,8 @@ export interface Pool {
   relics: readonly RelicId[];
   inscriptions: readonly StoneType[];
   engravings: readonly EngravingId[];
+  /** Absent in an Attempt saved before natures were on the ladder: it is dealt them all. */
+  natures?: readonly IntrinsicId[];
 }
 
 export interface GameState {

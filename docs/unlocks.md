@@ -1,10 +1,10 @@
 # The unlock ladder
 
-Desktop builds start a new player with the Classic board, the Astrolabe, 100 relics, 7 inscriptions and 7 engravings. The web version stays complete. Add `?ladder` to its address to try the ladder there. Wins already in that browser count, so use a private window to start from nothing.
+Desktop builds start a new player with the Classic board, the Astrolabe, 100 relics, 7 inscriptions, 7 engravings and 13 of the 15 natures. The web version stays complete. Add `?ladder` to its address to try the ladder there. Wins already in that browser count, so use a private window to start from nothing.
 
 The game never says how to open anything. A locked piece is a silhouette marked **???**, and so is a Workshop room in Settings that has not been earned. The medal says what was done, once it is done. **This page gives everything away.**
 
-## Boards and devices
+## Boards, devices and natures
 
 | Deed | Opens |
 |---|---|
@@ -18,7 +18,11 @@ The game never says how to open anything. A locked piece is a silhouette marked 
 | Win at Degree VII | The Ascetic |
 | Win at Degree VIII | The Reckoner |
 | Win at Degree IX | The painted edition |
+| Win at Degree XII | The Geode |
+| Win at Degree XV | The Chimera |
 | A secret ([secrets](secrets.md)) | The Fractured, which is not listed until it is open |
+
+A locked nature is never in the starting bag or on the Workshop's shelf, and the Codex shows it as **???**. The Assayer's Hammer hands over a Geode and The Bestiary a Chimera, so each waits for its nature even if it has been found.
 
 ## Relics, inscriptions and engravings
 
@@ -30,7 +34,7 @@ The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they 
 
 - **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. A file from a later version is read but never overwritten.
 - **Older saves.** `ninefold-degrees-v1` and `ninefold-workshops` are still read and no longer written. Earlier wins and rooms are credited with their deeds. The first time a file without finds is read, each Attempt in the Shopkeeper's record is credited with three, the easiest first. Neither is announced.
-- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything, so web seeds and older saves are unchanged.
+- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything, so web seeds and older saves are unchanged. An Attempt saved before natures were locked has none listed, and is dealt them all.
 - **Seeds.** The same seed deals differently from different pools. A seed shared between two players matches only if they have opened the same things.
 
 Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and The Master Engraver) are off under the standard balance. They have feats like the rest, so finding one changes nothing until that preset does.

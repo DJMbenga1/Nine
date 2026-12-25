@@ -217,17 +217,22 @@ export function rarityOf(id: IntrinsicId): Rarity {
   return INTRINSIC_DEFS[id].rarity;
 }
 
+/** The natures of one rarity that can be dealt: all of them, or those `open` on the ladder. */
+export function openNatures(rarity: Rarity, open?: readonly IntrinsicId[]): readonly { id: IntrinsicId; weight: number }[] {
+  return open ? TYPE_WEIGHTS[rarity].filter(({ id }) => open.includes(id)) : TYPE_WEIGHTS[rarity];
+}
+
 /** A starting stone's nature, rolled at the rarities of the balance in play (out of 1000 in the default). */
-export function rollIntrinsic(rng: Rng): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
+export function rollIntrinsic(rng: Rng, open?: readonly IntrinsicId[]): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
   const rarity = weighted(rng, BALANCE.startingNatures);
-  const picked = weighted(rarity.rng, TYPE_WEIGHTS[rarity.item.rarity]);
+  const picked = weighted(rarity.rng, openNatures(rarity.item.rarity, open));
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }
 
-export function rollStockStone(rng: Rng, id: string, round = 1): { rng: Rng; stone: Stone; price: number } {
+export function rollStockStone(rng: Rng, id: string, round = 1, open?: readonly IntrinsicId[]): { rng: Rng; stone: Stone; price: number } {
   const rarity = weighted(rng, stockOfferWeights(round));
   // Advance past the retired affinity roll so the next hand (including the First Lesson) keeps its seed.
-  const picked = weighted(nextRng(rarity.rng).rng, TYPE_WEIGHTS[rarity.item.rarity]);
+  const picked = weighted(nextRng(rarity.rng).rng, openNatures(rarity.item.rarity, open));
   const color = rollShopColor(picked.rng);
   return {
     rng: color.rng,

@@ -145,7 +145,8 @@ function validPool(pool: Pool): boolean {
   return [pool?.relics, pool?.inscriptions, pool?.engravings].every(Array.isArray)
     && pool.relics.every(id => RELIC_IDS.includes(id))
     && pool.inscriptions.every(id => SAVED_STONE_TYPES.includes(id))
-    && pool.engravings.every(id => Object.hasOwn(ENGRAVING_DEFS, id));
+    && pool.engravings.every(id => Object.hasOwn(ENGRAVING_DEFS, id))
+    && (pool.natures === undefined || (Array.isArray(pool.natures) && pool.natures.every(id => INTRINSIC_IDS.includes(id))));
 }
 
 // A damaged receipt should cost only its replay, even if the other record

@@ -6,6 +6,7 @@ import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import type { EngravingId, GameState, RelicId, StoneType } from './game/types';
 import { featWords } from './game/feats';
+import { INTRINSIC_DEFS } from './game/intrinsic';
 import { FINDS, LADDER, type Find, type Rung } from './game/unlocks';
 import { leaves } from './keeperBook';
 import { THEME_INFO, WORKSHOP_THEMES, type WorkshopTheme } from './themes';
@@ -30,7 +31,8 @@ const forDoing = (words: string) => `For ${words}`;
 /** What one deed on the ladder opened. */
 function openedPrize(rung: Rung): Prize {
   const [what, title] = rung.board ? ['Board', boardOf(rung.board).name]
-    : rung.device ? ['Device', INSTRUMENT_DEFS[rung.device].name] : ['Edition', 'The painted edition'];
+    : rung.device ? ['Device', INSTRUMENT_DEFS[rung.device].name]
+    : rung.nature ? ['Nature', INTRINSIC_DEFS[rung.nature].name] : ['Edition', 'The painted edition'];
   return { kind: 'opened', rung, label: `${what} unlocked`, title, detail: forDoing(rung.words) + (rung.painted ? '. Open it from Settings' : '') };
 }
 
@@ -40,7 +42,7 @@ function foundPrize(find: Find): Prize {
   return { kind: 'found', find, label: `${what} unlocked`, title, detail: forDoing(featWords(find.feat, find.n)) };
 }
 
-/** Finds first, then the boards and devices, which are rarer. */
+/** Finds first, then what the deeds opened, which is rarer. */
 const openedPrizes = (ids: readonly string[]): Prize[] => [
   ...FINDS.filter(find => ids.includes(find.key)).map(foundPrize),
   ...LADDER.filter(rung => ids.includes(rung.deed)).map(openedPrize),

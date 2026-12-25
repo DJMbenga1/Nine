@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handCard, instrumentStatus, tipHtml, wildSource, type Model } from '../src/view';
+import { stoneSvg } from '../src/art/stones';
 import { stone } from './helpers';
 
 const hand = [
@@ -62,5 +63,17 @@ describe('Reading stones in the hand', () => {
     expect(wildSource(quiet, hand[3], 0)).toBe('point');
     expect(wildSource(quiet, hand[1], 1)).toBe('tourmaline');
     expect(wildSource(quiet, hand[1], 2)).toBe('');
+  });
+});
+
+describe('The Geode and the Chimera', () => {
+  const art = (over: object) => stoneSvg({ id: 'same', color: 'blue', type: 'ordinary', ...over }).replace(/ id="[^"]*"|url\(#[^)]*\)/g, '');
+  it('shows how far a Geode has cracked', () => {
+    const drawn = [0, 1, 2].map(cracks => art({ intrinsic: 'geode', cracks }));
+    expect(new Set(drawn).size).toBe(3);
+    expect(art({ intrinsic: 'geode' })).toBe(drawn[0]);
+  });
+  it('keeps the Chimera’s scales under the nature it wears', () => {
+    expect(art({ intrinsic: 'gold', chimera: true })).not.toBe(art({ intrinsic: 'gold' }));
   });
 });

@@ -110,7 +110,7 @@ function deedsFromMarks(marks: Marks): Deed[] {
   return [
     ...(best >= 0 ? ['measure-6', 'ninth'] as const : []),
     ...([2, 3] as const).filter(n => devices >= n).map(n => `devices-${n}` as const),
-    ...([2, 3, 5, 7, 8, 9] as const).filter(degree => best >= degree).map(degree => `degree-${degree}` as const),
+    ...([2, 3, 5, 7, 8, 9, 12, 15] as const).filter(degree => best >= degree).map(degree => `degree-${degree}` as const),
   ];
 }
 

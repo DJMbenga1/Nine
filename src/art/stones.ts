@@ -42,6 +42,10 @@ export interface StoneLike {
   baseValue?: number;
   intrinsic?: IntrinsicId;
   rarity?: Rarity;
+  /** How far a sealed Geode has cracked. */
+  cracks?: number;
+  /** A Chimera, wearing the nature in `intrinsic`. */
+  chimera?: boolean;
 }
 
 /** A Reuleaux triangle, point up: three arcs, each centred on the opposite corner. */
@@ -331,16 +335,12 @@ function natureMaterial(innate: IntrinsicId, clip: string, r: Rand): string {
     </g>`;
   }
   if (innate === 'geode') {
-    return `<g clip-path="url(#${clip})" fill="none" stroke-linejoin="round">
-      <path d="M18 6L26 20L20 30L35 35L30 46L42 60" stroke="${INK.lacquer}" stroke-width="4" opacity=".6"/>
-      <path d="M18 6L26 20L20 30L35 35L30 46L42 60" stroke="${INK.bone}" stroke-width="1.6" opacity=".8"/>
+    return `<g clip-path="url(#${clip})" fill="none">
+      <path d="${roughCircle(32, 32, 17, r, 0.5, 20)}" stroke="${INK.lacquer}" stroke-width="1.6" opacity=".35"/>
+      <path d="${roughCircle(32, 32, 14.4, r, 0.5, 20)}" stroke="${INK.bone}" opacity=".4"/>
     </g>`;
   }
-  if (innate === 'chimera') {
-    return `<g clip-path="url(#${clip})" fill="none" stroke="${INK.lacquer}" opacity=".35">
-      <path d="M8 20Q12 26 16 20T24 20T32 20T40 20T48 20T56 20M4 32Q8 38 12 32T20 32T28 32T36 32T44 32T52 32T60 32M8 44Q12 50 16 44T24 44T32 44T40 44T48 44T56 44"/>
-    </g>`;
-  }
+  if (innate === 'chimera') return `<g clip-path="url(#${clip})">${scales(false)}</g>`;
   if (innate === 'moonstone') {
     const sheen = roughArc(30, 34, 15, 200, 330, r, 0.25);
     return `<g clip-path="url(#${clip})" class="moon-sheen">
@@ -594,8 +594,8 @@ function oldStoneSvg(stone: StoneLike, className: string): string {
  *   Crown      a coronet sitting on top of the stone, and a cut jewel in the middle
  *   Void       a hole through it, its far wall catching the light
  *   Malachite  concentric mineral bands around a diamond
- *   Geode      a pitted rind, still sealed, with crystal light in its one crack
- *   Chimera    scales, and one body with three heads: a lion, a goat and a serpent
+ *   Geode      a rough nodule with crystals in it, its rind cracked further each time it scores
+ *   Chimera    scales, and one face for three beasts: a lion's mane, a goat's horns, a serpent below
  *   Moonstone  milky, a sheen floating across it, the crescent with the almanac's face on it
  *   Eternal    a serpent round it with its tail in its mouth, and the two rings that cannot be parted
  *   Phantom    pale, and a ghost of its outline a little way off, the one it leaves behind it
@@ -669,6 +669,18 @@ function crescentPath(cx: number, cy: number, radius: number, ox: number, oy: nu
 
 const signAt = (innate: IntrinsicId, x: number, y: number, s: number, body: string, extra = '') =>
   `<g class="innate innate-${innate}"${extra}><g transform="translate(${f1(x - 12 * s)} ${f1(y - 12 * s)}) scale(${s})">${body}</g></g>`;
+
+/** The Chimera's hide, every other scale dark. It keeps it under whatever nature it is wearing. */
+function scales(near: boolean): string {
+  let dark = '';
+  let edge = '';
+  for (let row = 0, y = 8; y < 60; y += 5.2, row++) for (let i = 0, x = row % 2 ? 6 : 10; x < 62; x += 8, i++) {
+    const d = `M${f1(x - 4)} ${f1(y)}Q${f1(x - 3.6)} ${f1(y + 5.6)} ${f1(x)} ${f1(y + 7)}Q${f1(x + 3.6)} ${f1(y + 5.6)} ${f1(x + 4)} ${f1(y)}`;
+    if ((i + (row >> 1)) % 2 === 0) dark += `${d}Z`;
+    edge += d;
+  }
+  return `<path d="${dark}" fill="${INK.lacquer}" opacity="0.2"/><path d="${edge}" fill="none" stroke="${INK.lacquer}" stroke-width="${near ? 0.7 : 0.9}" opacity="0.34"/>`;
+}
 
 interface Nature {
   /** Drawn inside the enamel, over its colour and shading. */
@@ -910,46 +922,69 @@ function nature(innate: IntrinsicId, stone: StoneLike, seed: number, r: Rand, ne
     return { inside: bands, over: signAt('malachite', 32, 32, 1.1, inlay) };
   }
   if (innate === 'geode') {
-    // Sealed: a rough rind pitted like old lava, one crack across it, and crystal light in the crack.
-    const crack = 'M20 13L27 21L23 29L33 34L30 43L39 51';
-    let pits = '';
-    for (let i = 0; i < (near ? 26 : 14); i++) {
-      const a = r() * Math.PI * 2;
-      const d = 5 + r() * 16;
-      pits += `<circle cx="${f1(32 + Math.cos(a) * d)}" cy="${f1(32 + Math.sin(a) * d)}" r="${f1(0.5 + r() * 0.9)}"/>`;
-    }
-    const shine = near ? '<path d="M25.4 21.6L26.4 25M29 32.2L31.6 31M32.4 40L34.6 43" stroke="' + INK.lapis + '" stroke-width="0.7" stroke-linecap="round"/>' : '';
-    return {
-      inside: `<path d="${outline(color, 0.82, r, 0.9)}" fill="${INK.umber}" opacity="0.5"/>
-        <path d="${outline(color, 0.7, r, 1.1)}" fill="none" stroke="${INK.lacquer}" stroke-width="0.8" opacity="0.5"/>
-        <g fill="${INK.lacquer}" opacity="0.45">${pits}</g>`,
-      over: `<g class="innate innate-geode">
-        <path d="${crack}" fill="none" stroke="${INK.lacquer}" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="${crack}" fill="none" stroke="${INK.bone}" stroke-width="2.8" stroke-linejoin="bevel" stroke-linecap="round"/>
-        <path d="M27 21L31 17M23 29L18 31M33 34L39 31M30 43L25 46" fill="none" stroke="${INK.lacquer}" stroke-width="1.3" stroke-linecap="round"/>
-        ${shine}
-      </g>`,
-    };
+    // A rough nodule set in clear enamel, its top knocked off and crystals standing in it. Each time
+    // it scores, the crystals show further and the rind splits again.
+    const cracks = Math.max(0, Math.min(2, stone.cracks ?? 0));
+    const rock = 'M0.8 12.4 L4.4 14.6 L7.6 12.8 L11.8 15.2 L15.8 12.9 L19.4 14.8 L23.2 12.2 L22.6 17 L18.8 21.6 L12.2 23.2 L5.4 21.6 L1.6 17.2 Z';
+    const back = 'M0.8 12.4 L4.6 9.6 L10 8.4 L15.6 8.6 L20 9.8 L23.2 12.2 L19.4 16 L4.4 16 Z';
+    // Each crystal is two faces, the lit one and the one in the stone's own colour.
+    const crystals: [string, string][] = [
+      ['M4.2 15.6 L1.9 8.4 L3.6 4.8 L7.4 15.6 Z', 'M3.6 4.8 L6.9 6.6 L10 15.6 L7.4 15.6 Z'],
+      ['M14.4 15.6 L17.4 6.8 L20.6 5 L17.4 15.6 Z', 'M20.6 5 L22 8.6 L19.8 15.6 L17.4 15.6 Z'],
+      ['M8.2 16 L8 5.4 L11.8 0.6 L12 16 Z', 'M11.8 0.6 L15.8 5.4 L15.6 16 L12 16 Z'],
+    ];
+    const tint = color === 'prismatic' ? 'red' : color;
+    const cluster = crystals.map(([lit, dim]) => `<path d="${lit}" fill="${INK.bone}"/><path d="${dim}" fill="${STONE_INK[tint]}" data-tint="${tint}"/><path d="${dim}" fill="${INK.bone}" opacity="0.5"/>
+      ${lines(lit + dim, INK.lacquer, 0.85)}`).join('');
+    const splits = ['M7.6 12.8L8.6 16L7.4 18.4', 'M15.8 12.9L15 16.4L16.6 19.4', 'M11.8 15.2L12.4 18L11.2 20.6L12 23'].slice(0, cracks + 1).join('');
+    const tall = [0.92, 1.04, 1.16][cracks];
+    const nodule = `<path d="${rock}" transform="translate(0.6 1.1)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${back}" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="1" stroke-linejoin="round"/>
+      <g transform="translate(12 16) scale(${tall}) translate(-12 -16)">${cluster}</g>
+      <path d="${rock}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M23.2 12.2 L22.6 17 L18.8 21.6 L12.2 23.2 L5.4 21.6 L11.6 20.8 L17.6 18.8 Z" fill="${INK.umber}" opacity="0.5"/>
+      ${lines('M2 14.2L4.4 15.7L7.4 14', INK.gilt, 0.9)}
+      ${near ? lines('M4.2 17.6h0.01M6.2 19.4h0.01M10 18h0.01M13.4 19h0.01M18.6 16.4h0.01M20.6 15.4h0.01', INK.umber, 1.1) : ''}
+      ${lines(splits, INK.lacquer, 0.95)}`;
+    // The enamel round it is banded like the agate it grew in.
+    const bands = [0.72, 0.6].map((k, i) => lines(outline(color, k, r, 0.7), i ? INK.bone : INK.lacquer, i ? 0.8 : 1.3, i ? 0.3 : 0.22)).join('');
+    return { inside: bands, over: signAt('geode', 32, 32, 1.06, nodule) };
   }
   if (innate === 'chimera') {
-    // Scales on the enamel, and one body with three heads: the lion, the goat and the serpent.
-    let scales = '';
-    for (let y = 14; y < 54; y += 6) for (let x = 11 + (y % 12 ? 0 : 3.5); x < 55; x += 7) scales += `M${f1(x - 3.5)} ${y}Q${f1(x)} ${f1(y + 4.4)} ${f1(x + 3.5)} ${y}`;
-    const body = 'M23 45C19 40 21 36 20 31L25 29C27 34 28 36 30 37V28H34V37C38 36 38 32 38 28L43 27C44 35 45 40 41 45Z';
-    const lion = 'M22 16L26 19L30 20L28 24L30 28L25 29L22 33L18 30L13 29L15 25L13 21L18 20Z';
-    const goat = 'M29 29L28 22L26 14Q30 15 31 20H33Q34 15 38 14L36 22L35 29L32 32Z';
-    const serpent = 'M38 28Q37 21 42 19Q48 18 50 22L45 24L50 26Q46 30 43 28Z';
-    const draw = (d: string, fill: string) => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linejoin="round"/>`;
-    return {
-      inside: lines(scales, INK.lacquer, 0.8, 0.35),
-      over: `<g class="innate innate-chimera">
-        <path d="${body}${lion}${goat}${serpent}" transform="translate(0.7 1.2)" fill="${INK.lacquer}" opacity="0.5"/>
-        ${draw(body, INK.bone)}${draw(lion, INK.gilt)}${draw(goat, INK.bone)}${draw(serpent, INK.verdigris)}
-        ${draw('M22 20.4L26.4 22.6L25 27L21.6 29L18.6 26.4L18.4 22.4Z', INK.bone)}
-        <g fill="${INK.lacquer}"><circle cx="20.6" cy="24" r="0.8"/><circle cx="24" cy="24.2" r="0.8"/><circle cx="30.6" cy="24" r="0.75"/><circle cx="33.6" cy="24" r="0.75"/><circle cx="42.4" cy="22" r="0.9"/></g>
-        ${near ? `<path d="M26 40H38M27 42.6H37M31 29.6H33M21.4 26.6H23.4M50 22.8L53 22M50 25.4L53 27" stroke="${INK.lacquer}" stroke-width="0.55" stroke-linecap="round"/>` : ''}
-      </g>`,
-    };
+    // One beast's face for all three: the lion's mane and muzzle, the goat's horns, and under the
+    // chin the serpent that is its tail, head up. Drawn as the Trickster's mask is, in ivory.
+    const mane = (() => {
+      const points = 13;
+      let d = '';
+      for (let i = 0; i < points; i++) {
+        const a = -Math.PI / 2 + ((i + 0.5) / points) * Math.PI * 2;
+        const half = Math.PI / points;
+        const at = (b: number, k: number) => `${f1(12 + Math.cos(b) * k)} ${f1(12.4 + Math.sin(b) * k)}`;
+        d += `${i ? 'L' : 'M'}${at(a - half, 7)}Q${at(a - half * 0.3, 9.6)} ${at(a, 10)}Q${at(a + half * 0.7, 8.6)} ${at(a + half, 7)}`;
+      }
+      return `${d}Z`;
+    })();
+    const horn = 'M8.6 6.6 C7.6 3.4 5 1.6 1.2 2.2 C-0.6 2.6 -1.4 4.2 -0.8 6 C0.4 4.8 2.2 4.6 3.6 5.6 C4.8 6.4 5.4 7.6 5.8 9 Z';
+    const ridges = 'M6.8 4.2L5.2 6.6M4.4 2.6L3.4 5.2M1.8 2.4L1.6 4.8';
+    const face = 'M12 6.4 C14.6 6.4 16.9 8 16.9 10.6 C16.9 12.6 15.8 13.6 15.2 15 C14.7 16.6 13.6 17.8 12 17.8 C10.4 17.8 9.3 16.6 8.8 15 C8.2 13.6 7.1 12.6 7.1 10.6 C7.1 8 9.4 6.4 12 6.4 Z';
+    const both = (d: string, fill: string, width: number) => ['', ' transform="translate(24 0) scale(-1 1)"']
+      .map((flip) => `<path d="${d}" fill="${fill}" stroke="${INK.lacquer}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${flip}/>`).join('');
+    const coil = 'M4.2 18.6 C6.4 23.4 13.6 24.4 17.6 21.6 C20 19.8 19.2 17.4 21.4 16.4';
+    const head = 'M19.6 17.4 C19.2 15 20.6 13 23 12.6 C24.6 12.4 25.8 13.6 25.4 15 C24.8 16.8 22.4 18.4 19.6 17.4 Z';
+    const beast = `<path d="${mane}" transform="translate(0.5 1)" fill="${INK.lacquer}" opacity="0.5"/>
+      <path d="${mane}" fill="${INK.gilt}" stroke="${INK.lacquer}" stroke-width="1" stroke-linejoin="round"/>
+      ${near ? `<path d="M12 4.4V3.6M17.6 6.8L18.4 6M6.4 6.8L5.6 6M19.4 12.6H20.4M4.6 12.6H3.6M17.8 17.6L18.6 18.4M6.2 17.6L5.4 18.4" stroke="${INK.brass}" stroke-width="0.8" stroke-linecap="round"/>` : ''}
+      ${both(horn, INK.bone, 0.95)}${near ? both(ridges, 'none', 0.5) : ''}
+      <path d="${face}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.95" stroke-linejoin="round"/>
+      ${both('M8.4 10.2 Q9.8 9.4 11 10.8 Q9.6 11.8 8.4 10.2 Z', INK.lacquer, 0.4)}
+      <path d="M10.5 13.4H13.5L12 15.2Z" fill="${INK.lacquer}" stroke="${INK.lacquer}" stroke-width="0.5" stroke-linejoin="round"/>
+      <path d="M12 15.2V16.2M10.2 16.2Q11.2 17 12 16.2Q12.8 17 13.8 16.2" fill="none" stroke="${INK.lacquer}" stroke-width="0.6" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.lacquer}" stroke-width="4" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.bone}" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="${coil}" fill="none" stroke="${INK.verdigris}" stroke-width="${near ? 2.3 : 1.2}" stroke-linecap="round" stroke-dasharray="${near ? '1.1 0.9' : '2 1.4'}"/>
+      <path d="${head}" fill="${INK.bone}" stroke="${INK.lacquer}" stroke-width="0.9" stroke-linejoin="round"/>
+      <circle cx="23" cy="14.6" r="0.6" fill="${INK.lacquer}"/>`;
+    return { inside: scales(near), over: signAt('chimera', 32, 31.4, 0.94, beast) };
   }
   if (innate === 'moonstone') {
     // Milky, a sheen floating over it the way moonlight lies on water, and the crescent.
@@ -1095,6 +1130,7 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
     }
   }
   const made = nature(innate, stone, seed, r, near);
+  if (stone.chimera && innate !== 'chimera') made.inside = scales(near) + made.inside;
 
   let notches = '';
   const grown = Math.max(0, Math.min(14, Math.floor(((stone.baseValue ?? 10) - 10) / 2)));

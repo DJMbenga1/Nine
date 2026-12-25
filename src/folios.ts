@@ -202,9 +202,9 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     stones: {
       name: 'Stones',
       tiers,
-      entries: INTRINSIC_IDS.map((id, i) => {
+      entries: INTRINSIC_IDS.flatMap((id, i) => {
         const d = INTRINSIC_DEFS[id];
-        return {
+        return lock(open?.pool.natures?.includes(id), {
           name: d.name,
           rule: d.ability,
           note: lore.NATURE_FLAVOR[id],
@@ -215,8 +215,8 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
             id === 'stone'
               ? `<span class="f-trio">${colors.map((color) => stoneSvg({ id: 'folio-' + color, color, type: 'ordinary', intrinsic: id })).join('')}</span>`
               : stoneSvg({ id: `folio-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
-        };
-      }).sort(order),
+        });
+      }).sort((a, b) => opens(a, b) || order(a, b)),
     },
     inscriptions: {
       name: 'Inscriptions',
