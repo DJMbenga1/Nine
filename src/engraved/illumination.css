@@ -244,7 +244,7 @@
     }
     :root.edition-engraved .pediment .reckon-slip b { color: var(--rubric); text-decoration: none; }
     :root.edition-engraved .pediment .reckon-slip:is(:hover, :focus-visible) { outline: 1px solid var(--rubric); }
-    :root.edition-engraved .odometer #score { font-size: clamp(20px, 6vw, 30px); padding: 2px 5px; }
+    :root.edition-engraved .odometer #score { font-size: min(clamp(20px, 6vw, 30px), 150px / var(--digits, 4)); padding: 2px 5px; }
     :root.edition-engraved .odometer :is(i, span span) { font-size: 16px; }
     :root.edition-engraved .instrument :is(.frame,.gauge.tally)::before,
     :root.edition-engraved .instrument .stage::after { content: none; }

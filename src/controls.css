@@ -43,6 +43,8 @@
     outline-offset: 2px;
     box-shadow: 0 0 0 6px #fff1cb;
   }
+  /* The next card along would lie over the ring. */
+  #app.using-keys #hand .card:focus { z-index: 2; }
   #app.using-keys .face :is(.seat,.piece):focus { outline: none; }
   .point-cursor {
     display: none;

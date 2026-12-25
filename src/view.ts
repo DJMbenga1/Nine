@@ -1902,7 +1902,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function setScoreFigure(score: HTMLElement, text: string) {
     if (score.textContent === text) return;
     score.textContent = text;
-    if (ENGRAVED) score.style.setProperty('--digits', String(Math.max(4, text.length)));
+    score.style.setProperty('--digits', String(Math.max(4, text.length)));
   }
 
   function updatePlay(next: Model) {

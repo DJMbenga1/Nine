@@ -185,7 +185,17 @@
   :root.edition-engraved .challenge-plate .plate-text i,
   :root.edition-engraved .challenge-plate .plate-text .plate-turn { color: var(--mark); }
   :root.edition-engraved .challenge-plate svg [stroke]:not([stroke="none"]) { stroke: var(--mark); }
-  :root.edition-engraved .challenge-plate .aff-icon .groove { stroke: var(--mark); }
+  /* The marks are printed in reverse too, as the prototype's two rings are: paper lines on the black,
+     their tinctures left out (a dark hatch would sink into the slip). The press sets its inks inline,
+     so only an important rule reaches them. */
+  :root.edition-engraved .challenge-plate .plate-icons svg :is(path, circle, ellipse, line, polyline, polygon, rect) {
+    fill: none !important;
+    stroke: var(--mark) !important;
+    stroke-width: 1.1px !important;
+  }
+
+  /* A score made toward the peal is a pip inked in. */
+  :root.edition-engraved .peal i.rung { background: var(--hand-ink); }
 
   /* The actions: beads on a counting tray. */
   :root.edition-engraved .pegs {

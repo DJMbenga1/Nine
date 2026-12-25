@@ -32,8 +32,9 @@
     #world .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; grid-template-columns: minmax(0, 1.2fr) 1fr; gap: 0; min-height: 54px; }
     body:has(#lesson-note:not([hidden])) #world .instrument .pediment { margin-top: 48px; }
     #world .instrument .pediment .crest, #world .instrument .well::before, #world .instrument .well::after { display: none; }
-    #world .instrument .pediment .odometer { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 5px; min-width: 0; }
-    #world .instrument .odometer #score { font-size: 21px; line-height: 1.1; padding: 0 5px; min-height: 0; height: 30px; }
+    #world .instrument .pediment .odometer { display: grid; grid-template-columns: max-content max-content; align-items: center; gap: 0 5px; min-width: 0; }
+    #world .instrument .odometer #score { font-size: min(21px, calc(108px / var(--digits, 4))); line-height: 28px; padding: 0 5px; min-height: 0; height: 30px; }
+    #world .instrument .odometer #target { font-size: min(1em, 16px); }
     #world .instrument .gauge { margin: 0; display: flex; gap: 4px; align-items: center; }
     #world .instrument .tally-dial, #world .instrument .composure-dial { width: 40px; }
     #world .instrument .composure-word { font-size: 16px; }
@@ -48,6 +49,8 @@
     }
     #world .instrument .flank .well { display: contents; }
     #world .instrument .measure-disc { width: 48px; }
+    /* The painted disc's label is wider than the disc here, under the Omens' signs. The disc carries its own name. */
+    :root:not(.edition-engraved) #world .instrument .measure-disc .label { display: none; }
     #world .instrument .flank .challenge-plate { margin: 0; padding: 4px; width: 100%; min-width: 0; }
     #world .instrument .flank .purse { grid-area: 1/3; display: flex; flex-direction: row; gap: 4px; padding: 2px; }
     #world .instrument .purse .label { font-size: 11px; }
@@ -93,7 +96,7 @@
       min-width: 0;
       display: grid;
       grid-auto-flow: row;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: clamp(3px, 100dvh - 374px, 10px);
       padding: 0;
     }
@@ -130,6 +133,7 @@
       align-items: center;
       gap: 6px;
       width: 100%;
+      min-width: 0;
       justify-content: center;
     }
     #world .instrument .rack-head { width: auto; min-height: 32px; padding: 4px 9px; border: 1px solid; gap: 4px; }
@@ -159,6 +163,7 @@
     #world .instrument .kept-keys .key { padding-block: 4px; font-size: 15px; }
     #world .instrument .relic-rack #relics {
       flex-wrap: nowrap;
+      justify-content: flex-start;
       overflow-x: auto;
       max-width: calc(100% - 100px);
       padding: 1px 4px;

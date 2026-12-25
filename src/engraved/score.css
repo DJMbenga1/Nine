@@ -111,7 +111,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    :root.edition-engraved .score-live .score-entry b { max-width: 65%; overflow-wrap: anywhere; }
+    :root.edition-engraved .score-live .score-entry b { flex: none; max-width: 65%; overflow-wrap: anywhere; }
     :root.edition-engraved .score-live.dense .score-entry { padding-block: 0; }
     :root.edition-engraved .score-live .current {
       color: var(--rubric);
