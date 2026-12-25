@@ -31,7 +31,7 @@ Under the default balance (Playtest 7, and Playtest 6 before it), keepsakes that
 | The Lodestone | Rare | $10 | Once a Measure, for 1 action, exchange a stone in your hand with a movable stone on the board. The stone from your hand must be allowed on that point. |
 | The Scraped Leaf | Rare | $10 | Each line remembers every ordinary color it has scored since you gained this relic. A mill on a line that remembers 2 colors scores ×2; 3 colors, ×4. |
 | The Procession | Rare | $10 | Once a Measure, for 1 action, slide two neighboring stones one step together along their line. Mills are counted after both have moved. |
-| The Sacrificial Altar | Rare | $10 | Once a Measure, discard a stone of a standing mill's color to score that mill again at once, stones and all. |
+| The Sacrificial Altar | Rare | $10 | Once a Measure, give up a stone of a standing mill's color to score that mill again at once, stones and all. It goes to the discard pile, but does not count as a discard. |
 | The Unclosed Door | Rare | $10 | Reaching the target completes the Measure but no longer ends it. Play on until you end it or your actions run out. |
 | The Invisible Thread | Legendary | $15 | Standing mills of the same ordinary color carry resonance to one another as if they shared a stone. |
 | The Living Board | Legendary | $15 | When you complete a Measure, choose a standing mill. Its 3 stones begin the next Measure on their points instead of in the bag. |

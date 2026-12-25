@@ -1119,7 +1119,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-sacrificial-altar',
     name: 'The Sacrificial Altar',
     rarity: 'rare',
-    effect: 'Once a Measure, discard a stone of a standing mill’s color to score that mill again at once, stones and all.',
+    effect: 'Once a Measure, give up a stone of a standing mill’s color to score that mill again at once, stones and all. It goes to the discard pile, but does not count as a discard.',
   },
   'the-unclosed-door': {
     id: 'the-unclosed-door',

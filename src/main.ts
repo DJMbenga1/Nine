@@ -4238,7 +4238,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         return toggle({ kind: 'altar' });
       }
       if (session.selectedHand == null) return;
-      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar · Discarded a stone to score the mill again');
+      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar · Gave up a stone to score the mill again');
       return;
     case 'the-black-key': {
       if (arg === 'mode') return toggle({ kind: 'key' });
