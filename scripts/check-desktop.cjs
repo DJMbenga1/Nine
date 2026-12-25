@@ -115,7 +115,8 @@ async function check(browser) {
   console.log('Engraved desktop hints, point inspection, pause, resume and scoring passed.');
 }
 
-// Close two lines at once, with a different base on the second arm.
+// Close two lines at once, with a different base on the second arm. The shared corner scores once, on the
+// first: 30 + 55 for the first arm, and 20 + 55 + 20 from the Astrolabe for the second, each ×4 by Twin Crown.
 // The two awards and their relic multipliers should be legible at center.
 async function checkDoubleMill(browser) {
   const page = await open(browser, { tempo: 'measured' });
@@ -134,7 +135,7 @@ async function checkDoubleMill(browser) {
   }));
   await page.keyboard.press('1');
   await page.locator('.seat[data-pos="1"]').click();
-  for (const [base, award] of [[392, 1176], [472, 1416]]) {
+  for (const [base, award] of [[340, 1020], [380, 1140]]) {
     await page.waitForFunction(([base, award]) => {
       const seal = document.querySelector('.mill-seal.struck');
       if (seal?.querySelector('b').textContent !== String(award)) return false;
@@ -149,9 +150,9 @@ async function checkDoubleMill(browser) {
     }, [base, award]);
   }
   await page.locator('.celebrating .victory-title').waitFor();
-  assert.equal(await page.locator('.celebrating .banner-note').textContent(), '+2592');
+  assert.equal(await page.locator('.celebrating .banner-note').textContent(), '+2160');
   await idle(page);
-  assert.equal(await page.evaluate(() => window.__ninefold.game().scoreExact), '2592');
+  assert.equal(await page.evaluate(() => window.__ninefold.game().scoreExact), '2160');
   assert.equal(await page.locator('.mill-seal, .score-live, .sun-work, .seal-relic').count(), 0);
   assert.deepEqual(page.errors, []);
   console.log('Both Double Mill scores, relic breakdown and Measure victory passed.');
