@@ -1671,7 +1671,8 @@ svg.tally { height: 20px; }
 
 /* ───────────── the two storeys: the den above, the table below ───────────── */
 
-.world { position: relative; height: 100vh; overflow: hidden; }
+/* Clipped, not hidden: a hidden overflow still scrolls to a control given the focus on the storey out of view. */
+.world { position: relative; height: 100vh; overflow: clip; }
 /* The track never slides: the storeys change places while the veil is down (see updateDen() in view.ts). */
 .track { transform: translateY(-100vh); }
 .world[data-at="den"] .track { transform: translateY(0); }
@@ -6301,6 +6302,8 @@ button.investment-stone:disabled { opacity: .55; }
   .slots.more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .slots.more .slot-art { width: var(--art); height: var(--art); }
 }
+/* A page just opened gives its title the focus, to be read out; the title is not a key. */
+:is(.manuscript-title, .cabinet-head, .cert-title):focus { outline: none; }
 .hush-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .instrument-art .quill { animation: none; }
 .fitting-mount.awake .instrument-art .quill { animation: quill-write 520ms ease-in-out; }

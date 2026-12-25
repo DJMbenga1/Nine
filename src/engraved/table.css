@@ -459,12 +459,12 @@
     border: max(1px, calc(var(--pu, 3px) * 0.8)) dashed var(--hand-ink);
   }
   :root.edition-engraved .forecast {
-    translate: calc(var(--pu, 3px) * 4) calc(var(--pu, 3px) * -16);
-    transform: rotate(-6deg);
-    transform-origin: 0 100%;
-    padding: 0;
+    /* It reaches inward from the board's side, as the painted slip does, on paper of its own over the frame's rules. */
+    translate: calc(-1 * var(--at, 50%)) -125%;
+    transform: rotate(-3deg);
+    padding: 0 .3em .1em;
     color: var(--hand-ink);
-    background: none;
+    background: var(--leaf);
     border: 0;
     box-shadow: none;
     text-align: left;
