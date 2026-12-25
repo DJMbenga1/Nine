@@ -1,7 +1,7 @@
 import { stoneSvg } from './art';
 import type { StudyToy } from './audio';
 import { openPage } from './bellView';
-import { cap, markName, paperBoard, plain, playTable, pointName, settingNotes, stoneWords } from './copyistView';
+import { cap, markName, paperBoard, plain, playTable, pointName, settingNotes, showUnder, stoneWords } from './copyistView';
 import { copyFinds } from './copyists';
 import { skyFinds } from './constellation';
 import { boardOf } from './game/board';
@@ -125,6 +125,7 @@ export function showCompose(play: Sound): void {
         const end = body.querySelector<HTMLElement>('.fire-end')!;
         playTable(body.querySelector<HTMLElement>('.paper-table')!, settingOf(draft), play, (steps) => {
           if (!met(goalOf(draft), steps)) { end.innerHTML = ''; return ''; }
+          if (!end.firstChild) showUnder(end);
           if (!proof) play('chime');
           proof = steps.map((step) => step.play);
           body.querySelector<HTMLButtonElement>('[data-tab="seal"]')!.disabled = false;
@@ -132,7 +133,9 @@ export function showCompose(play: Sound): void {
           return 'It can be done.';
         });
       }
-      if (focus) body.querySelector<HTMLElement>(`${focus}:not(:disabled)`)?.focus({ preventScroll: true });
+      if (!focus) return;
+      // What was pressed can be used up, such as the way into a full hand.
+      (body.querySelector<HTMLElement>(`${focus}:not(:disabled)`) ?? body.querySelector<HTMLElement>('[data-tab][aria-pressed="true"]'))?.focus({ preventScroll: true });
     };
 
     const put = (point: number) => {
@@ -162,8 +165,16 @@ export function showCompose(play: Sound): void {
     body.addEventListener('change', (event) => {
       const el = event.target as HTMLInputElement | HTMLSelectElement;
       const { stone: part, pick, field } = el.dataset;
-      if (part === 'base') stone.base = between(el.value, 1, LIMITS.base);
-      else if (part) Object.assign(stone, { [part]: el.value });
+      // A number is often left by pressing something else, so the page is not drawn again under that press.
+      if (part === 'base' || field === 'actions' || field === 'points') {
+        if (part) stone.base = between(el.value, 1, LIMITS.base);
+        else if (field === 'actions') change({ actions: between(el.value, 1, LIMITS.actions) });
+        else change({ points: between(el.value, 0, LIMITS.points) });
+        el.value = String(part ? stone.base : draft[field as 'actions' | 'points']);
+        body.querySelector<HTMLButtonElement>('[data-tab="seal"]')!.disabled = !proof;
+        return;
+      }
+      if (part) Object.assign(stone, { [part]: el.value });
       else if (pick === 'engraving') engraving = el.value as EngravingId;
       else if (pick === 'mark') mark = el.value as PointMark;
       else if (field === 'board') {
@@ -172,12 +183,15 @@ export function showCompose(play: Sound): void {
         const fits = <T>(record: Record<number, T>) => Object.fromEntries(Object.entries(record).filter(([point]) => Number(point) < room)) as Record<number, T>;
         change({ board, at: fits(draft.at), engravings: fits(draft.engravings), marks: fits(draft.marks), strip: draft.strip.filter((ink) => Number(ink.split(' ')[0]) < room) });
       } else if (field === 'device') change({ device: el.value as InstrumentId | '' });
-      else if (field === 'actions') change({ actions: between(el.value, 1, LIMITS.actions) });
-      else if (field === 'points') change({ points: between(el.value, 0, LIMITS.points) });
       else if (field === 'relic' && el.value) change({ relics: [...draft.relics, el.value as RelicId] });
       else if (field === 'name' && el.value) change({ names: [...draft.names, el.value as FormationId] });
       else return;
       draw(part ? `[data-stone="${part}"]` : pick ? `[data-pick="${pick}"]` : `[data-field="${field}"]`);
+    });
+    // What is written on the third step is kept as it is typed, so a look back at another step does not lose it.
+    body.addEventListener('input', (event) => {
+      const el = event.target as HTMLInputElement | HTMLTextAreaElement;
+      if (el.closest('[data-seal]')) words[el.name as keyof typeof words] = el.value;
     });
     body.addEventListener('click', (event) => {
       const key = (event.target as Element).closest<HTMLElement>('button');
