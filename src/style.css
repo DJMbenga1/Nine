@@ -3308,7 +3308,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   padding: 26px 34px 24px 26px;
   text-align: left;
 }
-.omen-leaf { display: flex; gap: 14px; justify-content: center; }
+/* Beside a page too long for the window it stands at the top, with the names, and not halfway down. */
+.omen-leaf { align-self: start; display: flex; gap: 14px; justify-content: center; }
 .omen-leaf .omen-plate {
   display: block;
   height: min(calc(100vh - 120px), 600px);

@@ -856,7 +856,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** The key on the stand that had the focus as a restock began, for the focus to come back to after. */
   let heldFocus: string | null = null;
   /** What had the focus as a sheet or a tray opened over the floors, to be given it again as it closes. */
-  let opener: { el: HTMLElement; selector: string | null; stand: boolean } | null = null;
+  let opener: FocusHeld | null = null;
+  /** The same, for the Escape menu. */
+  let pauser: FocusHeld | null = null;
   /** Set as the sheet closes; the focus goes back once the floors are no longer inert. */
   let reopen = false;
   let atDen = false;
@@ -1787,6 +1789,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
       }
     }
+    // Kept before the page goes out of reach and drops it. The table's own Pause key is not: from there the
+    // arrows would reach nothing, and the table gives the focus to the hand. So it does after an action, the
+    // one the menu hurried to its end among them.
+    if (next.menu && !pauseKey) {
+      const from = focusHeld();
+      pauser = next.phase === 'playing' && (next.animating || from?.el.dataset.act === 'pause') ? null : from;
+    }
     screen.inert = !!next.menu;
     updatePause(next);
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
@@ -1811,6 +1820,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (label.textContent !== text) label.textContent = text;
       button.classList.toggle('on', next.tempo !== 'measured');
       button.title = `Tempo: ${TEMPO_NAMES[next.tempo]}. ${TEMPO_NOTES[next.tempo]} Press to change.`;
+    });
+    root.querySelectorAll<HTMLElement>('[data-act="set-fullscreen"] span').forEach((label) => {
+      const text = fullscreenLabel();
+      if (label.textContent !== text) label.textContent = text;
     });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     setHidden(seedField, !next.debug);
@@ -3956,13 +3969,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const from = opener;
       reopen = false;
       opener = null;
-      if (from && !world.inert && (!document.activeElement || document.activeElement === document.body)) {
-        const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
-        const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
-        const stand = root.querySelector<HTMLElement>('#den-wares');
-        (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
-      }
+      if (!world.inert) giveFocus(from);
     }
+  }
+
+  /** Give the focus back to what had it, unless something else has taken it since. */
+  function giveFocus(from: FocusHeld | null) {
+    if (!from || (document.activeElement && document.activeElement !== document.body)) return;
+    const live = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]');
+    const found = live(from.el) ? from.el : [...(from.selector ? root.querySelectorAll(from.selector) : [])].find(live);
+    const stand = root.querySelector<HTMLElement>('#den-wares');
+    (found ?? (from.stand && stand && live(stand) ? standKey(stand, null) : null))?.focus({ preventScroll: true });
   }
 
   function updateOverlay(next: Model) {
@@ -3995,10 +4012,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const show = (kind: string, html: string) => {
       if (overlay.hidden) {
         hideTip();
-        const from = document.activeElement;
-        opener = from instanceof HTMLElement && from !== document.body && !overlay.contains(from)
-          ? { el: from, selector: keySelector(from), stand: !!from.closest('#den-wares') }
-          : null;
+        opener = overlay.contains(document.activeElement) ? null : focusHeld();
       }
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
@@ -4090,6 +4104,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!next.menu) {
       pause.hidden = true;
       pause.innerHTML = '';
+      if (next.screen === 'play') giveFocus(pauser);
+      pauser = null;
       return;
     }
     tip.hidden = true;
@@ -4271,8 +4287,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const still = prefersStill();
     for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep, .stage-back')) {
       if (svg.animationsPaused() !== still) {
-        if (still) svg.pauseAnimations();
-        else svg.unpauseAnimations();
+        if (still) {
+          svg.pauseAnimations();
+          // A room stilled as it is set out has not been drawn once yet: this puts the planets on their wires.
+          svg.setCurrentTime(svg.getCurrentTime());
+        } else svg.unpauseAnimations();
       }
     }
   }
@@ -4541,12 +4560,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // Whether the plates have arrived is part of the page: an Omen's page opened before them is set again with its plate.
       const key = show && live ? `${live.round}:${live.omens.join('+')}:${challenge.familiar}:${next.targetExact}:${ruleKey(challenge.rules)}:${platesArrived()}` : '';
       if (key !== introStamp) {
+        const opening = show && !introStamp.startsWith(`${live.round}:`);
         introStamp = key;
         setHidden(intro, !show);
         intro.className = `omen-intro${show && live ? ` tier-${live.tier ?? 'final'}` : ''}${challenge.familiar ? ' familiar' : ''}`;
         intro.innerHTML = show && live ? omenIntroMarkup(live, formatPoints(next.targetExact || next.target), challenge.familiar, challenge.rules, next.degrees?.level) : '';
         if (show && ENGRAVED) fitOmenPage(intro);
-        if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus());
+        // The page is read from its title down. Its key is at the foot, and takes the focus without bringing it into view.
+        if (opening) intro.scrollTop = 0;
+        if (show) requestAnimationFrame(() => (intro.querySelector('[data-act="omen-begin"]') as HTMLElement | null)?.focus({ preventScroll: true }));
       }
     }
   }
@@ -4562,12 +4584,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const sheet = window.matchMedia(SHEET);
     if (!omenFitWatch) {
       omenFitWatch = true;
-      sheet.addEventListener('change', () => { if (!intro.hidden) fitOmenPage(intro); });
+      // The page of the Attempt being played: each one's table is drawn with its own.
+      const again = () => {
+        const page = root.querySelector<HTMLElement>('#omen-intro');
+        if (page && !page.hidden) fitOmenPage(page);
+      };
+      sheet.addEventListener('change', again);
+      // A page set before its type has come was fitted in another face.
+      document.fonts.addEventListener('loadingdone', again);
     }
     const page = intro.querySelector('.eg-omen') as HTMLElement | null;
     const text = page?.querySelector('.omen-text') as HTMLElement | null;
     if (!page || !text) return;
     text.style.removeProperty('--fit');
+    page.classList.remove('crowded');
     if (!sheet.matches) return;
     const box = page.getBoundingClientRect();
     const unit = box.height / 300;
@@ -4575,6 +4605,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // The note at the foot of the leaf stands at 276 in the plate's units.
     const end = () => (text.getBoundingClientRect().bottom - page.getBoundingClientRect().top) / unit;
     for (let fit = 0.96; end() > 268 && fit > 0.6; fit -= 0.04) text.style.setProperty('--fit', fit.toFixed(2));
+    // A page still too long at the smallest type gives up the note rather than printing its key over it.
+    page.classList.toggle('crowded', end() > 268);
   }
 
   function showTip(host: HTMLElement, x: number, y: number, touch = false, inspect = false) {
@@ -5510,6 +5542,16 @@ function pickName(stone: Stone): string {
   return `${stoneLabel(stone)}, ${colorName(stone.color)}, base ${stone.baseValue}`;
 }
 
+/** A key that had the focus as something opened over it, and how to find it again should it be drawn afresh meanwhile. */
+interface FocusHeld { el: HTMLElement; selector: string | null; stand: boolean }
+
+/** A stone or a point that is gone has no stand-in: the table's keys choose the next one (src/tableKeys.ts). */
+function focusHeld(): FocusHeld | null {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || el === document.body) return null;
+  return { el, selector: el.matches('.card, .seat, .piece') ? null : keySelector(el), stand: !!el.closest('#den-wares') };
+}
+
 /** A selector that finds a key again once it is drawn afresh: by its id, or else by what it does. */
 function keySelector(el: Element | null): string | null {
   if (!(el instanceof HTMLElement)) return null;
@@ -6001,8 +6043,12 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
 /** Desktop only: the browser has a key of its own for it. */
 function fullscreenKey(): string {
-  const shell = desktop();
-  return shell ? keyButton('set-fullscreen', `Full screen: ${shell.isFullscreen() ? 'on' : 'off'}`) : '';
+  return desktop() ? keyButton('set-fullscreen', fullscreenLabel()) : '';
+}
+
+/** Written again at every paint while the key is shown: the window also changes by its own keys, and a moment after it is asked. */
+function fullscreenLabel(): string {
+  return `Full screen: ${desktop()?.isFullscreen() ? 'on' : 'off'}`;
 }
 
 function settingsMarkup(model: Model): string {
