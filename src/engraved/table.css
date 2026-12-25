@@ -162,7 +162,7 @@
     color: var(--print);
     text-shadow: none;
   }
-  :root.edition-engraved .measure-disc.beyond b { color: var(--hand-ink); }
+  :root.edition-engraved .measure-disc.beyond b { background-color: var(--leaf); color: var(--hand-ink); }
   :root.edition-engraved .disc-sign {
     background: var(--leaf);
     border: 1px solid var(--print);

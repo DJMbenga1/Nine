@@ -507,6 +507,8 @@
       white-space: nowrap;
       color: var(--print);
     }
+    /* A long numeral is set smaller (--len, its width in Xs, from the view), to stay within the ring. */
+    :root.edition-engraved .instrument .measure-disc.beyond #round { padding: 0; background: none; font-size: min(calc(15 * var(--pu)), calc(40 * var(--pu) / var(--len, 1))); }
     /* The Omens' ports: a query pencilled in each, the sign itself told under the hand. */
     :root.edition-engraved .instrument .disc-signs {
       position: absolute;

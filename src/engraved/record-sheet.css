@@ -162,13 +162,13 @@
     /* Past the Ninth, the numeral is set smaller and the words go under it. */
     :root.edition-engraved .end-screen .record-figures strong:has(small) {
       top: calc(26.2 * var(--pu));
-      font-size: calc(16 * var(--pu));
+      font-size: min(calc(16 * var(--pu)), calc(104 * var(--pu) / var(--len, 1)));
     }
     :root.edition-engraved .end-screen .record-figures strong small {
       position: absolute;
       left: 0;
       right: 0;
-      top: calc(9.6 * var(--pu));
+      top: calc(10.8 * var(--pu));
       display: block;
       margin: 0;
       font: italic 400 calc(4.8 * var(--pu)) / 0 var(--f-fell);

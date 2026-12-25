@@ -34,7 +34,7 @@
     #world .instrument .pediment .crest, #world .instrument .well::before, #world .instrument .well::after { display: none; }
     #world .instrument .pediment .odometer { display: grid; grid-template-columns: max-content max-content; align-items: center; gap: 0 5px; min-width: 0; }
     #world .instrument .odometer #score { font-size: min(21px, calc(108px / var(--digits, 4))); line-height: 28px; padding: 0 5px; min-height: 0; height: 30px; }
-    #world .instrument .odometer #target { font-size: min(1em, 16px); }
+    #world .instrument .odometer #target { font-size: min(1em, 16px, calc(88px / var(--digits, 4))); }
     #world .instrument .gauge { margin: 0; display: flex; gap: 4px; align-items: center; }
     #world .instrument .tally-dial, #world .instrument .composure-dial { width: 40px; }
     #world .instrument .composure-word { font-size: 16px; }
