@@ -298,6 +298,10 @@ export function omensAt(source: ScheduleSource, seed: number, round: number): Om
   return locked ? [...locked] : endlessOmens(seed, source, round);
 }
 
+/** How many Omens an Attempt has overcome. Two of them can share a Measure. */
+export const overcomeCount = (source: ScheduleSource & Pick<ChallengeState, 'overcome'>, seed: number): number =>
+  source.overcome.reduce((sum, round) => sum + Math.max(1, omensAt(source, seed, round).length), 0);
+
 /** Omens due by this Workshop that are still ahead of the player. */
 export function revealsAfter(round: number): number[] {
   // The Ninth is visible from the Sixth onward; in Endless, reveal the next Omen after the last.

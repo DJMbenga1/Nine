@@ -2,8 +2,8 @@ import { enhancementsOf } from './game/defs';
 import { tierAt } from './game/challenge';
 import { OMEN_IDS } from './game/omens';
 import type { ActionScore, GameState, Stone } from './game/types';
-import { loadProfile, saveProfile } from './profile';
-import { storage } from './storage';
+import { KEY as PROFILE, loadProfile, saveProfile } from './profile';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The smaller secrets, kept in the profile and found in any order: the ninth night, the Shopkeeper's slips
@@ -14,7 +14,8 @@ import { storage } from './storage';
 let known: Set<string> | null = null;
 
 export function secrets(): ReadonlySet<string> {
-  return known ??= new Set(loadProfile().secrets);
+  if (changedElsewhere(PROFILE) || !known) known = new Set([...known ?? [], ...loadProfile().secrets ?? []]);
+  return known;
 }
 
 /** Keep what was found. True if any of it is new. */
@@ -48,7 +49,7 @@ export type FoundLeaf = typeof LEAVES[number];
 let owed: Set<FoundLeaf> | null = null;
 
 function owing(): Set<FoundLeaf> {
-  if (owed) return owed;
+  if (!changedElsewhere(OWED) && owed) return owed;
   let saved: unknown = null;
   try { saved = JSON.parse(storage().getItem(OWED) ?? 'null'); } catch { /* Nothing that can be read is owed. */ }
   return owed = new Set(LEAVES.filter((id) => Array.isArray(saved) && saved.includes(id)));
@@ -56,8 +57,7 @@ function owing(): Set<FoundLeaf> {
 
 function keepOwed(): void {
   try {
-    if (owing().size) storage().setItem(OWED, JSON.stringify([...owing()]));
-    else storage().removeItem(OWED);
+    keepStored(OWED, owing().size ? JSON.stringify([...owing()]) : null);
   } catch { /* They are still owed for as long as the game is open. */ }
 }
 

@@ -6,7 +6,7 @@ import { isBoardAvailable } from './game/boards';
 import { playOut, playStep, reach, setOut, type Play, type Setting, type Step } from './game/disputes';
 import { challengeFor, markedBy } from './game/game';
 import type { BoardId, GameState } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Other Practitioner, the fifth of the Great Mysteries. Small white strokes turn up beside the
@@ -203,7 +203,7 @@ function plays(value: unknown): Play[] | null {
 }
 
 export function practitionerFinds(): Readonly<PractitionerFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -233,7 +233,7 @@ export function practitionerFinds(): Readonly<PractitionerFinds> {
 
 function keep(change: Partial<PractitionerFinds>): void {
   finds = { ...practitionerFinds(), ...change };
-  try { storage().setItem(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
+  try { keepStored(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
 }
 
 /** The closing record has been turned over. Three strokes make the first line; fewer say nothing yet. */

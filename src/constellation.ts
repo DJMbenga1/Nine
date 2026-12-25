@@ -2,7 +2,7 @@ import { tellMystery } from './achievements';
 import { bestActions } from './bestActions';
 import { FORMATION_IDS } from './game/defs';
 import type { FormationId, OrdinaryColor } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Missing Constellation, third of the Great Mysteries (docs/great-mysteries.md). Each of the nine
@@ -75,7 +75,7 @@ export function emptyLine(turns: readonly number[]): SkyLine | null {
 }
 
 export function skyFinds(): Readonly<SkyFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -105,7 +105,7 @@ export function skyFinds(): Readonly<SkyFinds> {
 function keep(change: Partial<SkyFinds>): void {
   finds = { ...skyFinds(), ...change };
   try {
-    storage().setItem(KEY, JSON.stringify(finds));
+    keepStored(KEY, JSON.stringify(finds));
   } catch { /* As above. */ }
 }
 

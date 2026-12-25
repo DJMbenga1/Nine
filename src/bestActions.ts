@@ -2,7 +2,7 @@ import { readPoints, validRecord, validRings, writePoints } from './attempt';
 import { boardOf } from './game/board';
 import type { BoardId } from './game/types';
 import type { Reckoned } from './reckoning';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The practitioner's nine best scoring actions, across every Attempt, each with its whole reckoning.
@@ -32,7 +32,7 @@ function valid(record: BestAction): boolean {
 }
 
 export function bestActions(): readonly BestAction[] {
-  if (best) return best;
+  if (!changedElsewhere(KEY) && best) return best;
   best = [];
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null', readPoints);
@@ -48,7 +48,7 @@ export function noteAction(record: Reckoned, boardId: BoardId): boolean {
   if (kept.length >= BEST_KEPT && BigInt(record.total) <= BigInt(kept[kept.length - 1].total)) return false;
   best = [...kept, { ...record, boardId }].sort(more).slice(0, BEST_KEPT);
   try {
-    storage().setItem(KEY, JSON.stringify(best, writePoints));
+    keepStored(KEY, JSON.stringify(best, writePoints));
   } catch { /* As above. */ }
   return true;
 }

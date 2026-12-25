@@ -207,6 +207,7 @@
     #world .den .ware .ware-name { font-size: 15px; line-height: 1.05; margin: 0; overflow-wrap: anywhere; }
     #world .den .wares .ware :is(.ware-kind, .ware-lot), #world .den .detail-quick { display: none; }
     #world .den .ware .ware-price { font-size: 17px; margin: 0; line-height: 1.1; }
+    #world .den .ware .ware-sold.reserved { max-width: 100%; box-sizing: border-box; padding-inline: 4px; font-size: 12px; letter-spacing: .04em; }
     #world .den .ware-detail {
       gap: 6px;
       min-height: 0;
@@ -280,6 +281,9 @@
     #world .den .stand-foot.with-bonus, #world .den .stand-foot .ware-detail { grid-template-columns: 1fr; }
     #world .den .detail-words { max-height: 140px; }
     #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; }
+    #world .den .ware-detail .detail-buy:has(.ware-reserve.last) { flex-wrap: wrap; }
+    #world .den .ware-detail .detail-buy .ware-reserve.last { order: 1; flex: 1 0 100%; min-height: 32px; }
+    #world .den .ware-detail .ware-reserve.last span { display: inline; font-size: inherit; }
     #world .den .ware-buy { flex: 1; }
     #world .den .den-purse { flex: none; }
     #world .den .den-purse svg, #world .den .den-purse p span { display: none; }

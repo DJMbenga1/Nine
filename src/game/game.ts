@@ -4494,6 +4494,7 @@ function scoreQuery(
     resonantLines: memory.resonantLines,
     orchardPaid: memory.orchardPaid,
     actionsLeft: state.actions,
+    actionsHeld: state.actions,
     rollSeed: state.seed ^ Math.imul(state.round, 100003) ^ Math.imul(memory.actionNumber ?? 0, 7919),
     relicGrowth: state.relicGrowth,
     tithes: state.tithes,

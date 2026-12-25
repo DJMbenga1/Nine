@@ -15,3 +15,27 @@ export function storage(): GameStorage {
 export function balanceSlot(current: string, standard: string): string {
   return typeof window !== 'undefined' && window.ninefoldStorage && current === standard ? 'standard' : current;
 }
+
+/** What this window last read or wrote under each key. */
+const seen = new Map<string, string | null>();
+
+/**
+ * Whether a key no longer holds what this window last saw there, or has not been looked at yet. Another tab can
+ * write to the same storage, so a store kept in memory asks this before it uses its copy: written back as it was,
+ * an old copy would take away what was found in the other tab. The desktop game has one window, and reads a file.
+ */
+export function changedElsewhere(key: string): boolean {
+  if (seen.has(key) && typeof window !== 'undefined' && window.ninefoldStorage) return false;
+  let text: string | null = null;
+  try { text = storage().getItem(key); } catch { /* Nothing can be read, so what is in memory stands. */ }
+  if (seen.has(key) && seen.get(key) === text) return false;
+  seen.set(key, text);
+  return true;
+}
+
+/** Write a store that is also kept in memory, or remove it. Throws when storage refuses, as storage does. */
+export function keepStored(key: string, text: string | null): void {
+  if (text === null) storage().removeItem(key);
+  else storage().setItem(key, text);
+  seen.set(key, text);
+}

@@ -65,7 +65,10 @@ export interface ScoreQuery {
   /** Trigger bonuses spent under The Closed Eye. Their continuous rules still count. */
   relicsSpent?: readonly RelicId[];
   rollSeed?: number;
+  /** Actions left. Missing for a step that is not one of the Measure's actions. */
   actionsLeft?: number;
+  /** Actions still in hand, whatever kind of step this is. */
+  actionsHeld?: number;
   sundial?: string;
 
   tithes?: Readonly<Record<string, number>>;
@@ -1931,11 +1934,11 @@ function boardAchievements(
   };
   // A ring needs a stone at every point and a side completed on this action.
   const seated = new Set(query.seats ?? []);
-  const closedRings = rules.ring ? [] : formedRings(formed.filter(id => !seated.has(id)), geometry)
+  const closedRings = formedRings(formed.filter(id => !seated.has(id)), geometry)
     .filter(ring => geometry.rings[ring].some(id => completedNow.includes(id)));
 
   // Patterns of one kind finished together are worth the same: board order picks the one that scores.
-  const ring = closedRings.find(id => !query.ringsAwarded?.[id]);
+  const ring = rules.ring ? undefined : closedRings.find(id => !query.ringsAwarded?.[id]);
   if (ring != null) {
     const base = bonus('perfect-ring');
     const crowned = hasRelic(query.relics, 'crown-of-rings');
@@ -1950,7 +1953,7 @@ function boardAchievements(
   const mills = spectrumSet(query, formed, geometry, completedNow);
   if (mills) return award('spectrum', bonus('spectrum'), { mills });
 
-  // Even closing an already paid ring takes priority over Reflection on its sides.
+  // Even closing an already paid ring, or one The Unclosed Ring keeps from scoring, takes priority over Reflection on its sides.
   const reflected = reflectionPairs(query, formed, geometry, (a, b) =>
     (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
     !closedRings.some(id => geometry.rings[id].includes(a) && geometry.rings[id].includes(b)))[0];
@@ -2880,7 +2883,7 @@ function flatBonuses(
       case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'green')).length; break;
       case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'red')).length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
-      case 'the-full-lamp': amount = 8 * Math.max(0, query.actionsLeft ?? 0); break;
+      case 'the-full-lamp': amount = 8 * Math.max(0, query.actionsHeld ?? 0); break;
       case 'torricellis-tube':
         if (stones.some(s => !s.spectral && intrinsicOf(s) === 'void')) amount = 6 * query.board.filter((_, pos) => vacantAt(query, pos)).length;
         break;

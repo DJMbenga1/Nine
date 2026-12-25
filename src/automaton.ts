@@ -3,7 +3,7 @@ import { boardOf } from './game/board';
 import { isBoardAvailable } from './game/boards';
 import { INK_STROKES } from './game/instruments';
 import type { ActionResult, BoardId, Color, GameState, InkMark } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Sleeping Automaton, fourth of the Great Mysteries (docs/great-mysteries.md). The brass head has been
@@ -54,7 +54,7 @@ function sheet(saved: unknown): { board: BoardId; marks: InkMark[] } | null {
 }
 
 export function automatonFinds(): Readonly<AutomatonFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -80,7 +80,7 @@ export function automatonFinds(): Readonly<AutomatonFinds> {
 function keep(change: Partial<AutomatonFinds>): void {
   finds = { ...automatonFinds(), ...change };
   try {
-    storage().setItem(KEY, JSON.stringify(finds));
+    keepStored(KEY, JSON.stringify(finds));
   } catch { /* As above. */ }
 }
 

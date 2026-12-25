@@ -34,7 +34,7 @@ try{
 const loud=()=>host?host.volume():sound?1:0;
 function wake(){
  if(!loud())return;
- try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}
+ try{ac??=new AudioContext();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}
 }
 for(const e of ['pointerdown','keydown'])document.addEventListener(e,wake,true);
 function clack(side,take=false){

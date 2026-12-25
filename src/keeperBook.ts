@@ -1,4 +1,4 @@
-import { balanceSlot, storage } from './storage';
+import { balanceSlot, changedElsewhere, keepStored, storage } from './storage';
 import { boardOf, isBoardAvailable } from './game/board';
 import { automatonFinds } from './automaton';
 import { isInstrumentAvailable } from './game/instruments';
@@ -137,9 +137,18 @@ export function syncBook(book: Book): void {
     else if (toBig(mark.total) > toBig(book.marks[slot].total)) book.marks[slot] = mark;
   }
 }
+let kept: Book | null = null;
+/** The ledger in use. Anything else is read or written through this, so it holds what another tab has entered. */
+export function keptBook(): Book {
+  if (!changedElsewhere(key()) && kept) return kept;
+  // What this tab could not write is not in the file, so it is added to, not replaced.
+  if (kept) syncBook(kept);
+  else kept = readBook();
+  return kept;
+}
 export function saveBook(book: Book): boolean {
   syncBook(book);
-  try { storage().setItem(key(), JSON.stringify(book)); return true; } catch { return false; }
+  try { keepStored(key(), JSON.stringify(book)); return true; } catch { return false; }
 }
 
 export function closeBook(book: Book, game: GameState) {
