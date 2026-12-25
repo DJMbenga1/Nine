@@ -55,8 +55,8 @@ export function castBell(x: number, y: number, h: number, r: Rand): string {
     + `<ellipse cx="${n2(x)}" cy="${n2(y + h)}" rx="${n2(w * 0.5)}" ry="${n2(h * 0.055)}" fill="${M.dark}"/>`;
 }
 
-const hook = (x: number, y: number, s = 1) =>
-  lines(`M${n2(x)} ${n2(y)}v${n2(5 * s)}q0 ${n2(5 * s)} ${n2(-4 * s)} ${n2(5 * s)}t${n2(-3 * s)} ${n2(-4 * s)}`, 2.6 * s, ENGRAVED ? M.line : M.brass, ' stroke-linecap="round"');
+const hook = (x: number, y: number, s = 1, color: string = ENGRAVED ? M.line : M.brass) =>
+  lines(`M${n2(x)} ${n2(y)}v${n2(5 * s)}q0 ${n2(5 * s)} ${n2(-4 * s)} ${n2(5 * s)}t${n2(-3 * s)} ${n2(-4 * s)}`, 2.6 * s, color, ' stroke-linecap="round"');
 
 /* ───────────── in the study ───────────── */
 
@@ -167,7 +167,7 @@ export function tagBack(peal: readonly number[]): string {
     const x = 74 + i * step;
     return castBell(x, 88 - h, h, r) + numeral(x, 114, bell.numeral, 14);
   }).join('');
-  return svg(308, 144, tagPaper() + row + hook(74 + 5 * step, 44, 1.4) + hand(74 + 5 * step - 2, 114, '?', 26, 4),
+  return svg(308, 144, tagPaper() + row + hook(74 + 5 * step, 44, 1.4, M.line) + hand(74 + 5 * step - 2, 114, '?', 26, 4),
     `The back of the tag. Five bells in a row: ${peal.map((w) => BELLS.find((b) => b.weight === w)!.numeral).join(', ')}. Then an empty hook, and a question mark.`, 'bell-tag');
 }
 

@@ -12,6 +12,8 @@
 .bell-page.tablet-page { width: min(860px, 96vw); }
 .tablet-page .paper-table { grid-template-columns: min(48dvh, 52%) minmax(0, 1fr); }
 .tablet-rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The numbers lie over the rings. */
+.tablet-strip .paper-point:has(.paper-note) { z-index: 1; }
 .tablet-rings circle { fill: none; stroke-width: 1.5; stroke-dasharray: 34 2; }
 .tablet-rings .ink-red { stroke: #96281d; }
 .tablet-rings .ink-blue { stroke: #24508a; }
