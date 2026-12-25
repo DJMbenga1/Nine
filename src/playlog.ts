@@ -33,6 +33,9 @@ export interface PlaylogMeasure {
 
 export interface Playlog {
   newRooms?: WorkshopTheme[];
+  /** What he has yet to mention at the next visit: a room just earned, or a leaf just found. */
+  freshRoom?: WorkshopTheme;
+  freshLeaf?: 'figure' | 'signed';
   /** How many of the ladder's wares this Attempt has found. */
   finds?: number;
   /** He has called you by another student's name this Attempt. */

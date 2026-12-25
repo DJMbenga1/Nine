@@ -175,7 +175,7 @@ import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } fro
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { grantFound, loadAttempt, resumable, saveAttempt } from './attempt';
-import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, owedLeaves, type EndingId } from './secrets';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, owedLeaves } from './secrets';
 import { showLeaves } from './secretView';
 import { deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
@@ -418,7 +418,6 @@ let newDegree: number | undefined;
 let unsavedDegree = false;
 const askedRoom = askedTheme(switches());
 /** A room earned since he last greeted the practitioner: he says so at the next visit. */
-let freshRoom: WorkshopTheme | null = null;
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
 const voice = createVoice();
@@ -1837,10 +1836,10 @@ function noteEarned(game: GameState) {
   if (fresh.length) {
     for (const id of fresh) earnedRooms.add(id);
     saveEarned(earnedRooms);
-    freshRoom = fresh[fresh.length - 1];
+    playlog.freshRoom = fresh[fresh.length - 1];
     (playlog.newRooms ??= []).push(...fresh);
   }
-  if (noteOmens(game)) oweLeaf(freshLeaf = 'signed');
+  if (noteOmens(game)) oweLeaf(playlog.freshLeaf = 'signed');
   if (!ladder.deeds.has('black-sun') && deedsIn(game).includes('black-sun')) oweLeaf('black-sun');
   // An Attempt has one share of finds, whether it ends at the Ninth, short of it or Beyond.
   const finds = noteFinds(ladder, game, playlog.finds);
@@ -1852,10 +1851,9 @@ function noteEarned(game: GameState) {
     }
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
-    pendingEndings.push(...endingsFor(game.degree ?? 0));
     noteDeeds(ladder, game, degreeBook.marks);
     finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
-    freshRoom = null;
+    delete playlog.freshRoom;
   }
   noteDeeds(ladder, game, degreeBook.marks);
 }
@@ -1873,8 +1871,6 @@ function showRewards() {
 }
 
 /** Something is found during an Attempt: he mentions it at the next visit, and the leaf turns up at its end (oweLeaf). */
-const pendingEndings: EndingId[] = [];
-let freshLeaf: 'figure' | 'signed' | null = null;
 const LEAF_LINES = {
   figure: 'Somebody finally sat for that picture. I’ve sent it round to your study. Mind the wet paint.',
   signed: 'That’s all of them. Every Omen there is. I believe there’s a page wants your name on it.',
@@ -1898,7 +1894,9 @@ function advanceFinale() {
   } else return;
   paint();
   window.scrollTo(0, 0);
-  if (session.screen === 'defeat' || session.screen === 'victory') showLeaves([...owedLeaves(), ...new Set(pendingEndings.splice(0))]);
+  if (session.screen === 'defeat') showLeaves(owedLeaves());
+  // An ending belongs to the victory that earned it, and is asked for only over that victory's record.
+  else if (session.screen === 'victory') showLeaves([...owedLeaves(), ...endingsFor(session.game?.degree ?? 0)]);
 }
 
 function resetAfterRites() {
@@ -2019,12 +2017,12 @@ async function playAction(result: ActionResult) {
   const before = prior && prior.phase === 'playing' && prior.round === result.state.round
     ? prior.scoreExact || String(prior.score)
     : session.shownScore;
-  if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) oweLeaf(freshLeaf = 'figure');
+  if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) oweLeaf(playlog.freshLeaf = 'figure');
   if (!result.replayed && score && recordsReckoning(result, beats)) {
     session.reckoning = {
-      ...(result.snapshot.turns ? { turns: result.snapshot.turns } : {}),
       beats,
       board: result.snapshot.board,
+      ...(result.snapshot.turns ? { turns: result.snapshot.turns } : {}),
       before,
       after: settled.toString(),
       total: score.exact,
@@ -3872,6 +3870,12 @@ function arrive(game: GameState): string {
     if (line) bookSaved = saveBook(keeperBook);
     return line;
   };
+  // What was found since the last visit. A leaf already read needs no word from him.
+  const found = () => {
+    const { freshRoom, freshLeaf } = playlog;
+    if (freshRoom) return THEME_INFO[freshRoom]?.line;
+    return freshLeaf && owedLeaves().includes(freshLeaf) ? LEAF_LINES[freshLeaf] : undefined;
+  };
   // Once an Attempt he takes you for somebody else.
   const misname = () => {
     const slip = game.round >= 2 && !game.lesson && !playlog.misnamed ? nextSlip() : undefined;
@@ -3882,13 +3886,13 @@ function arrive(game: GameState): string {
   };
   session.greeting = remembered ?? (game.lesson && game.round === 1 ? 'Browse as you please. I have a gift for you before you go.'
     : game.lesson && game.round === 3 ? 'That ends our lesson. Six Measures remain. Surprise me.'
-    : personal() ?? (freshRoom ? THEME_INFO[freshRoom].line : freshLeaf ? LEAF_LINES[freshLeaf] : misname() ?? strange() ?? voice.line(arrivalOccasion(visit))));
+    : personal() ?? found() ?? misname() ?? strange() ?? voice.line(arrivalOccasion(visit)));
   if (!remembered) {
     playlog.keeperLine = { round: game.round, text: session.greeting };
     checkpoint = null;
   }
-  freshRoom = null;
-  freshLeaf = null;
+  delete playlog.freshRoom;
+  delete playlog.freshLeaf;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
   for (const stone of allStones(game)) {
