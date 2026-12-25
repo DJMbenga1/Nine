@@ -1,7 +1,7 @@
 import { RELIC_DEFS } from '../../game/relics';
 import type { RelicId } from '../../game/types';
 import { hash } from '../rough';
-import { drawnAhead } from '../ahead';
+import { takeAhead } from '../ahead';
 import { DRAWINGS as A } from './a';
 import { DRAWINGS as B } from './b';
 import { DRAWINGS as C } from './c';
@@ -44,7 +44,7 @@ export function relicObject(id: RelicId, seed = 0): string {
   if (!draw) return '';
   let inner = drawn.get(id);
   if (inner === undefined) {
-    inner = drawnAhead.get(`relic:${id}`) ?? drawRelicInner(id)!;
+    inner = takeAhead(`relic:${id}`) ?? drawRelicInner(id)!;
     drawn.set(id, inner);
   }
   const tilt = seed ? ((hash(`${id}:${seed}`) % 1000) / 1000 - 0.5) * 9 : 0;

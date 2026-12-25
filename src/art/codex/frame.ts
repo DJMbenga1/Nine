@@ -2,7 +2,7 @@ import { INK } from '../palette';
 import { hash, rand, type Rand } from '../rough';
 import { n2 } from '../ink';
 import { HAND_INK, PIGMENT, PRINT, marginNote } from '../plates/frame';
-import { drawnAhead } from '../ahead';
+import { takeAhead } from '../ahead';
 
 /**
  * The Codex's own pictures. The Codex was copied out by practitioners of all three traditions, and
@@ -76,7 +76,7 @@ export function drawCodexInner(id: string, art: CodexArt): string {
 export function codexSvg(id: string, art: CodexArt, className = ''): string {
   let inner = drawn.get(id);
   if (inner === undefined) {
-    inner = drawnAhead.get(`codex:${id}`) ?? drawCodexInner(id, art);
+    inner = takeAhead(`codex:${id}`) ?? drawCodexInner(id, art);
     drawn.set(id, inner);
   }
   const { w, h } = BOX[art.kind];

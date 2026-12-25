@@ -1,6 +1,6 @@
 import type { InstrumentId } from '../../game/types';
 import { hash } from '../rough';
-import { drawnAhead } from '../ahead';
+import { takeAhead } from '../ahead';
 import { draw as astrolabe } from './astrolabe';
 import { draw as automaton } from './automaton';
 import { draw as balance } from './balance';
@@ -28,7 +28,7 @@ export function deviceArt(id: InstrumentId, className = 'instrument-art'): strin
   if (!draw) return '';
   let inner = drawn.get(id);
   if (inner === undefined) {
-    inner = drawnAhead.get(`device:${id}`) ?? drawDevice(draw, hash(`device:${id}`));
+    inner = takeAhead(`device:${id}`) ?? drawDevice(draw, hash(`device:${id}`));
     drawn.set(id, inner);
   }
   return deviceMarkup(inner, id, className);

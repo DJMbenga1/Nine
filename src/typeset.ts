@@ -71,6 +71,8 @@ export interface Setting {
   readonly busy: boolean;
   /** Sets everything left at once, for a reader who cannot wait (a find, a jump to a far part). */
   finish(): void;
+  /** Sets now whatever is left above `to`, down the window, for a reader going down faster than the setting. */
+  reach(to: number): void;
   /** Stops setting: what is set stays, the rest is let go. */
   cancel(): void;
 }
@@ -165,15 +167,16 @@ export function typeset(part: Part, parent: Node, before: ChildNode | null, opts
     opts.done?.();
   };
 
-  // As far down as the reader can see, now.
-  if (opts.reach) {
-    const reach = opts.reach();
+  /** Sets until what was set last stands below `to`, down the window. */
+  const setTo = (to: number) => {
     while (stack.length) {
-      work(3000);
       const at = last as Element | null;
-      if (at?.isConnected && at.getBoundingClientRect().top > reach) break;
+      if (at?.isConnected && at.getBoundingClientRect().top > to) break;
+      work(3000);
     }
-  }
+  };
+  // As far down as the reader can see, now.
+  if (opts.reach) setTo(opts.reach());
   fresh = [];
 
   /** Characters set a millisecond, everything counted, as last measured. */
@@ -216,6 +219,12 @@ export function typeset(part: Part, parent: Node, before: ChildNode | null, opts
       work(Infinity);
       tell();
       complete();
+    },
+    reach(to: number) {
+      if (!busy()) return;
+      setTo(to);
+      tell();
+      if (!stack.length) complete();
     },
     cancel() {
       cancelled = true;

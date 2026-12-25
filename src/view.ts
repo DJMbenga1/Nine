@@ -1242,8 +1242,37 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (page.getClientRects().length && page.getBoundingClientRect().top < foot) seen = i + 1;
       });
     }
-    if (!query && codex.classList.contains('searching')) for (const { page } of pages.slice(seen)) page.classList.add('cx-held');
+    // A loop on a page held back and put back takes up its motion where it would have been, had the page
+    // stayed; one begun by the find begins as the find does, though it is put back frames later.
+    const began = screen.animate(null, 1);
+    const kept = new Map<Element, Map<string, number>>();
+    const loopName = (anim: CSSAnimation) => `${(anim.effect as KeyframeEffect | null)?.pseudoElement ?? ''} ${anim.animationName}`;
+    const clearing = !query && codex.classList.contains('searching');
+    if (clearing) {
+      for (const { page } of pages.slice(seen)) {
+        for (const anim of page.getAnimations({ subtree: true })) {
+          if (!(anim instanceof CSSAnimation)) continue;
+          const target = (anim.effect as KeyframeEffect | null)?.target;
+          const start = loopsHeld.get(anim) ?? anim.startTime;
+          if (!target || start === null) continue;
+          let names = kept.get(target);
+          if (!names) kept.set(target, (names = new Map()));
+          names.set(loopName(anim), Number(start));
+        }
+        page.classList.add('cx-held');
+      }
+    }
     codex.classList.toggle('searching', query.length > 0);
+    const inStep = (els: readonly Element[]) => {
+      for (const el of els) {
+        for (const anim of el.getAnimations({ subtree: true })) {
+          if (!(anim instanceof CSSAnimation) || anim.startTime !== null || anim.playState !== 'running') continue;
+          const target = (anim.effect as KeyframeEffect | null)?.target;
+          const start = (target && kept.get(target)?.get(loopName(anim))) ?? began.startTime;
+          if (start !== null && start !== undefined) anim.startTime = start;
+        }
+      }
+    };
     const mark = (at: number) => {
       const { page, units } = pages[at];
       let any = false;
@@ -1299,6 +1328,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     let pace = 0;
     let ended = false;
     let size = 0;
+    let moved: Element[] = [];
     const batch = (budget: number): Element | null => {
       size = 0;
       let last: Element | null = null;
@@ -1306,6 +1336,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const step = pass.next();
         if (step.done) { ended = true; break; }
         last = step.value[0];
+        moved.push(last);
         size += step.value[1];
       }
       return last;
@@ -1316,15 +1347,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const box = last?.getBoundingClientRect();
       const took = Math.max(0.05, performance.now() - t0);
       if (last) pace = pace ? pace * 0.7 + (size / took) * 0.3 : size / took;
+      inStep(moved);
+      moved = [];
       return box && box.height > 0 && box.bottom > foot ? null : last;
     };
+    // Once a cleared find has put every page back, the loops out of sight hold still again.
+    const settled = () => {
+      followReading?.();
+      if (clearing) holdUnseenLoops();
+    };
     while (!ended && timed(pace ? Math.max(40, pace * FIND_MS) : 150) !== null);
+    if (ended) { settled(); return; }
     followReading?.();
-    if (ended) return;
     findPass = () => {
       findPass = null;
-      while (!pass.next().done);
-      followReading?.();
+      for (let step = pass.next(); !step.done; step = pass.next()) moved.push(step.value[0]);
+      inStep(moved);
+      moved = [];
+      settled();
     };
     const more = () => {
       findFrame = 0;
@@ -1337,7 +1377,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         return;
       }
       findPass = null;
-      followReading?.();
+      settled();
     };
     findFrame = requestAnimationFrame(more);
   }
@@ -1369,18 +1409,66 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // What is set later moves in step with what was set as the Codex opened, as it would had the whole
     // Codex been set at once: an empty animation begun now keeps the time the Codex's own begin at.
     const opened = screen.animate(null, 1);
+    const section = screen.querySelector<HTMLElement>('.page.single.codex');
+    const frame = screen.querySelector<HTMLElement>('.codex .codex-reading');
+    // The pages still to come keep their room, as long as the Codex was last at this size, so the reader's
+    // scrollbar stands as it will when they are all set.
+    const scroller = () => (frame && window.matchMedia(SHEET).matches ? frame : document.scrollingElement);
+    const roomKey = `${scroller() === frame ? 'sheet' : 'page'} ${window.innerWidth}x${window.innerHeight} ${met.join(' ')}`;
+    let room: HTMLElement | null = null;
+    const keepRoom = () => {
+      const full = codexRoom.get(roomKey);
+      const el = scroller();
+      if (!room || full === undefined || !el) return;
+      room.style.height = `${Math.max(0, full - (el.scrollHeight - room.offsetHeight))}px`;
+    };
     codexSetting = typeset(pages, mark.parentNode, mark as ChildNode, {
       reach: () => window.innerHeight,
       placed: (nodes) => {
+        keepRoom();
         if (opened.startTime === null) return;
         for (const node of nodes) {
           if (!(node instanceof Element)) continue;
           for (const anim of node.getAnimations({ subtree: true })) if (anim instanceof CSSAnimation) anim.startTime = opened.startTime;
         }
       },
-      done: () => holdUnseenLoops(),
+      done: () => {
+        room?.remove();
+        room = null;
+        section?.removeAttribute('aria-busy');
+        frame?.removeAttribute('aria-busy');
+        const el = scroller();
+        if (el && section?.isConnected) codexRoom.set(roomKey, el.scrollHeight);
+        holdUnseenLoops();
+      },
     });
+    if (!codexSetting.busy) return;
+    // A reader is told the pages are still coming.
+    section?.setAttribute('aria-busy', 'true');
+    frame?.setAttribute('aria-busy', 'true');
+    if (codexRoom.has(roomKey) && mark.isConnected) {
+      room = document.createElement('div');
+      room.setAttribute('aria-hidden', 'true');
+      mark.after(room);
+      keepRoom();
+    }
   }
+  /** How tall the Codex was, all set, at a size of window and with the Omens met: its scroll height. */
+  const codexRoom = new Map<string, number>();
+  /** Whatever the reader is going down to is set before they come to it. */
+  function readAheadOfCodex() {
+    if (!codexSetting?.busy) return;
+    const frame = screen.querySelector<HTMLElement>('.codex .codex-reading');
+    const foot = frame && window.matchMedia(SHEET).matches ? frame.getBoundingClientRect().bottom : window.innerHeight;
+    codexSetting.reach(foot + window.innerHeight);
+  }
+  document.addEventListener('scroll', readAheadOfCodex, { capture: true, passive: true });
+  // A reader who goes to the end, or searches the page with the browser's own find, has the whole Codex at once.
+  document.addEventListener('keydown', (event) => {
+    if (!codexSetting?.busy) return;
+    const find = (event.ctrlKey || event.metaKey) && (event.key === 'f' || event.key === 'F' || event.key === 'g' || event.key === 'G');
+    if (event.key === 'End' || find) codexSetting.finish();
+  }, { capture: true });
 
   /**
    * The Codex's drawings that move (the instruments at work, a stone turning) hold still while they are
@@ -4256,9 +4344,12 @@ export function liveFigure(model: Pick<Model, 'animating' | 'counting' | 'shownS
 
 function restart(el: Element, className: string) {
   el.classList.remove(className);
-  // Working out the element's style without the class is enough to end its animation, so the next
-  // one starts afresh. The page is not laid out for it: the frame lays it out once for every restart.
-  void getComputedStyle(el).animationName;
+  // Working out the page's style without the class is enough to end its animation, so the next one
+  // starts afresh. Asking for the element's animations works it out in every browser, even when the
+  // class moves only what is inside the element; the page is not laid out for it: the frame lays it out
+  // once for every restart.
+  if (typeof el.getAnimations === 'function') void el.getAnimations();
+  else void (el as HTMLElement).offsetWidth;
   el.classList.add(className);
 }
 

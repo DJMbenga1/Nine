@@ -15,7 +15,7 @@ import { ENGRAVED } from './edition';
 import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
-import { drawnAhead } from './art/ahead';
+import { keepAhead, settleAhead } from './art/ahead';
 import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
@@ -362,6 +362,9 @@ let preludeShowing = false;
 window.setTimeout(() => {
   void music.probe().then((found) => {
     session.musicSupplied = found;
+    // The leaves Settings is printed on for the other answer will never be wanted.
+    settleAhead(`plate:settings:${!found}`);
+    settleAhead(`plate:pause-settings:${!found}`);
     if (found && session.screen === 'settings') paint();
   });
 }, 1200);
@@ -1318,15 +1321,26 @@ if (session.debug) {
   };
 }
 paint();
-// The longest drawings are drawn off the page's thread while the game opens, and kept for when they are wanted.
-const drawnAll = new Promise<void>((done) => {
+// The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
+const relicsCome = LOOK_NEW ? fetchRelicArt().catch(() => undefined) : Promise.resolve();
+// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
+// whichever fetch brings them (one that fails is tried again while an Omen is near).
+if (LOOK_NEW) {
+  whenPlatesArrive(paint);
+  void fetchPlates();
+}
+// So do the pictures in the books, each filled in where its place was kept.
+const codexArtComes = LOOK_NEW ? fetchCodexArt() : Promise.resolve();
+// The longest drawings are drawn off the page's thread while the game opens, and kept for when they are
+// wanted. The drawer is sent for once the page's own drawings have come, so they have the line to themselves.
+const drawnAll = Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done) => {
   if (!LOOK_NEW || typeof Worker !== 'function') { done(); return; }
   try {
     const drawer = new Worker(new URL('./art/drawer.ts', import.meta.url), { type: 'module', name: ENGRAVED ? 'engraved' : 'painted' });
     drawer.onmessage = (event: MessageEvent<[string, string] | null>) => {
       if (!event.data) { done(); return; }
       const [key, inner] = event.data;
-      if (!drawnAhead.has(key)) drawnAhead.set(key, inner);
+      keepAhead(key, inner);
     };
     drawer.onerror = () => {
       drawer.terminate();
@@ -1336,20 +1350,11 @@ const drawnAll = new Promise<void>((done) => {
     // Drawn on the page when they are wanted, as before.
     done();
   }
-});
-// The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
-if (LOOK_NEW) void fetchRelicArt();
-// The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
-// whichever fetch brings them (one that fails is tried again while an Omen is near).
+}));
+// Once the pictures and the relics have come, and the drawings drawn ahead, the Codex is written out
+// while the game is idle, so it opens without waiting on them.
 if (LOOK_NEW) {
-  whenPlatesArrive(paint);
-  void fetchPlates();
-}
-// So do the pictures in the books, each filled in where its place was kept. Once they and the relics have
-// come, and the drawings drawn ahead, the Codex is written out while the game is idle, so it opens
-// without waiting on them.
-if (LOOK_NEW) {
-  void Promise.all([fetchCodexArt(), fetchRelicArt(), drawnAll]).then(() => prepareCodex([...metOmens()]));
+  void Promise.all([codexArtComes, relicsCome, drawnAll]).then(() => prepareCodex([...metOmens()]));
 }
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
