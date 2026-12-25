@@ -104,8 +104,8 @@ import type {
   TransmuteOffer,
 } from './types';
 
-import { validDegree } from './degrees';
-import { afterimageOf, loanOf, targetNow, type SecretOmen } from './ash';
+import { sealSize, validDegree } from './degrees';
+import { afterimageOf, figureOf, loanOf, targetNow, type SecretOmen } from './ash';
 
 const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
@@ -4115,8 +4115,10 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   }
   const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
   const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
-  const now = lines.size > state.scoredLines.length && state.targetExact ? targetNow(state, [...lines]) : null;
-  const lowered = now && toBig(now) < toBig(state.targetExact!) ? now : null;
+  // Only a Seal or The Unfinished Figure lowers a target once the Measure is open.
+  const falls = sealSize(state.round, state.degree) || figureOf(state, []);
+  const now = falls && lines.size > state.scoredLines.length ? targetNow(state, [...lines]) : null;
+  const lowered = now && toBig(now) < toBig(state.targetExact || state.target) ? now : null;
   return {
     ...next,
     memory: remembered,

@@ -258,7 +258,7 @@ export function showExamination(play: Play): void {
   play('paper');
   const found = pieces();
   found.forEach((piece, i) => {
-    if (!lies.has(piece.id)) lies.set(piece.id, { x: 3 + (i % 3) * 31 + Math.floor(i / 3) * 4, y: 6 + (i % 2) * 12 + Math.floor(i / 3) * 24, turn: 0, flipped: false, top: i });
+    if (!lies.has(piece.id)) lies.set(piece.id, { x: 3 + (i % 3) * 31 + Math.floor(i / 3) * 4, y: 13 + (i % 2) * 8 + Math.floor(i / 3) * 24, turn: 0, flipped: false, top: i });
   });
   openPage('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
     <div class="exam-cloth">${found.map((piece) => `<button type="button" class="exam-piece" data-piece="${piece.id}"></button>`).join('')}</div>

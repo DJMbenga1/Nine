@@ -141,7 +141,7 @@ const DRAW: Record<string, () => string> = {
   // The second chair, drawn up from the far side in blue pencil.
   OTHER_PRACTITIONER: () => plate(violet, paper(`<g fill="none" stroke="${INKS.c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M92 64V206M164 64V206M92 78Q128 66 164 78M92 104Q128 92 164 104M78 146H178L186 164H70Z"/><path d="M76 164V206M180 164V206" stroke-width="7"/></g><path d="M80 148H176L182 162H74Z" fill="${RED}"/>`), PAPER),
   // The small bottle with the ten on its label, full of ash.
-  TENTH_INK: () => plate(violet, `<g transform="translate(128 214) scale(4.4)">${smallBottle(0, 0, true)}</g>`, PAPER),
+  TENTH_INK: () => plate(violet, `<g transform="translate(128 222) scale(3)">${smallBottle(0, 0, true)}</g>`, PAPER),
   DISPUTES: () => plate(violet, `<g stroke="${DARK}" stroke-width="5" stroke-linejoin="round"><path d="M128 78Q82 48 34 66V192Q82 176 128 204Q174 176 222 192V66Q174 48 128 78Z" fill="${PAPER}"/><path d="M128 78V204" stroke-width="4"/></g>
     <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M56 126L74 147L107 98" stroke="#96281d"/><path d="M150 126L168 147L201 98" stroke="#24508a"/></g>`, PAPER),
 };
