@@ -74,6 +74,11 @@ export function showFigure(play: Play): void {
     <div class="bell-figure-face">${figureArt()}</div>`);
 }
 
+/** When the key that was pressed is gone, the focus goes to the one that closes the page. */
+export function keepFocus(dialog: HTMLElement): void {
+  if (!dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>('[data-close]')?.focus({ preventScroll: true });
+}
+
 /* ───────────── the study by keyboard ───────────── */
 
 const RINGS = ['outer', 'middle', 'inner'];
@@ -262,12 +267,18 @@ export function pieces(): Piece[] {
 interface Lie { x: number; y: number; turn: number; flipped: boolean; top: number }
 /** How the pieces were left, while the game is open. */
 const lies = new Map<string, Lie>();
+/** Where a paper is first laid: three rows of three, and the tenth between two of the first row. */
+export function firstLie(i: number): Lie {
+  const row = Math.floor(i / 3) % 3;
+  const more = Math.floor(i / 9);
+  return { x: 3 + (i % 3) * 31 + row * 4 + more * 47, y: 13 + (i % 2) * 8 + row * 24 - more * 17, turn: 0, flipped: false, top: i };
+}
 
 export function showExamination(play: Play): void {
   play('paper');
   const found = pieces();
   found.forEach((piece, i) => {
-    if (!lies.has(piece.id)) lies.set(piece.id, { x: 3 + (i % 3) * 31 + Math.floor(i / 3) * 4, y: 13 + (i % 2) * 8 + Math.floor(i / 3) * 24, turn: 0, flipped: false, top: i });
+    if (!lies.has(piece.id)) lies.set(piece.id, firstLie(i));
   });
   openPage('exam-page', 'The examination table', `<p>Papers you find are kept here. Drag them, or choose one and use the arrow keys. Hold one over another against the lamp.</p>
     <div class="exam-cloth">${found.map((piece) => `<button type="button" class="exam-piece" data-piece="${piece.id}"></button>`).join('')}</div>
