@@ -1,5 +1,6 @@
 // First, so that every page that follows can lay its own styles over these.
 import './bell.css';
+import { isOffered } from './firstGame';
 import { relicMedallion, roman, stoneSvg } from './art';
 import { readyCodexArt } from './art/codex/shelf';
 import { figureArt, tagBack, tagFront } from './art/bellwork';
@@ -105,6 +106,7 @@ export function studyHands(stones: readonly StudyStone[]): string {
     <label>Stone <select data-hand-from>${stones.map(([i, color]) => `<option value="${i}">${color}, ${pointWords(i)}</option>`).join('')}</select></label>
     <label>Move to <select data-hand-to>${CLASSIC.points.map((_, i) => (on.has(i) ? '' : `<option value="${i}">${pointWords(i)}</option>`)).join('')}</select></label>
     <button type="button" data-hand-move>Move the stone</button>
+    ${isOffered() ? '<button type="button" data-act="first-game">Touch the green stone: The First Game</button>' : ''}
     ${schoolFinds().open ? '<button type="button" data-act="school">Go through to The Last School</button>' : ''}
     ${opened ? '<button type="button" data-act="downstairs">Go down the stair</button>' : rung ? '<button type="button" data-act="bell-figure">Look behind the panel</button>' : ''}
   </div>`;

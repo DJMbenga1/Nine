@@ -75,6 +75,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `TENTH_INK` | He Had Hoped They’d Run Out | Make the tenth ink. | Yes |
 | `LAST_SCHOOL` | Try Moving the Middle Stone Back | Open the last school. | Yes |
 | `LAST_LAMP` | In the Morning | Light all nine lamps in the schoolroom. | Yes |
+| `FIRST_GAME` | I Wondered When You’d Ask | Sit down to The First Game. | Yes |
 
 ## Still to check with a real app id
 

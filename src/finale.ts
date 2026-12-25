@@ -15,12 +15,14 @@ export type Prize = { label: string; title: string; detail: string } & (
   | { kind: 'room'; room: WorkshopTheme }
   | { kind: 'opened'; rung: Rung }
   | { kind: 'found'; find: Find }
-  | { kind: 'page' | 'mastery' | 'beyond' }
+  | { kind: 'page' | 'mastery' | 'offer' | 'beyond' }
 );
 
 export interface Finale {
   prizes: Prize[];
   page?: string;
+  /** What the Shopkeeper says about a row of wins (firstGame.ts). */
+  says?: string;
   /** Medals given without a victory. */
   short?: true;
 }
@@ -54,7 +56,8 @@ export function ladderFinale(deeds: readonly string[]): Finale | undefined {
 
 // Only the changes made by this Attempt belong on the counter. None of the reveals grant anything.
 export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'degree'>, wins: number,
-  rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = []): Finale {
+  rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = [],
+  row: { says?: string; offer?: boolean } = {}): Finale {
   const prizes: Prize[] = [];
   for (const room of WORKSHOP_THEMES) {
     if (room !== 'lab' && rooms.includes(room)) prizes.push({
@@ -76,17 +79,23 @@ export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'de
     kind: 'degree', label: degreeName(unlocked) + ' unlocked', title: DEGREES[unlocked][0],
     detail: DEGREES[unlocked][1], level: unlocked,
   });
+  // Last, and the largest thing he has to give.
+  if (row.offer) prizes.push({
+    kind: 'offer', label: 'The last secret', title: 'The First Game',
+    detail: 'Touch the green stone in the study',
+  });
   if (!prizes.length) prizes.push({
     kind: 'beyond', label: 'The way is open', title: 'Beyond the Ninth',
     detail: 'Take your stones, relics and upgrades into Measure X if you choose to go on.',
   });
-  return { prizes, page };
+  return { prizes, page, ...(row.says ? { says: row.says } : {}) };
 }
 
 /** Milliseconds from the appearance of a medal to the next one, including the flight to its slot. */
 export function prizeInterval(prize: Prize): number {
   switch (prize.kind) {
     case 'degree':
+    case 'offer':
     case 'opened': return 2960;
     case 'room': return prize.room === 'automaton' ? 2680 : 2560;
     case 'found':

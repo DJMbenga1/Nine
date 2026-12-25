@@ -8,7 +8,7 @@ const TO_SLOT = 460;
 const TO_PAGE = 750;
 const PAGE_STAGGER = 45;
 
-export function rewardsMarkup({ prizes, page, short }: Finale, device: InstrumentId, onward: string) {
+export function rewardsMarkup({ prizes, page, says, short }: Finale, device: InstrumentId, onward: string) {
   const repeat = prizes[0].kind === 'beyond';
   const slips = prizes.map(prize => `<li>
     <div class="prize-home" aria-hidden="true">${medal(prize, device)}</div>
@@ -20,6 +20,7 @@ export function rewardsMarkup({ prizes, page, short }: Finale, device: Instrumen
     ${prizes.some(p => p.kind === 'room') ? '<p class="room-note">Choose your Workshop in Settings.</p>' : ''}
     <ul class="finale-prizes">${slips}</ul>
     ${page ? `<blockquote>${page}</blockquote>` : ''}
+    ${says ? `<blockquote>${says}</blockquote>` : ''}
     ${onward}
   </section></div>`;
 }

@@ -2,7 +2,7 @@
 
 > “I wondered when you were going to ask.”
 
-Ninefold’s planned final unlock is a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It follows the other Great Mysteries and keeps the nine formations intact. The invitation and unlock trigger are still open design decisions. This standalone prototype has no entry in the main menu or production build.
+Ninefold’s final secret is a repeatable game of **Nine Men’s Morris against the Shopkeeper**. It keeps the nine formations intact. Five Attempts won in a row bring his offer, and from then on the green stone in the study opens it. The main game shows the built `index.html` in a frame (`src/firstGameView.ts`), lending it saves, sound and the way back. The same file still plays by itself.
 
 ## Play
 
@@ -23,7 +23,7 @@ Edit the files in [source](source). Rebuild after edits and commit the updated `
 | File | Purpose |
 | --- | --- |
 | [game.js](source/game.js) | Legal moves, captures, flying, wins and draws |
-| [app.js](source/app.js) | Turn flow, controls, hints, undo and local saves under `ninefold.firstgame.v1` |
+| [app.js](source/app.js) | Turn flow, controls, hints, undo and saves: `ninefold.firstgame.v1` by itself, `ninefold-first-game-v1` inside Ninefold |
 | [index.in](source/index.in), [style.css](source/style.css), [art.cjs](source/art.cjs) | Layout, styling and engraved illustrations |
 | [worker.js](source/worker.js) | Opening replies, difficulty settings and WebAssembly loading |
 | [engine.cc](source/engine.cc), [rules.h](source/rules.h) | Search, move generation and endgame lookups |

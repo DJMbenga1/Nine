@@ -3,12 +3,16 @@
 const M=Morris, $=s=>document.querySelector(s), action=a=>$('[data-action="'+a+'"]');
 const board=$('#board'), sheet=$('#sheet'), portrait=$('#portrait'), OFF=M.OFF;
 const xy=M.positions.map(pt=>pt.map(x=>89+x*77));
+// In Ninefold the game is set in a frame, and the room around it lends its saves, its sound and the way out.
+const host=(()=>{try{return window.parent!==window?window.parent.ninefoldFirstGame:null}catch{return null}})()||null;
+const still=()=>host?host.still():matchMedia('(prefers-reduced-motion:reduce)').matches;
 const storage='ninefold.firstgame.v1', colors=['#9f2b1c','#25495c'];
 let first=0,s=M.fresh(),hist=[],moves=[],end=null,pending=null,sel=null,hint=null;
-let level=2,sound=true,job='',clock,engine,press,ac,err='',epoch=0;
+let level=2,sound=true,job='',clock,engine,press,ac,err='',epoch=0,told=false;
 const showText=(id,t)=>{$('#'+id).textContent=t};
 function save(){
- try{localStorage.setItem(storage,JSON.stringify({moves,first,level,sound,pending:s.turn?null:pending}))}catch{}
+ const text=JSON.stringify({moves,first,level,sound,told,pending:s.turn?null:pending});
+ try{if(host)host.save(text);else localStorage.setItem(storage,text)}catch{}
 }
 function replay(f,list){
  let state=M.fresh(f),past=[],over=null;
@@ -19,26 +23,28 @@ function replay(f,list){
  first=f;s=state;hist=past;moves=list;end=over;
 }
 try{
- const v=JSON.parse(localStorage.getItem(storage));
+ const v=JSON.parse(host?host.saved:localStorage.getItem(storage));
  if(v&&Array.isArray(v.moves)&&[0,1].includes(v.first)){
   replay(v.first,v.moves);
   if([0,1,2].includes(v.level))level=v.level;
-  sound=v.sound!==false;
+  sound=v.sound!==false;told=!!end||v.told===true;
   if(!end&&!s.turn&&v.pending&&M.legal(s).some(m=>(m&1023)===v.pending&&(m>>10)!==OFF))pending=v.pending;
  }
 }catch{}
+const loud=()=>host?host.volume():sound?1:0;
 function wake(){
- if(!sound)return;
+ if(!loud())return;
  try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}
 }
 for(const e of ['pointerdown','keydown'])document.addEventListener(e,wake,true);
 function clack(side,take=false){
- if(!ac||!sound)return;
+ const volume=loud();
+ if(!ac||!volume)return;
  const t=ac.currentTime;
  for(const [factor,gain,decay] of [[1,.13,.095],[2.62,.07,.045],[5.8,.045,.019]]){
   const o=ac.createOscillator(),g=ac.createGain(),f=factor*(take?317:side?405:510);
   o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.72,t+decay);
-  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(gain,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+decay);
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*volume),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+decay);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+decay+.01);
  }
 }
@@ -114,7 +120,7 @@ function draw(v,animate){
  const tab=focus??legal[0]??0,site=$('#dots').children[tab];
  site.setAttribute('tabindex','0');
  if(focus!=null)site.focus({preventScroll:true});
- if(animate&&t!==OFF&&f!==OFF&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ if(animate&&t!==OFF&&f!==OFF&&!still()){
   const p=$('#dots').children[t].querySelector('.piece');
   if(p){
    $('#dots').append(p.parentNode);
@@ -154,6 +160,7 @@ function stop(){
 function commit(m,animate=true){
  job='';sel=null;pending=null;hint=null;err='';
  hist.push(s);moves.push(m);s=M.apply(s,m);end=M.result(s,hist);
+ if(end&&!told){told=true;host?.over(end.winner)}
  clack(s.turn^1,!animate);render(animate);save();
  if(end){clock=setTimeout(()=>{if(!sheet.open)finish()},530)}
  else if(s.turn)think('reply');
@@ -225,7 +232,7 @@ function undo(){
  sheet.close();save();render();
 }
 function start(f){
- stop();sel=pending=null;replay(f,[]);
+ stop();sel=pending=null;told=false;replay(f,[]);
  sheet.close();save();render();
  if(s.turn)think('reply')
 }
@@ -239,13 +246,15 @@ function finish(){
 }
 function volume(){
  const btn=action('sound');
- $('#volume').setAttribute('href',sound?'#bell':'#silent');
- btn.title=sound?'Mute sound':'Enable sound';btn.setAttribute('aria-label',btn.title);
+ const on=loud()>0;
+ $('#volume').setAttribute('href',on?'#bell':'#silent');
+ btn.title=on?'Mute sound':'Enable sound';btn.setAttribute('aria-label',btn.title);
 }
 const actions={
  back:()=>sheet.close(),
  rules:()=>dialog('How to play',$('#instructions').innerHTML),
- sound:()=>{sound=!sound;volume();wake();clack(0);save()},
+ leave:()=>{if(host){stop();host.leave()}},
+ sound:()=>{if(host)host.toggleSound();else sound=!sound;volume();wake();clack(0);save()},
  log:()=>dialog('Move record',logTable(true)+(moves.length?'<p>× marks a capture.</p>':'')+'<button class="primary" data-action="back">Return to the table</button>'),
  new:()=>dialog('New game',`<p>${end||!moves.length?'Who makes the first move?':'Replace this game and choose who starts.'}</p><div class="choices"><button class="primary" data-action="first">I’ll go first</button><button class="secondary" data-action="second">Shopkeeper first</button></div>`),
  first:()=>start(0),second:()=>start(1),rematch:()=>start(first^1),
@@ -293,7 +302,8 @@ for(const ev of ['pointercancel','pointerup','lostpointercapture'])board.addEven
 board.addEventListener('click',e=>{if(!e.detail&&point(e)!=null)choose(+point(e))});
 document.addEventListener('keydown',e=>{
  if(sheet.open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return;
- if(e.key==='Escape'&&!s.turn&&!end){stop();sel=null;render();return}
+ if(e.key==='Escape'&&!s.turn&&!end&&(sel!=null||hint||job)){stop();sel=null;render();return}
+ if(e.key==='Escape'&&host&&!e.repeat){actions.leave();return}
  if(!e.repeat&&e.key.toLowerCase()==='u'){undo();return}
  if(!e.repeat&&e.key.toLowerCase()==='h'){actions.hint();return}
  if(point(e)==null)return;
@@ -314,5 +324,10 @@ document.addEventListener('pointermove',e=>{
  const x=Math.tanh((e.clientX-r.x-r.width/2)/250),y=Math.tanh((e.clientY-r.y-r.height*.5)/240);
  portrait.querySelectorAll('.pupil').forEach(p=>p.style.transform=`translate(${x*4}px,${y*4}px)`);
 },{passive:true});
+if(host){
+ action('leave').hidden=false;
+ document.documentElement.classList.toggle('still',host.still());
+ document.documentElement.classList.add('hosted');
+}
 volume();render();if(s.turn&&!end)think('reply');
 })();

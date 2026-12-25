@@ -147,6 +147,8 @@ const DRAW: Record<string, () => string> = {
   // The ninth lamp, and the sun behind it.
   LAST_LAMP: () => plate(violet, `<circle cx="128" cy="142" r="66" fill="#f3d078" stroke="${DARK}" stroke-width="5"/><path d="M128 58V38M69 83L54 68M187 83L202 68M46 142H28M210 142H228" stroke="#f3d078" stroke-width="9" stroke-linecap="round"/>
     <path d="M58 168Q128 192 200 160Q190 206 148 208L154 222H100L106 208Q66 204 58 168Z" fill="#a8744c" stroke="${DARK}" stroke-width="6" stroke-linejoin="round"/><path d="M144 166C96 140 148 118 138 74C184 114 188 150 144 166Z" fill="${RED}" stroke="${DARK}" stroke-width="5" stroke-linejoin="round"/><path d="M144 160Q126 144 146 118Q160 146 144 160Z" fill="#fff2bf"/>`, PAPER),
+  // His green stone, on the square board it opens.
+  FIRST_GAME: () => plate(violet, `<g fill="none" stroke="${DARK}" stroke-width="6"><path d="M44 44H212V212H44Z" fill="${PAPER}"/><path d="M76 76H180V180H76ZM128 44V76M128 180V212M44 128H76M180 128H212"/></g>${set(stoneSvg({ color: 'green', type: 'ordinary' }), 76, 76, 104)}`, PAPER),
   DISPUTES: () => plate(violet, `<g stroke="${DARK}" stroke-width="5" stroke-linejoin="round"><path d="M128 78Q82 48 34 66V192Q82 176 128 204Q174 176 222 192V66Q174 48 128 78Z" fill="${PAPER}"/><path d="M128 78V204" stroke-width="4"/></g>
     <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M56 126L74 147L107 98" stroke="#96281d"/><path d="M150 126L168 147L201 98" stroke="#24508a"/></g>`, PAPER),
 };

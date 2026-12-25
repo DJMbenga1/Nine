@@ -100,6 +100,7 @@ function die(prize: Prize, device: InstrumentId) {
       return `<svg x="-68" y="-68" width="136" height="136">${degreePlate(prize.level)}</svg>`;
     case 'mastery':
       return `<svg x="-60" y="-44" width="120" height="88">${egDevice(device, 'prize-device')}</svg>`;
+    case 'offer': return `<svg x="-46" y="-46" width="92" height="92" viewBox="0 0 100 100">${stoneSvg({ color: 'green', type: 'ordinary' })}</svg>`;
     case 'beyond': return '';
   }
 }

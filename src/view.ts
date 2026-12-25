@@ -104,6 +104,8 @@ import { ashMarks, loanLine } from './ashTable';
 import { morningStudy } from './art/school';
 import { showCompose } from './composeView';
 import { morning } from './lastSchool';
+import { firstGameNews, rowWarning } from './firstGame';
+import { firstGameMarkup, wireFirstGame } from './firstGameView';
 import { schoolButton, schoolMarkup, schoolNews, showArchive, showComposition, showFires, showSchoolEnding, showTablet, toggleMorning } from './schoolView';
 import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
@@ -206,7 +208,7 @@ export interface Model {
   finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
-  screen: 'title' | 'downstairs' | 'school' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
+  screen: 'title' | 'downstairs' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   quickStart: boolean;
@@ -538,6 +540,8 @@ export interface Hooks {
   /** Down the stair behind the study's desk. */
   downstairs(): void;
   school(): void;
+  firstGame(): void;
+  firstGameRoom: Parameters<typeof wireFirstGame>[1];
   /** Reservation: set a ware apart for the next Workshop. */
   reserve(kind: WareKind, offer: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
@@ -935,6 +939,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'bell-figure') showFigure(hooks.toy);
     else if (act === 'downstairs') hooks.downstairs();
     else if (act === 'school') hooks.school();
+    else if (act === 'first-game') hooks.firstGame();
     else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
     else if (act === 'school-fire') {
       showFires(hooks.toy, Number(actEl.dataset.n), () => {
@@ -1683,7 +1688,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (next.screen === 'title') {
         screen.innerHTML = titleMarkup(next.choice.instrument, next.canContinue);
         wireTitle(screen);
-        wireStudy(screen, hooks.toy);
+        wireStudy(screen, hooks.toy, hooks.firstGame);
       }
       else if (next.screen === 'downstairs') {
         screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
@@ -1692,6 +1697,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'school') {
         screen.innerHTML = schoolMarkup(++schoolVisits);
         wireDownstairs(screen);
+      }
+      else if (next.screen === 'first-game') {
+        screen.innerHTML = firstGameMarkup();
+        wireFirstGame(screen, hooks.firstGameRoom);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
@@ -5515,7 +5524,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${portraitButton()}
     ${tenthButton()}
     ${schoolButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || schoolNews() || tenthNews() || skyNews()}</p>
+    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || schoolNews() || firstGameNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5900,7 +5909,7 @@ export function pauseMarkup(model: Model): string {
     <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {
-    return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.</p>
+    return page('pause-leave', 'Return to the study?', `${ENGRAVED ? `<div class="leave-leaf" aria-hidden="true">${egLeaveLeaf()}</div>` : ''}<p class="pause-note">This Attempt ends here and cannot be resumed.${rowWarning(model) ? `<span class="row-warning">${rowWarning(model)}</span>` : ''}</p>
     <div class="menu">${keyButton('menu-main', 'Back', 'gilt')}${keyButton('menu-leave-confirm', 'End the Attempt')}</div>`);
   }
   return page('pause-main', 'Paused', `${ENGRAVED ? `<div class="pause-leaf" aria-hidden="true">${egPauseLeaf()}</div>` : ''}<div class="menu">

@@ -6,4 +6,4 @@
 
 ## Final mystery
 
-[The First Game](concepts/the-first-game/README.md) is the playable Nine Men’s Morris prototype against the Shopkeeper. Its source, AI and tests live alongside it. Keep it separate from the regular game until the other mysteries are ready.
+[The First Game](concepts/the-first-game/README.md) is Nine Men’s Morris against the Shopkeeper, and it is connected: five Attempts won in a row bring his offer, and the green stone in the study opens it (`src/firstGame.ts`). Its source, AI and tests live alongside it. After changing anything in its `source`, run `npm run build` and `npm test` in that folder.

@@ -1,4 +1,3 @@
-// @ts-expect-error Vite reads the page as text; the game's own types know nothing of it.
 import page from '../docs/steam.md?raw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS, MYSTERIES, earnedIds } from '../src/achievements';

@@ -1,3 +1,4 @@
+import { tally } from './firstGame';
 import { drawerLamp } from './art/drawerLamp';
 import { roman } from './art/notebook';
 import { omenSign } from './art/omens';
@@ -154,6 +155,10 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
   }
   else if (tablet && pinsDrawn().length === PINS.length) write(el,'p','Something heavy has come loose at the bottom of the drawer. It is underneath the ninth page.');
   if (opened < leaves.length) write(el,'p','Complete the Ninth to find another page in the drawer.');
+  if (tally()) {
+    write(el,'h3','The First Game');
+    write(el,'p',tally());
+  }
   if (book.encounters.length) write(el,'h3','Odd occurrences');
   for (const line of book.encounters) {
     write(el,'blockquote',line);

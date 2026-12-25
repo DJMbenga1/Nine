@@ -420,4 +420,16 @@ A person who does should get more from it. That has not been tested with people.
 4. The Three Copyists, then The Other Practitioner, which depends on it. Both are done.
 5. The Tenth Ink, then The Last School. Both are done.
 
-What is left is [The First Game](../concepts/the-first-game/README.md), which was waiting for these.
+## The last secret: The First Game
+
+[The First Game](../concepts/the-first-game/README.md) is Nine Men's Morris against the Shopkeeper, and it is **built**
+(`src/firstGame.ts`, `src/firstGameView.ts`).
+
+- Winning five Attempts in a row brings his offer, with the rewards of the fifth. Any board, device or Degree counts. He
+  remarks on the third and the fourth. The other mysteries are not needed for it.
+- A lost Attempt ends the row. So does abandoning or replacing one after its first Measure is won, and the game says so
+  before it happens. Wins from before this was built were never counted in order, so every row starts from nothing.
+- From then on his green stone in the study is warm, and touching it opens the game, for good. It can still be dragged. While
+  the rings of the sky are being turned, the first touch turns a ring and the second opens the game. The engraved board's
+  other green stone is only a stone.
+- The game on the table is kept, and his ledger keeps the tally. `?found` in the address opens it, to be tried.

@@ -229,3 +229,8 @@ select option{background:#f2e5c4;color:var(--ink)}
 @media(max-width:440px){#sheet{padding:1.5rem 1rem}#sheet .moves{font-size:.94rem}}
 
 #sheet .dismiss:focus-visible{outline-offset:-.21rem;outline-width:1px}
+
+.tools button[hidden]{display:none}
+.tools button[hidden]+button{padding:0;border:0;height:auto;min-height:2rem}
+.hosted .brand{visibility:hidden}
+.still *,.still *:before,.still *:after{animation:none!important;transition:none!important}

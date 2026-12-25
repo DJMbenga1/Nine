@@ -11,6 +11,7 @@ import { allLit, seeStars, skyFinds } from './constellation';
 import { portraitButton, pressPortrait } from './automatonView';
 import { showSky, skyWords, turnSky } from './constellationView';
 import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
+import { isOffered } from './firstGame';
 import { motionStill } from './settings';
 import { PICTURE_LINE, needs, putRight, stonesRight, takeThing, tenthFinds, tenthStage, type Difference } from './tenthInk';
 import { dressStudy, moveMoth, room as shared, standAngle, tenthButton, tenthHands, toggleSight, type Reach } from './tenthView';
@@ -36,9 +37,14 @@ import { dressStudy, moveMoth, room as shared, standAngle, tenthButton, tenthHan
 type Play = (kind: StudyToy, step?: number) => void;
 type At = { x: number; y: number };
 
+/** Where the Shopkeeper's green stone starts, in both editions. The engraved board has another, which is only a stone. */
+const HIS_STONE = 14;
+
 /** What the study keeps while the game is open. */
 const kept = {
   stones: new Map<number, Color>(STUDY_STONES),
+  /** Where his green stone stands now (firstGame.ts). */
+  his: HIS_STONE,
   lit: false,
   /** The leaning book stood up. */
   upright: false,
@@ -75,9 +81,13 @@ function matchPicture(): void {
     if (from === undefined) return;
     kept.stones.delete(from);
     if (here) kept.stones.set(from, here);
+    if (kept.his === point) kept.his = from;
     kept.stones.set(point, 'blue');
   }
 }
+
+/** The point his green stone stands on, wherever it has been moved. */
+export const hisStone = (): number => kept.his;
 
 /** Whether NINEFOLD was left lit. */
 export function studyLit(): boolean {
@@ -93,6 +103,7 @@ export function studyDoor(): 'shut' | 'ajar' | 'open' {
 /** Back to the room as it is first found (for tests). */
 export function resetStudy(): void {
   kept.stones = new Map(STUDY_STONES);
+  kept.his = HIS_STONE;
   kept.lit = false;
   kept.upright = false;
   kept.turns = 0;
@@ -138,6 +149,7 @@ export function moveStudyStone(from: number, to: number): number[] | null {
   const before = standingMills(kept.stones);
   kept.stones.delete(from);
   kept.stones.set(to, color);
+  if (kept.his === from) kept.his = to;
   return standingMills(kept.stones).filter((id) => !before.includes(id));
 }
 
@@ -183,6 +195,8 @@ interface Carry {
   moved: boolean;
   /** It was already in the hand from a tap, so a tap now sets it back. */
   wasHeld: boolean;
+  /** Taking it up turned a ring of the sky. */
+  turned: boolean;
   /** Where it sits now, relative to its point. */
   dx: number;
   dy: number;
@@ -192,7 +206,7 @@ interface Carry {
  * Wire the study's small things on a freshly drawn title. The listeners live on the scene and the
  * sign, and go with them when the screen is redrawn.
  */
-export function wireStudy(screen: HTMLElement, play: Play): void {
+export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): void {
   const svg = screen.querySelector<SVGSVGElement>('.study-scene');
   if (!svg) return;
   const titleBoard = screen.querySelector<HTMLElement>('.title-board');
@@ -219,6 +233,12 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     });
     observer.observe(room);
   }
+
+  /** His green stone is warm once he has offered. */
+  const warm = () => {
+    if (isOffered()) svg.querySelector(`.study-stone[data-at="${kept.his}"]`)?.classList.add('his');
+  };
+  warm();
 
   // The room as it was left.
   if (allLit()) svg.querySelector('[data-toy="compass"]')?.classList.add('to-south');
@@ -289,6 +309,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     el.insertAdjacentHTML('afterend', studyStone(to, color));
     const next = el.nextElementSibling as SVGGElement;
     el.remove();
+    warm();
     restack();
     const a = boardPoint(from);
     const b = boardPoint(to);
@@ -321,12 +342,12 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     const from = Number(el.dataset.at);
     const color = el.dataset.color as Color;
     const wasHeld = held?.el === el;
-    if (!wasHeld) touch(color);
+    const turned = !wasHeld && touch(color);
     if (held && !wasHeld) setBack(held.el);
     held = null;
     stones?.appendChild(el);
     el.setPointerCapture(event.pointerId);
-    carry = { el, from, color, start: toStage(event), pointer: event.pointerId, moved: false, wasHeld, dx: 0, dy: -LIFT };
+    carry = { el, from, color, start: toStage(event), pointer: event.pointerId, moved: false, wasHeld, turned, dx: 0, dy: -LIFT };
     el.classList.add('in-hand');
     if (!wasHeld) play('lift');
     place(el, 0, -LIFT);
@@ -377,6 +398,12 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       return;
     }
     if (!c.moved) {
+      // Once he has offered, the green stone is his. While the sky is being turned the first touch does that, and the second this.
+      if (sit && c.from === kept.his && !c.turned && isOffered()) {
+        setBack(c.el);
+        sit();
+        return;
+      }
       if (c.wasHeld) setBack(c.el);
       else {
         held = { el: c.el, from: c.from, color: c.color };
@@ -407,9 +434,10 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     newsTimer = later(() => { news.textContent = ''; }, 6500);
   };
   /** With all nine stars lit, a stone taken up turns its circle of the sky. */
-  const touch = (color: string) => {
+  const touch = (color: string): boolean => {
     const words = turnSky(color, play);
     if (words) tell(words);
+    return !!words;
   };
   /* ── the tenth ink ── */
   const MATCHED: Record<Difference, string> = {
