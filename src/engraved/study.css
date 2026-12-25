@@ -205,6 +205,8 @@
   :root.edition-engraved .study-scene .study-key:hover,
   :root.edition-engraved .study-scene .study-folio:hover { color: var(--rubric); }
   :root.edition-engraved .study-scene .study-stone { cursor: grab; }
+  /* The keys that come with the later mysteries stand where this remark is written. */
+  :root.edition-engraved .study:has(.tenth-key:not(.narrow)) .foot-note { display: none; }
   /* His stone is warm in green ink, and stays so where nothing may move. */
   :root.edition-engraved .study-scene .study-stone.his { filter: drop-shadow(0 0 5px #2f8f55) brightness(1.18); }
   @media (prefers-reduced-motion: no-preference) {

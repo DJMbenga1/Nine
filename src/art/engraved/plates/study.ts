@@ -460,7 +460,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
   // ── The border, and the margin's remarks.
   let marks = `<rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="none" stroke="${PRINT}" stroke-width="0.9"/>`;
   marks += txt(B.x + 2, BB + 9.6, 'The Study, after dark.', { italic: true, size: 5.6 });
-  const foot = marginNote('The sitter ~~declined~~ turned round.', 304, 13, rand(41), { rotate: -1.2, size: 6.4 }) + marginNote('Nobody else has a key. ~~Somebody~~ has a key.', BR - 2, BB + 10, rand(43), { anchor: 'end', rotate: 0.8, size: 7 });
+  const foot = marginNote('The sitter ~~declined~~ turned round.', 304, 13, rand(41), { rotate: -1.2, size: 6.4 }) + `<g class="foot-note">${marginNote('Nobody else has a key. ~~Somebody~~ has a key.', BR - 2, BB + 10, rand(43), { anchor: 'end', rotate: 0.8, size: 7 })}</g>`;
   const pencil = lines(curve([pt(330, 16), pt(336, 24), pt(338, 32)]), 0.45, HAND) + lines(`M338 32l-2.2 -2.4M338 32l1.2 -3`, 0.45, HAND);
 
   // ── The leaf: paper, the impression of the plate, the picture and its number.

@@ -39,10 +39,15 @@
 
 /* ── the schoolroom ── */
 .school-scene .school-desk.next { filter: drop-shadow(0 0 5px #efc766); }
-.school-key { bottom: 66px; }
+/* Over the other key; on a wide plate beside Ash sight, in the strip under the picture. */
+.tenth-key:not(.narrow) + .school-key { bottom: 66px; }
 .school-key ~ .study-news { max-width: 60%; }
+@media (min-width: 1001px) and (min-aspect-ratio: 1/1) {
+  .tenth-key[data-act="tenth-sight"] + .school-key { right: 124px; bottom: 14px; }
+  .tenth-key[data-act="tenth-sight"] + .school-key ~ .study-news { max-width: min(60%, calc(100% - 576px)); }
+}
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .tenth-key.school-key { bottom: 118px; }
+  .study .tenth-key.school-key { right: 12px; bottom: 118px; }
   .study .school-key ~ p.study-news { bottom: 172px; max-width: 92%; }
   .school .below-stage { height: 50dvh; }
 }
