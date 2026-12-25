@@ -1759,10 +1759,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
     }
     // Kept before the page goes out of reach and drops it. The table's own Pause key is not: from there the
-    // arrows would reach nothing, and the table gives the focus to the hand.
+    // arrows would reach nothing, and the table gives the focus to the hand. So it does after an action, the
+    // one the menu hurried to its end among them.
     if (next.menu && !pauseKey) {
       const from = focusHeld();
-      pauser = next.phase === 'playing' && from?.el.dataset.act === 'pause' ? null : from;
+      pauser = next.phase === 'playing' && (next.animating || from?.el.dataset.act === 'pause') ? null : from;
     }
     screen.inert = !!next.menu;
     updatePause(next);

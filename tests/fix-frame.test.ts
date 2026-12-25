@@ -116,6 +116,8 @@ describe('Escape', () => {
   it('gives the focus back, as the menu it raised closes, to what had it', () => {
     // Taken before the page is put out of reach, which drops the focus.
     expect(paint).toMatch(/if \(next\.menu && !pauseKey\) \{\s*const from = focusHeld\(\);[\s\S]*?\}\s*screen\.inert = !!next\.menu;\s*updatePause\(next\);/);
+    // Raised over an action, or from the table's own Pause key, it leaves the focus for the table to give to the hand.
+    expect(paint).toMatch(/pauser = next\.phase === 'playing' && \(next\.animating \|\| from\?\.el\.dataset\.act === 'pause'\) \? null : from;/);
     const pause = block(view, 'function updatePause(next: Model) {');
     const closing = block(pause, 'if (!next.menu) {');
     expect(closing.indexOf('giveFocus(pauser)')).toBeGreaterThan(closing.indexOf("pause.innerHTML = ''"));
