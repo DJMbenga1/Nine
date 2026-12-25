@@ -378,9 +378,12 @@ const leafCache = new Map<string, string>();
 /** The running head's own words, on the right of the double rule. */
 const HEAD = 'The Apparatus, in Five Figures';
 
-/** The leaf under Settings, opened from the study: with the music's scale, or with none where no music came with the copy. */
-export function egSettingsPlate(music: boolean): string {
-  const id = music ? 'plate-music' : 'plate-quiet';
+/**
+ * The leaf under Settings, opened from the study: with the music's scale, or with none where no music came with
+ * the copy, and with the edition's corner ruled off only where there is an edition to choose.
+ */
+export function egSettingsPlate(music: boolean, edition: boolean): string {
+  const id = `plate-${music ? 'music' : 'quiet'}${edition ? '-edition' : ''}`;
   const cached = leafCache.get(id);
   if (cached) return cached;
   const r = rand(hash('pw-settings'));
@@ -390,7 +393,7 @@ export function egSettingsPlate(music: boolean): string {
   out += lines('M30 45H450', 0.8, PRINT) + lines('M30 47H450', 0.3, PRINT);
   // The edition, set in the corner the way a book gives its imprint: a fine rule to the left of it.
   const e = plate.edition;
-  out += lines(`M${e.x - 7} ${e.y + 1}V${e.y + e.h - 1}`, 0.3, PRINT);
+  if (edition) out += lines(`M${e.x - 7} ${e.y + 1}V${e.y + e.h - 1}`, 0.3, PRINT);
   out += form(plate.x, plate.y, music, r);
   const k = plate.key;
   out += manicule(k.x - 4, k.y + k.h / 2, 11, sub(r));

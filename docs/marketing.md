@@ -147,7 +147,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 >
 > Every line in the game is drawn by the game itself, in a printed, hand-inked style of nine inks, and its history is threaded through real esoteric history, from the Magi of ancient Persia to the Golden Dawn. Scoring plucks strings up a pentatonic ladder, so a long chain of mills plays as music.
 >
-> Ninefold includes six boards, six devices, fifteen natures of stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart.
+> Ninefold includes six boards, six devices, fourteen natures of stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart.
 >
 > **Assets:** https://djmbenga1.github.io/Nine/press.html
 >

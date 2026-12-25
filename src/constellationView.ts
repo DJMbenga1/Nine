@@ -1,7 +1,7 @@
 import { astrolabeArt, celestialWall, chartArt, discArt, windowArt, windowSky } from './art/skywork';
 import { dyed } from './art/copywork';
 import type { StudyToy } from './audio';
-import { openPage } from './bellView';
+import { NUMBERS, openPage } from './bellView';
 import {
   CIRCLES, POINTED, SKY_STONES, SKY_WAY, STARS, allLit, drawChart, hangStars, layChart, newStars, seeStars, skyFinds, touchStone,
   type SkyLine, type Turned,
@@ -18,7 +18,6 @@ import './constellation.css';
 
 type Play = (kind: StudyToy, step?: number) => void;
 
-const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const listed = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 
 /** What the window has to say for itself. */
