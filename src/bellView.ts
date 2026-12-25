@@ -363,7 +363,7 @@ export function showExamination(play: Play): void {
     cloth.addEventListener('click', pressed);
     cloth.addEventListener('pointerdown', (event) => {
       const el = (event.target as Element).closest<HTMLElement>('[data-piece]');
-      if (!el || event.button !== 0 || drag) return;
+      if (!el || event.button !== 0 || (drag && drag.pointer !== event.pointerId)) return;
       const id = el.dataset.piece!;
       const box = cloth.getBoundingClientRect();
       const lie = lies.get(id)!;

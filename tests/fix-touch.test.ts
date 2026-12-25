@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showExamination } from '../src/bellView';
-import { forecastWords } from '../src/view';
+import { forecastWords, slipPlace } from '../src/view';
 
 // The view and its sheets are drawn into a page, and the suite runs without one: what they do is read from the source.
 const { readFileSync } = await import('node:fs' as string);
@@ -53,6 +53,36 @@ describe('a finger on the table', () => {
   it('sees the engraved forecast reach inward from the side of the board', () => {
     const slip = /:root\.edition-engraved \.forecast \{([^}]*)\}/.exec(read('engraved/table.css'))![1];
     expect(slip).toContain('translate: calc(-1 * var(--at, 50%))');
+  });
+});
+
+describe('the forecast near the top of the window', () => {
+  const size = { w: 160, h: 100 };
+  /** A landscape phone's board: its top row 50px down. */
+  const at = (x: number, y = 50) => ({ x: 380 * x, y, at: x, half: 20 });
+
+  it('stays over its point while there is room', () => {
+    expect(slipPlace(at(0.86, 300), size, 844)).toMatchObject({ aside: 0, down: 0, top: 175, bottom: 275 });
+  });
+
+  it('comes down into view beside the point, never over it', () => {
+    for (const x of [0.14, 0.5, 0.86]) {
+      const point = at(x), slip = slipPlace(point, size, 844);
+      expect(slip.top).toBeGreaterThanOrEqual(0);
+      expect(slip.left).toBeGreaterThanOrEqual(0);
+      expect(slip.right <= point.x - point.half || slip.left >= point.x + point.half, String(x)).toBe(true);
+    }
+  });
+
+  it('keeps to a narrow window before it keeps clear of the point', () => {
+    const slip = slipPlace({ x: 195, y: 50, at: 0.5, half: 20 }, { w: 220, h: 100 }, 390);
+    expect(slip.right).toBeLessThanOrEqual(382);
+    expect(slip.left).toBeGreaterThanOrEqual(8);
+  });
+
+  it('is set in place as it is drawn, and the tip gives way to it', () => {
+    expect(block('function updateGhost(next: Model) {')).toContain('keepSlip(');
+    expect(block('function placeTip(x: number, y: number) {')).toContain('slipBox');
   });
 });
 
@@ -158,5 +188,17 @@ describe('the examination table, under two fingers', () => {
     cloth.tell('pointerup', at(1, 80));
     cloth.tell('pointermove', at(1, 120));
     expect(lies()).toEqual([moved, figure]);
+  });
+
+  it('lets a pointer whose release was never heard take hold again', () => {
+    showExamination(() => {});
+    const cloth = dialog.querySelector('.exam-cloth');
+    const paper = (id: string) => { const el = cloth.querySelector(`[data-piece="${id}"]`); el.dataset.piece = id; return el; };
+    const at = (clientX: number, target = cloth) => ({ pointerId: 1, clientX, clientY: 60, button: 0, target });
+    cloth.tell('pointerdown', at(40, paper('tag')));
+    cloth.tell('pointerdown', at(200, paper('figure')));
+    const before = parseFloat(paper('figure').style.left);
+    cloth.tell('pointermove', at(240));
+    expect(parseFloat(paper('figure').style.left)).toBeCloseTo(before + 10);
   });
 });

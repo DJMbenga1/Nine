@@ -615,6 +615,25 @@ export function forecastWords(f: Pick<Forecast, 'points' | 'label' | 'headline' 
   return [`+${fullPoints(f.points)}`, f.headline, ...(f.effects ?? []), ...f.mults, ...f.label.split('\n'), f.completes ? 'Completes the Measure' : ''].filter(Boolean).join('. ');
 }
 
+export interface SlipPlace { left: number; top: number; right: number; bottom: number; aside: number; down: number }
+
+/**
+ * Where the forecast's slip stands in the window, and how far it moves from its place over the point. `at` is how
+ * much of it lies left of the point, `half` how far the point reaches. It moves only where the window ends above it.
+ */
+export function slipPlace(point: { x: number; y: number; at: number; half: number }, { w, h }: { w: number; h: number }, width: number): SlipPlace {
+  // It hangs askew, and a great one is drawn a little larger.
+  const edge = 8 + Math.round(h * 0.06);
+  const left = point.x - w * point.at, top = point.y - h * 1.25;
+  const down = Math.max(0, Math.round(edge - top));
+  let aside = 0;
+  if (down && top + down + h > point.y - point.half) {
+    aside = point.at > 0.5 ? point.x - point.half - edge - (left + w) : point.x + point.half + edge - left;
+    aside = Math.round(Math.max(edge - left, Math.min(aside, width - edge - left - w)));
+  }
+  return { left: left + aside, top: top + down, right: left + aside + w, bottom: top + down + h, aside, down };
+}
+
 /** A figure that stays on a line while its multipliers are applied, then rises away. */
 export interface Tally {
   /** Roll the figure to a new value over `ms`. */
@@ -818,6 +837,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipPoint: DOMRect | null = null;
   let tipFrame: DOMRect | null = null;
   let previewBottom = 0;
+  /** Where the forecast's slip stands in the window, for the tip to keep clear of. */
+  let slipBox: SlipPlace | null = null;
   let lookX = 0;
   let lookY = 0;
   let handKey = '';
@@ -1735,6 +1756,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       trayKey = '';
       relicLinesKey = '';
       saidAction = next.reckoning?.action ?? -1;
+      slipStamp = '';
+      slipBox = null;
       inversionKey = '';
       reflectionKey = '';
       looking = '';
@@ -3884,8 +3907,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         previewBottom = 0;
       }
     }
-    if (!next.forecast) setHidden(forecast, true);
-    else {
+    if (!next.forecast) {
+      setHidden(forecast, true);
+      slipStamp = '';
+      slipBox = null;
+    } else {
       const point = geometry.points[next.forecast.pos];
       setHidden(forecast, false);
       // A named relic may take several lines. Keep the slip inside the face
@@ -3905,7 +3931,34 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const done = f.completes ? '<i class="fc-done">completes the Measure</i>' : '';
       const html = `${head}<b title="+${fullPoints(f.points)}">+${formatPoints(f.points)}</b>${effects}${mults}${f.label ? `<span>${f.label.replace(/\n/g, '<br>')}</span>` : ''}${done}`;
       if (forecast.innerHTML !== html) forecast.innerHTML = html;
+      const stamp = `${f.pos}|${cls}|${html}|${window.innerWidth}|${window.innerHeight}|${window.scrollY}`;
+      if (stamp !== slipStamp) {
+        slipStamp = stamp;
+        keepSlip(forecast, point, !!f.linked);
+      }
     }
+  }
+
+  let slipStamp = '';
+  /**
+   * The slip stands over its point. Where the window ends above it, it comes down into view, beside the
+   * point instead. A tip already open makes room for it, wherever it stands.
+   */
+  function keepSlip(slip: HTMLElement, point: { x: number; y: number }, linked: boolean) {
+    slip.style.margin = '';
+    slipBox = null;
+    const w = slip.offsetWidth, h = slip.offsetHeight;
+    if (!w) return;
+    const face = slip.offsetParent!.getBoundingClientRect();
+    if (linked) {
+      // A relic's slip has a place of its own on the face, away from the point.
+      const left = face.left + slip.offsetLeft - w / 2, top = face.top + slip.offsetTop - h / 2;
+      slipBox = { left, top, right: left + w, bottom: top + h, aside: 0, down: 0 };
+    } else {
+      slipBox = slipPlace({ x: face.left + (face.width * point.x) / 100, y: face.top + (face.height * point.y) / 100, at: point.x / 100, half: face.width * 0.055 }, { w, h }, window.innerWidth);
+      slip.style.margin = `${slipBox.down}px 0 0 ${slipBox.aside}px`;
+    }
+    if (!tip.hidden && tipPoint && !tipFrame) placeTip(tipPoint.left + tipPoint.width / 2, tipPoint.bottom);
   }
 
   /**
@@ -4739,6 +4792,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     left = Math.max(8, Math.min(left, innerWidth - tipW - 8));
     top = Math.max(8, Math.min(top, innerHeight - tipH - 8));
+    // The forecast is read with the tip, so the tip gives way: under the slip, or else over it, or else to its side.
+    const s = tipPoint && !tipFrame ? slipBox : null;
+    if (s && left < s.right + 8 && left + tipW > s.left - 8 && top < s.bottom + 8 && top + tipH > s.top - 8) {
+      if (s.bottom + tipH + 16 <= innerHeight) top = s.bottom + 8;
+      else if (s.top >= tipH + 16) top = s.top - tipH - 8;
+      else if (s.right + tipW + 16 <= innerWidth) left = s.right + 8;
+      else if (s.left >= tipW + 16) left = s.left - tipW - 8;
+    }
     // The slip hangs askew (`rotate`). Set in `transform`, the distance would be turned with it: up to 20px off by the far corner.
     tip.style.translate = `${left}px ${top}px`;
   }

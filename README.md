@@ -37,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Open the address Vite prints (usually http://localhost:5173). The game runs entirely in the browser, with no server and no account. Drag or click with a mouse; on a touch screen, tap the stone and then the point.
+Open the address Vite prints (usually http://localhost:5173). The game runs entirely in the browser, with no server and no account. Drag or click with a mouse; on a touch screen, tap the stone and then the point. Hold a point to see what the chosen stone would score there.
 
 Other commands:
 
