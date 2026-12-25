@@ -795,6 +795,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let stopFilm: (() => void) | undefined;
   let mounted: Model['screen'] | null = null;
   let mountKey = '';
+  /** The key in the study that led away from it, for the focus on the way back. */
+  let ledAway: string | null = null;
   /** The board and instrument the cabinet shows as chosen. */
   let cabinetKey = '';
   let model: Model | null = null;
@@ -1678,6 +1680,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     model = next;
     document.body.classList.toggle('debug-on', next.debug);
     setHidden(debug, !next.debug);
+    let arriving = false;
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'title' ? String(next.canContinue)
       : next.screen === 'play' ? next.boardId
@@ -1705,6 +1708,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         document.body.classList.remove('at-den');
       }
       const fresh = mounted !== next.screen;
+      const from = focusHeld();
+      arriving = fresh && !!from;
+      if (mounted === 'title') ledAway = from?.selector ?? null;
+      else if (next.screen === 'play') ledAway = null;
       mounted = next.screen;
       mountKey = key;
       // Every host is drawn again empty, so nothing remembered of what the last one showed still holds: an
@@ -1812,6 +1819,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       cabinetKey = '';
       if (!fresh && next.screen === 'settings') {
         screen.querySelector('.page')?.classList.add('steady');
+        // The music may be found only once the page is open: with nothing pressed on it, the title keeps the focus.
+        if (from?.selector) screen.querySelector<HTMLElement>(from.selector)?.focus();
         screen.querySelector<HTMLElement>(pressedSelector(lastAct, next))?.focus();
       }
     }
@@ -1824,6 +1833,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     screen.inert = !!next.menu;
     updatePause(next);
+    // A page opened from a key takes the focus on its title, unless it has taken it already. The study gives it
+    // back to the key that led away.
+    if (arriving && document.activeElement === document.body) {
+      const to = next.screen === 'title'
+        ? (ledAway ? [...screen.querySelectorAll(ledAway)].find((el) => el instanceof HTMLElement) : null) ?? screen.querySelector<HTMLElement>('.study-menu .plate')
+        : screen.querySelector<HTMLElement>('.screen :is(h1, h2)[tabindex="-1"]');
+      to?.focus({ preventScroll: true });
+    }
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     setHidden(endRound, !next.canEndRound);
     const hold = root.querySelector('[data-act="debug-hold"]');
@@ -2097,6 +2114,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       quip.style.setProperty('--tilt', `${(((next.quip?.length ?? 0) % 7) - 3) * 0.9}deg`);
     }
     updateHand(next);
+    if (trayLeft && root.classList.contains('using-keys')) root.querySelector<HTMLElement>('#hand .card')?.focus();
+    trayLeft = false;
     (root.querySelector('#bag-count') as HTMLElement).textContent = String(next.bagCount);
     const discard = root.querySelector('#discard') as HTMLButtonElement;
     discard.disabled = next.animating || next.phase !== 'playing' || next.selectedHand == null || next.bagCount === 0;
@@ -3482,6 +3501,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   let trayKey = '';
+  /** The relic key that had the focus is gone, with nothing after it to press: the hand takes the focus. */
+  let trayLeft = false;
   /** The Smaragdine Tablet is turning the stones' layer: no stone slides on its own. */
   let inverting = false;
   /** The relic keys beneath the board: drawn again only when what they offer changes. */
@@ -3492,9 +3513,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const key = tray ? JSON.stringify(tray) : '';
     if (key === trayKey) return;
     trayKey = key;
-    const focused = ENGRAVED && host.contains(document.activeElement)
-      ? (document.activeElement as HTMLButtonElement)
-      : null;
+    const focused = host.contains(document.activeElement) ? (document.activeElement as HTMLButtonElement) : null;
     const scroll = host.scrollTop;
     const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
     setHidden(host, !tray);
@@ -3502,16 +3521,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     host.classList.toggle('stone-picker', picking);
     host.classList.toggle('asking', !picking && !!tray?.prompt && (tray.choices.length > 0 || tray.arranging));
     host.innerHTML = tray ? trayMarkup(tray) : '';
-    if (ENGRAVED && tray) {
+    if (tray) {
       const newPrompt = !!tray.prompt && tray.prompt !== previousPrompt;
       host.scrollTop = newPrompt ? 0 : scroll;
       if (focused) {
         const keys = [...host.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
         const same = keys.find((button) => button.dataset.relic === focused.dataset.relic && button.dataset.arg === focused.dataset.arg);
-        const choice = newPrompt ? keys.find((button) => button.matches('.tray-choice, .book-page')) : null;
-        (choice ?? same ?? keys[0])?.focus({ preventScroll: newPrompt && !choice });
+        const first = keys.find((button) => button.matches('.tray-choice, .book-page'));
+        const choice = newPrompt ? first : null;
+        const next = choice ?? same ?? first ?? keys.find((button) => button.dataset.relic === focused.dataset.relic);
+        next?.focus({ preventScroll: newPrompt && !choice });
       }
     }
+    trayLeft = !!focused && !next.animating && next.phase === 'playing' && !host.contains(document.activeElement);
     fitTray(host);
   }
 
@@ -5606,13 +5628,18 @@ function focusHeld(): FocusHeld | null {
 function keySelector(el: Element | null): string | null {
   if (!(el instanceof HTMLElement)) return null;
   if (el.id) return `#${el.id}`;
-  const { act, kind, offer } = el.dataset;
+  const { act, kind, offer, relic, arg } = el.dataset;
+  if (act && relic && arg != null) return `[data-act="${act}"][data-relic="${relic}"][data-arg="${CSS.escape(arg)}"]`;
   return act && kind ? `[data-act="${act}"][data-kind="${kind}"][data-offer="${offer}"]` : act ? `[data-act="${act}"]` : null;
 }
 
-/** The key on the stand for the focus: the one asked for if it is there, or else the key that buys, or else the ware picked out. */
+/**
+ * The key on the stand for the focus: the one asked for if it is there, or the next step of the same relic,
+ * or else the key that buys, or else the ware picked out.
+ */
 function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
-  return ((selector ? host.querySelector(selector) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
+  const relic = selector?.match(/\[data-relic="[^"]*"\]/)?.[0];
+  return ((selector ? host.querySelector(selector) : null) ?? (relic ? host.querySelector(relic) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
@@ -5783,7 +5810,7 @@ function openingMarkup(): string {
   // The engraved edition opens the book at its frontispiece, the title page facing, and sets the lines as the title page's text.
   return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">${ENGRAVED ? `<div class="opening-leaf" aria-hidden="true">${egOpeningPlate()}</div>` : ''}
     <p class="hand-eyebrow">For the new practitioner</p>
-    <h2 class="manuscript-title" id="opening-title">Ninefold</h2>
+    <h2 class="manuscript-title" id="opening-title" tabindex="-1">Ninefold</h2>
     <div class="opening-emblem">${emblem(6)}</div>
     ${ENGRAVED ? `<div class="opening-text">${lines}</div>` : lines}
     <div class="menu">${keyButton('first-lesson', 'The First Lesson', 'gilt')}${keyButton('begin-studies', 'Skip lesson')}</div>
@@ -6107,7 +6134,7 @@ const choosesEdition = (model: Model): boolean => !(model.open && ENGRAVED && !m
 function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied, choosesEdition(model))}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
-    <h2 class="manuscript-title" id="settings-title">Settings</h2>
+    <h2 class="manuscript-title" id="settings-title" tabindex="-1">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
     ${choosesEdition(model) ? editionSetting() : ''}
@@ -6377,7 +6404,7 @@ function cabinetMarkup(model: Model): string {
     : '<span>Preparation:</span> Pick a board and a device.';
   return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
     ${ENGRAVED ? `<div class="prep-leaf" aria-hidden="true">${egPreparationPlate()}</div>` : ''}
-    <h1 class="cabinet-head" id="cabinet-title">${head}</h1>
+    <h1 class="cabinet-head" id="cabinet-title" tabindex="-1">${head}</h1>
     <div class="cabinet-bay">
       <div class="drawer-col" role="group" aria-label="Board">
         <div class="slots plates${boards.length > 6 || disc ? ' more' : ''}">${plates}${back}</div>
@@ -6630,7 +6657,7 @@ function endMarkup(model: Model): string {
       <header class="cert-head">
         ${corners}
         <p class="cert-eyebrow">A record of the Attempt${model.degrees ? ' · ' + degreeName(model.degrees.level) : ''}${model.degrees?.unlocked ? ' · ' + degreeName(model.degrees.unlocked) + ' unlocked' : stats.victory && model.degrees?.level === LAST_DEGREE ? ' · All eighteen completed' : ''}${model.degrees?.unsaved ? ' · Unsaved' : ''}</p>
-        <h2 class="cert-title" id="end-title">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
+        <h2 class="cert-title" id="end-title" tabindex="-1">${stats.victory ? VICTORY.title : DEFEAT.title}</h2>
         ${stats.victory ? '' : `<p class="cert-why">${endingLine(stats)}</p>`}
         <p class="cert-line">${model.parting ?? lines.join(' ')}
           ${stats.victory && model.recordable ? '<button type="button" class="review-ninth" data-act="record-open">Study the final board</button>' : ''}</p>
@@ -6667,7 +6694,7 @@ function beyondMarkup(): string {
   // The engraved edition lays the page on its plate IX.
   return `<div class="screen desk"><section class="page single opening beyond-page" aria-labelledby="beyond-title">${ENGRAVED ? `<div class="beyond-leaf" aria-hidden="true">${egBeyondPlate()}</div>` : ''}
     <p class="hand-eyebrow">After the Ninth</p>
-    <h2 class="manuscript-title" id="beyond-title">${BEYOND.title}</h2>
+    <h2 class="manuscript-title" id="beyond-title" tabindex="-1">${BEYOND.title}</h2>
     <div class="opening-emblem beyond-emblem">${emblem(9)}</div>
     <p class="opening-line">${BEYOND.line}</p>
     <p class="opening-line aside">Targets rise by 50% for X to XII, then each rise is 5 points steeper than the last (55%, 60% and so on). Your Attempt ends if you miss a target.</p>
