@@ -205,6 +205,15 @@
   :root.edition-engraved .study-scene .study-key:hover,
   :root.edition-engraved .study-scene .study-folio:hover { color: var(--rubric); }
   :root.edition-engraved .study-scene .study-stone { cursor: grab; }
+  /* His stone is warm in green ink, and stays so where nothing may move. */
+  :root.edition-engraved .study-scene .study-stone.his { filter: drop-shadow(0 0 5px #2f8f55) brightness(1.18); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root.edition-engraved:not([data-motion="still"]) .study-scene .study-stone.his { animation-name: eg-green-warm; }
+  }
+  @keyframes eg-green-warm {
+    0%, 100% { filter: drop-shadow(0 0 1px #2f8f55); }
+    50% { filter: drop-shadow(0 0 6px #2f8f55) brightness(1.18); }
+  }
   :root.edition-engraved .study-scene .study-stone.in-hand,
   :root.edition-engraved .study-scene .study-stone.held { filter: none; }
 
