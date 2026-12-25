@@ -118,7 +118,27 @@ export function readBook(): Book {
   } catch { /* A fresh ledger still works in a private window. */ }
   return emptyBook();
 }
+/**
+ * Take up what another tab has written since: a stale count would open the same page of the drawer again. The
+ * counts go together, as a win puts the losses back to nothing.
+ */
+export function syncBook(book: Book): void {
+  const saved = readBook();
+  if (saved.wins > book.wins || (saved.wins === book.wins && saved.losses > book.losses)) {
+    book.wins = saved.wins;
+    book.losses = saved.losses;
+    book.lastLoss = saved.lastLoss;
+  }
+  if (saved.ledgerSigned) book.ledgerSigned = true;
+  if (saved.encounters.length > book.encounters.length) book.encounters = saved.encounters;
+  for (const mark of saved.marks) {
+    const slot = book.marks.findIndex(m => m.board === mark.board && m.round === mark.round);
+    if (slot < 0) book.marks.push(mark);
+    else if (toBig(mark.total) > toBig(book.marks[slot].total)) book.marks[slot] = mark;
+  }
+}
 export function saveBook(book: Book): boolean {
+  syncBook(book);
   try { storage().setItem(key(), JSON.stringify(book)); return true; } catch { return false; }
 }
 

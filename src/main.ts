@@ -3,7 +3,7 @@ import './controls.css';
 import { storage } from './storage';
 import './keeper.css';
 import './ledgerPage.css';
-import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
+import { readBook, saveBook, syncBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
@@ -157,7 +157,7 @@ import { rosettaDoubles, ruleContext } from './omens';
 import { showProgressNote, startingActions, strainOf, type Tier } from './strain';
 import { STAGED, millTiming, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
-import { THEME_INFO, WORKSHOP_THEMES, askedTheme, earnedBy, loadEarned, saveEarned, themeShown, type WorkshopTheme } from './themes';
+import { THEME_INFO, WORKSHOP_THEMES, askedTheme, loadEarned, noteRooms, themeShown, type WorkshopTheme } from './themes';
 import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
@@ -169,13 +169,14 @@ import { canStartEngraving, inventoryReport, type InventoryReport } from './game
 import './degree.css';
 import './unlock.css';
 import './finale.css';
-import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened } from './profile';
+import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened, syncLadder } from './profile';
 import { finaleFor, ladderFinale, type Finale } from './finale';
+import { forget } from './copies';
 import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } from './firstGame';
-import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
+import { bestMark, loadDegrees, keepNinth, saveDegrees, syncDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { grantFound, loadAttempt, resumable, saveAttempt } from './attempt';
-import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets, oweLeaf, owedLeaves } from './secrets';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves } from './secrets';
 import { showLeaves } from './secretView';
 import { deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
@@ -1711,6 +1712,15 @@ if (desktop()) {
 }
 watchPads();
 
+// Another tab has written something, or the browser has brought back a page it had put away.
+function heardFromAnother(key: string | null) {
+  forget(key);
+  catchUp();
+  if (session.screen === 'title' || session.screen === 'select') paint();
+}
+window.addEventListener('storage', ({ key }) => { if (key === null || key.startsWith('ninefold-')) heardFromAnother(key); });
+window.addEventListener('pageshow', ({ persisted }) => { if (persisted) heardFromAnother(null); });
+
 // The desktop shell permits autoplay, even on a launch that skips the film.
 // On the web the first gesture still unlocks the shared context.
 if (window.ninefoldStorage && !session.muted) rouse();
@@ -1749,6 +1759,7 @@ function advanceReveal(): void {
 function newRun(seed?: number) {
   endAttempt();
   session.pendingSeed = seed;
+  catchUp();
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
   // An Attempt left early shows what it opened before the next choice.
@@ -1824,18 +1835,26 @@ function geometry(): BoardGeometry {
   return playGeometry(session.snap?.turns ? { ...session.game, turns: session.snap.turns } : session.game);
 }
 
+/** Take up what another copy of the game has kept since this one read it, so that nothing is unlocked twice. */
+function catchUp() {
+  for (const id of loadEarned()) earnedRooms.add(id);
+  syncDegrees(degreeBook);
+  syncLadder(ladder);
+  syncBook(keeperBook);
+}
+
 /** Save progress as it happens. Capture the rewards once, before the victory screens redraw. */
 function noteEarned(game: GameState) {
   if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
+    catchUp();
     closeBook(keeperBook, game);
     bookSaved = saveBook(keeperBook);
     noteRack(game);
   }
-  const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
+  noteProgress(game);
+  const fresh = noteRooms(earnedRooms, { overcome: game.challenge.overcome, round: game.round, phase: game.phase, degree: game.degree });
   if (fresh.length) {
-    for (const id of fresh) earnedRooms.add(id);
-    saveEarned(earnedRooms);
     playlog.freshRoom = fresh[fresh.length - 1];
     (playlog.newRooms ??= []).push(...fresh);
   }
@@ -1862,10 +1881,11 @@ function closingScreen(game: GameState | null): 'play' | 'cutscene' {
   return game?.phase === 'victory' || game?.phase === 'defeat' ? 'cutscene' : 'play';
 }
 
-/** Lay out the medals. What the ladder opened counts as shown from here. */
+/** Lay out the medals. What the ladder opened counts as shown from here, and so do the rooms: a loss Beyond the Ninth has its own. */
 function showRewards() {
   session.screen = 'rewards';
   for (const deed of [...ladder.unseen]) markSeen(ladder, deed);
+  delete playlog.newRooms;
   sound.cloth();
   if (motionStill()) sound.reveal('legendary', 0);
 }
@@ -1880,7 +1900,7 @@ function advanceFinale() {
   const phase = session.game?.phase;
   if (session.screen === 'cutscene' && phase === 'defeat') {
     // A loss can still have opened something.
-    finale = ladderFinale([...ladder.unseen]);
+    finale = ladderFinale([...ladder.unseen], playlog.newRooms);
     if (finale) showRewards();
     else session.screen = 'defeat';
   } else if (session.screen === 'cutscene' && phase === 'victory' && finale) {
@@ -3873,7 +3893,11 @@ function arrive(game: GameState): string {
   // What was found since the last visit. A leaf already read needs no word from him.
   const found = () => {
     const { freshRoom, freshLeaf } = playlog;
-    if (freshRoom) return THEME_INFO[freshRoom]?.line;
+    if (freshRoom) {
+      // What he has said is open gets no medal at the end as well: each room is announced once.
+      playlog.newRooms = playlog.newRooms?.filter((id) => id !== freshRoom);
+      return THEME_INFO[freshRoom]?.line;
+    }
     return freshLeaf && owedLeaves().includes(freshLeaf) ? LEAF_LINES[freshLeaf] : undefined;
   };
   // Once an Attempt he takes you for somebody else.

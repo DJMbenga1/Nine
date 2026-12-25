@@ -48,23 +48,19 @@ const openedPrizes = (ids: readonly string[]): Prize[] => [
   ...LADDER.filter(rung => ids.includes(rung.deed)).map(openedPrize),
 ];
 
+const roomPrizes = (rooms: readonly WorkshopTheme[]): Prize[] => WORKSHOP_THEMES.filter(room => room !== 'lab' && rooms.includes(room))
+  .map(room => ({ kind: 'room', room, label: 'Workshop unlocked', title: THEME_INFO[room].name, detail: THEME_INFO[room].place }));
+
 /** The medals for an Attempt that ended short of the Ninth, if it opened anything. */
-export function ladderFinale(deeds: readonly string[]): Finale | undefined {
-  const prizes = openedPrizes(deeds);
+export function ladderFinale(deeds: readonly string[], rooms: readonly WorkshopTheme[] = []): Finale | undefined {
+  const prizes = [...roomPrizes(rooms), ...openedPrizes(deeds)];
   return prizes.length ? { prizes, short: true } : undefined;
 }
 
 // Only the changes made by this Attempt belong on the counter. None of the reveals grant anything.
 export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'degree'>, wins: number,
   rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = []): Finale {
-  const prizes: Prize[] = [];
-  for (const room of WORKSHOP_THEMES) {
-    if (room !== 'lab' && rooms.includes(room)) prizes.push({
-      kind: 'room', room, label: 'Workshop unlocked', title: THEME_INFO[room].name,
-      detail: THEME_INFO[room].place,
-    });
-  }
-  prizes.push(...openedPrizes(deeds));
+  const prizes: Prize[] = [...roomPrizes(rooms), ...openedPrizes(deeds)];
   const page = leaves[wins - 1];
   if (page) prizes.push({
     kind: 'page', label: 'New ledger page', title: 'The locked drawer',

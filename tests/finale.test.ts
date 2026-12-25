@@ -47,11 +47,11 @@ describe('after the Ninth', () => {
     const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6', 'relics:the-pontifex']);
     expect(win.prizes.map(p => p.kind)).toEqual(['room', 'found', 'opened', 'opened', 'page', 'mastery', 'degree']);
     expect(win.prizes[1]).toMatchObject({ label: 'Relic unlocked', title: 'The Pontifex', detail: 'For scoring a Bridge' });
-    expect(win.prizes[2]).toMatchObject({ label: 'Device unlocked', title: 'The Carillon', detail: 'For completing Measure VI' });
+    expect(win.prizes[2]).toMatchObject({ label: 'Device unlocked', title: 'The Carillon', detail: 'For completing Measure VII' });
     expect(win.prizes[3].title).toBe('The Weaver');
     expect(ladderFinale(['degree-12', 'degree-15'])!.prizes).toMatchObject([
-      { label: 'Nature unlocked', title: 'Geode', detail: 'For winning at Degree XII' },
-      { label: 'Nature unlocked', title: 'Chimera', detail: 'For winning at Degree XV' },
+      { label: 'Nature unlocked', title: 'Geode', detail: 'For winning at Degree XIII' },
+      { label: 'Nature unlocked', title: 'Chimera', detail: 'For winning at Degree XVI' },
     ]);
   });
 
@@ -60,6 +60,8 @@ describe('after the Ninth', () => {
     const loss = ladderFinale(['measure-6', 'engravings:echo'])!;
     expect(loss.prizes.map(p => p.title)).toEqual(['The Echo', 'The Carillon']);
     expect(rewardsMarkup(loss, game.instrumentId, '')).not.toContain('victory-crest');
+    // A room he never got to speak of still has its medal.
+    expect(ladderFinale([], ['orrery'])!.prizes.map(p => p.title)).toEqual(['The Orrery']);
     expect(rewardsMarkup(finaleFor(game, 1, [], false), game.instrumentId, '')).toContain('victory-crest');
   });
 

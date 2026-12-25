@@ -8,21 +8,34 @@ The game never says how to open anything. A locked piece is a silhouette marked 
 
 | Deed | Opens |
 |---|---|
-| Keep Measure VI | The Carillon |
-| Keep the Ninth | The Weaver |
-| Win with two devices | The Balance |
-| Win with three devices | The Prism |
-| Win at Degree II | The Nexus |
-| Win at Degree III | The Automaton |
-| Win at Degree V | The Labyrinth |
-| Win at Degree VII | The Ascetic |
-| Win at Degree VIII | The Reckoner |
-| Win at Degree IX | The painted edition |
-| Win at Degree XII | The Geode |
-| Win at Degree XV | The Chimera |
+| Complete Measure VII | The Carillon |
+| Complete the Ninth | The Weaver |
+| Win with two devices at Degree I or higher | The Balance |
+| Win with three devices at Degree II or higher | The Prism |
+| Win at Degree III | The Nexus |
+| Win at Degree IV | The Automaton |
+| Win at Degree VI | The Labyrinth |
+| Win at Degree VIII | The Ascetic |
+| Win at Degree IX | The Reckoner |
+| Win at Degree X | The painted edition |
+| Win at Degree XIII | The Geode |
+| Win at Degree XVI | The Chimera |
 | A secret ([secrets](secrets.md)) | The Fractured, which is not listed until it is open |
 
+The figures are `ASKED` in `src/game/unlocks.ts`. The profile keeps the deeds by id, and some ids still say what a deed asked at first: `degree-2` is now a win at Degree III. Change the figures and never the ids. A player who did the deed when it asked less keeps what it opened.
+
 A locked nature is never in the starting bag or on the Workshop's shelf, and the Codex shows it as **???**. The Assayer's Hammer hands over a Geode and The Bestiary a Chimera, so each waits for its nature even if it has been found.
+
+## Workshop rooms
+
+| Deed | Opens |
+|---|---|
+| Overcome a Greater Omen (Measure VI) | The Orrery |
+| Overcome a Final Omen (the Ninth, or every third Measure Beyond it) | The Mechanical Magus |
+| Overcome a Final Omen at Degree III or higher | The Séance |
+| Complete Measure XII | The Grimoire |
+
+Rooms are earned in every edition, on the ladder or off it. The rules are in `src/themes.ts`. Steam's achievements for Measure VI, the Lesser and Greater Omens and Beyond the Ninth ask what they always did, and are kept apart from the rooms (`noteProgress` in `src/secrets.ts`).
 
 ## Relics, inscriptions and engravings
 
@@ -32,7 +45,8 @@ The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they 
 
 ## How it works
 
-- **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. A file from a later version is read but never overwritten.
+- **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. Whatever the file holds that this version does not know, it keeps, so an older copy of the game can save after a newer one.
+- **Once each.** Before anything is counted as new, the file is read again. Another tab, the other edition or a page the browser brought back may have earned it already. A write that fails is made good by the next. `src/copies.ts` does the same for the Great Mysteries' own files.
 - **Older saves.** `ninefold-degrees-v1` and `ninefold-workshops` are still read and no longer written. Earlier wins and rooms are credited with their deeds. The first time a file without finds is read, each Attempt in the Shopkeeper's record is credited with three, the easiest first. Neither is announced.
 - **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything, so web seeds and older saves are unchanged. An Attempt saved before natures were locked has none listed, and is dealt them all.
 - **Seeds.** The same seed deals differently from different pools. A seed shared between two players matches only if they have opened the same things.
@@ -41,7 +55,7 @@ Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and 
 
 ## The announcement
 
-Each find and each deed gets a medal in the Shopkeeper's reveal (`src/finale.ts`), alongside rooms, ledger pages, mastery marks and Degrees. A loss that opened something shows its medals between the film and the record. They count as shown once the medals are laid out, so closing the game during the film loses nothing.
+Each unlock is announced once. Each find and each deed gets a medal in the Shopkeeper's reveal (`src/finale.ts`), alongside rooms, ledger pages, mastery marks and Degrees. A loss that opened something shows its medals between the film and the record. A room the Shopkeeper has already spoken of gets no medal. Medals count as shown once they are laid out, so closing the game during the film loses nothing.
 
 ## What the lab says
 
@@ -64,7 +78,16 @@ Bots playing one Attempt after another, each find joining the pool (Classic and 
 | Plays well, shops simply (other seeds) | 36 | 1 | 66 | 2.3 | 1.3 to 2.5 |
 | Newcomer | 181 | 3 | 98 | 2.1 | under 1 after 30 Attempts |
 
-A player who does not improve stops finding things at about 100 of the 162. The rest ask for a real build, and eight of them for wins at Degrees I to VIII.
+That was before the feats were raised a little (most of them by 10 to 30%, and the first in most rows left alone). With the same bots and seeds before and after:
+
+| Bot | Seeds from | Found in the first 30 Attempts, before | After |
+|---|---|---|---|
+| Newcomer | 1 | 48 | 36 |
+| Newcomer | 5001 | 46 | 49 |
+
+Later Attempts find less: over about 135, the newcomer reached 86 to 88 before and 74 to 76 after.
+
+A player who does not improve stops finding things at about 100 of the 162, or fewer now. The rest ask for a real build, and eight of them for wins at Degrees II to IX.
 
 ### The Degrees
 
