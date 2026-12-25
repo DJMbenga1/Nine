@@ -2147,6 +2147,9 @@ svg.tally { height: 20px; }
 /* Past the Ninth the strip carries a long numeral, target and list: the list goes without its icons where there is no room for both. */
 @media (max-width: 1400px) { .den:not(.staged) .beyond .notice-icons { display: none; } }
 @media (max-width: 1060px) { .den .beyond .notice-icons { display: none; } }
+/* And the names of two Omens beyond it run on to a second line, before they crowd the list out. */
+@media (min-width: 721px) and (max-width: 1060px) { .den .beyond .notice-later { max-width: 250px; } }
+@media (min-width: 1061px) { :root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later { max-width: 250px; } }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
 .notice-head b { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 21px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Two Omens: their names run on to a second line. */
@@ -2857,6 +2860,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .cert-line { max-width: 800px; font-size: 17.5px; }
   .cert-why { max-width: 760px; font-size: 18.5px; }
   .stats strong { font-size: 38px; }
+  .stats strong:has(small) { font-size: min(38px, calc(190px / var(--len, 1))); }
   .record-ledger dd { font-size: 22px; }
   .relic-row { --medal: 40px; }
 }

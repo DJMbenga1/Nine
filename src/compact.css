@@ -49,6 +49,8 @@
     }
     #world .instrument .flank .well { display: contents; }
     #world .instrument .measure-disc { width: 48px; }
+    /* A long numeral on its band is drawn closer, to end before the plate beside the disc. */
+    #world .instrument .measure-disc.beyond b { padding: 0; letter-spacing: calc(-0.07px * var(--len, 1)); }
     /* The painted disc's label is wider than the disc here, under the Omens' signs. The disc carries its own name. */
     :root:not(.edition-engraved) #world .instrument .measure-disc .label { display: none; }
     #world .instrument .flank .challenge-plate { margin: 0; padding: 4px; width: 100%; min-width: 0; }

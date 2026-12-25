@@ -27,9 +27,9 @@
   }
   :root.edition-engraved .den[data-theme="seance"] .den-purse { z-index: 4; }
 
-  /* The grimoire's tabs end short of the plate's number. */
+  /* Past the Ninth the grimoire's tabs end short of the plate's number. */
   @media (min-width: 1061px) {
-    :root.edition-engraved .den[data-theme="grimoire"] .den-bar { right: 74px; }
+    :root.edition-engraved .den[data-theme="grimoire"]:has(.omen-notice.beyond) .den-bar { right: 74px; }
   }
 
   /* The rooms run dark to the window's edge, so the plate's number is printed on a label of the leaf. */
