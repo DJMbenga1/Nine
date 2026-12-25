@@ -67,6 +67,8 @@ export interface ScoreQuery {
   rollSeed?: number;
   actionsLeft?: number;
   sundial?: string;
+  /** Actions still in hand, whatever kind of step this is. */
+  actionsHeld?: number;
 
   tithes?: Readonly<Record<string, number>>;
   relicGrowth?: Partial<Record<RelicId, number>>;
@@ -2880,7 +2882,7 @@ function flatBonuses(
       case 'indigo-seal': if (color === 'blue') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'green')).length; break;
       case 'jade-seal': if (color === 'green') amount = 60 * hand.filter(stone => matchesHandColor(stone, 'red')).length; break;
       case 'mortar': amount = 20 * geometry.neighbors[middle].filter(pos => stoneAt(query, pos)).length; break;
-      case 'the-full-lamp': amount = 8 * Math.max(0, query.actionsLeft ?? 0); break;
+      case 'the-full-lamp': amount = 8 * Math.max(0, query.actionsHeld ?? 0); break;
       case 'torricellis-tube':
         if (stones.some(s => !s.spectral && intrinsicOf(s) === 'void')) amount = 6 * query.board.filter((_, pos) => vacantAt(query, pos)).length;
         break;
