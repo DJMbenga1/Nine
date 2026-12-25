@@ -18,6 +18,7 @@ export async function showCredits(): Promise<void> {
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
+  dialog.scrollTop = 0;
   try {
     const reply = await fetch('music/CREDITS.txt');
     if (reply.ok) text.textContent = `${await reply.text()}\n${OTHERS}`;

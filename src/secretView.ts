@@ -56,5 +56,7 @@ export function showLeaves(ids: readonly LeafId[]): void {
   dialog.onclose = () => { dialog.remove(); showLeaves(rest); };
   document.body.append(dialog);
   dialog.showModal();
+  // The focus goes to the key at the foot of the leaf. The leaf is still read from the top.
+  dialog.scrollTop = 0;
   if (ending) noteSecrets(id);
 }
