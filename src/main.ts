@@ -2022,6 +2022,7 @@ async function playAction(result: ActionResult) {
   if (result.state.endless && bareMill(score, result.snapshot.board, result.state.engravings) && noteSecrets('figure')) oweLeaf(freshLeaf = 'figure');
   if (!result.replayed && score && recordsReckoning(result, beats)) {
     session.reckoning = {
+      ...(result.snapshot.turns ? { turns: result.snapshot.turns } : {}),
       beats,
       board: result.snapshot.board,
       before,

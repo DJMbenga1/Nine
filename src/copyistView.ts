@@ -465,7 +465,7 @@ interface Moment { title: string; points: bigint; lit: number[]; lines: number[]
 
 /** An action's scoring beats, one page each. */
 export function momentsOf(record: BestAction): Moment[] {
-  const { mills, rings: squares } = withCrooked(boardOf(record.boardId));
+  const { mills, rings: squares } = withCrooked(boardOf(record.boardId, record.turns));
   const linesOf = (beat: Beat): number[] => (beat.kind === 'mill' || beat.kind === 'resonance' ? [beat.millId]
     : beat.kind === 'formation' ? [...(beat.ring !== null && squares[beat.ring] ? squares[beat.ring] : beat.mills)]
     : beat.kind === 'instrument' ? [...beat.mills] : []).filter((id) => mills[id]);
@@ -504,7 +504,7 @@ export function showBest(play: Sound): void {
       const moment = moments[step];
       const sum = moments.slice(0, step + 1).reduce((total, { points }) => total + points, 0n);
       for (const key of dialog.querySelectorAll<HTMLElement>('[data-best]')) key.setAttribute('aria-pressed', String(Number(key.dataset.best) === chosen));
-      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [], lines: moment?.lines ?? [] })}
+      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [], lines: moment?.lines ?? [], turns: record.turns })}
         <div class="paper-side"><div role="status">${moment ? `<h3>${moment.title}</h3><p class="best-points">+${number(moment.points)}</p>${moment.rows.length ? `<ul>${moment.rows.map((row) => `<li>${row}</li>`).join('')}</ul>` : ''}` : ''}<p>${number(sum)} of ${number(BigInt(record.total))}</p></div>
         <div class="bell-keys paper-keys"><button type="button" data-step="-1" ${step ? '' : 'disabled'}>Back</button><span>${Math.min(step + 1, moments.length)} of ${moments.length}</span><button type="button" data-step="1" ${step + 1 < moments.length ? '' : 'disabled'}>Next</button></div></div></div>`;
       if (focus) (sheet.querySelector<HTMLElement>(`${focus}:not(:disabled)`) ?? sheet.querySelector<HTMLElement>('[data-step]:not(:disabled)'))?.focus({ preventScroll: true });
