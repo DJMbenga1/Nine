@@ -31,7 +31,7 @@ import { ENGRAVED } from './edition';
  * prelude runs, and the music is put away when sound is off or its volume is nothing.
  */
 
-export type MusicScene = 'study' | 'table' | 'omen' | 'workshop' | 'defeat';
+export type MusicScene = 'study' | 'table' | 'omen' | 'workshop' | 'school' | 'defeat';
 
 /** One of the files a piece is made of. Layers share one clock, including any delayed entrance. */
 export interface Layer {
@@ -96,6 +96,12 @@ export const TRACKS: Partial<Record<MusicScene, Track>> = {
     layers: whole(ENGRAVED ? 'music/workshop-engraved.mp3' : 'music/workshop.mp3'),
     loopStart: 0, loopEnd: 180, level: ENGRAVED ? 0.8 : 1, resume: true,
     leave: 2.5, gap: 0.5, rise: 3.5, delay: 0, rest: null,
+  },
+  // The study's last bars by themselves, on the piano, with a good deal of quiet between.
+  school: {
+    layers: whole('music/study-coda.mp3'),
+    loopStart: 0, loopEnd: 24, level: 0.9, resume: false,
+    leave: 2.4, gap: 1.2, rise: 2, delay: 0.8, rest: { chance: 1, min: 12, max: 30 },
   },
   defeat: {
     layers: whole('music/defeat.mp3'), loopStart: 0, loopEnd: 63.1754, level: 0.95, resume: false,

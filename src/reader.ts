@@ -5,6 +5,7 @@ import { egCodexFist } from './art/engraved/plates/codex';
 import { printerEye } from './art/binding';
 import { handMark } from './art/copywork';
 import { HAND, LIMITS, canLay, copyFinds, markOn, pressMark, writeNote } from './copyists';
+import { noteShows } from './lastSchool';
 import { plain } from './copyistView';
 import { CODEX_MARGINS } from './lore';
 import type { Rarity } from './game/types';
@@ -48,7 +49,7 @@ function margin(entry: Entry) {
   const shows = (hand: string) => ink === 'all' || ink === hand;
   if (!m) return '';
   const reply = m.reply && shows(m.reply.hand) ? `<span class="f-${m.reply.hand}">${words(m.reply.text)}</span>` : '';
-  return shows(m.hand) || reply ? `<aside class="f-note f-${m.hand}">${shows(m.hand) ? words(m.text) : ''}${reply}</aside>` : '';
+  return shows(m.hand) || reply ? `<aside class="f-note f-${m.hand}${m.at === 'opening-6' && noteShows() ? ' f-shines' : ''}">${shows(m.hand) ? words(m.text) : ''}${reply}</aside>` : '';
 }
 /** A copyist's own small mark, where one stands beside this entry and can be seen. */
 function markFor(at: string) {

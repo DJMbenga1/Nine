@@ -101,6 +101,10 @@ import { bestMark } from './degrees';
 import { LAST_DEGREE, openingTarget, sealSize } from './game/degrees';
 import { figureTarget, type Figure, type Loan } from './game/ash';
 import { ashMarks, loanLine } from './ashTable';
+import { morningStudy } from './art/school';
+import { showCompose } from './composeView';
+import { morning } from './lastSchool';
+import { schoolButton, schoolMarkup, schoolNews, showArchive, showComposition, showFires, showSchoolEnding, showTablet, toggleMorning } from './schoolView';
 import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
@@ -202,7 +206,7 @@ export interface Model {
   finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
-  screen: 'title' | 'downstairs' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
+  screen: 'title' | 'downstairs' | 'school' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
   quickStart: boolean;
@@ -533,6 +537,7 @@ export interface Hooks {
   toy(kind: StudyToy, step?: number): void;
   /** Down the stair behind the study's desk. */
   downstairs(): void;
+  school(): void;
   /** Reservation: set a ware apart for the next Workshop. */
   reserve(kind: WareKind, offer: number): void;
   /** Something of his in the laboratory has been handled: he may have something to say about it. */
@@ -929,6 +934,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'bell-tag') showTag(hooks.toy);
     else if (act === 'bell-figure') showFigure(hooks.toy);
     else if (act === 'downstairs') hooks.downstairs();
+    else if (act === 'school') hooks.school();
+    else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
+    else if (act === 'school-fire') {
+      showFires(hooks.toy, Number(actEl.dataset.n), () => {
+        if (model?.screen === 'school') screen.innerHTML = schoolMarkup();
+      });
+    } else if (act === 'school-compose') showCompose(hooks.toy);
+    else if (act === 'school-archive') showArchive(hooks.toy, (code) => showComposition(hooks.toy, code));
+    else if (act === 'school-ending') showSchoolEnding(hooks.toy);
+    else if (act === 'school-morning') {
+      toggleMorning(hooks.toy);
+      screen.innerHTML = schoolMarkup();
+      screen.querySelector<HTMLElement>('[data-act="school-morning"]')?.focus({ preventScroll: true });
+    }
     else if (act === 'lost-things') showCabinet(hooks.toy);
     else if (act === 'examination') showExamination(hooks.toy);
     else if (act === 'copy-hand') {
@@ -1668,6 +1687,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       else if (next.screen === 'downstairs') {
         screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+        wireDownstairs(screen);
+      }
+      else if (next.screen === 'school') {
+        screen.innerHTML = schoolMarkup(++schoolVisits);
         wireDownstairs(screen);
       }
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
@@ -5448,7 +5471,7 @@ function titlePlate(plate: (typeof TITLE_PLATES)[number], index: number): string
 }
 
 /** The stars in the window and the ink on the quill, laid over the finished scene: last in the svg, so over the desk. */
-function withQuill(scene: string): string {
+function withQuill(scene: string, more = ''): string {
   const { matched, dipped, ink } = copyFinds();
   // The study's own svg ends where its nesting does: the painted room lays its lights in another after it.
   let depth = 0;
@@ -5457,8 +5480,11 @@ function withQuill(scene: string): string {
     depth += tag === '</svg>' ? -1 : 1;
     if (!depth) { end = index; break; }
   }
-  return end < 0 ? scene : scene.slice(0, end) + windowSky() + quillDrop(ink, matched && !dipped) + scene.slice(end);
+  return end < 0 ? scene : scene.slice(0, end) + windowSky() + more + quillDrop(ink, matched && !dipped) + scene.slice(end);
 }
+
+/** How often the schoolroom has been entered while the game is open: he does not say the same thing twice running. */
+let schoolVisits = 0;
 
 /**
  * The title: a lacquer plaque hung on two chains on the study's wall, stepped at its crown like the
@@ -5467,8 +5493,10 @@ function withQuill(scene: string): string {
 function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
-  return `<div class="screen study" data-portrait="${portraitState()}">
-    <div class="study-stage">${withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor())))}</div>
+  const day = morning() ? morningStudy() : { front: '', him: '' };
+  const dated = (scene: string) => (day.front ? scene.replace('The Study, after dark.', 'The Study, in the morning.') : scene);
+  return `<div class="screen study${day.front ? ' day' : ''}" data-portrait="${portraitState()}">
+    <div class="study-stage">${dated(withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor()) + day.him), day.front))}</div>
     <div class="study-title">
       <div class="title-board${studyLit() ? ' lit steady' : ''}">
         <div class="title-chain left" aria-hidden="true">${titleChain(71)}</div>
@@ -5486,7 +5514,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${skyButton()}
     ${portraitButton()}
     ${tenthButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || tenthNews() || skyNews()}</p>
+    ${schoolButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || schoolNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 

@@ -54,6 +54,8 @@ export const MYSTERIES = [
   { id: 'SLEEPING_AUTOMATON', name: 'Would You Like It Read Back?', words: 'Open the Automaton.', hidden: true },
   { id: 'OTHER_PRACTITIONER', name: 'From the Other Side', words: 'Take the second chair.', hidden: true },
   { id: 'TENTH_INK', name: 'He Had Hoped They’d Run Out', words: 'Make the tenth ink.', hidden: true },
+  { id: 'LAST_SCHOOL', name: 'Try Moving the Middle Stone Back', words: 'Open the last school.', hidden: true },
+  { id: 'LAST_LAMP', name: 'In the Morning', words: 'Light all nine lamps in the schoolroom.', hidden: true },
 ] as const;
 type MysteryId = typeof MYSTERIES[number]['id'];
 export const tellMystery = (id: MysteryId, done = true) => { if (done) tellSteam([id]); };

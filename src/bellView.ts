@@ -1,3 +1,5 @@
+// First, so that every page that follows can lay its own styles over these.
+import './bell.css';
 import { relicMedallion, roman, stoneSvg } from './art';
 import { readyCodexArt } from './art/codex/shelf';
 import { figureArt, tagBack, tagFront } from './art/bellwork';
@@ -19,10 +21,10 @@ import { showMeasures } from './automatonView';
 import { practitionerFinds, type Counter } from './practitioner';
 import { omenPlate } from './art/plates';
 import { BACK_OF, ashSight, seeBack, tenthFinds } from './tenthInk';
+import { schoolFinds } from './lastSchool';
 import { STILL_NEWS, platesReady, showOmens, showPlates, stillReady, tenthHands } from './tenthView';
 import { company, saucer, still } from './art/tenthwork';
 import { OMEN_DEFS } from './game/omens';
-import './bell.css';
 
 /**
  * The pages of The Fourth Bell: the tag, the figure in the panel, a way to do by keyboard what the hand
@@ -103,6 +105,7 @@ export function studyHands(stones: readonly StudyStone[]): string {
     <label>Stone <select data-hand-from>${stones.map(([i, color]) => `<option value="${i}">${color}, ${pointWords(i)}</option>`).join('')}</select></label>
     <label>Move to <select data-hand-to>${CLASSIC.points.map((_, i) => (on.has(i) ? '' : `<option value="${i}">${pointWords(i)}</option>`)).join('')}</select></label>
     <button type="button" data-hand-move>Move the stone</button>
+    ${schoolFinds().open ? '<button type="button" data-act="school">Go through to The Last School</button>' : ''}
     ${opened ? '<button type="button" data-act="downstairs">Go down the stair</button>' : rung ? '<button type="button" data-act="bell-figure">Look behind the panel</button>' : ''}
   </div>`;
 }
@@ -143,6 +146,7 @@ export function downstairsMarkup(visits: number, at: Counter = 'bare'): string {
         <button type="button" data-act="lost-things">Cabinet of Lost Things</button>
         <button type="button" data-act="examination">Examination table</button>
         <button type="button" data-act="other-counter">${other.key}</button>
+        ${schoolFinds().lifted ? `<button type="button" data-act="${schoolFinds().open ? 'school' : 'tablet'}">${schoolFinds().open ? 'The Last School' : 'The clay tablet'}</button>` : ''}
         ${stillReady() ? '<button type="button" data-act="tenth-still">The still</button>' : ''}
         <button type="button" data-act="ninth-bell">Ring the bell, IX</button>
         <button type="button" data-act="title">Return upstairs</button>

@@ -8,11 +8,13 @@ import {
   readHand, rings, settleDispute, settleQuarrel, wordsEarned, writeLast, writeLine, type Laid, type Proposition,
 } from './copyists';
 import { boardOf } from './game/board';
-import { FORMATION_DEFS, STONE_DEFS } from './game/defs';
+import { AFFLICTION_DEFS } from './game/challenge';
+import { ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { DISPUTES, type Author, type Dispute } from './game/disputeList';
-import { playOut, playStep, reach, setOut, type Play, type Setting, type Step } from './game/disputes';
+import { playOut, playStep, reach, setOut, type Play, type PointMark, type Setting, type Step } from './game/disputes';
+import { INSTRUMENT_DEFS, inkAhead } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
-import type { BoardId, GameState, Stone } from './game/types';
+import type { AfflictionKind, BoardId, GameState, Stone } from './game/types';
 import { pointsOf, type Beat } from './reckoning';
 import './copyists.css';
 
@@ -46,11 +48,15 @@ export function stoneWords(stone: Stone): string {
 
 const worth = (stone: Stone) => (stone.baseValue !== undefined && stone.baseValue !== 10 ? `<i class="paper-worth">${stone.baseValue}</i>` : '');
 
+export interface PointNote { mark: string; words: string; color?: string }
+
 /** The board as a paper one, with a key at every point. */
-export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns, theirs = [], tags, over = '' }: {
+export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], { keys = false, picked = -1, open = [], lit = [], turns, theirs = [], tags, notes, over = '' }: {
   keys?: boolean; picked?: number; open?: readonly number[]; lit?: readonly number[]; turns?: readonly number[];
   /** Points where somebody else’s stones stand, words to put by a point, and anything drawn on top. */
   theirs?: readonly number[]; tags?: ReadonlyMap<number, string>; over?: string;
+  /** What is unusual about a point: a mark to draw by it, and the same in words. */
+  notes?: ReadonlyMap<number, PointNote>;
 } = {}): string {
   const board = boardOf(boardId, turns);
   const shine = lit.length ? board.mills.filter((mill) => mill.every((point) => lit.includes(point)))
@@ -60,9 +66,11 @@ export function paperBoard(boardId: BoardId, stones: readonly (Stone | null)[], 
     const at = `style="left:${point.x}%;top:${point.y}%"`;
     const face = stone ? stoneSvg(stone) + worth(stone) : '';
     const more = `${stone?.spectral ? ' ghost' : ''}${lit.includes(i) ? ' lit' : ''}${theirs.includes(i) ? ' theirs' : ''}`;
-    if (!keys) return stone ? `<span class="paper-point${more}" ${at}>${face}</span>` : '';
-    const says = `${cap(pointName(boardId, i))}: ${stone ? stoneWords(stone) : 'empty'}${theirs.includes(i) ? ', theirs' : ''}${open.includes(i) ? ', open to the chosen stone' : ''}${tags?.has(i) ? `, would score ${tags.get(i)!.replace('+', '')}` : ''}`;
-    return `<button type="button" class="paper-point${more}${open.includes(i) ? ' open' : ''}" data-point="${i}" ${at} aria-pressed="${picked === i}" aria-label="${says}">${face}${tags?.has(i) ? `<i class="paper-tag">${tags.get(i)}</i>` : ''}</button>`;
+    const note = notes?.get(i);
+    const noted = note ? `<i class="paper-note${note.color ? ` note-${note.color}` : ''}">${note.mark}</i>` : '';
+    if (!keys) return stone || note ? `<span class="paper-point${more}" ${at}>${face}${noted}</span>` : '';
+    const says = `${cap(pointName(boardId, i))}: ${stone ? stoneWords(stone) : 'empty'}${theirs.includes(i) ? ', theirs' : ''}${open.includes(i) ? ', open to the chosen stone' : ''}${tags?.has(i) ? `, would score ${tags.get(i)!.replace('+', '')}` : ''}${note ? `. ${note.words}` : ''}`;
+    return `<button type="button" class="paper-point${more}${open.includes(i) ? ' open' : ''}" data-point="${i}" ${at} aria-pressed="${picked === i}" aria-label="${says}">${face}${noted}${tags?.has(i) ? `<i class="paper-tag">${tags.get(i)}</i>` : ''}</button>`;
   }).join('');
   return `<div class="paper-board"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true">${shine}${grooves(board)}</svg>${spots}${over}</div>`;
 }
@@ -81,9 +89,35 @@ export function stepWords(step: Step, board: BoardId): string {
   return `${did} <b>${names.map((name) => FORMATION_DEFS[name].name).join(' and ')}</b>, ${number(points)} points.`;
 }
 
+const MARK_WORDS: Record<PointMark, { mark: string; kind: AfflictionKind; color?: string }> = {
+  sealed: { mark: '✕', kind: 'sealed' }, dormant: { mark: 'z', kind: 'dormant' }, bound: { mark: '⚓', kind: 'binding' }, insulated: { mark: '≠', kind: 'insulated' },
+  red: { mark: 'R', kind: 'stained', color: 'red' }, blue: { mark: 'B', kind: 'stained', color: 'blue' }, green: { mark: 'G', kind: 'stained', color: 'green' },
+};
+export const markName = (mark: PointMark): string => `${AFFLICTION_DEFS[MARK_WORDS[mark].kind].name}${MARK_WORDS[mark].color ? `, ${mark}` : ''}`;
+
+/** Afflictions, engravings, and ink that has not come up yet. */
+export function settingNotes(setting: Setting, state: GameState): Map<number, PointNote> {
+  const notes = new Map<number, PointNote>();
+  const add = (at: number, mark: string, words: string, color?: string) => {
+    const old = notes.get(at);
+    notes.set(at, { mark: old ? `${old.mark} ${mark}` : mark, words: old ? `${old.words}. ${words}` : words, color: color ?? old?.color });
+  };
+  for (const [at, mark] of Object.entries(setting.marks ?? {})) add(Number(at), MARK_WORDS[mark].mark, markName(mark), MARK_WORDS[mark].color);
+  for (const [at, id] of Object.entries(setting.engravings ?? {})) add(Number(at), ENGRAVING_DEFS[id].name[0].toLowerCase(), ENGRAVING_DEFS[id].name);
+  for (const { pos, color, in: left } of setting.strip?.length ? inkAhead(state.instrument) : []) {
+    add(pos, `${color[0].toUpperCase()}·${left}`, `${cap(color)} ink, ${left === 1 ? 'with your next action' : `in ${left} actions`}`, color);
+  }
+  return notes;
+}
+
 /** The rules of whatever is unusual on the table. */
-function stoneRules(state: GameState): string {
+function stoneRules(state: GameState, setting: Setting): string {
   const rules = new Map<string, string>();
+  if (setting.device && setting.board && setting.board !== 'classic') rules.set(boardOf(setting.board).name, boardOf(setting.board).blurb);
+  if (setting.device && (setting.device !== 'scribe' || setting.strip?.length)) rules.set(INSTRUMENT_DEFS[setting.device].name, INSTRUMENT_DEFS[setting.device].ability);
+  for (const id of setting.relics ?? []) rules.set(RELIC_DEFS[id].name, RELIC_DEFS[id].effect);
+  for (const mark of Object.values(setting.marks ?? {})) rules.set(`${AFFLICTION_DEFS[MARK_WORDS[mark].kind].name} ${MARK_WORDS[mark].color ? '(R, B, G)' : MARK_WORDS[mark].mark}`, AFFLICTION_DEFS[MARK_WORDS[mark].kind].effect);
+  for (const id of Object.values(setting.engravings ?? {})) rules.set(ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect);
   for (const stone of [...state.hand, ...state.board]) {
     if (!stone) continue;
     if (stone.intrinsic && stone.intrinsic !== 'stone') rules.set(INTRINSIC_DEFS[stone.intrinsic].name, INTRINSIC_DEFS[stone.intrinsic].ability);
@@ -112,13 +146,13 @@ export function playTable(root: HTMLElement, setting: Setting, play: Sound, afte
     const back = focused?.dataset.point !== undefined ? `[data-point="${focused.dataset.point}"]`
       : focused?.dataset.hand !== undefined ? '.paper-hand button, [data-table="undo"]' : focused?.dataset.table ? `[data-table="${focused.dataset.table}"]` : '';
     const last = steps[steps.length - 1];
-    root.innerHTML = `${paperBoard(board, state.board, { keys: true, picked: pick && 'at' in pick ? pick.at : -1, open })}
+    root.innerHTML = `${paperBoard(board, state.board, { keys: true, picked: pick && 'at' in pick ? pick.at : -1, open, turns: state.turns, notes: settingNotes(setting, state) })}
       <div class="paper-side">
         ${setting.hand?.length ? `<div class="paper-hand" role="group" aria-label="Hand">${state.hand.map((stone, i) => `<button type="button" data-hand="${i}" aria-pressed="${!!pick && 'hand' in pick && pick.hand === i}" aria-label="In your hand: ${stoneWords(stone)}">${stoneSvg(stone)}${worth(stone)}</button>`).join('') || '<i>Your hand is empty.</i>'}</div>` : ''}
         ${limited ? `<p class="paper-left"><b>${state.actions}</b> of ${setting.actions} actions left</p>` : ''}
         <p class="paper-news" role="status">${last ? stepWords(last, board) : ''} ${said}</p>
         <div class="bell-keys paper-keys"><button type="button" data-table="undo" ${plays.length ? '' : 'disabled'}>Take back</button><button type="button" data-table="reset" ${plays.length ? '' : 'disabled'}>Set out again</button></div>
-        ${stoneRules(state)}
+        ${stoneRules(state, setting)}
       </div>`;
     if (back) (root.querySelector<HTMLElement>(`${back}:not(:disabled)`) ?? root.querySelector<HTMLElement>('[data-point]'))?.focus({ preventScroll: true });
   };

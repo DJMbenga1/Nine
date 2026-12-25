@@ -14,6 +14,8 @@ import './compact.css';
 import './stone-ui.css';
 import { afterimageOf, figureOf as ashFigure, loanOf } from './game/ash';
 import { noteBeyond, tenthFinds } from './tenthInk';
+import { schoolFinds, tellSchool } from './lastSchool';
+import { drawerTablet, showTablet } from './schoolView';
 import { showSightOnRoot } from './tenthView';
 import { bargainReady, returnRelic } from './game/game';
 import { copies, pairedEngraving, repeatCut } from './game/defs';
@@ -527,7 +529,8 @@ const view = createView(app, {
       // The same seed only deals the same wares from the same pool.
       startRun(lesson ? firstLesson() : undefined, { pool: game.pool });
       window.scrollTo(0, 0);
-    } } : undefined, () => giveFind(ladder, 'relics:shopkeepers-ledger'));
+    } } : undefined, () => giveFind(ladder, 'relics:shopkeepers-ledger'),
+    done ? undefined : { markup: drawerTablet(), look: () => showTablet((kind, step) => sound.toy(kind, step), enterSchool) });
   },
   counsel() {
     const game = session.game;
@@ -591,6 +594,7 @@ const view = createView(app, {
     paint();
     window.scrollTo(0, 0);
   },
+  school: enterSchool,
   reserve(kind, offer) {
     const game = session.game;
     if (!game || session.leaving || session.restocking || session.picking || session.animating) return;
@@ -1422,7 +1426,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
-  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'downstairs' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
+  if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'downstairs' || session.screen === 'school' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
     session.screen = 'title';
     paint();
     window.scrollTo(0, 0);
@@ -1665,6 +1669,7 @@ if (desktop()) {
   tellMystery('FOURTH_BELL', bellFinds().open);
   tellMystery('THREE_COPYISTS', copyFinds().bound);
   tellMystery('DISPUTES', allSettled());
+  tellSchool();
 }
 watchPads();
 
@@ -3621,6 +3626,15 @@ function tension(): number {
   return 1 - (1 - pressure) * (1 - stir);
 }
 
+/** Through the door in the tablet. */
+function enterSchool() {
+  if (!['title', 'downstairs', 'codex'].includes(session.screen) || !schoolFinds().open) return;
+  sound.page();
+  session.screen = 'school';
+  paint();
+  window.scrollTo(0, 0);
+}
+
 function musicScene(): MusicScene | null {
   if (preludeShowing) return null;
   const game = session.game;
@@ -3631,6 +3645,8 @@ function musicScene(): MusicScene | null {
     case 'codex':
     case 'settings':
       return 'study';
+    case 'school':
+      return 'school';
     case 'rewards':
       return 'workshop';
     case 'defeat':

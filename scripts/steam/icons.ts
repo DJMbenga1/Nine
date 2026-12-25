@@ -142,6 +142,11 @@ const DRAW: Record<string, () => string> = {
   OTHER_PRACTITIONER: () => plate(violet, paper(`<g fill="none" stroke="${INKS.c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M92 64V206M164 64V206M92 78Q128 66 164 78M92 104Q128 92 164 104M78 146H178L186 164H70Z"/><path d="M76 164V206M180 164V206" stroke-width="7"/></g><path d="M80 148H176L182 162H74Z" fill="${RED}"/>`), PAPER),
   // The small bottle with the ten on its label, full of ash.
   TENTH_INK: () => plate(violet, `<g transform="translate(128 222) scale(3)">${smallBottle(0, 0, true)}</g>`, PAPER),
+  // Three stones and the way the middle one goes back, in blue pencil.
+  LAST_SCHOOL: () => plate(violet, paper(`<path d="M58 84H198M128 84V176" fill="none" stroke="${DARK}" stroke-width="6"/><path d="M128 128V98M116 110L128 96L140 110" fill="none" stroke="${INKS.c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g fill="#33689c" stroke="${DARK}" stroke-width="6"><circle cx="58" cy="84" r="19"/><circle cx="198" cy="84" r="19"/><circle cx="128" cy="160" r="19"/></g><circle cx="128" cy="84" r="17" fill="none" stroke="${INKS.c}" stroke-width="5" stroke-dasharray="9 7"/>`), PAPER),
+  // The ninth lamp, and the sun behind it.
+  LAST_LAMP: () => plate(violet, `<circle cx="128" cy="142" r="66" fill="#f3d078" stroke="${DARK}" stroke-width="5"/><path d="M128 58V38M69 83L54 68M187 83L202 68M46 142H28M210 142H228" stroke="#f3d078" stroke-width="9" stroke-linecap="round"/>
+    <path d="M58 168Q128 192 200 160Q190 206 148 208L154 222H100L106 208Q66 204 58 168Z" fill="#a8744c" stroke="${DARK}" stroke-width="6" stroke-linejoin="round"/><path d="M144 166C96 140 148 118 138 74C184 114 188 150 144 166Z" fill="${RED}" stroke="${DARK}" stroke-width="5" stroke-linejoin="round"/><path d="M144 160Q126 144 146 118Q160 146 144 160Z" fill="#fff2bf"/>`, PAPER),
   DISPUTES: () => plate(violet, `<g stroke="${DARK}" stroke-width="5" stroke-linejoin="round"><path d="M128 78Q82 48 34 66V192Q82 176 128 204Q174 176 222 192V66Q174 48 128 78Z" fill="${PAPER}"/><path d="M128 78V204" stroke-width="4"/></g>
     <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M56 126L74 147L107 98" stroke="#96281d"/><path d="M150 126L168 147L201 98" stroke="#24508a"/></g>`, PAPER),
 };

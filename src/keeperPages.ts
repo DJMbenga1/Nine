@@ -8,6 +8,7 @@ import { fullPoints, formatPoints, toBig } from './game/points';
 import { OMEN_DEFS } from './game/omens';
 import type { GameState, OmenId } from './game/types';
 import { omenRule, type RuleContext } from './omens';
+import { PINS, pinsDrawn, schoolFinds } from './lastSchool';
 import type { Playlog } from './playlog';
 import { SLIPS, answerTo, heard, secrets } from './secrets';
 import './secrets.css';
@@ -45,7 +46,7 @@ function key(el: HTMLDialogElement, label: string, run: () => void) {
   el.append(btn);
 }
 
-export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }, named: () => void = () => {}) {
+export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }, named: () => void = () => {}, tablet?: { markup: string; look: () => void }) {
   const el = page('The Shopkeeper’s Ledger', run ? 'Seed ' + run.game.seed : 'From the counter');
   if (!saved) write(el,'p','Browser storage unavailable. New entries last only for this session.');
   if (run) {
@@ -143,6 +144,15 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
     write(sheet,'blockquote',text);
     el.append(sheet);
   }
+  // The tablet is under the last page: it is in reach once that page has been read, and stays so.
+  if (tablet && (schoolFinds().lifted || pages.some(({ i }) => i === leaves.length - 1))) {
+    el.insertAdjacentHTML('beforeend', tablet.markup);
+    el.querySelector<HTMLElement>('[data-tablet]')?.addEventListener('click', () => {
+      el.close();
+      tablet.look();
+    });
+  }
+  else if (tablet && pinsDrawn().length === PINS.length) write(el,'p','Something heavy has come loose at the bottom of the drawer. It is underneath the ninth page.');
   if (opened < leaves.length) write(el,'p','Complete the Ninth to find another page in the drawer.');
   if (book.encounters.length) write(el,'h3','Odd occurrences');
   for (const line of book.encounters) {

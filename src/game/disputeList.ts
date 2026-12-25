@@ -161,7 +161,7 @@ export const DISPUTES: readonly Dispute[] = [
     id: 'b8', author: 'b', name: 'What the Mirror Saw',
     ask: 'Score 140 points in all.',
     note: 'It looks at whoever stands before it. Give it somebody worth copying.',
-    set: { at: { 0: 'green pearl 40', 5: 'green', 11: 'green void' }, hand: ['green mirror', 'green'], actions: 3 },
+    set: { at: { 0: 'green pearl 40', 5: 'green', 11: 'green void', 12: 'green' }, hand: ['green mirror', 'green'], actions: 3 },
     done: atLeast(140),
   },
   {

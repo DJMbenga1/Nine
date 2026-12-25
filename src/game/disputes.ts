@@ -1,8 +1,9 @@
 import { boardOf, completeMillIds } from './board';
+import { clearMeasure } from './challenge';
 import { createRun, moveStone, moveTargets, placeStone, placementTargets } from './game';
 import { INTRINSIC_DEFS, INTRINSIC_IDS } from './intrinsic';
 import { STONE_DEFS, STONE_TYPES } from './defs';
-import type { ActionResult, BoardId, Color, EngravingId, FormationId, GameState, Stone } from './types';
+import type { ActionResult, BoardId, Color, EngravingId, FormationId, GameState, InkMark, InstrumentId, MeasureChallenge, RelicId, Stone } from './types';
 
 /**
  * The table a dispute is played on: a fixed position, a hand and a few actions, scored by the game's own
@@ -21,7 +22,16 @@ export interface Setting {
   engravings?: Readonly<Record<number, EngravingId>>;
   /** Points of standing lines that have already scored this Measure, by their three points. */
   scored?: readonly (readonly number[])[];
+  /** A device, and for The Scribe the ink still in it: `2 blue` is a blue stone drawn at point 2. */
+  device?: InstrumentId;
+  strip?: readonly string[];
+  relics?: readonly RelicId[];
+  /** Afflictions by point. A color is Stained Glass. */
+  marks?: Readonly<Record<number, PointMark>>;
 }
+
+export const POINT_MARKS = ['sealed', 'dormant', 'bound', 'insulated', 'red', 'blue', 'green'] as const;
+export type PointMark = typeof POINT_MARKS[number];
 
 export type Play = { place: number; to: number } | { from: number; to: number };
 
@@ -55,9 +65,21 @@ function stoneOf(words: string, id: string): Stone {
   return stone;
 }
 
+/** The points under an Affliction, as the game keeps them. */
+function marked(setting: Setting): MeasureChallenge {
+  const clear = clearMeasure(1, setting.board ?? 'classic');
+  const on = Object.entries(setting.marks ?? {}).map(([pos, mark]) => ({ pos: Number(pos), mark }));
+  if (!on.length) return clear;
+  const at = (kind: PointMark) => on.filter(({ mark }) => mark === kind).map(({ pos }) => pos);
+  const stained = on.flatMap(({ pos, mark }) => (mark === 'red' || mark === 'blue' || mark === 'green' ? [{ pos, color: mark }] : []));
+  const kinds = ([['sealed', at('sealed')], ['dormant', at('dormant')], ['binding', at('bound')], ['insulated', at('insulated')], ['stained', stained]] as const)
+    .flatMap(([kind, list]) => (list.length ? [kind] : []));
+  return { ...clear, kind: 'affliction', afflictions: kinds, sealed: at('sealed'), dormant: at('dormant'), bound: at('bound'), insulated: at('insulated'), stained };
+}
+
 /** The position as it is first set out. */
 export function setOut(setting: Setting): GameState {
-  const base = createRun(1, { board: setting.board ?? 'classic', instrument: 'scribe', challenges: false, keepsakes: false });
+  const base = createRun(1, { board: setting.board ?? 'classic', instrument: setting.device ?? 'scribe', challenges: false, keepsakes: false });
   const geometry = boardOf(base.boardId);
   const board = geometry.points.map((_, i) => (setting.at[i] ? stoneOf(setting.at[i], `at-${i}`) : null));
   const engravings = geometry.points.map((_, i) => (setting.engravings?.[i] ? [setting.engravings[i]] : []));
@@ -66,10 +88,17 @@ export function setOut(setting: Setting): GameState {
     if (id < 0) throw new Error(`Not a line: ${line.join(' ')}`);
     return id;
   });
+  const ink: InkMark[] = (setting.strip ?? []).map((words) => {
+    const [pos, color] = words.split(' ');
+    return { pos: Number(pos), color: color as Color };
+  });
   return {
     ...base,
     // The device is one that does nothing without a strip, and it has none.
-    strip: { marks: [], chosen: [] },
+    strip: { marks: ink, chosen: ink.map((_, i) => i) },
+    ...(base.instrumentId === 'scribe' ? { instrument: { ...base.instrument, ink, strokes: 0 } } : {}),
+    relics: [...(setting.relics ?? [])],
+    ...(setting.marks ? { challenge: { ...base.challenge, enabled: true, measure: marked(setting) } } : {}),
     board,
     engravings,
     hand: (setting.hand ?? []).map((words, i) => stoneOf(words, `hand-${i}`)),

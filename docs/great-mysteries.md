@@ -3,9 +3,9 @@
 Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
 This is a design document and it gives everything away.
 
-**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation, The Sleeping Automaton, The Other Practitioner and
-The Tenth Ink, open to everyone. The third and fourth open The Firmament and The Scribe. To try either without finding it, add `?found` to
-the address and both appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
+**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation, The Sleeping Automaton, The Other Practitioner,
+The Tenth Ink and The Last School, which is all of them, open to everyone. The third and fourth open The Firmament and The Scribe. To try either without finding it, add `?found` to
+the address and both appear in the cabinet. The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
 ## Rules that do not bend
@@ -125,7 +125,9 @@ handwriting and a replay of the player's best actions.
   fourth name on it may be left blank. The bound pages are on the examination table.
 - The Book of Disputes (`src/game/disputeList.ts`, played by `src/game/disputes.ts`) runs on the game's own
   scorer. All 27 problems were searched to the end: none can be settled in fewer actions than it gives.
-  `tests/three-copyists.test.ts` keeps an answer to each. Page 28 is blank, for the player.
+  `tests/three-copyists.test.ts` keeps an answer to each. Page 28 is blank, for the player. Until The Last School was built the
+  paper table was also dealt the Scribe's opening ink, unseen. That is gone, and the green stone "What the Mirror Saw"
+  had been borrowing from it now stands on its board.
 - The fourth handwriting writes a note on any Codex entry, whenever the quill is in black.
 - The nine best scoring actions are kept from now on for everyone (`src/bestActions.ts`), and shown once the
   pages are bound. Actions in The First Lesson, or with the debug panel open, are not kept.
@@ -326,6 +328,30 @@ back are three blue stones. That is the whole instruction for the final puzzle a
 The room behind it has nine desks. Eight have a cold lamp. The ninth has the Shopkeeper's lamp's outline in
 the dust. **The Nine Fires** lights them, one Measure each, and so finishes the story the drawer began.
 
+**As built** (`src/lastSchool.ts`, `src/schoolView.ts`, `src/composeView.ts`, `src/art/school.ts`, `src/game/composition.ts`,
+`src/game/fires.ts`):
+
+- Six brass pins hold the tablet under the drawer's ninth page. Each finished mystery loosens one, so the drawer says how
+  many are left without saying which.
+- The tablet can be laid over the bell's tag, the rubbing of the panel or the star chart. Only the chart meets it, and only
+  one quarter turn puts the door over the empty side.
+- Colored ink fades from the strip. In ash, only the first three stones of The First Lesson do anything.
+- A page pushed across too soon comes back unanswered. Nothing counts wrong tries. After the page has been wiped three
+  times the blue pencil note stands out on it, and at the front of the Codex.
+- The schoolroom opens from the study and from downstairs.
+- **The Nine Fires** are nine set positions on the paper table, taken in order: Geometry, Restoration, Color, Transformation,
+  Resonance, Sacrifice, Memory, Correspondence and The Complete Practice. Nothing in them is drawn or hidden, and any
+  action can be taken back. They use all seven boards. The eighth ends with a blue stone that somebody else places. The
+  ninth asks for all nine formations in one Measure. `tests/last-school.test.ts` keeps an answer to each, and checks that
+  always taking the highest scoring action lights none of them.
+- **The Composition Table** sets a position, a device, relics, engravings, Afflictions and ink, and says what has to be done.
+  It cannot be sealed until its author has solved it. The code carries that solution, and is played through again when it is
+  opened, so a problem that cannot be done cannot be received. Things that need money, a draw or a second choice are left out.
+- **The Archive** opens everything that has been written down, and keeps the answers to the Fires and the compositions,
+  27 of the player's own and 27 from other people.
+- After the ninth lamp there is a last page, and **The Morning Study**, which can be turned off and on from the schoolroom.
+- The music is the last bars of the study's piece, with silence between.
+
 ---
 
 ## New unlockables: 25
@@ -350,13 +376,13 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | **Built** |
 | 17 | The Unfinished Figure | The Tenth Ink | **Built** |
 | 18 | Measure Replays | The Sleeping Automaton | **Built** |
-| 19 | The Last School | The final puzzle | Planned |
-| 20 | The Composition Table | The Last School | Planned |
-| 21 | The Archive | The Last School | Planned |
-| 22 | The Nine Fires | The Last School | Planned |
+| 19 | The Last School | The final puzzle | **Built** |
+| 20 | The Composition Table | The Last School | **Built** |
+| 21 | The Archive | The Last School | **Built** |
+| 22 | The Nine Fires | The Last School | **Built** |
 | 23 | The Celestial Study | The Missing Constellation | **Built** |
-| 24 | The Morning Study | The Nine Fires | Planned |
-| 25 | The Last School Ending | The final puzzle | Planned |
+| 24 | The Morning Study | The Nine Fires | **Built** |
+| 25 | The Last School Ending | The final puzzle | **Built** |
 
 ## The two that are built
 
@@ -392,4 +418,6 @@ A person who does should get more from it. That has not been tested with people.
 2. The Fourth Bell and the examination table, since four of the others end there.
 3. The Sleeping Automaton, whose reward is already built. The Missing Constellation is done.
 4. The Three Copyists, then The Other Practitioner, which depends on it. Both are done.
-5. The Tenth Ink, which is done, then The Last School.
+5. The Tenth Ink, then The Last School. Both are done.
+
+What is left is [The First Game](../concepts/the-first-game/README.md), which was waiting for these.

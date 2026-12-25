@@ -86,6 +86,10 @@
 .bell-page button.paper-point:hover, .bell-page .paper-hand button:hover { background: none; }
 /* A stone's base value, where it is not the usual 10. */
 .paper-worth { position: absolute; right: -14%; bottom: -10%; min-width: 1.5em; padding: 0 .2em; font: 400 13px/1.35 'EB Garamond', Georgia, serif; text-align: center; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
+.paper-note { position: absolute; left: -12%; top: -12%; min-width: 1.3em; padding: 0 .15em; font: 700 12px/1.35 'EB Garamond', Georgia, serif; text-align: center; white-space: nowrap; color: var(--bell-ink); background: var(--bell-leaf); border: 1px solid; }
+.paper-note.note-red { background: #e2a598; }
+.paper-note.note-blue { background: #a9c4dd; }
+.paper-note.note-green { background: #b3cfae; }
 .paper-hand button { position: relative; }
 .paper-hand { display: flex; flex-wrap: wrap; gap: 10px; min-height: 62px; align-items: center; }
 .bell-page .paper-hand button { width: 60px; height: 60px; padding: 4px; }

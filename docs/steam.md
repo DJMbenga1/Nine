@@ -73,6 +73,8 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `SLEEPING_AUTOMATON` | Would You Like It Read Back? | Open the Automaton. | Yes |
 | `OTHER_PRACTITIONER` | From the Other Side | Take the second chair. | Yes |
 | `TENTH_INK` | He Had Hoped They’d Run Out | Make the tenth ink. | Yes |
+| `LAST_SCHOOL` | Try Moving the Middle Stone Back | Open the last school. | Yes |
+| `LAST_LAMP` | In the Morning | Light all nine lamps in the schoolroom. | Yes |
 
 ## Still to check with a real app id
 
