@@ -6,7 +6,7 @@ import './secrets.css';
 const ENDINGS: Record<EndingId, { title: string; degree: number; lines: readonly string[]; close: string }> = {
   'ending-9': { title: 'The nine fires', degree: 9, close: 'Good morning', lines: [
     'The Shopkeeper has you hold the lamp while he counts the wicks. He counts them twice.',
-    '“Nine,” he says. “I let mine go out, you know. I looked up. The others were quarrelling over a stone, and I looked up.”',
+    '“Nine,” he says. “I let mine go out, you know. I looked up. The others were quarreling over a stone, and I looked up.”',
     'You both watch the window. The sky goes gray, and then a rather ordinary yellow.',
     '“There,” he says. “It’s the right color.”',
     'He finds two cups. “It won’t stay lit by itself, of course. Somebody has to sit up with it.”',

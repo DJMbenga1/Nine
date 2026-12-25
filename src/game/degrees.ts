@@ -1,7 +1,7 @@
 import { targetExactForRound } from './defs';
 
 export const DEGREES = [
-  ['Ordinary', 'Keep the Ninth with any board and device to open Degree I.'],
+  ['Ordinary', 'Complete the Ninth with any board and device to open Degree I.'],
   ['The Light Purse', 'Begin with $1 less. Targets from Measure II to IX rise by 5%.'],
   ['The Gathering Dark', 'Three kinds of Affliction are more likely in IV (35%) and V (50%).'],
   ['The First Seal', 'Measure III opens at twice the target. Three distinct lines break the Seal.'],

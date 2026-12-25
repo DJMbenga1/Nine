@@ -45,18 +45,18 @@ export function tallyOf(game: GameState): Tally {
 }
 
 const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
-  kept: n => n === 9 ? 'keeping the Ninth' : `keeping Measure ${roman(n)}`,
+  kept: n => n === 9 ? 'completing the Ninth' : `completing Measure ${roman(n)}`,
   mills: n => `${n} mills in one Attempt`,
   lines: n => `scoring ${n} different lines`,
   best: n => `${n.toLocaleString('en-US')} points in one action`,
   money: n => `ending with $${n}`,
-  relics: n => `holding ${n} relics`,
-  rares: n => `holding ${n} rare or legendary relics`,
+  relics: n => `owning ${n} relics`,
+  rares: n => `owning ${n} rare or legendary relics`,
   cuts: n => `cutting ${n} inscriptions`,
   stack: n => `${n} inscriptions on one stone`,
   marks: n => `${n} engravings on the board`,
   stones: n => `owning ${n} stones`,
-  fewest: n => `keeping Measure V with ${n} stones or fewer`,
+  fewest: n => `completing Measure V with ${n} stones or fewer`,
   natures: n => `${n} different natures in one bag`,
   base: n => `a stone of base value ${n}`,
   omens: n => n === 1 ? 'overcoming an Omen' : `overcoming ${n} Omens`,

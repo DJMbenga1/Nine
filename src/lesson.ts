@@ -69,7 +69,7 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
         ? 'Choose a ringed point on the top edge.'
         : empty.length === 3 ? 'Choose a blue stone from your hand. Three in a row make a mill.'
         : empty.length === 2 ? 'Choose another blue stone for the top edge.'
-        : 'One more blue stone will complete the mill.', empty);
+        : 'One more blue stone will form the mill.', empty);
     return { text: 'Three stones of one color on a straight line make a mill. You may slide along a groove, too.' };
   }
   const ends = g.board[0]?.color === 'blue' && g.board[2]?.color === 'blue';
