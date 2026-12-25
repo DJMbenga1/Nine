@@ -242,8 +242,9 @@ export function layPages(laid: Laid): Proposition | null {
   return found;
 }
 
-export function settleQuarrel(steps: readonly Step[]): boolean {
-  const { exchange, restoration } = wordsEarned(steps);
+/** `words` are those already ticked on the page, which stay ticked when the position is set out again. */
+export function settleQuarrel(steps: readonly Step[], words = wordsEarned(steps)): boolean {
+  const { exchange, restoration } = words;
   if (!exchange || !restoration || !copyFinds().laid.includes(6)) return false;
   if (!copyFinds().settled) keep({ settled: true, ink: 'all' });
   return true;

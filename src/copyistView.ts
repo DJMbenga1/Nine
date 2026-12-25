@@ -131,30 +131,36 @@ export interface Table {
   reset(): void;
 }
 
-/** Play a setting inside `.paper-table`. `after` hears every change and may answer with the words to show. */
+/** Play a setting inside `.paper-table`. `after` hears of every action played or taken back, not of a stone only chosen, and may answer with the words to show. */
 export function playTable(root: HTMLElement, setting: Setting, play: Sound, after: (steps: Step[]) => string | void, limited = true): Table {
   const board = setting.board ?? 'classic';
   let plays: Play[] = [];
   let pick: { hand: number } | { at: number } | null = null;
+  let heard = -1;
+  let said = '';
   const line = () => playOut(setting, plays) ?? { start: setOut(setting), steps: [] };
   const draw = (words = '') => {
     const { start, steps } = line();
     const state = steps.length ? steps[steps.length - 1].result.state : start;
     const open = pick ? reach(state, pick) : [];
-    const said = after(steps) || words;
+    if (steps.length !== heard) {
+      heard = steps.length;
+      said = after(steps) || '';
+    }
     const focused = root.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
-    const back = focused?.dataset.point !== undefined ? `[data-point="${focused.dataset.point}"]`
-      : focused?.dataset.hand !== undefined ? '.paper-hand button, [data-table="undo"]' : focused?.dataset.table ? `[data-table="${focused.dataset.table}"]` : '';
+    // Tried in turn: a list in one selector would answer with whichever comes first on the page.
+    const back = focused?.dataset.point !== undefined ? [`[data-point="${focused.dataset.point}"]`]
+      : focused?.dataset.hand !== undefined ? [`[data-hand="${focused.dataset.hand}"]`, '.paper-hand button', '[data-table="undo"]'] : focused?.dataset.table ? [`[data-table="${focused.dataset.table}"]`] : [];
     const last = steps[steps.length - 1];
     root.innerHTML = `${paperBoard(board, state.board, { keys: true, picked: pick && 'at' in pick ? pick.at : -1, open, turns: state.turns, notes: settingNotes(setting, state) })}
       <div class="paper-side">
         ${setting.hand?.length ? `<div class="paper-hand" role="group" aria-label="Hand">${state.hand.map((stone, i) => `<button type="button" data-hand="${i}" aria-pressed="${!!pick && 'hand' in pick && pick.hand === i}" aria-label="In your hand: ${stoneWords(stone)}">${stoneSvg(stone)}${worth(stone)}</button>`).join('') || '<i>Your hand is empty.</i>'}</div>` : ''}
         ${limited ? `<p class="paper-left"><b>${state.actions}</b> of ${setting.actions} actions left</p>` : ''}
-        <p class="paper-news" role="status">${last ? stepWords(last, board) : ''} ${said}</p>
+        <p class="paper-news" role="status">${last ? stepWords(last, board) : ''} ${said} ${words}</p>
         <div class="bell-keys paper-keys"><button type="button" data-table="undo" ${plays.length ? '' : 'disabled'}>Take back</button><button type="button" data-table="reset" ${plays.length ? '' : 'disabled'}>Set out again</button></div>
         ${stoneRules(state, setting)}
       </div>`;
-    if (back) (root.querySelector<HTMLElement>(`${back}:not(:disabled)`) ?? root.querySelector<HTMLElement>('[data-point]'))?.focus({ preventScroll: true });
+    if (back.length) [...back, '[data-point]'].map((key) => root.querySelector<HTMLElement>(`${key}:not(:disabled)`)).find(Boolean)?.focus({ preventScroll: true });
   };
   const act = (next: Play) => {
     const { start, steps } = line();
@@ -317,7 +323,7 @@ export function showQuarrel(play: Sound): void {
       const old = copyFinds().settled;
       const now = wordsEarned(steps);
       words = { exchange: was.exchange || now.exchange, restoration: was.restoration || now.restoration };
-      const settled = settleQuarrel(steps);
+      const settled = settleQuarrel(steps, words);
       mark();
       footer();
       if (settled && !old) return 'The same stones on the same points, and both words are ticked, in both inks.';
