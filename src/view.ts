@@ -1789,6 +1789,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       button.classList.toggle('on', next.tempo !== 'measured');
       button.title = `Tempo: ${TEMPO_NAMES[next.tempo]}. ${TEMPO_NOTES[next.tempo]} Press to change.`;
     });
+    root.querySelectorAll<HTMLElement>('[data-act="set-fullscreen"] span').forEach((label) => {
+      const text = fullscreenLabel();
+      if (label.textContent !== text) label.textContent = text;
+    });
     const seedField = root.querySelector('#title-seed') as HTMLElement | null;
     setHidden(seedField, !next.debug);
     if (next.screen === 'select') updateCabinet(next);
@@ -5913,8 +5917,12 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */
 /** Desktop only: the browser has a key of its own for it. */
 function fullscreenKey(): string {
-  const shell = desktop();
-  return shell ? keyButton('set-fullscreen', `Full screen: ${shell.isFullscreen() ? 'on' : 'off'}`) : '';
+  return desktop() ? keyButton('set-fullscreen', fullscreenLabel()) : '';
+}
+
+/** Written again at every paint while the key is shown: the window also changes by its own keys, and a moment after it is asked. */
+function fullscreenLabel(): string {
+  return `Full screen: ${desktop()?.isFullscreen() ? 'on' : 'off'}`;
 }
 
 function settingsMarkup(model: Model): string {

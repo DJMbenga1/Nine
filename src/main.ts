@@ -8,7 +8,7 @@ import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
-import { noteStars } from './constellation';
+import { noteStars, skyFinds } from './constellation';
 import { FORMATION_IDS } from './game/defs';
 import './compact.css';
 import './stone-ui.css';
@@ -35,10 +35,10 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
 import { LOOK_NEW } from './look';
-import { watchAction } from './automaton';
+import { automatonFinds, watchAction } from './automaton';
 import { memoKey } from './automatonView';
 import { noteMeasure } from './measures';
-import { strokesOf } from './practitioner';
+import { practitionerFinds, strokesOf } from './practitioner';
 import { cabinetIds, isLocked } from './found';
 import { bellFinds, goDown } from './fourthBell';
 import { noteGone, noteLeft, noteRack } from './lostThings';
@@ -1701,9 +1701,19 @@ if (desktop()) {
   tellMystery('FOURTH_BELL', bellFinds().open);
   tellMystery('THREE_COPYISTS', copyFinds().bound);
   tellMystery('DISPUTES', allSettled());
+  tellMystery('MISSING_CONSTELLATION', skyFinds().opened);
+  tellMystery('SLEEPING_AUTOMATON', automatonFinds().opened);
+  tellMystery('OTHER_PRACTITIONER', practitionerFinds().open);
+  tellMystery('TENTH_INK', tenthFinds().ink);
   tellSchool();
   tellFirstGame();
   tellLamp();
+  // F11, the Game menu and a slow transition change the window without the key in Settings: its word is read again.
+  let resized = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resized);
+    if (session.screen === 'settings' || session.menu === 'settings') resized = window.setTimeout(paint, 200);
+  });
 }
 watchPads();
 
