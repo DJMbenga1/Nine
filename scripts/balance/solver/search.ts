@@ -10,6 +10,7 @@ export { otherFormation, pairedRoles } from './paired';
 export { originalRoles, roles } from './specialists';
 export { fixed, replay, replayMiss, describeStep } from './replay';
 export { retry } from './retry';
+export { climb, climbs } from './climb';
 
 export const standard: Setup = { board: 'classic', instrument: 'astrolabe' };
 export const setups: Setup[] = [fixed, { board: 'labyrinth', instrument: 'prism' }, standard];
@@ -95,7 +96,14 @@ function preparation(i: number) {
 }
 
 /** The reward is binary. A single replayable victory attains its exact upper bound. */
-export function solve(seed: number, budget: number, setup?: Setup | null, role?: Role, isolate = false) {
+export function solve(
+  seed: number,
+  budget: number,
+  setup?: Setup | null,
+  role?: Role,
+  isolate = false,
+  degree = setup?.degree,
+) {
   const banned = isolate ? otherFormation(role) : undefined;
   if (!Number.isSafeInteger(budget) || budget < 1) throw new Error('Expected a positive search budget');
   const trees = new Map<Setup, Tree>();
@@ -109,13 +117,13 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
     const choice = setup ?? preparation(i);
     let tree = trees.get(choice);
     if (!tree) {
-      tree = new Tree(seed, choice, role, banned);
+      tree = new Tree(seed, degree ? { ...choice, degree } : choice, role, banned);
       trees.set(choice, tree);
     }
     const path = tree.tryRoute();
     const s = path.state;
     if (s.phase === 'victory') {
-      const route: Route = { seed, ...choice, steps: path.steps, ...(banned && { banned }) };
+      const route: Route = { seed, ...tree.setup, steps: path.steps, ...(banned && { banned }) };
       const report = replay(route, undefined, !!role);
       if (report.score !== s.runExact) throw new Error('Replay diverged for seed ' + seed);
       return { seed, status: 'win' as const, attempts: i + 1, firstStop, route, report };
@@ -125,7 +133,7 @@ export function solve(seed: number, budget: number, setup?: Setup | null, role?:
       (role === 'reflection' || role === 'bridge' || role === 'spectrum') &&
       (s.round > furthest || (s.round === furthest && s.score > closest))
     ) {
-      nearMiss = { seed, ...choice, steps: path.steps, ...(banned && { banned }) };
+      nearMiss = { seed, ...tree.setup, steps: path.steps, ...(banned && { banned }) };
     }
     if (s.round > furthest) {
       furthest = s.round;

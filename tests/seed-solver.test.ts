@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixed, solve, setups } from '../scripts/balance/solver/search';
+import { climbs, fixed, solve, setups } from '../scripts/balance/solver/search';
 import { replay, start, type Route } from '../scripts/balance/solver/replay';
 import { BOARD_IDS } from '../src/game/board';
 import { INSTRUMENT_IDS } from '../src/game/instruments';
@@ -31,7 +31,7 @@ describe('seed solver', () => {
     if (win.status !== 'win') throw new Error('Expected a Degree IX route');
     expect(win.route.degree).toBe(9);
     const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);
-    expect(seals.map(m => m.target)).toEqual(['867', '5700', '20000']);
+    expect(seals.map(m => m.target)).toEqual(['928', '6099', '21400']);
     expect(() => replay({ ...win.route, degree: 19 })).toThrow('Invalid preparation');
   });
 
@@ -64,4 +64,17 @@ describe('seed solver', () => {
     expect(() => start({ seed: 2 ** 32, ...fixed })).toThrow('Invalid preparation');
     expect(() => solve(1, 0)).toThrow('budget');
   });
+});
+
+describe('the climbing search', () => {
+  it('finds a Degree XVIII win under the raised targets, and replays it from a fresh game', () => {
+    const win = climbs(4, { board: 'labyrinth', instrument: 'reckoner', degree: 18 }, 4, 16);
+    if (win.status !== 'win') throw new Error('Expected a Degree XVIII route');
+    const { measures } = replay(JSON.parse(JSON.stringify(win.route)));
+    expect(measures.map((m) => m.round)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(measures[0].target).toBe('125');
+    expect(measures[3].target).toBe('1500');
+    expect(measures[8].omens).toHaveLength(2);
+    expect(Number(measures[8].target)).toBeGreaterThanOrEqual(15000);
+  }, 60_000);
 });

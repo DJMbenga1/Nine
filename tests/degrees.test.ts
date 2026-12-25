@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestMark, keepNinth, loadDegrees, saveDegrees } from '../src/degrees';
-import { brokenTarget, openingTarget, sealSize } from '../src/game/degrees';
+import { brokenTarget, openingTarget, sealSize, targetRise } from '../src/game/degrees';
+import { riseNote } from '../src/degreeView';
 import { boardOf } from '../src/game/boards';
 import { RELIC_IDS, clearReward, relicPrice, targetExactForRound } from '../src/game/defs';
 import { omenReward, severityAt } from '../src/game/challenge';
@@ -48,6 +49,28 @@ describe('the Degrees', () => {
     expect(createRun(1, { degree: 19 }).degree).toBe(0);
   });
 
+  it('raises targets by 5 to 10%, never in Measure I, on Ordinary or Beyond', () => {
+    for (let round = 1; round <= 12; round++) expect(targetRise(round, 0)).toBe(0);
+    for (let degree = 1; degree <= 18; degree++) {
+      expect(openingTarget(1, degree)).toBe(targetExactForRound(1));
+      expect(openingTarget(10, degree)).toBe(targetExactForRound(10));
+      const rise = targetRise(2, degree);
+      expect(rise).toBeGreaterThanOrEqual(Math.max(5, targetRise(2, degree - 1)));
+      expect(rise).toBeLessThanOrEqual(10);
+      for (let round = 2; round <= 9; round++) {
+        expect(targetRise(round, degree) - rise).toBe(degree >= 17 && round >= 4 ? 10 : 0);
+      }
+    }
+    expect([1, 4, 7, 10, 13, 16, 18].map(degree => targetRise(2, degree))).toEqual([5, 6, 7, 8, 9, 10, 10]);
+    expect(at(1, 18).target).toBe(125);
+  });
+
+  it('says what the chosen Degree adds to the targets', () => {
+    expect(riseNote(0)).toBe('');
+    expect(riseNote(8)).toContain('Raised by 7% in Measures II to IX.');
+    expect(riseNote(18)).toContain('Raised by 10% in Measures II and III, and 20% in IV to IX.');
+  });
+
   it('stacks economy, Auspices and action changes at the correct thresholds', () => {
     expect(createRun(1, { degree: 1, board: 'ascetic' }).money).toBe(5);
     expect(at(1, 0).money).toBe(4);
@@ -81,17 +104,17 @@ describe('the Degrees', () => {
 
   it('rounds each Seal from its base, with no effect Beyond', () => {
     for (const [r, values] of [
-      [3, [1300, 1083, 867, 650]],
-      [6, [7600, 6650, 5700, 4750, 3800]],
-      [9, [25000, 22500, 20000, 17500, 15000, 12500]],
+      [3, [1366, 1138, 911, 683]],
+      [6, [8056, 7049, 6042, 5035, 4028]],
+      [9, [26750, 24075, 21400, 18725, 16050, 13375]],
     ] as const) {
-      expect(at(r, r - 1).target).toBe(values.at(-1));
+      expect(at(r, r - 1).target).toBe(Number(brokenTarget(r, r - 1)));
       expect(at(r, r).target).toBe(values[0]);
-      expect(values.map((_, i) => Number(openingTarget(r, 9, i)))).toEqual(values);
+      expect(values.map((_, i) => Number(openingTarget(r, r, i)))).toEqual(values);
     }
     const hollow = forceChallenge(at(9, 9), { omens: ['hollow'] });
     expect(hollow.challenge.measure.omens).toContain('hollow');
-    expect(hollow.target).toBe(25000);
+    expect(hollow.target).toBe(26750);
     expect(sealSize(12, 9)).toBe(0);
     const won = setTarget(at(9, 9), 0);
     expect(won.phase).toBe('victory');
@@ -104,23 +127,23 @@ describe('the Degrees', () => {
     const pos = ready.board.findIndex((stone, i) => !stone && boardOf('classic').millsAt[i].filter(id =>
       boardOf('classic').mills[id].every(p => p === i || ready.board[p])).length >= 2);
     const game = placeStone(ready, 0, pos).state;
-    expect(game.targetExact).toBe('20000');
+    expect(game.targetExact).toBe('21400');
     expect(saveAttempt({ game, playlog: createPlaylog(), chain: 0, chainHeld: false, bestChain: 0, actionCount: 1, purchases: 0 })).toBe(true);
     const resumed = loadAttempt()!.game;
     expect(resumed.degree).toBe(9);
-    expect(resumed.target).toBe(20000);
-    expect(restartRound(resumed).target).toBe(25000);
+    expect(resumed.target).toBe(21400);
+    expect(restartRound(resumed).target).toBe(26750);
   });
 
   it('can win on the action lowering the target and never credits a repeated line', () => {
     const ready = debugLayout(at(9, 9), 'simple');
     const atPoint = boardOf('classic').mills[0][2];
-    const win = placeStone({ ...ready, score: 22499, scoreExact: '22499' }, 0, atPoint).state;
+    const win = placeStone({ ...ready, score: 24074, scoreExact: '24074' }, 0, atPoint).state;
     expect(win.phase).toBe('victory');
-    expect(win.lastMeasure?.target).toBe('22500');
-    const repeat = placeStone({ ...ready, scoredLines: [0], target: 22500, targetExact: '22500' }, 0, atPoint);
+    expect(win.lastMeasure?.target).toBe('24075');
+    const repeat = placeStone({ ...ready, scoredLines: [0], target: 24075, targetExact: '24075' }, 0, atPoint);
     expect(repeat.ok).toBe(true);
-    expect(repeat.state.target).toBe(22500);
+    expect(repeat.state.target).toBe(24075);
   });
 });
 
@@ -184,10 +207,11 @@ describe('the second nine', () => {
     for (const degree of [15, 17]) for (const round of [3, 6, 9]) {
       const broken = Number(brokenTarget(round, degree));
       expect(Number(openingTarget(round, degree))).toBe(2 * broken);
-      expect(broken).toBe(Math.round(Number(targetExactForRound(round)) * (degree >= 17 && round > 3 ? 1.1 : 1)));
+      expect(broken).toBe(Math.round(Number(targetExactForRound(round)) * (degree === 15 ? 1.09 : round > 3 ? 1.2 : 1.1)));
     }
     expect(openingTarget(3, 17)).toBe(openingTarget(3, 16));
-    expect(at(4, 17).target).toBe(Math.round(at(4, 16).target * 1.1));
+    expect([at(4, 16).target, at(4, 17).target]).toEqual([1375, 1500]);
+    expect([2, 3, 4, 5, 6, 7, 8, 9].map(round => Number(brokenTarget(round, 18)))).toEqual([330, 715, 1500, 2640, 4560, 7800, 11400, 15000]);
     expect(openingTarget(10, 18)).toBe(targetExactForRound(10));
   });
 

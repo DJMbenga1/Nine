@@ -2,7 +2,7 @@ import { targetExactForRound } from './defs';
 
 export const DEGREES = [
   ['Ordinary', 'Keep the Ninth with any board and device to open Degree I.'],
-  ['The Light Purse', 'Begin with $1 less.'],
+  ['The Light Purse', 'Begin with $1 less. Targets from Measure II to IX rise by 5%.'],
   ['The Gathering Dark', 'Three kinds of Affliction are more likely in IV (35%) and V (50%).'],
   ['The First Seal', 'Measure III opens at twice the target. Three distinct lines break the Seal.'],
   ["The Shopkeeper’s Due", 'Paid restocks cost $1 more. They start at $3 before discounts and rise by $2 each time.'],
@@ -18,7 +18,7 @@ export const DEGREES = [
   ['The Thin Blessing', 'Overcoming an Omen pays $2 less.'],
   ['The Thicker Wax', 'Each Seal takes one more distinct line to break.'],
   ['The Closed Drawer', 'Begin without a starting relic.'],
-  ['The Steeper Stair', 'Targets from Measure IV to IX rise by 10%.'],
+  ['The Steeper Stair', 'Targets from Measure IV to IX rise by a further 10%.'],
   ['The Double Ninth', 'Two Omens fall on Measure IX.'],
 ] as const;
 
@@ -32,10 +32,22 @@ export function sealSize(round: number, degree = 0): number {
   return round <= degree && (round === 3 || round === 6 || round === 9) ? 2 + round / 3 + Number(degree >= 15) : 0;
 }
 
+/**
+ * How far the Degrees raise a target, in percent. 5% at I and 1% more every third Degree, to 10% at XVI.
+ * The Steeper Stair adds its 10% to that, so XVIII asks 20% more of IV to IX.
+ * Measure I keeps its target: there is no Workshop before it, so a poor deal has no answer.
+ */
+export function targetRise(round: number, degree = 0): number {
+  if (degree < 1 || round < 2 || round > 9) return 0;
+  return 5 + Math.floor((degree - 1) / 3) + (degree >= 17 && round >= 4 ? 10 : 0);
+}
+
 /** Round once from the base so thirds never accumulate rounding error. */
 export function openingTarget(round: number, degree = 0, lines = 0): string {
   const exact = targetExactForRound(round);
-  const base = degree >= 17 && round >= 4 && round <= 9 ? String(Math.round(Number(exact) * 1.1)) : exact;
+  const rise = targetRise(round, degree);
+  // Whole numbers until the last step, so an exact half always rounds up.
+  const base = rise ? String(Math.round(Number(exact) * (100 + rise) / 100)) : exact;
   const size = sealSize(round, degree);
   return size && lines < size ? String(Math.round(Number(base) * (2 * size - lines) / size)) : base;
 }
