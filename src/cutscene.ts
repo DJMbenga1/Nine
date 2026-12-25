@@ -38,7 +38,7 @@ function mark(level: number) {
     </g>
     <g class="film-caption">
       <path d="M330 607H456M824 607H950M462 607l6 -6 6 6 -6 6ZM806 607l6 -6 6 6 -6 6Z" stroke="#c69856" fill="#fbb458"/>
-      <text y="623" x="640" font-size="54" fill="#ffdd98">${degreeName(level)}</text>
+      <text y="623" x="640" font-size="${numeral.length > 4 ? 48 : 54}" fill="#ffdd98">${degreeName(level)}</text>
       <text class="film-name" y="674" x="640" font-size="37" fill="#e8c8a4">${level ? DEGREES[level][0] : 'The Ninth is complete'}</text>
     </g>
   </svg>`;

@@ -155,7 +155,7 @@
     --rim: #b68648;
     --light: #efc372;
     --medal: min(25.55dvh, 36vw);
-    --slot: min(10.7dvh, 88px, calc(62vw / var(--count)));
+    --slot: min(10.7dvh, 88px, calc(42vw / var(--count)));
     position: fixed;
     inset: 0;
     z-index: 20;
@@ -345,6 +345,7 @@
     .prize-row { top: 78%; }
   }
   @media (max-height: 560px) {
+    .prize-stage { --slot: min(9.2dvh, 84px, calc(40vw / var(--count))); }
     .prize-centre { top: 30%; }
     .prize-caption { top: 52%; width: 94%; font-size: clamp(14px, 3.45dvh, 18px); }
     .prize-caption h2 { font-size: 1.72em; }

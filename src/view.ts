@@ -4197,8 +4197,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const still = prefersStill();
     for (const svg of den.querySelectorAll<SVGSVGElement>('.theme-keep, .stage-back')) {
       if (svg.animationsPaused() !== still) {
-        if (still) svg.pauseAnimations();
-        else svg.unpauseAnimations();
+        if (still) {
+          svg.pauseAnimations();
+          // A room stilled as it is set out has not been drawn once yet: this puts the planets on their wires.
+          svg.setCurrentTime(svg.getCurrentTime());
+        } else svg.unpauseAnimations();
       }
     }
   }
