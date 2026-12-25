@@ -193,7 +193,7 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
     marked = said === 'match'
       ? news ? `The same hand drew both. Somewhere behind you, a quill has started to drip.` : 'The same hand drew both.'
       : said === 'other' ? `${cap(it)}. It does not match the last one you touched.` : `${cap(it)}. It is not the only one in the book.`;
-    render('[data-mark]');
+    render('button.f-mark');
   }
   function fillLeft() {
     left.innerHTML = selected
