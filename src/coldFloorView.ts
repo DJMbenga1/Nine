@@ -34,11 +34,13 @@ const CONCESSION: readonly { art: () => string; label: string; words: readonly s
     '“You will need it. There is a floor under the Downstairs Workshop. I have not been down since, and I have never cared to go by myself.”'] },
 ];
 
-export function showConcession(play: Sound, down: () => void): void {
+/** `heard` is told as the page is closed, if the lamp changed hands on it. */
+export function showConcession(play: Sound, down: () => void, heard: () => void): void {
   if (!concessionDue() && !hasLamp()) return;
+  const due = concessionDue();
   play('return');
   let at = 0;
-  openPage('school-page school-ending concession', 'He concedes', '<div class="ending-leaf"></div>', (dialog) => {
+  const page = openPage('school-page school-ending concession', 'He concedes', '<div class="ending-leaf"></div>', (dialog) => {
     const leaf = dialog.querySelector<HTMLElement>('.ending-leaf')!;
     const draw = () => {
       const page = CONCESSION[at];
@@ -64,6 +66,9 @@ export function showConcession(play: Sound, down: () => void): void {
     });
     draw();
   });
+  // Nothing in a page can be focused before it is shown.
+  page.querySelector<HTMLElement>('[data-on]')?.focus({ preventScroll: true });
+  page.addEventListener('close', () => { if (due && hasLamp()) heard(); }, { once: true });
 }
 
 const relicList = () => `<ul class="his-relics">${HIS_RELICS.map((id) => `<li><span aria-hidden="true">${relicMedallion(id)}</span><div><b>${RELIC_DEFS[id].name}</b> <i>${RELIC_DEFS[id].rarity}</i><p>${RELIC_DEFS[id].effect}</p></div></li>`).join('')}</ul>`;

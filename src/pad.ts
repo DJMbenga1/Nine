@@ -6,12 +6,13 @@
  *   right stick         scroll          B  back            LT      the hand
  *   Menu                pause           X  discard or buy  Y       inspect
  */
+import { gameTable } from './firstGameView';
 import { directionalIndex, type Direction } from './tableKeys';
 
 const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, MENU = 9;
 const ARROWS: Record<Direction, string> = { up: 'ArrowUp', right: 'ArrowRight', down: 'ArrowDown', left: 'ArrowLeft' };
 /** Things with arrow keys of their own (tableKeys.ts, the Workshop's stand, the examination table). */
-const KEYED = '#hand .card, .face .seat, .face .piece, .ware-pick, .ware-buy, .curate-pick, .exam-piece';
+const KEYED = '#hand .card, .face .seat, .face .piece, .ware-pick, .ware-buy, .curate-pick, .exam-piece, .site';
 const CONTROLS = 'button, a[href], input, select, textarea, summary, [tabindex="0"], [role="button"]';
 
 /** The way the D-pad or left stick is held. The stick must be pushed well over, so it does not drift. */
@@ -27,21 +28,31 @@ export function repeats(heldFor: number, acted: number): boolean {
   return acted === 0 || heldFor >= 380 + (acted - 1) * 120;
 }
 
-const focused = () => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+/**
+ * The page in play: The First Game's own while it is on the table, and otherwise the game's. What is in the
+ * frame belongs to another window, so it is known by its tag: nothing there is this window's HTMLElement.
+ */
+const page = (): Document => gameTable() ?? document;
+const focused = () => {
+  const at = page().activeElement as HTMLElement | null;
+  return at && at !== page().body ? at : null;
+};
+const isTag = <T extends keyof HTMLElementTagNameMap>(el: Element | null, tag: T): el is HTMLElementTagNameMap[T] => el?.localName === tag;
 
 /** True if the game took the key. */
 function key(name: string): boolean {
-  return !(focused() ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  return !(focused() ?? page().body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
 }
 
 function controls(): HTMLElement[] {
-  const dialogs = document.querySelectorAll<HTMLElement>('dialog[open]');
-  return [...(dialogs[dialogs.length - 1] ?? document).querySelectorAll<HTMLElement>(CONTROLS)].filter((el) =>
-    !el.matches(':disabled') && !el.closest('[inert], [hidden], [aria-hidden="true"], .debug')
+  const dialogs = page().querySelectorAll<HTMLElement>('dialog[open]');
+  return [...(dialogs[dialogs.length - 1] ?? page()).querySelectorAll<HTMLElement>(CONTROLS)].filter((el) =>
+    // The First Game's board is one stop, with arrow keys of its own.
+    !el.matches(':disabled, .site[tabindex="-1"]') && !el.closest('[inert], [hidden], [aria-hidden="true"], .debug')
     && el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length > 0);
 }
 
-let last: { x: number; y: number } | null = null;
+let last: { x: number; y: number; page: Document } | null = null;
 const middle = (el: HTMLElement) => {
   const box = el.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
@@ -51,12 +62,12 @@ function focus(el: HTMLElement | undefined): void {
   if (!el) return;
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  last = middle(el);
+  last = { ...middle(el), page: page() };
 }
 
-/** With nothing focused, the control nearest to where the focus last was. The first is the study's own first choice. */
+/** With nothing focused, the control nearest to where the focus last was. The first is the page's own first choice. */
 function land(all: HTMLElement[]): void {
-  const from = last ?? middle(all.find((el) => el.matches('[data-act="continue-attempt"], [data-act="new-run"]')) ?? all[0] ?? document.body);
+  const from = last?.page === page() ? last : middle(all.find((el) => el.matches('[data-act="continue-attempt"], [data-act="new-run"], .site')) ?? all[0] ?? page().body);
   const far = (el: HTMLElement) => { const at = middle(el); return Math.hypot(at.x - from.x, at.y - from.y); };
   focus(all.reduce<HTMLElement | undefined>((near, el) => (!near || far(el) < far(near) ? el : near), undefined));
 }
@@ -67,13 +78,13 @@ function move(way: Direction): void {
   const all = controls();
   if (!at || !all.includes(at)) return land(all);
   const step = way === 'left' ? -1 : 1;
-  if (at instanceof HTMLInputElement && at.type === 'range' && (way === 'left' || way === 'right')) {
+  if (isTag(at, 'input') && at.type === 'range' && (way === 'left' || way === 'right')) {
     if (step > 0) at.stepUp(); else at.stepDown();
     at.dispatchEvent(new Event('input', { bubbles: true }));
     at.dispatchEvent(new Event('change', { bubbles: true }));
     return;
   }
-  if (at instanceof HTMLSelectElement && (way === 'left' || way === 'right')) {
+  if (isTag(at, 'select') && (way === 'left' || way === 'right')) {
     const next = at.selectedIndex + step;
     if (next < 0 || next >= at.options.length) return;
     at.selectedIndex = next;
@@ -96,15 +107,15 @@ function step(by: -1 | 1): void {
 }
 
 function choose(): void {
-  const modal = document.querySelector('dialog[open]');
+  const modal = page().querySelector('dialog[open]');
   if (!modal && key('Enter')) return;
   const at = focused();
-  if (at && controls().includes(at)) at.click();
+  if (at && controls().includes(at)) at.click?.();
   else land(controls());
 }
 
 function back(): void {
-  const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+  const dialogs = page().querySelectorAll<HTMLDialogElement>('dialog[open]');
   const top = dialogs[dialogs.length - 1];
   if (!top) key('Escape');
   // As the browser does for the real key: whoever minds the dialog may refuse.
@@ -113,11 +124,11 @@ function back(): void {
 
 function scroll(by: number): void {
   const scrolls = (el: Element) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY);
-  const dialogs = document.querySelectorAll('dialog[open]');
+  const dialogs = page().querySelectorAll('dialog[open]');
   const top = dialogs[dialogs.length - 1];
   for (let el: Element | null = focused(); el; el = el.parentElement) if (scrolls(el)) return el.scrollBy(0, by);
-  const frame = [...(top ? [top, ...top.querySelectorAll('*')] : document.querySelectorAll('#overlay:not([hidden]), #overlay:not([hidden]) *, #screen *'))].find(scrolls);
-  (frame ?? document.scrollingElement)?.scrollBy(0, by);
+  const frame = [...(top ? [top, ...top.querySelectorAll('*')] : page().querySelectorAll('#overlay:not([hidden]), #overlay:not([hidden]) *, #screen *'))].find(scrolls);
+  (frame ?? page().scrollingElement)?.scrollBy(0, by);
 }
 
 function press(button: number): void {
@@ -132,11 +143,22 @@ function press(button: number): void {
 
 export function watchPads(): void {
   if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
-  const root = document.documentElement;
   const down = new Set<number>();
   let way: Direction | null = null;
   let since = 0, acted = 0, before = 0, running = false;
-  const using = () => root.classList.add('using-pad');
+  const leave = () => { for (const at of new Set([document, page()])) at.documentElement.classList.remove('using-pad'); };
+  /** A hand on the mouse or the keys puts the controller down. */
+  const watch = (on: Window | Document) => {
+    on.addEventListener('pointerdown', leave, true);
+    on.addEventListener('pointermove', (event) => { const { movementX, movementY } = event as PointerEvent; if (movementX || movementY) leave(); }, true);
+    on.addEventListener('keydown', (event) => { if (event.isTrusted) leave(); }, true);
+  };
+  const watched = new WeakSet<Document>([document]);
+  const using = () => {
+    const at = page();
+    if (!watched.has(at)) { watched.add(at); watch(at); }
+    for (const each of new Set([document, at])) each.documentElement.classList.add('using-pad');
+  };
   const frame = (now: number) => {
     const pads = navigator.getGamepads().filter((pad): pad is Gamepad => !!pad?.connected && pad.mapping === 'standard');
     if (!pads.length) { running = false; down.clear(); way = null; return; }
@@ -164,9 +186,6 @@ export function watchPads(): void {
     requestAnimationFrame(frame);
   };
   window.addEventListener('gamepadconnected', start);
-  const leave = () => root.classList.remove('using-pad');
-  window.addEventListener('pointerdown', leave, true);
-  window.addEventListener('pointermove', (event) => { if (event.movementX || event.movementY) leave(); }, true);
-  window.addEventListener('keydown', (event) => { if (event.isTrusted) leave(); }, true);
+  watch(window);
   if (navigator.getGamepads().some(Boolean)) start();
 }

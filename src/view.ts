@@ -958,7 +958,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'school') hooks.school();
     else if (act === 'first-game') hooks.firstGame();
     else if (act === 'cold-floor') hooks.coldFloor();
-    else if (act === 'concession') showConcession(hooks.toy, hooks.coldFloor);
+    else if (act === 'concession') sitWithHim(hooks.toy, hooks.coldFloor);
     else if (act === 'last-stone') liftLastStone(screen, hooks.toy, hooks.firstGameRoom.still);
     else if (act === 'lamplight') showLamplight(hooks.toy, model?.lamplit ?? [], model?.degrees?.level, hooks.holdLamp);
     else if (act === 'tablet') showTablet(hooks.toy, hooks.school);
@@ -5618,6 +5618,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
   const plates = [...TITLE_PLATES];
   if (canContinue) plates.unshift({ ...plates[0], act: 'continue-attempt', name: 'Continue Attempt' });
   const day = morning() ? morningStudy() : { front: '', him: '' };
+  const news = studyNews();
   const dated = (scene: string) => (day.front ? scene.replace('The Study, after dark.', 'The Study, in the morning.') : scene);
   return `<div class="screen study${day.front ? ' day' : ''}" data-portrait="${portraitState()}">
     <div class="study-stage">${dated(withQuill(studyScene(instrument, 7, studyLayout(), canContinue, celestialWall() + studyBells(studyDoor()) + day.him), day.front))}</div>
@@ -5638,9 +5639,29 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${skyButton()}
     ${portraitButton()}
     ${tenthButton()}
-    ${concessionButton() || schoolButton()}
-    <p class="study-news${firstGameNews() ? ' of-stone' : ''}" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : concessionNews() || portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews()}</p>
+    ${schoolKey()}
+    <p class="study-news${ofStone(news) ? ' of-stone' : ''}" role="status">${news}</p>
   </div>`;
+}
+
+const schoolKey = (): string => concessionButton() || schoolButton();
+export const studyNews = (): string => (copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.'
+  : concessionNews() || portraitNews() || firstGameNews() || schoolNews() || tenthNews() || skyNews());
+/** Said of his green stone or of him beside it, so it is not to cover the stone. */
+export const ofStone = (news: string): boolean => !!news && (news === concessionNews() || news === firstGameNews());
+
+/** Hear the Shopkeeper out. Once he has given up the lamp, the study behind the page stops saying that he waits. */
+export function sitWithHim(play: Parameters<typeof showConcession>[0], down: () => void): void {
+  showConcession(play, down, () => {
+    const study = document.querySelector<HTMLElement>('.screen.study');
+    const news = study?.querySelector<HTMLElement>('.study-news');
+    if (!study || !news) return;
+    study.querySelector('.school-key')?.remove();
+    news.insertAdjacentHTML('beforebegin', schoolKey());
+    news.textContent = studyNews();
+    news.classList.toggle('of-stone', ofStone(news.textContent));
+    study.querySelector<HTMLElement>('.school-key')?.focus({ preventScroll: true });
+  });
 }
 
 /**

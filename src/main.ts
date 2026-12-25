@@ -15,7 +15,6 @@ import './stone-ui.css';
 import { afterimageOf, figureOf as ashFigure, loanOf } from './game/ash';
 import { noteBeyond, tenthFinds } from './tenthInk';
 import { schoolFinds, tellSchool } from './lastSchool';
-import { showConcession } from './coldFloorView';
 import { drawerTablet, showTablet } from './schoolView';
 import { showSightOnRoot } from './tenthView';
 import { bargainReady, returnRelic } from './game/game';
@@ -165,7 +164,7 @@ import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/m
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
 import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
+import { createView, revealOrder, sitWithHim, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
 import './unlock.css';
@@ -605,18 +604,10 @@ const view = createView(app, {
     window.scrollTo(0, 0);
   },
   firstGameRoom: {
-    leave() {
-      if (session.screen !== 'first-game') return;
-      sound.toy('return');
-      if (gameBelow) {
-        session.screen = 'cold-floor';
-        paint();
-        return;
-      }
-      toStudy();
-      if (concessionDue()) showConcession((toy) => sound.toy(toy), coldFloor);
-    },
+    leave: leaveFirstGame,
+    below: () => gameBelow,
     volume: () => (session.muted ? 0 : session.settings.effects),
+    muted: () => session.muted,
     toggleSound: toggleMute,
     still: () => motionStill(),
   },
@@ -1453,6 +1444,11 @@ window.addEventListener('keydown', (event) => {
   // Escape leaves a manuscript page, then closes whatever is open over the table or the counter.
   if (event.key === 'Escape' && session.screen === 'cold-floor') {
     downstairs();
+    return;
+  }
+  // The game minds its own keys. This is for when the focus is not in it, or it has not come.
+  if (event.key === 'Escape' && session.screen === 'first-game') {
+    leaveFirstGame();
     return;
   }
   if (event.key === 'Escape' && (session.screen === 'codex' || session.screen === 'downstairs' || session.screen === 'school' || session.screen === 'settings' || session.screen === 'intro' || session.screen === 'select')) {
@@ -3689,6 +3685,19 @@ function coldFloor() {
   session.screen = 'cold-floor';
   paint();
   window.scrollTo(0, 0);
+}
+
+/** Up from his old board, to wherever it was opened from. */
+function leaveFirstGame() {
+  if (session.screen !== 'first-game') return;
+  sound.toy('return');
+  if (gameBelow) {
+    session.screen = 'cold-floor';
+    paint();
+    return;
+  }
+  toStudy();
+  if (concessionDue()) sitWithHim((toy) => sound.toy(toy), coldFloor);
 }
 
 /** Through the door in the tablet. */

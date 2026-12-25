@@ -120,7 +120,6 @@ function draw(v,animate){
  $('#dots').innerHTML=sites.join('');
  const tab=focus??legal[0]??0,site=$('#dots').children[tab];
  site.setAttribute('tabindex','0');
- if(focus!=null)site.focus({preventScroll:true});
  if(animate&&t!==OFF&&f!==OFF&&!still()){
   const p=$('#dots').children[t].querySelector('.piece');
   if(p){
@@ -128,6 +127,8 @@ function draw(v,animate){
    p.animate([{transform:`translate(${xy[f][0]-xy[t][0]}px,${xy[f][1]-xy[t][1]}px)`},{transform:'translate(0,0)'}],{duration:235,easing:'ease-out'});
   }
  }
+ // Last, since a stone that is brought to the front loses the focus.
+ if(focus!=null)site.focus({preventScroll:true});
 }
 function render(animate=false){
  const v=pending?M.land(s,...M.decode(pending)):s,phase=M.phase(s);
@@ -161,7 +162,8 @@ function stop(){
 function commit(m,animate=true){
  job='';sel=null;pending=null;hint=null;err='';
  hist.push(s);moves.push(m);s=M.apply(s,m);end=M.result(s,hist);
- if(end&&!told){told=true;note=host?.over(end.winner)||''}
+ // A game finished again after it was taken back is not counted twice, and he says so.
+ if(end){note=told?host?'I have that one in the ledger already.':'':host?.over(end.winner)||'';told=true}
  clack(s.turn^1,!animate);render(animate);save();
  if(end){clock=setTimeout(()=>{if(!sheet.open)finish()},530)}
  else if(s.turn)think('reply');
@@ -225,7 +227,7 @@ function choose(i){
 function undo(){
  if(action('undo').disabled)return;
  const cancel=pending&&!s.turn;
- stop();pending=sel=null;
+ stop();pending=sel=null;note='';
  if(!cancel){
   const n=moves.length-(s.turn?1:2);
   replay(first,moves.slice(0,n));
@@ -247,7 +249,7 @@ function finish(){
 }
 function volume(){
  const btn=action('sound');
- const on=loud()>0;
+ const on=host?!host.muted():sound;
  $('#volume').setAttribute('href',on?'#bell':'#silent');
  btn.title=on?'Mute sound':'Enable sound';btn.setAttribute('aria-label',btn.title);
 }
@@ -302,7 +304,8 @@ function release(e){
 for(const ev of ['pointercancel','pointerup','lostpointercapture'])board.addEventListener(ev,release);
 board.addEventListener('click',e=>{if(!e.detail&&point(e)!=null)choose(+point(e))});
 document.addEventListener('keydown',e=>{
- if(sheet.open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return;
+ // The list of opponents has its own use for the keys, but not for a controller's (src/pad.ts): B must always lead out.
+ if(sheet.open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT'&&e.isTrusted)return;
  if(e.key==='Escape'&&!s.turn&&!end&&(sel!=null||hint||job)){stop();sel=null;render();return}
  if(e.key==='Escape'&&host&&!e.repeat){actions.leave();return}
  if(!e.repeat&&e.key.toLowerCase()==='u'){undo();return}
@@ -312,9 +315,10 @@ document.addEventListener('keydown',e=>{
  if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)choose(i);return}
  const dir={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[e.key];
  if(!dir)return;
- e.preventDefault();
  const axis=Math.abs(dir)-1;
  const choices=xy.map((pt,j)=>({j,dist:Math.sign(dir)*(pt[axis]-xy[i][axis]),off:Math.abs(pt[1-axis]-xy[i][1-axis])})).filter(o=>o.dist>0).sort((a,b)=>a.dist+2*a.off-b.dist-2*b.off);
+ // At the edge of the board a controller goes on to the buttons.
+ if(choices.length||e.isTrusted)e.preventDefault();
  if(!choices.length)return;
  const site=$('[data-i="'+choices[0].j+'"]');
  e.target.setAttribute('tabindex','-1');site.setAttribute('tabindex','0');site.focus({preventScroll:true});
@@ -326,7 +330,10 @@ document.addEventListener('pointermove',e=>{
  portrait.querySelectorAll('.pupil').forEach(p=>p.style.transform=`translate(${x*4}px,${y*4}px)`);
 },{passive:true});
 if(host){
- action('leave').hidden=false;
+ const leave=action('leave'),below=host.below();
+ leave.querySelector('span').textContent=below?'Floor':'Study';
+ leave.title='Return to '+(below?'the Cold Floor':'the study');leave.setAttribute('aria-label',leave.title);
+ leave.hidden=false;
  document.documentElement.classList.toggle('still',host.still());
  document.documentElement.classList.add('hosted');
 }
