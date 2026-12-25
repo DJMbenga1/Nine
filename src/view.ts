@@ -610,6 +610,11 @@ export interface Forecast {
   completes: boolean;
 }
 
+/** The forecast as it is read out: the points, what makes them, and whether they complete the Measure. */
+export function forecastWords(f: Pick<Forecast, 'points' | 'label' | 'headline' | 'mults' | 'effects' | 'completes'>): string {
+  return [`+${fullPoints(f.points)}`, f.headline, ...(f.effects ?? []), ...f.mults, ...f.label.split('\n'), f.completes ? 'Completes the Measure' : ''].filter(Boolean).join('. ');
+}
+
 /** A figure that stays on a line while its multipliers are applied, then rises away. */
 export interface Tally {
   /** Roll the figure to a new value over `ms`. */
@@ -1260,6 +1265,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipBy: 'pointer' | 'focus' | 'touch' | null = null;
   let pressTimer = 0;
   let press: { id: number; x: number; y: number; host: HTMLElement } | null = null;
+  /** What a pointer over the board asks about: a point, or a stone the chosen one would change places with. */
+  const POINTED = '.seat, .piece.swap-target, .piece.swap-refused';
   const pressTold = swallowToldPress(root);
   // A hurry consumes just its own release. A new press can select a stone immediately.
   root.addEventListener('pointerdown', event => {
@@ -1284,10 +1291,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       el.classList.toggle('inspected', id === relic || link.from.includes(pos) || link.to.includes(pos));
     });
   }
+  /** The stone or point inspected with I: it is described by the tip while the tip is open. */
+  let inspected: HTMLElement | null = null;
   const hideTip = () => {
     if (linkHost) inspectLinks(null);
     tip.hidden = true;
     tipBy = null;
+    inspected?.removeAttribute('aria-describedby');
+    inspected = null;
+  };
+  /** A tip a finger raised goes, and the forecast raised with it. */
+  const endHold = () => {
+    hideTip();
+    hooks.hover(null);
   };
   function describeFocus(target: HTMLElement) {
     const host = tipHostOf(target);
@@ -1315,7 +1331,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!target.matches('#hand .card, .face .seat, .face .piece')) return;
     event.preventDefault();
     if (tipBy === 'focus') hideTip();
-    else describeFocus(target);
+    else {
+      describeFocus(target);
+      if (tip.hidden) return;
+      inspected = target;
+      target.setAttribute('aria-describedby', tip.id);
+    }
   });
   root.addEventListener('focusout', () => {
     if (tipBy === 'focus') hideTip();
@@ -1330,7 +1351,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     if (event.key !== 'Escape') return;
-    hideTip();
+    if (tipBy === 'touch') endHold();
+    else hideTip();
     if ((event.target as Element)?.closest?.('#hand, .face')) return;
     event.stopPropagation();
     event.preventDefault();
@@ -1367,13 +1389,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
   root.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
-    if (tipBy === 'touch' && !tip.contains(event.target as Node)) hideTip();
+    if (tipBy === 'touch' && !tip.contains(event.target as Node)) endHold();
     const host = tipHostOf(event.target as HTMLElement);
     window.clearTimeout(pressTimer);
     press = host ? { id: event.pointerId, x: event.clientX, y: event.clientY, host } : null;
     if (!host) return;
     pressTimer = window.setTimeout(() => {
       if (!press || pointerDrag?.active || !press.host.isConnected || press.host.closest('[inert]')) return;
+      // Held on a point, a finger asks what a pointer over it does: what the chosen stone would score there.
+      if (press.host.matches(POINTED)) hooks.hover(Number(press.host.dataset.pos));
       showTip(press.host, press.x, press.y - 60, true);
       tipBy = 'touch';
       pressTold();
@@ -1426,7 +1450,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
       return;
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.(POINTED) as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
 
@@ -1456,10 +1480,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const next = event.relatedTarget as Node | null;
       if (!next || !host.contains(next)) hideTip();
     }
-    const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
+    const seat = (event.target as HTMLElement).closest?.(POINTED) as HTMLElement | null;
     if (seat) {
       const next = event.relatedTarget as HTMLElement | null;
-      if (!next?.closest?.('.seat, .piece.swap-target, .piece.swap-refused')) hooks.hover(null);
+      if (!next?.closest?.(POINTED)) hooks.hover(null);
     }
   });
 
@@ -1703,6 +1727,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       auspiceKey = '';
       trayKey = '';
       relicLinesKey = '';
+      saidAction = next.reckoning?.action ?? -1;
       inversionKey = '';
       reflectionKey = '';
       looking = '';
@@ -1951,6 +1976,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const hint = root.querySelector('#hurry-hint') as HTMLElement | null;
     setHidden(hint, !next.hurryHint);
+    sayScore(next, slip);
+  }
+
+  let saidAction = -1;
+  /** For a screen reader: what the chosen stone would score at the point the keys are on, and what an action did score. */
+  function sayScore(next: Model, slip: HTMLElement | null) {
+    const line = root.querySelector<HTMLElement>('#score-said');
+    if (!line) return;
+    const last = next.reckoning;
+    const onPoint = root.classList.contains('using-keys') && !!document.activeElement?.matches('.face .seat, .face .piece');
+    let words = line.textContent;
+    if (!last) saidAction = -1;
+    if (next.animating) words = '';
+    else if (last && last.action !== saidAction) {
+      saidAction = last.action;
+      words = slip?.title.replace(' · View breakdown', '') ?? '';
+    } else if (onPoint) words = next.forecast ? forecastWords(next.forecast) : '';
+    if (line.textContent !== words) line.textContent = words;
   }
 
   // Fit the fixed window in plate II without forcing layout during the count.
@@ -6231,6 +6274,7 @@ function playMarkup(model: Model): string {
               <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
+              <p class="hush-text" id="score-said" role="status"></p>
               <p class="entry-note" id="entry-note" role="status" aria-live="polite" hidden></p>
               <div class="marks" id="marks"></div>
               <div class="auspices" id="auspices"></div>
