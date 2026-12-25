@@ -770,6 +770,10 @@ const DARK_MS = 90;
 const LIFT_MS = 460;
 /** The whole passage, from the first shade to the last. */
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
+/** How long the pointer rests on a ware it crosses toward the panel before that ware is picked out. */
+const HOVER_REST_MS = 120;
+/** The parts of the stand that may scroll. */
+const DEN_PANELS = '.stand, .den-bonus, .den-relics, .ware-detail, .detail-words';
 const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
@@ -838,6 +842,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let denRestocks = 0;
   /** The ware picked out on the stand, and the stand it was picked on: a fresh stand picks again. */
   let pick: WarePick | null = null;
+  /** Whether the ware was picked with a click or a key. The pointer passing over another then leaves it. */
+  let pinned = false;
+  /** Where the pointer last was on the ware picked out, and the ware it rests on on its way to the panel. */
+  let pickedAt: { x: number; y: number } | null = null;
+  let restTimer = 0;
   let firstWareClick: HTMLElement | null = null;
   let pickStand = '';
   /** Whether the next Measure's rules are folded out. Folded again on every visit. */
@@ -889,6 +898,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     if (target.closest('[inert]')) return;
+    // The second click of a double-click lands on whatever the first one opened, and must not close it.
+    if (event.detail > 1 && /^(pause-)?backdrop$/.test(target.dataset.act ?? '')) return;
     if (target.dataset.act === 'pause-backdrop') {
       hooks.menu(null);
       return;
@@ -1411,15 +1422,32 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       noticeWare(event.target as HTMLElement);
       if (ENGRAVED && !event.buttons) {
         const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
-        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) {
-          pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
-        }
+        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) hoverWare(card, event);
       }
       return;
     }
     const seat = (event.target as HTMLElement).closest?.('.seat, .piece.swap-target, .piece.swap-refused') as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
+
+  /**
+   * The pointer comes onto another ware. A ware chosen with a click or a key keeps its place until it is
+   * sold; one only pointed at gives way at once, unless the pointer is crossing the stand on its way to
+   * the panel that describes it. Then the ware crossed is picked out only if the pointer rests there.
+   */
+  function hoverWare(card: HTMLElement, at: { clientX: number; clientY: number }) {
+    window.clearTimeout(restTimer);
+    if (pinned && root.querySelector('#den-wares .ware.picked:not(.sold)')) return;
+    const choose = () => pickWare({ kind: card.dataset.kind as WareKind, offer: Number(card.dataset.offer) }, 'hover');
+    const panel = root.querySelector('#ware-detail')?.getBoundingClientRect();
+    if (!panel || !pickedAt || !headsFor(pickedAt, { x: at.clientX, y: at.clientY }, panel)) {
+      choose();
+      return;
+    }
+    restTimer = window.setTimeout(() => {
+      if (!pinned && atDen && card.isConnected && card.matches(':hover') && !card.closest('[inert], .picked, .sold')) choose();
+    }, HOVER_REST_MS);
+  }
 
   root.addEventListener('pointerout', (event) => {
     if (pointerDrag?.active || event.pointerType === 'touch') return;
@@ -1441,6 +1469,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!pointerDrag?.active && performance.now() >= panUntil) pointerTip(event);
     }
     if (!tip.hidden && tipBy === 'pointer') placeTip(event.clientX, event.clientY);
+    if (!ENGRAVED || !atDen || event.pointerType === 'touch') return;
+    const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
+    if (card?.matches('.picked')) pickedAt = { x: event.clientX, y: event.clientY };
+    else if ((event.target as Element).closest('#ware-detail')) pickedAt = null;
+    else if (card && restTimer && !event.buttons) hoverWare(card, event);
   });
 
   root.addEventListener('input', (event) => {
@@ -1678,6 +1711,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       denVisit = '';
       denRestocks = 0;
       pick = null;
+      pinned = false;
       pickStand = '';
       rulesOpen = false;
       justSold = null;
@@ -2089,6 +2123,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!host) return;
     const changed = pick?.kind !== chosen.kind || pick?.offer !== chosen.offer;
     pick = chosen;
+    pinned = source !== 'hover';
+    window.clearTimeout(restTimer);
+    restTimer = 0;
     host.querySelectorAll<HTMLElement>('.ware').forEach((card) => {
       const on = card.dataset.kind === chosen.kind && Number(card.dataset.offer) === chosen.offer;
       card.classList.toggle('picked', on);
@@ -2108,7 +2145,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       card.querySelector('.ware-pick')?.setAttribute('aria-pressed', String(on));
     });
     const detail = host.querySelector('#ware-detail');
-    if (detail && changed) detail.outerHTML = detailFor(model, chosen);
+    if (detail && changed) {
+      detail.outerHTML = detailFor(model, chosen);
+      fitPanels();
+    }
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (source === 'hover') return;
     if (source === 'keyboard') (host.querySelector('.ware.picked .ware-pick') as HTMLElement | null)?.focus({ preventScroll: true });
@@ -2121,6 +2161,25 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (bottom > floor && panel.getBoundingClientRect().top > 0) window.scrollBy({ top: Math.min(bottom - floor + 12, panel.getBoundingClientRect().top - 8), behavior: prefersStill() ? 'auto' : 'smooth' });
     }
   }
+
+  /**
+   * The parts of the stand that scroll where a room has little space for them: each fades at its foot
+   * while there is more below, measured again whenever it or anything in it changes size.
+   */
+  let panelFit: ResizeObserver | null = null;
+  const denPanels = () => [...root.querySelectorAll<HTMLElement>(DEN_PANELS)];
+  const markMore = (panel: HTMLElement) =>
+    panel.classList.toggle('more-below', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 4 && /auto|scroll/.test(getComputedStyle(panel).overflowY));
+  function fitPanels(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    panelFit ??= new ResizeObserver(() => denPanels().forEach(markMore));
+    panelFit.disconnect();
+    for (const panel of denPanels()) for (const el of [panel, ...panel.children]) panelFit.observe(el);
+  }
+  root.addEventListener('scroll', (event) => {
+    const panel = event.target as HTMLElement;
+    if (panel.matches?.(DEN_PANELS)) markMore(panel);
+  }, { capture: true, passive: true });
 
   /** Buys the ware picked out, as its key would: a ware that cannot be bought says why. */
   function quickBuy() {
@@ -2235,6 +2294,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (stand !== pickStand || !pickHolds(next, pick)) {
         if (!pickStand.startsWith(`${visit}:`)) rulesOpen = false;
         pick = firstPick(next);
+        pinned = false;
+        pickedAt = null;
         pickStand = stand;
       }
       if (key !== denKey) {
@@ -2244,7 +2305,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         const had = host.contains(document.activeElement) ? document.activeElement : null;
         const again = keySelector(had) ?? (host.inert ? null : heldFocus);
         if (!host.inert) heldFocus = null;
+        // A choice made in a panel that scrolls leaves the panel where it was.
+        const scrolled = visit === denVisit && restocks === denRestocks ? denPanels().map((panel) => [`.${panel.classList[0]}`, panel.scrollTop] as const) : [];
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
+        for (const [panel, top] of scrolled) if (top) host.querySelector(panel)?.scrollTo({ top, behavior: 'instant' });
+        fitPanels();
         const restocked = visit === denVisit && restocks > denRestocks;
         if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
           const room = host.closest('.den');
@@ -7430,6 +7495,22 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   return { bays, bonus };
 }
 
+/** Whether a pointer going from one point through another, and straight on, comes to the box. */
+export function headsFor(from: { x: number; y: number }, by: { x: number; y: number }, box: { left: number; top: number; right: number; bottom: number }): boolean {
+  let near = 0;
+  let far = Infinity;
+  for (const [start, step, low, high] of [[from.x, by.x - from.x, box.left, box.right], [from.y, by.y - from.y, box.top, box.bottom]]) {
+    if (!step) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const ends = [(low - start) / step, (high - start) / step];
+    near = Math.max(near, Math.min(...ends));
+    far = Math.min(far, Math.max(...ends));
+  }
+  return near <= far && far < Infinity;
+}
+
 /** What is picked out when a stand is first seen: the first ware that can be bought, else the first unsold. */
 export function firstPick(model: Model): WarePick | null {
   const { bays, bonus } = standWares(model);
@@ -7625,7 +7706,7 @@ function tillMarkup(model: Model): string {
   // The Magus counts your purse on a row of drums.
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
-      <div class="den-purse" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      <div class="den-purse${model.money >= 1000 ? ' wide' : ''}" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
       ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}

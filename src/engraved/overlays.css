@@ -32,6 +32,15 @@
   :root.edition-engraved .overlay .page.single.pause-page::before { content: none; }
 }
 
+/* The badge on a point chosen for an engraving: the mark in ink on a disc of the leaf. */
+@supports (--engraved: 1) {
+  :root.edition-engraved .install-face:has(.challenge-layer) .pick-new {
+    background: var(--leaf);
+    color: var(--print);
+    box-shadow: 0 0 0 1px var(--print);
+  }
+}
+
 /* Stone decisions use the same loose leaf as the other trays. */
 @supports (--engraved: 1) {
   :root.edition-engraved dialog:is(.malachite-choice, .pyre-choice) {

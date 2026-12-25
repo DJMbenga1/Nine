@@ -222,7 +222,7 @@
     #world .den .den-purse p b { font-size: 23px; }
     #world .den .stand-foot { gap: 6px; }
     #world .den .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr) 190px; }
-    #world .den .den-bonus { max-height: 110px; overflow: auto; gap: 4px; }
+    #world .den .den-bonus { gap: 4px; }
     #world .den .den-bonus .bonus-wares { grid-template-columns: 1fr; }
     #world .den::after { content: none; }
     #world .den .ware-buy b { font-size: 18px; }
@@ -248,6 +248,8 @@
       padding: 4px 16px;
     }
     #world .den .stand { margin-top: 43px; gap: 4px; }
+    /* Only a short window holds what is set apart to a height of its own. Elsewhere the page scrolls. */
+    #world .den .den-bonus { max-height: 110px; overflow: auto; }
     #world .den .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     #world .den .till { padding: 3px 8px; }
     #world .den .till .den-purse { min-height: 0; height: 36px; }
@@ -257,6 +259,8 @@
   @media (max-width: 659px) {
     #world .den .trader { --trader-h: 110px; width: 92px; margin: 0 0 0 6vw; }
     #world .den .speech { max-width: 60%; width: auto; font-size: 18px; padding: 6px; }
+    /* A lamp, or a stone in hand, makes the row too wide for a phone. */
+    #world .den .den-tools { flex-wrap: wrap; justify-content: center; }
     #world .den .den-tools .tool { padding: 3px 6px; font-size: 13px; }
     #world .den .notice-line { flex-wrap: wrap; justify-content: center; }
     #world .den .notice-summary { flex-basis: 100%; justify-content: center; }
@@ -289,7 +293,7 @@
     #world .den[data-theme="grimoire"] .wares::before,
     #world .den[data-theme="grimoire"] .wares::after { content: none; }
     #world .den[data-theme="grimoire"] .wares { padding: 4px; box-shadow: inset 0 0 0 1px; }
-    #world .den[data-theme="grimoire"] .ware-label { display: flex; flex-direction: column; align-items: center; }
+    #world .den[data-theme="grimoire"] .wares .ware-label { display: flex; flex-direction: column; align-items: center; }
     #world .den[data-theme="grimoire"] .wares .ware.picked::before { left: 0; width: 4px; top: 0; bottom: 0; }
     #world .den[data-theme="grimoire"] .ware-mount { align-self: center; }
     #world .den.staged .till .key.lever { flex: 1 1 auto; }
@@ -317,7 +321,7 @@
     #world .den.staged .ware-detail { min-height: 0; padding: 8px 14px; }
     #world .den.staged .detail-rule { font-size: 17px; }
     #world .den.staged .till { margin: 0; padding: 6px 12px; }
-    #world .den.staged[data-theme="grimoire"] .ware-pick { flex-direction: column; gap: 6px; }
+    #world .den.staged[data-theme="grimoire"] .wares .ware-pick { flex-direction: column; gap: 6px; }
     @media (max-height: 720px) {
       #world .den.staged .wares { --art: 58px; }
       #world .den.staged .wares .ware-pick { flex-direction: row; gap: 5px; align-items: center; }

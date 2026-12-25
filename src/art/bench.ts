@@ -56,7 +56,7 @@ export function stencilPlate(id: EngravingId, seed = 0): string {
     brush += roughLine(9 + r() * 10, y, 58 + r() * 10, y + jit(r), r, 0.2, 3);
   }
   const cut = drawSigil(ENGRAVING_SIGILS[id], { seed: hash(id), weight: 2.6, amp: 0.22, ink: INK.lacquer, cut: INK.gilt, depth: -0.7 });
-  return `<svg class="ware-art plate" viewBox="0 0 76 76" aria-hidden="true">
+  return `<svg class="ware-art stencil" viewBox="0 0 76 76" aria-hidden="true">
     <path d="${plate}" transform="translate(2 4)" fill="${INK.lacquer}" opacity="0.45"/>
     <path d="${plate}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="1"/>
     <path d="${brush}" stroke="${INK.gilt}" stroke-width="0.5" fill="none" opacity="0.45"/>

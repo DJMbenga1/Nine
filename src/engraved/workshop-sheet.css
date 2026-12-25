@@ -62,6 +62,31 @@
     :root.edition-engraved .den .till .restock-key { gap: 6px; }
   }
 
+  /* The other rooms run dark behind the key back to the board, so it is printed on a slip of the leaf. */
+  :root.edition-engraved .den.staged .den-back {
+    padding: 4px 8px;
+    background: var(--leaf);
+    color: var(--print);
+  }
+  /* On a narrow window the book is closed, and what lies under the catalogue is on the dark of the shelf. */
+  @media (max-width: 1060px) {
+    :root.edition-engraved .den[data-theme="grimoire"] :is(.bonus-head, .den-relics) {
+      padding: 4px 8px;
+      border: 0;
+      background: var(--leaf);
+    }
+  }
+  /* It stands clear of the plate's number, at the same corner. */
+  @media (min-width: 1061px) {
+    :root.edition-engraved .den[data-theme="automaton"] .den-back { right: 122px; }
+    :root.edition-engraved .den.staged[data-theme="grimoire"] .den-back { margin-right: 72px; padding-top: 11px; }
+    :root.edition-engraved .den[data-theme="orrery"] .bonus-head {
+      justify-self: start;
+      padding: 1px 8px;
+      background: var(--leaf);
+    }
+  }
+
   @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px) {
     :root.edition-engraved .den .den-back {
       padding: 4px 8px;
@@ -648,21 +673,48 @@
       max-height: calc(68 * var(--pu));
       box-sizing: border-box;
       overflow: auto;
-      padding: calc(3 * var(--pu));
+      padding: calc(2 * var(--pu)) calc(3 * var(--pu));
       background: var(--leaf);
       border: calc(.5 * var(--pu)) solid var(--print);
       scrollbar-width: thin;
     }
+    /* Both on the one shelf: what is set apart in two columns, and the relic's choice in what is left. */
     :root.edition-engraved .den[data-theme="lab"]:has(.den-relics) .den-bonus {
-      max-height: calc(33 * var(--pu));
+      max-height: calc(38 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"]:has(.den-relics) .bonus-wares {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     :root.edition-engraved .den[data-theme="lab"] .with-bonus ~ .den-relics {
-      top: calc(55 * var(--pu));
-      max-height: calc(33 * var(--pu));
+      top: calc(59 * var(--pu));
+      max-height: calc(30 * var(--pu));
     }
-    :root.edition-engraved .den[data-theme="lab"] .bonus-wares { grid-template-columns: minmax(0, 1fr); }
+    :root.edition-engraved .den[data-theme="lab"] .den-bonus { gap: calc(1 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .bonus-wares { grid-template-columns: minmax(0, 1fr); gap: calc(1.5 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] :is(.bonus-head, .bonus-head span, .den-relic h3, .den-relic-rule) { color: var(--print); }
-    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-label { min-width: 0; }
+    :root.edition-engraved .den[data-theme="lab"] .bonus-head { font-size: calc(4.2 * var(--pu)); line-height: 1.2; }
+    /* Short rows, so three wares fit the shelf. */
+    :root.edition-engraved .den[data-theme="lab"] .ware.small { --art: calc(10 * var(--pu)); padding: calc(.5 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-mount {
+      width: calc(14 * var(--pu));
+      min-height: calc(12 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-label {
+      min-width: 0;
+      gap: calc(2 * var(--pu));
+      padding: calc(.5 * var(--pu)) calc(3 * var(--pu));
+    }
+    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-name { font-size: calc(5 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .ware.small .ware-price { font-size: calc(6.4 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .den-relics { gap: calc(3 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .den-relic { flex-basis: 100%; }
+    :root.edition-engraved .den[data-theme="lab"] .den-relic h3 { margin: 0; font-size: calc(5.2 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .den-relic-rule { margin: 0 0 calc(1.4 * var(--pu)); font-size: calc(4.8 * var(--pu)); line-height: 1.15; }
+    :root.edition-engraved .den[data-theme="lab"] .den-relics .tray-key::before,
+    :root.edition-engraved .den[data-theme="lab"] .den-relics .tray-key::after { content: none; }
+    :root.edition-engraved .den[data-theme="lab"] .den-relics .tray-key { padding: calc(1.2 * var(--pu)) calc(3 * var(--pu)); font-size: calc(4 * var(--pu)); letter-spacing: 0; }
+    :root.edition-engraved .den[data-theme="lab"] .den-relics .tray-row { gap: calc(1.6 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .strip-row .sigil-map { width: calc(34 * var(--pu)); }
 
     /* ───────────── the ware described ───────────── */
 
@@ -848,18 +900,22 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .den-purse > svg,
     :root.edition-engraved .den[data-theme="lab"] .purse-drums { display: none; }
-    :root.edition-engraved .den[data-theme="lab"] .den-purse p { position: static; margin: 0; }
-    :root.edition-engraved .den[data-theme="lab"] .den-purse p b {
+    /* The caption follows the figure, however long the figure is. */
+    :root.edition-engraved .den[data-theme="lab"] .den-purse p {
       position: absolute;
       left: calc(2 * var(--pu));
       top: calc(12.6 * var(--pu));
+      display: flex;
+      align-items: baseline;
+      gap: calc(4 * var(--pu));
+      margin: 0;
+      white-space: nowrap;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .den-purse p b {
       font: 500 calc(15 * var(--pu)) / 0 var(--f-bod);
       color: var(--print);
     }
     :root.edition-engraved .den[data-theme="lab"] .den-purse p span {
-      position: absolute;
-      left: calc(34 * var(--pu));
-      top: calc(16.1 * var(--pu));
       font: 400 calc(4.8 * var(--pu)) / 0 var(--f-sc);
       letter-spacing: calc(0.4 * var(--pu));
       color: var(--print);
@@ -882,7 +938,9 @@
     :root.edition-engraved .den[data-theme="lab"] .sale-slip i { font: italic 400 calc(5 * var(--pu)) / 1.3 var(--f-fell); color: var(--print); }
     /* A purchase replaces the purse caption briefly. Keep the detail
        panel above it free for the next offer, even in Still mode. */
-    :root.edition-engraved .den[data-theme="lab"]:has(.sale-slip:not(.butcher-slip)) .den-purse p span {
+    :root.edition-engraved .den[data-theme="lab"]:has(.sale-slip:not(.butcher-slip)) .den-purse p span,
+    /* Nor is there room for it between a large sum and the nine-flame lamp. */
+    :root.edition-engraved .den[data-theme="lab"]:has(.nine-lamp) .den-purse.wide p span {
       visibility: hidden;
     }
     :root.edition-engraved .den[data-theme="lab"] .sale-slip:not(.butcher-slip) {
