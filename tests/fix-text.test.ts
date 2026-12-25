@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { settingNotes } from '../src/copyistView';
 import { discardSlip } from '../src/discardview';
-import { figureLines, figureOpening, targetNow } from '../src/game/ash';
-import { BOARD_IDS } from '../src/game/board';
+import { figureLines, figureOpening, figureTarget, targetNow } from '../src/game/ash';
+import { BOARD_IDS, boardOf, withCrooked } from '../src/game/board';
 import { AFFLICTION_KINDS, clearMeasure } from '../src/game/challenge';
 import { ENGRAVING_IDS, FORMATION_IDS, RELIC_IDS, RELIC_DEFS, SPECIAL_TYPES, emptyFormationLevels, targetExactForRound } from '../src/game/defs';
 import { brokenTarget, openingTarget } from '../src/game/degrees';
@@ -17,7 +17,7 @@ import { noticeMarkup, omenIntroMarkup, plateMarkup, plateTip, recordChallengeMa
 import { omenRule, ruleContext } from '../src/omens';
 import { cascadeOf, reckon } from '../src/reckoning';
 import { denTray, relicTray } from '../src/relictray';
-import { caseMarkup, codexMarkup, detailFor, instrumentStatus, reckoningMarkup, type Model } from '../src/view';
+import { caseMarkup, codexMarkup, detailFor, instrumentStatus, keptMarkup, reckoningMarkup, type Model } from '../src/view';
 import { asOrdinary, stone } from './helpers';
 
 vi.mock('../src/edition', () => ({ ENGRAVED: true, EDITION: 'engraved', otherEdition: () => ({ href: '', name: '' }) }));
@@ -98,6 +98,24 @@ describe('targets under The Unfinished Figure', () => {
   });
 });
 
+describe('the record of a Measure under The Unfinished Figure', () => {
+  const record = (target: string, lines: number, ...omens: OmenId[]) => plain(keptMarkup({
+    measure: {
+      round: 9, endless: false, board: [], hand: [], score: '99999', target, actionsLeft: 0, mills: 6, doubles: 0, formations: emptyFormationLevels(0),
+      best: '1', reward: 6, spare: 0, omenMoney: 0, omenRelics: 0, measure: ninth(...omens),
+    },
+  } as unknown as Parameters<typeof keptMarkup>[0], 'The Classic', { level: 18, lines }));
+
+  it('gives the target the Measure opened at, whichever lines lowered it', () => {
+    for (const count of [0, 1, 2, 3, 4]) {
+      const target = figureTarget(brokenTarget(9, 18), count);
+      expect(record(target, 6, 'unfinished-figure', 'hollow')).toContain(`6 distinct lines · Target 45000 → ${target}`);
+    }
+    expect(record('15000', 6, 'hollow')).toContain('6 distinct lines · Target 30000 → 15000');
+    expect(record('12345', 6, 'unfinished-figure', 'hollow')).not.toContain('distinct lines');
+  });
+});
+
 describe('an Omen names what it silences', () => {
   it('names the relics that score a stone or a mill again, and lets the others work', () => {
     const relics: RelicId[] = ['the-collectors-eye', 'the-conjunction', 'crossroads', 'three-principles', 'the-opposition', 'the-silver-diptych', 'sundial', 'hourglass'];
@@ -141,6 +159,17 @@ describe('an Omen names what it silences', () => {
       expect(plain(html)).toContain('Final Omens');
     }
     expect(plain(noticeMarkup(ninth('hollow'), null))).not.toContain('Final Omens');
+  });
+});
+
+describe('the words for finishing a Measure', () => {
+  it('never asks the player to keep a Measure, in the Codex or anywhere else', () => {
+    expect(plain(codexMarkup())).toContain('Complete the Ninth to open Degree I.');
+    for (const file of ['src/view.ts', 'src/degreeView.ts', 'src/game/degrees.ts', 'src/game/feats.ts', 'src/game/unlocks.ts', 'src/themes.ts', 'src/folios.ts']) {
+      const said = read(file).split('\n').filter((line) => !/^\s*(\/\/|\/?\*)/.test(line)).join('\n');
+      expect(said, file).not.toMatch(/\b(keep|keeping|kept) (the Ninth|a Measure|Measure\b)/i);
+      expect(said, file).not.toMatch(/(The Ninth|Degree|eighteen|Attempt, and) kept\b/);
+    }
   });
 });
 
@@ -210,6 +239,8 @@ describe('labels name the right source, place and count', () => {
     texts.push(sigil.prompt, ...sigil.points.map((point) => point.label));
     expect(sigil.prompt).toBe('Move The Echo from point VI to an unengraved point.');
     for (const text of texts) expect(text).not.toMatch(/\b(at|points?) \d/i);
+    // The Shopkeeper's book names a crooked line by its corner.
+    expect(withCrooked(boardOf('classic')).millNames.filter((name) => name.startsWith('Crooked')).join()).toMatch(/^(Crooked line at point [IVX]+,?)+$/);
     // Every visible label, in the source: an Arabic point is left to the spoken labels alone.
     for (const file of ['src/relictray.ts', 'src/malachite.ts', 'src/pyre.ts', 'src/main.ts', 'src/game/scoring.ts']) {
       expect(read(file), file).not.toMatch(/point (\$\{|' \+ \()\w+(\.\w+)? ?\+ ?1/i);
@@ -270,7 +301,7 @@ describe('the published numbers', () => {
     expect(readme).toContain(`gives each stone +${censusBonus(2)} points for every other stone you own before multipliers. With 15 stones, each gets +${censusBonus(15)}.`);
     expect(readme).toContain(`adds ${wireRetention(2, 1)} percentage points of retention per standing mill after the first, up to ${wireRetention(24, 1)} per copy`);
     expect(readme).toContain(`the Undertaker (+${DISCARD_VALUES.undertaker} to every direct mill`);
-    expect(readme).toContain(`The Censer banks the base value plus ${DISCARD_VALUES.censer} of each discarded stone`);
+    expect(readme).toContain(`The Censer banks the base value of each discarded stone, plus ${DISCARD_VALUES.censer} points a stone,`);
     expect(readme).toContain('stores twice the base value of the first real stone lost to burnout or absorption each Measure, at least 120 points');
     const rise = (round: number) => Math.round(Number(targetExactForRound(round)) / Number(targetExactForRound(round - 1)) * 100 - 100);
     expect([10, 12, 13, 14].map(rise)).toEqual([50, 50, 55, 60]);

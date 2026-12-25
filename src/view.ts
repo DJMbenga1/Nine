@@ -5858,7 +5858,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
-      <p>Keep the Ninth to open Degree I. A victory on your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
+      <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
       <h4 class="codex-sub">Devices</h4>
       ${noted('devices', `
@@ -5986,7 +5986,7 @@ function workshopSetting(model: Model): string {
   return `<div class="setting workshop-setting">
       <span class="setting-label" id="workshop-label">Workshop</span>
       <div class="room-choices" role="radiogroup" aria-labelledby="workshop-label">${rooms}</div>
-      <p class="setting-note">The same Shopkeeper and the same wares, set out in another room. Each room is earned once, in any Attempt, and kept.</p>
+      <p class="setting-note">The same Shopkeeper and the same wares, set out in another room. Each room is earned once, in any Attempt, and is yours from then on.</p>
     </div>`;
 }
 
@@ -6813,9 +6813,13 @@ export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pic
   const over = total - target;
   const size = ENGRAVED && degrees ? sealSize(kept.round, degrees.level) : 0;
   const lines = Math.min(size, degrees?.lines ?? 0);
-  const opening = size ? openingTarget(kept.round, degrees?.level) : '';
-  // Older records can lack the lines that set their target. Never infer a reduction.
-  const seal = size && lines && openingTarget(kept.round, degrees?.level, lines) === kept.target
+  const opened = size ? openingTarget(kept.round, degrees?.level) : '';
+  const opening = kept.measure ? figureOpening(kept.measure, opened) : opened;
+  const broken = size ? openingTarget(kept.round, degrees?.level, lines) : '';
+  // Older records can lack the lines that set their target. Never infer a reduction. Up to four lines of The
+  // Unfinished Figure lower it too, and the record does not say how many.
+  const reached = kept.measure?.omens.includes('unfinished-figure') ? [0, 1, 2, 3, 4].map((count) => figureTarget(broken, count)) : [broken];
+  const seal = size && lines && reached.includes(kept.target)
     ? `<p class="kept-seal">Seal ${roman(kept.round / 3)} · ${lines} distinct ${lines === 1 ? 'line' : 'lines'} · Target ${formatPoints(opening)} → ${formatPoints(kept.target)}</p>` : '';
   // How it was kept, in the measure of the target: scraped past, cleared, or overwhelmed.
   const crossing = crossingOf(total, target);
