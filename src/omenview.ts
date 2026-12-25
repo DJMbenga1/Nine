@@ -382,6 +382,22 @@ function withArticle(label: string): string {
   return /^[AEIOU]/.test(label) ? `An ${label}` : `A ${label}`;
 }
 
+const spreadsAhead = new Set<string>();
+
+/**
+ * In the engraved edition, the spread an Omen's page is laid on is cut ahead, when the page has a
+ * moment, for Omens about to be met, as their plates are: their page then opens without drawing it.
+ */
+export function warmOmenSpread(ids: readonly OmenId[]): void {
+  const key = ids.join('+');
+  if (!ENGRAVED || !ids.length || spreadsAhead.has(key)) return;
+  spreadsAhead.add(key);
+  const idle = (globalThis as { requestIdleCallback?: (fn: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+  const work = () => { egOmenSpread(ids); };
+  if (idle) idle(work, { timeout: 1500 });
+  else setTimeout(work, 30);
+}
+
 /**
  * The engraved edition's Omen page, after the prototype's plate IV: a book open across the leaf, the
  * Omen set in type on the left page, its plate tipped in on the right. On a window

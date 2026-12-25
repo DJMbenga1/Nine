@@ -2,6 +2,7 @@ import { INK } from '../palette';
 import { hash, rand, type Rand } from '../rough';
 import { n2 } from '../ink';
 import { HAND_INK, PIGMENT, PRINT, marginNote } from '../plates/frame';
+import { takeAhead } from '../ahead';
 
 /**
  * The Codex's own pictures. The Codex was copied out by practitioners of all three traditions, and
@@ -66,11 +67,16 @@ export function hand(text: string, x: number, y: number, r: Rand, opts: { rotate
 
 const drawn = new Map<string, string>();
 
+/** The drawing inside one picture, from its own seed: the same every time. */
+export function drawCodexInner(id: string, art: CodexArt): string {
+  return art.draw(rand(hash(`codex:${id}`)));
+}
+
 /** One picture as markup: drawn once, the same way every time, and then reused. */
 export function codexSvg(id: string, art: CodexArt, className = ''): string {
   let inner = drawn.get(id);
   if (inner === undefined) {
-    inner = art.draw(rand(hash(`codex:${id}`)));
+    inner = takeAhead(`codex:${id}`) ?? drawCodexInner(id, art);
     drawn.set(id, inner);
   }
   const { w, h } = BOX[art.kind];

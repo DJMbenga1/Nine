@@ -1,6 +1,7 @@
 import { INK } from './palette';
 import { blob, curve, fill, inPoly, n2, pen, poly, pt, stipple, TAPER, ARRIVE, SWELL } from './ink';
 import { jit, rand, roughCircle, type Pt, type Rand } from './rough';
+import { takeAhead } from './ahead';
 
 /**
  * The Shopkeeper, drawn for the new look.
@@ -479,6 +480,12 @@ let cached: { seed: number; svg: string } | null = null;
 /** The Shopkeeper, whole. The drawing is fixed for a seed, so it is built once. */
 export function shopkeeper(seed = 8): string {
   if (cached?.seed === seed) return cached.svg;
+  // Drawn ahead off the page's thread, if it has come (src/art/drawer.ts).
+  const ahead = takeAhead(`shopkeeper:${seed}`);
+  if (ahead) {
+    cached = { seed, svg: ahead };
+    return ahead;
+  }
   const r = rand(seed);
   const svg = `<svg class="trader-art look-shopkeeper" viewBox="0 -20 320 380" aria-hidden="true">
     <g class="trader-body">

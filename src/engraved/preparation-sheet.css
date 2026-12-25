@@ -13,7 +13,7 @@
  * A window too narrow or too tall for the leaf to be read keeps the cabinet as the page lays it out.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved #app:has(.cabinet-screen) { --plate-no: "Pl. V."; }
+  :root.edition-engraved #app:has(> :where(#screen) > .cabinet-screen) { --plate-no: "Pl. V."; }
 
   /* Off the sheet the leaf is not shown, and the title reads as one line. */
   :root.edition-engraved .prep-leaf { display: none; }
@@ -32,8 +32,8 @@
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.cabinet-screen)::before { display: none; }
-    :root.edition-engraved #app:has(.cabinet-screen)::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .cabinet-screen)::before { visibility: hidden; }
+    :root.edition-engraved #app:has(> :where(#screen) > .cabinet-screen)::after { visibility: hidden; }
 
     /* ───────────── the sheet ───────────── */
 

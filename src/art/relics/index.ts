@@ -3,6 +3,7 @@ import { ENGRAVED_COLORS } from './engraved-colors';
 import { RELIC_DEFS } from '../../game/relics';
 import type { RelicId } from '../../game/types';
 import { hash } from '../rough';
+import { takeAhead } from '../ahead';
 import { DRAWINGS as A } from './a';
 import { DRAWINGS as B } from './b';
 import { DRAWINGS as C } from './c';
@@ -33,6 +34,12 @@ export const RELIC_DRAWINGS: Partial<Record<RelicId, RelicDraw>> = { ...A, ...B,
 
 const drawn = new Map<RelicId, string>();
 
+/** The drawing inside a relic's object, from its own seed: the same every time. Null for one not drawn yet. */
+export function drawRelicInner(id: RelicId): string | null {
+  const draw = RELIC_DRAWINGS[id];
+  return draw ? drawRelic(draw, hash(`relic:${id}`), RELIC_DEFS[id].rarity) : null;
+}
+
 /** Whether this relic has been drawn as an object yet. */
 export function hasRelicObject(id: RelicId): boolean {
   return RELIC_DRAWINGS[id] !== undefined;
@@ -47,7 +54,7 @@ export function relicObject(id: RelicId, seed = 0): string {
   if (!draw) return '';
   let inner = drawn.get(id);
   if (inner === undefined) {
-    inner = drawRelic(draw, hash(`relic:${id}`), RELIC_DEFS[id].rarity);
+    inner = takeAhead(`relic:${id}`) ?? drawRelicInner(id)!;
     drawn.set(id, inner);
   }
   const tilt = seed ? ((hash(`${id}:${seed}`) % 1000) / 1000 - 0.5) * 9 : 0;

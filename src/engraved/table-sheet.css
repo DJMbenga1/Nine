@@ -51,8 +51,8 @@
     }
 
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.world[data-at="table"])::before { display: none; }
-    :root.edition-engraved #app:has(.world[data-at="table"])::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .world[data-at="table"])::before { visibility: hidden; }
+    :root.edition-engraved #app:has(> :where(#screen) > .world[data-at="table"])::after { visibility: hidden; }
 
     /* Focus can reach the next room while the veil is down. Keep the two
        rooms fixed so focus cannot scroll the entire board off the page. */

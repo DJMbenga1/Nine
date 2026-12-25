@@ -4,14 +4,16 @@
  * Both share rules, words and saves. The Workshop also has edition-specific music and sounds.
  *
  * The page says which it is on its root element (`data-edition="engraved"`), so the answer is known
- * before any script runs and nothing has to be asked of the address. Outside a browser (the tests,
- * the simulator) it is the painted edition.
+ * before any script runs and nothing has to be asked of the address. A worker the page starts to draw
+ * for it (src/art/drawer.ts) has no page to ask, and is named for the edition instead. Outside a browser
+ * (the tests, the simulator) it is the painted edition.
  */
 export type Edition = 'painted' | 'engraved';
 
 function read(): Edition {
-  if (typeof document === 'undefined') return 'painted';
-  return document.documentElement.dataset.edition === 'engraved' ? 'engraved' : 'painted';
+  if (typeof document !== 'undefined') return document.documentElement.dataset.edition === 'engraved' ? 'engraved' : 'painted';
+  if (typeof self !== 'undefined' && (self as { name?: string }).name === 'engraved') return 'engraved';
+  return 'painted';
 }
 
 export const EDITION: Edition = read();

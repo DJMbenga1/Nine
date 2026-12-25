@@ -10,8 +10,8 @@
  * The plate carries its own plate mark and number, so the page's are put away here.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved body:has(.screen.study)::before { display: none; }
-  :root.edition-engraved #app:has(.screen.study)::after { content: none; }
+  :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .screen.study)::before { visibility: hidden; }
+  :root.edition-engraved #app:has(> :where(#screen) > .screen.study)::after { visibility: hidden; }
 
   :root.edition-engraved .screen.study {
     background: none;
@@ -85,7 +85,9 @@
   }
   :root.edition-engraved .screen.study:has(.title-board.steady) .study-scene .eg-letter { transition: none; }
   :root.edition-engraved .study-scene .eg-rays { transition: opacity 0s 640ms; }
-  :root.edition-engraved .screen.study:has(.title-board.lit) .study-scene .eg-rays path { opacity: 0.9; }
+  /* The rays are named by their class: what a :has() rule styles is restyled under any element such a
+     rule watches whenever something there changes, and named as paths it was every path on the table. */
+  :root.edition-engraved .screen.study:has(.title-board.lit) .study-scene .eg-rays .eg-ray { opacity: 0.9; }
 
   /* The contents: one key over each line, from the fist's place to the numeral. */
   :root.edition-engraved .screen.study .study-menu {

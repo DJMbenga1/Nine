@@ -45,6 +45,8 @@ import { ENGRAVED } from './edition';
 import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
+import { keepAhead, settleAhead } from './art/ahead';
+import { settingsKey } from './art/engraved/plates/settings';
 import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
@@ -164,7 +166,7 @@ import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/m
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
 import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, sitWithHim, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
+import { choosesEdition, createView, revealOrder, sitWithHim, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
 import './degree.css';
 import './unlock.css';
@@ -450,6 +452,9 @@ let returning = readFlag('ninefold-opened');
 window.setTimeout(() => {
   void music.probe().then((found) => {
     session.musicSupplied = found;
+    // The leaves Settings is printed on for the other answer will never be wanted.
+    for (const edition of [true, false]) settleAhead(`plate:${settingsKey(!found, edition)}`);
+    settleAhead(`plate:pause-settings:${!found}`);
     if (found && session.screen === 'settings') paint();
   });
 }, 1200);
@@ -1662,7 +1667,7 @@ if (session.debug) {
 }
 paint();
 // The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
-if (LOOK_NEW) void fetchRelicArt();
+const relicsCome = LOOK_NEW ? fetchRelicArt().catch(() => undefined) : Promise.resolve();
 // The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
 // whichever fetch brings them (one that fails is tried again while an Omen is near).
 if (LOOK_NEW) {
@@ -1670,7 +1675,37 @@ if (LOOK_NEW) {
   void fetchPlates();
 }
 // So do the pictures in the books, each filled in where its place was kept.
-if (LOOK_NEW) void fetchCodexArt();
+const codexArtComes = LOOK_NEW ? fetchCodexArt() : Promise.resolve();
+// The longest drawings are drawn off the page's thread while the game opens, and kept for when they are
+// wanted. The drawer is sent for once the page's own drawings have come, so they have the line to themselves.
+void Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done) => {
+  if (!LOOK_NEW || typeof Worker !== 'function') { done(); return; }
+  // His laboratory is wanted only while it is the room he keeps shop in; were it chosen again later, the
+  // page would draw it then.
+  if (themeShown(session.settings.workshop, earnedRooms, askedRoom) !== 'lab') {
+    settleAhead('den:5');
+    settleAhead('plate:workshop');
+  }
+  // Nor the leaf Settings has with an edition to choose, where there is none, or the other way about.
+  for (const music of [true, false]) settleAhead(`plate:${settingsKey(music, !choosesEdition({ open: opened(ladder) }))}`);
+  // The opening is read once, on the first visit.
+  if (readFlag('ninefold-opened')) settleAhead('plate:opening');
+  try {
+    const drawer = new Worker(new URL('./art/drawer.ts', import.meta.url), { type: 'module', name: ENGRAVED ? 'engraved' : 'painted' });
+    drawer.onmessage = (event: MessageEvent<[string, string] | null>) => {
+      if (!event.data) { done(); return; }
+      const [key, inner] = event.data;
+      keepAhead(key, inner);
+    };
+    drawer.onerror = () => {
+      drawer.terminate();
+      done();
+    };
+  } catch {
+    // Drawn on the page when they are wanted, as before.
+    done();
+  }
+}));
 // The Shopkeeper's short film plays over the study as the game opens.
 if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
   preludeShowing = true;

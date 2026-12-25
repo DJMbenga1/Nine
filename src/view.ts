@@ -121,12 +121,13 @@ import type { CodexArtId } from './art/codex';
 import { readyCodexArt as codexArt } from './art/codex/shelf';
 import { readingSketch } from './art/reading';
 import { fetchPlates, platesArrived } from './art/plates/shelf';
+import { takeAhead } from './art/ahead';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { openCodex } from './reader';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
@@ -1411,6 +1412,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancelGesture();
   });
+  // His blink is moved by the compositor, off the page's own thread, but a mood that ends starts it again
+  // while his lid is still easing back, and the browser then keeps it on the page's thread, painting his
+  // face every frame for as long as the Workshop is open. Once the lid has settled the blink is handed
+  // back, where it was: pausing and playing it at once keeps its time.
+  root.addEventListener('transitionend', (event) => {
+    const lid = event.target;
+    if (event.propertyName !== 'transform' || !(lid instanceof SVGElement) || !lid.classList.contains('lid')) return;
+    for (const blink of lid.getAnimations()) {
+      if (blink instanceof CSSAnimation && blink.animationName === 'blink' && blink.playState === 'running') { blink.pause(); blink.play(); }
+    }
+  });
   root.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' || !event.isPrimary) return;
     if (tipBy === 'touch' && !tip.contains(event.target as Node)) endHold();
@@ -1532,6 +1544,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const readout = slider.parentElement?.querySelector('output');
     if (readout) readout.textContent = `${Math.round(level * 100)}%`;
     hooks.setLevel(kind, level);
+  });
+
+  // An Omen picked in the debug panel has its plate engraved ahead, as one drawing near in play has,
+  // so forcing it opens its page the way play does rather than drawing the plate on the spot.
+  root.addEventListener('change', (event) => {
+    const pick = event.target as HTMLSelectElement;
+    if (pick.id !== 'dbg-omen') return;
+    if (LOOK_NEW) void fetchPlates([pick.value as OmenId]);
+    warmOmenSpread([pick.value as OmenId]);
   });
 
   root.addEventListener('focusin', (event) => {
@@ -4678,6 +4699,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // The plates of the Omens about to be met are engraved ahead of their page.
     const ahead = challenge.upcoming?.kind === 'omen' ? challenge.upcoming.omens : live?.kind === 'omen' ? live.omens : null;
     if (LOOK_NEW && ahead) void fetchPlates(ahead);
+    if (ahead) warmOmenSpread(ahead);
     const intro = root.querySelector('#omen-intro') as HTMLElement | null;
     if (intro) {
       const show = challenge.intro && !!live && live.kind === 'omen' && !next.reveal;
@@ -5180,7 +5202,12 @@ export function liveFigure(model: Pick<Model, 'animating' | 'counting' | 'shownS
 
 function restart(el: Element, className: string) {
   el.classList.remove(className);
-  void (el as HTMLElement).offsetWidth;
+  // Working out the page's style without the class is enough to end its animation, so the next one
+  // starts afresh. Asking for the element's animations works it out in every browser, even when the
+  // class moves only what is inside the element; the page is not laid out for it: the frame lays it out
+  // once for every restart.
+  if (typeof el.getAnimations === 'function') void el.getAnimations();
+  else void (el as HTMLElement).offsetWidth;
   el.classList.add(className);
 }
 
@@ -6190,7 +6217,7 @@ function fullscreenLabel(): string {
 }
 
 /** The painted edition is won: until it is, the engraved one has no other to offer. */
-const choosesEdition = (model: Model): boolean => !(model.open && ENGRAVED && !model.open.painted);
+export const choosesEdition = ({ open }: Pick<Model, 'open'>): boolean => !(open && ENGRAVED && !open.painted);
 
 function settingsMarkup(model: Model): string {
   return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied, choosesEdition(model))}</div>` : ''}
@@ -8051,7 +8078,17 @@ export function detailFor(model: Model, pick: WarePick | null): string {
 
 /** The room behind him: his laboratory, or another room earned (themes.ts). */
 function denRoom(theme: WorkshopTheme): string {
-  return theme === 'lab' ? denScene(5, ENGRAVED ? egWorkshopWindow() : '') : workshopRoom(theme);
+  return theme === 'lab' ? labScene() : workshopRoom(theme);
+}
+
+let labDrawn = '';
+/**
+ * His laboratory, with the engraved edition's window in it. The drawing is fixed, so it is built once, or
+ * drawn ahead (src/art/drawer.ts); the room is only ever in the Workshop once.
+ */
+function labScene(): string {
+  labDrawn ||= takeAhead('den:5') ?? denScene(5, ENGRAVED ? egWorkshopWindow() : '');
+  return labDrawn;
 }
 
 /**

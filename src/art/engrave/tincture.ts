@@ -151,10 +151,13 @@ export function cutTint(tint: Tint): Cut {
   return { kind: 'lines', hatch: TINT_HATCH[tint], tone: tint === 'prismatic' ? 3 : 2, clear: false, tint };
 }
 
+/** The stones' painted inks, read once. */
+let stonePaints: [Tint, Rgba][] | null = null;
+
 /** Which stone's color this painted color is, if it is one of them. */
 export function stoneTintOf(c: Rgba): Tint | null {
-  for (const t of TINTS) {
-    const p = parseColor(STONE_PAINT[t])!;
+  stonePaints ??= TINTS.map((t) => [t, parseColor(STONE_PAINT[t])!]);
+  for (const [t, p] of stonePaints) {
     if (Math.abs(p.r - c.r) + Math.abs(p.g - c.g) + Math.abs(p.b - c.b) < 18) return t;
   }
   return null;

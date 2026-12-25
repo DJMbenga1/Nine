@@ -82,7 +82,8 @@ async function debug(page, on) {
 }
 
 async function click(page, act, extra = '') {
-  await page.locator(`[data-act="${act}"]${extra}`).first().evaluate((el) => el.click());
+  // A key drawn into a plate is an SVG shape, which has no click() of its own.
+  await page.locator(`[data-act="${act}"]${extra}`).first().evaluate((el) => (typeof el.click === 'function' ? el.click() : el.dispatchEvent(new MouseEvent('click', { bubbles: true }))));
 }
 
 /** A new Attempt on a seed, through the preparation and the opened bag to the table. */
@@ -100,6 +101,22 @@ async function begin(page, seed, { board, device } = {}) {
   await page.keyboard.press('Space');
   await page.waitForFunction("!document.querySelector('#world').inert");
   await page.waitForTimeout(1200);
+  await answerTray(page);
+}
+
+/** A relic that asks for stones to change as it comes (the Hall of Mirrors, say) is given the first it offers. */
+async function answerTray(page) {
+  for (let i = 0; i < 12; i++) {
+    const confirm = page.locator('[data-act="confirm-nature"]:visible').first();
+    if (!(await confirm.count())) return;
+    if (await confirm.isEnabled()) {
+      await confirm.click();
+      await page.waitForTimeout(800);
+      continue;
+    }
+    await page.locator('[data-act="nature-stone"]:visible').nth(i).click();
+    await page.waitForTimeout(150);
+  }
 }
 
 async function idle(page) {
@@ -124,6 +141,7 @@ async function grant(page, edit, arg) {
     window.__ninefold.adopt(() => next);
   }, [edit.toString(), arg]);
   await page.waitForTimeout(300);
+  await answerTray(page);
 }
 
 async function shoot(page, name) {
@@ -331,7 +349,7 @@ const SCENES = {
   },
 };
 
-module.exports = { SIZE, SCALE, OUT, CHOOSE, RELICS, SCENES, open, debug, click, begin, idle, step, grant, shoot, burst, moment, midway };
+module.exports = { SIZE, SCALE, OUT, CHOOSE, RELICS, SCENES, open, debug, click, begin, idle, step, grant, answerTray, shoot, burst, moment, midway };
 
 if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });

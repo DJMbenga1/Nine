@@ -4,6 +4,7 @@ import { sub } from '../../motifs';
 import type { FormationId } from '../../../game/types';
 import { FORMATION_ROWS } from '../../../game/defs';
 import { FONT, HAND, LEAF, MARK, PIGMENT, PRINT, TINT_WASH, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, stoneOutline, txt, type Tint } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * The Formation Ledger and the relic case, drawn after the prototype's four plates for two books they
@@ -269,6 +270,12 @@ export function egLedgerSketch(id: FormationId, index: number): string {
 export function egLedgerLeaf(pages = FORMATION_ROWS): string {
   const order = pages.flat().join(',');
   if (ledgerDrawn && ledgerOrder === order) return ledgerDrawn;
+  // The leaf with the formations in their usual order may come drawn ahead (src/art/drawer.ts).
+  const ahead = order === FORMATION_ROWS.flat().join(',') ? leafAhead('ledger') : null;
+  if (ahead) {
+    ledgerOrder = order;
+    return (ledgerDrawn = ahead);
+  }
   const r = rand(hash('pw-ledger'));
   const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
   const page = L.w / 3;
@@ -317,6 +324,7 @@ let caseDrawn = '';
 
 /** The leaf under the relic case, opened: a catalog, its specimens listed in a ruled frame. */
 export function egCaseLeaf(): string {
+  caseDrawn ||= leafAhead('case') ?? '';
   if (caseDrawn) return caseDrawn;
   const r = rand(hash('pw-case'));
   const { leaf: L, frame: F, key } = CASE;

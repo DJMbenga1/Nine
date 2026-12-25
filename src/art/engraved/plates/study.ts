@@ -311,7 +311,7 @@ export function egStudyScene(stones: Iterable<readonly [number, Color]>, canCont
     if (run.length > 1) rays += pen(run, i % 2 ? 0.55 : 0.8, { profile: TAPER, min: 0.05, straight: true, r });
     run = [];
   }
-  buf += `<g class="eg-rays">${solid(rays, PRINT, ' opacity="0.55"')}</g>`;
+  buf += `<g class="eg-rays">${solid(rays, PRINT, ' class="eg-ray" opacity="0.55"')}</g>`;
   buf += solid(pen([...board, board[0], board[1]], 1.6, { profile: EVEN, straight: true, min: 0.85, r }), PRINT);
   const board2 = board.map((p) => pt(C.x + C.w / 2 + (p.x - C.x - C.w / 2) * 0.955, C.y + C.h / 2 + (p.y - C.y - C.h / 2) * 0.93));
   buf += lines(poly([...board2, board2[0]]), 0.35, PRINT);

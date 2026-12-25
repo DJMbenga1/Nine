@@ -2,6 +2,7 @@ import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, quad, seg, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, plateLeaf, ruled, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * Settings, as plate VII: drawn after the prototype's four plates (concepts/plate-world.ts), in their
@@ -375,6 +376,9 @@ function form(ox: number, oy: number, music: boolean, r: Rand): string {
 
 const leafCache = new Map<string, string>();
 
+/** The name the leaf under Settings is kept by when it is drawn ahead (src/art/drawer.ts). */
+export const settingsKey = (music: boolean, edition: boolean): string => `settings:${music}:${edition ? 'edition' : 'alone'}`;
+
 /** The running head's own words, on the right of the double rule. */
 const HEAD = 'The Apparatus, in Five Figures';
 
@@ -384,8 +388,11 @@ const HEAD = 'The Apparatus, in Five Figures';
  */
 export function egSettingsPlate(music: boolean, edition: boolean): string {
   const id = `plate-${music ? 'music' : 'quiet'}${edition ? '-edition' : ''}`;
-  const cached = leafCache.get(id);
-  if (cached) return cached;
+  const cached = leafCache.get(id) ?? leafAhead(settingsKey(music, edition));
+  if (cached) {
+    leafCache.set(id, cached);
+    return cached;
+  }
   const r = rand(hash('pw-settings'));
   const { plate } = SETTINGS;
   let out = '';
@@ -406,8 +413,11 @@ export function egSettingsPlate(music: boolean, edition: boolean): string {
 /** The loose leaf laid over plate II when Settings is opened from the pause: the same five panels, and the key back. */
 export function egPauseSettingsLeaf(music: boolean): string {
   const id = music ? 'leaf-music' : 'leaf-quiet';
-  const cached = leafCache.get(id);
-  if (cached) return cached;
+  const cached = leafCache.get(id) ?? leafAhead(`pause-settings:${music}`);
+  if (cached) {
+    leafCache.set(id, cached);
+    return cached;
+  }
   const { leaf } = SETTINGS;
   const W = leaf.w;
   const H = leaf.h;

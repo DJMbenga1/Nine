@@ -3,6 +3,7 @@ import { EVEN, arcPts, dots, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, 
 import { millBoard, sub } from '../../motifs';
 import { FONT, MARK, PIGMENT, PRINT, plateLeaf, stoneFace, txt, type Tint } from '../kit';
 import { hatchShadow, ruled } from './proto';
+import { leafAhead } from '../../ahead';
 
 /**
  * The table, as the prototype's plate II (concepts/plate-world.ts, table()), drawn by the same code from
@@ -58,8 +59,12 @@ function relicCells(x0: number, y0: number): string {
   return out;
 }
 
+let drawn = '';
+
 /** The plate under the table: everything the prototype drew that does not change while a Measure is played. */
 export function egTablePlate(): string {
+  drawn ||= leafAhead('table') ?? '';
+  if (drawn) return drawn;
   const r = rand(hash('pw-table'));
   let out = '';
   /** What the page draws live: drawn, to keep the hatching in step, and set aside. */

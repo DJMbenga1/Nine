@@ -2,6 +2,7 @@ import { hash, rand, type Rand } from '../../rough';
 import { EVEN, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
 import { FONT, MARK, PRINT, figLabel, hatchShadow, marginNote, plateLeaf, ruled, stoneFace, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * The preparation, as plate V: drawn after the prototype's four plates (concepts/plate-world.ts), in
@@ -74,6 +75,7 @@ let drawn = '';
 
 /** The leaf under the preparation. */
 export function egPreparationPlate(): string {
+  drawn ||= leafAhead('preparation') ?? '';
   if (drawn) return drawn;
   const r = rand(hash('pw-preparation'));
   let out = '';

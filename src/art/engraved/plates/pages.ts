@@ -3,6 +3,7 @@ import { EVEN, TAPER, arcPts, curve, dots, fill, inEllipse, inPoly, lines, n2, p
 import { roman } from '../../notebook';
 import { book, candle, millBoard, posed, smoke, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PLATE_EDGE, PRINT, diamond, figLabel, hatchShadow, looseLeaf, manicule, marginNote, openBook, plate, plateLeaf, ruled, tissueGuard, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * Pages the prototype's plates never drew, drawn after them (concepts/plate-world.ts) in their
@@ -342,6 +343,7 @@ let openingDrawn = '';
  * the running head's words, the title, the opening's lines, the emblem and the key on the right page.
  */
 export function egOpeningPlate(): string {
+  openingDrawn ||= leafAhead('opening') ?? '';
   if (openingDrawn) return openingDrawn;
   const r = rand(hash('pw-opening'));
   const { gutter: G, front: F, column: col, key } = PAGES.opening;
@@ -551,6 +553,7 @@ let pauseDrawn = '';
  * fist at the key that resumes, and a note in the hand. The page sets its three keys.
  */
 export function egPauseLeaf(): string {
+  pauseDrawn ||= leafAhead('pause') ?? '';
   if (pauseDrawn) return pauseDrawn;
   const { w: W, h: H, figure: f, keys: k } = PAGES.pause;
   const r = rand(hash('pw-pause'));
@@ -569,6 +572,7 @@ let leaveDrawn = '';
 
 /** The loose leaf the question before leaving is printed on. The page sets its title, its line and its keys. */
 export function egLeaveLeaf(): string {
+  leaveDrawn ||= leafAhead('leave') ?? '';
   if (leaveDrawn) return leaveDrawn;
   const { w: W, h: H, figure: f, keys: k } = PAGES.leave;
   const r = rand(hash('pw-leave'));
