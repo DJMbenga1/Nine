@@ -300,7 +300,7 @@ export function showExamination(play: Play): void {
     <div class="bell-keys" role="group" aria-label="The chosen paper"><button type="button" data-do="turn">Turn</button><button type="button" data-do="flip">Turn over</button><button type="button" data-do="lamp" aria-pressed="false">Light from below</button></div>`, (dialog) => {
     const cloth = dialog.querySelector<HTMLElement>('.exam-cloth')!;
     let chosen = found[0].id;
-    let drag: { id: string; dx: number; dy: number } | null = null;
+    let drag: { id: string; pointer: number; dx: number; dy: number } | null = null;
     const draw = (id: string, face = false) => {
       const piece = found.find((entry) => entry.id === id)!;
       const lie = lies.get(id)!;
@@ -363,21 +363,23 @@ export function showExamination(play: Play): void {
     cloth.addEventListener('click', pressed);
     cloth.addEventListener('pointerdown', (event) => {
       const el = (event.target as Element).closest<HTMLElement>('[data-piece]');
-      if (!el || event.button !== 0) return;
+      if (!el || event.button !== 0 || drag) return;
       const id = el.dataset.piece!;
       const box = cloth.getBoundingClientRect();
       const lie = lies.get(id)!;
       choose(id);
-      drag = { id, dx: event.clientX - (lie.x / 100) * box.width, dy: event.clientY - (lie.y / 100) * box.height };
+      drag = { id, pointer: event.pointerId, dx: event.clientX - (lie.x / 100) * box.width, dy: event.clientY - (lie.y / 100) * box.height };
       el.setPointerCapture(event.pointerId);
     });
     cloth.addEventListener('pointermove', (event) => {
-      if (!drag) return;
+      if (drag?.pointer !== event.pointerId) return;
       const box = cloth.getBoundingClientRect();
       shift(lies.get(drag.id)!, ((event.clientX - drag.dx) / box.width) * 100, ((event.clientY - drag.dy) / box.height) * 100);
       draw(drag.id);
     });
-    for (const end of ['pointerup', 'pointercancel']) cloth.addEventListener(end, () => { drag = null; });
+    for (const end of ['pointerup', 'pointercancel']) cloth.addEventListener(end, (event) => {
+      if (drag?.pointer === (event as PointerEvent).pointerId) drag = null;
+    });
     cloth.addEventListener('keydown', (event) => {
       const step = ({ ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] } as Record<string, number[]>)[event.key];
       if (!step) return;

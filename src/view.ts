@@ -1162,8 +1162,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   document.body.appendChild(dragGhost);
   let pointerDrag: { id: number; token: string; x: number; y: number; active: boolean } | null = null;
 
+  // A finger chooses with taps. Moved, it scrolls the page, and the choice already made is kept.
   root.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !event.isPrimary || pointerDrag) return;
+    if (event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary || pointerDrag) return;
     const el = (event.target as HTMLElement).closest?.('[data-drag]') as HTMLElement | null;
     if (!el) return;
     pointerDrag = { id: event.pointerId, token: el.dataset.drag ?? '', x: event.clientX, y: event.clientY, active: false };
