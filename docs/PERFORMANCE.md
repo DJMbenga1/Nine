@@ -18,8 +18,9 @@ npm run dev
 NINEFOLD_URL=http://localhost:5173/engraved.html node scripts/perf/frames.cjs new-engraved-1.json
 ```
 
-The scenes are named in the script (`prelude`, `study`, `table`, `workshop`, `omen`, `codex`,
-`settings`, `overlays`, `rooms`); name some after the file to play only those. The file is named
+The painted edition is measured the same way at `painted.html`. The scenes are named in the script
+(`prelude`, `study`, `table`, `workshop`, `omen`, `codex`, `below`, `settings`, `overlays`, `rooms`);
+name some after the file to play only those. The file is named
 `<tag>-<edition>-<run>.json`, which is how `compare.cjs` finds it. `THROTTLE=4` slows the processor
 fourfold for the stretches where nothing is done (the idle scenes and the opening film), to see that the
 page does nothing while it waits. Frame timing on a busy machine is noise: measure with nothing else
@@ -42,7 +43,9 @@ NINEFOLD_URL=http://localhost:5173/engraved.html NINEFOLD_SIZE=1440x900 node -r 
 
 Shoot the code before the change twice and after it once, and compare with ImageMagick
 (`compare -metric AE`): a shot that differs only from both of the earlier tours is a change; one that
-differs between the earlier two as well is a moment that moves on its own (scoring, his lines). Play is
+differs between the earlier two as well is a moment that moves on its own (scoring, his lines). A shot
+taken a fixed time into a motion, or while his eyes follow the pointer, depends on how busy the machine
+is: take the tours with nothing else running. Play is
 checked by seeded games played with clicks: the same seed must make the same moves and the same score.
 
 ## What the game does to stay within the frame

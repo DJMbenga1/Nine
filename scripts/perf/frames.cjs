@@ -111,9 +111,12 @@ async function during(page, name, ms, action) {
   return stopRec(page, rec, name);
 }
 
+// The debugging panel the scripts drive the game with is closed before anything is measured: no player
+// sees it, and it lays the screen out differently.
 async function toWorkshop(browser, room) {
   const page = await kit.open(browser, { tempo: 'brisk', room });
   await kit.midway(page, { seed: 33, board: 'weaver', device: 'astrolabe', moves: 9 });
+  await kit.debug(page, false);
   await kit.grant(page, (game) => { const g = window.__ninefold.game(); return game.setTarget(g, Number(g.scoreExact || g.score) + 10); });
   await page.evaluate(() => window.__ninefold.tempo('immediate'));
   for (let i = 0; i < 8; i++) { const ph = await page.evaluate(() => window.__ninefold.game()?.phase); if (ph !== 'playing') break; await kit.step(page); }
@@ -223,6 +226,8 @@ const SCEN = {
     await kit.midway(page, { seed: 33, board: 'weaver', device: 'astrolabe', moves: 9 });
     await kit.grant(page, (game) => { const g = window.__ninefold.game(); return game.setTarget(g, Number(g.scoreExact || g.score) + 10); });
     await page.evaluate(() => window.__ninefold.tempo('brisk'));
+    await kit.debug(page, false);
+    await page.waitForTimeout(800);
     R.push(await during(page, 'measure-won-to-record', 9000, async () => {
       for (let i = 0; i < 8; i++) { const ph = await page.evaluate(() => window.__ninefold.game()?.phase); if (ph !== 'playing') break; await kit.step(page); }
     }));
@@ -250,7 +255,9 @@ const SCEN = {
     await kit.grant(page, () => ({ ...window.__ninefold.game(), round: 9 }));
     await kit.debug(page, true);
     await page.selectOption('#dbg-omen', 'black-sun');
-    R.push(await during(page, 'omen-announce', 4000, async () => { await kit.click(page, 'debug-omen'); await kit.debug(page, false); }));
+    await kit.debug(page, false);
+    await page.waitForTimeout(800);
+    R.push(await during(page, 'omen-announce', 4000, async () => { await kit.click(page, 'debug-omen'); }));
     R.push(await during(page, 'omen-spread-idle', 4000));
     R.push(await during(page, 'omen-begin', 4000, async () => { await page.evaluate(() => document.querySelector('[data-act="omen-begin"]')?.click()); }));
     R.push(await during(page, 'table-under-omen-idle', 4000));
