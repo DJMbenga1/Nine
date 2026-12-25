@@ -5622,12 +5622,19 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  * Too tall for the room beneath the board's points (fitTray), the tray keeps clear of them and scrolls,
  * and what this moment asks for (its words and its choices) comes before the keys that always stand.
  */
-.relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+.relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; padding-block: 3px; }
 .relic-tray.cramped > .tray-row:not(.choices) { order: 1; }
-/* Asked to choose, the key that puts the choice away stands beside the words, so neither is scrolled for.
+/* Asked to choose, the keys that put the choice away or turn its page stand beside the words, so neither is scrolled for.
    A grid is as wide as its widest row; a wrapping flex row would take the whole width, over the keys beside the board. */
-.relic-tray.cramped.asking { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 3px 12px; padding-block: 3px; }
-.relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; grid-column: 1 / -1; }
+.relic-tray.cramped.asking, .relic-tray.cramped.stone-picker { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: center; gap: 3px 8px; }
+.relic-tray.cramped.asking > :is(.choices, .book-pages), .relic-tray.cramped.stone-picker > .choices { order: 2; grid-column: 1 / -1; }
+/* Then what only stands by: the other relics' keys, and The Cipher Manuscript's pages while they are not to be put in order. */
+.relic-tray.cramped > .tray-row.waiting, .relic-tray.cramped.asking > .book-pages:not(:has(button)) { order: 3; grid-column: 1 / -1; }
+/* An offer has no key of its own beside its words. */
+.relic-tray.cramped.asking > .tray-prompt:not(.tray-row:not(.waiting) + *) { grid-column: 1 / -1; }
+.relic-tray.cramped .tray-row { row-gap: 3px; }
+/* Four stones of the bag keep to one row beneath a board of 560px. */
+.relic-tray.cramped.stone-picker .choices .key { padding-inline: 10px; }
 /* However many the choices, the painted tray stays between the keys on either side of the board. */
 @media (min-width: 1061px) {
   :root:not(.edition-engraved) .instrument .stage .relic-tray { max-width: min(760px, 100% + 28px); }
@@ -6101,9 +6108,10 @@ button.investment-stone:disabled { opacity: .55; }
 }
 
 /* In one column above a phone's width the hand follows the board too, so the painted tray takes its own
-   room between them. (The engraved tray does already.) */
+   room between them. (The engraved tray does already.) The stage takes its width from what stands in it, and
+   a percentage would not hold the tray back there: its keys would stretch the table in one long row. */
 @media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
-  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100%, max(480px, var(--face) + 44px)); }
+  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100vw - 62px, max(480px, var(--face) + 44px)); }
 }
 
 /* Short phones keep the numeric indicators, with room to tap the board and the hand. */

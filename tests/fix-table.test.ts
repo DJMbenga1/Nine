@@ -186,8 +186,9 @@ describe('the relic tray while it asks for a choice', () => {
     expect(own.selector).toContain(':root:not(.edition-engraved)');
     expect(own.body).toContain('position: static');
     expect(own.body).toContain('transform: none');
-    // The stage grows with what stands in it, so a share of its width alone would let many choices run off the window.
-    expect(own.body).toMatch(/max-width: min\(100%, .*var\(--face\)/);
+    // The stage grows with what stands in it, so a share of its width would let many keys stretch the table past the window.
+    expect(own.body).toMatch(/max-width: min\(100vw - \d+px, .*var\(--face\)/);
+    expect(own.body).not.toMatch(/max-width:[^;]*%/);
   });
 
   it('is only as wide as its widest row when cramped, clear of the painted keys beside the board', () => {

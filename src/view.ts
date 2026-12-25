@@ -8377,7 +8377,11 @@ function trayMarkup(tray: RelicTray): string {
         : `<span class="book-page" aria-label="${label}">${stoneSvg(stone)}</span>`;
     }).join('')}</div>`
     : '';
-  const keys = tray.keys.length ? `<div class="tray-row">${tray.keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '';
+  const row = (keys: TrayKey[], cls = '') => (keys.length ? `<div class="tray-row${cls}">${keys.map((key) => trayKeyMarkup(key)).join('')}</div>` : '');
+  // While something is asked, the keys of the relic that asks keep by its words and the rest wait in a row of their own.
+  const own = !ENGRAVED && tray.prompt && (tray.choices.length > 0 || tray.arranging)
+    ? tray.keys.filter((key) => key.on || key.arg === 'prev' || key.arg === 'next') : tray.keys;
+  const keys = row(tray.keys.filter((key) => !own.includes(key)), ' waiting') + row(own);
   const prompt = tray.prompt ? `<p class="tray-prompt">${tray.prompt}</p>` : '';
   const choices = tray.choices.length ? `<div class="tray-row choices">${tray.choices.map((key) => trayKeyMarkup(key, 'tray-choice')).join('')}</div>` : '';
   return ENGRAVED
