@@ -52,11 +52,19 @@ export function audioContext(): AudioContext | null {
 }
 
 /**
+ * Set a stopped context going again. A call or another app stops it on an iPhone, and Safari has a state of its
+ * own for that, 'interrupted', which is in no list of the others. A refusal is tried again at the next touch.
+ */
+function wake(ctx: AudioContext | null): void {
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+}
+
+/**
  * The shared context if a touch of the page has already made it, and null otherwise. The music asks with
  * this, so it never makes a context of its own before the page is touched: a browser would refuse to start it.
  */
 export function existingContext(): AudioContext | null {
-  if (context?.state === 'suspended') void context.resume();
+  wake(context);
   return context;
 }
 
@@ -92,7 +100,7 @@ function audio(): AudioContext | null {
     itemBus.connect(channel(.9));
     comp.connect(ctx.destination);
   }
-  if (context.state === 'suspended') void context.resume();
+  wake(context);
   return context;
 }
 
