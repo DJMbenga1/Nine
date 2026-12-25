@@ -279,6 +279,36 @@ const SCEN = {
     }));
     await page.close();
   },
+  // The rooms below the study, from a save that has found the way down, his lamp and the school's door.
+  async below(browser, R) {
+    const page = await kit.open(browser);
+    await page.addInitScript(() => {
+      localStorage.setItem('ninefold-fourth-bell-v1', JSON.stringify({ turned: true, rung: true, open: true, visits: 1 }));
+      localStorage.setItem('ninefold-first-game-v1', JSON.stringify({ played: true, won: 5, streak: 5, secret: true, told: true }));
+      localStorage.setItem('ninefold-last-school-v1', JSON.stringify({ lifted: true, aligned: true, written: true, open: true }));
+    });
+    await page.reload();
+    await page.waitForFunction('window.__ninefold');
+    await kit.debug(page, false);
+    await page.waitForTimeout(1500);
+    // Each room is asked for as its key would ask, wherever the key is drawn on the screen.
+    const go = (act) => page.evaluate((a) => {
+      const key = document.createElement('button');
+      key.dataset.act = a;
+      key.hidden = true;
+      document.querySelector('#screen').append(key);
+      key.click();
+    }, act);
+    // Which screen is up, so a room that did not open is not measured as if it had.
+    const up = () => page.evaluate(() => document.querySelector('#screen > *')?.className ?? '');
+    for (const [room, from] of [['downstairs', null], ['cold-floor', null], ['school', 'downstairs']]) {
+      if (from) { await go(from); await page.waitForTimeout(1200); }
+      R.push(await during(page, `${room}-open`, 2500, () => go(room)));
+      R.push(await during(page, `${room}-idle`, 3000));
+      console.log(`  ${room}: the screen up is "${await up()}"`);
+    }
+    await page.close();
+  },
   async settings(browser, R) {
     const page = await kit.open(browser);
     await kit.debug(page, false);
