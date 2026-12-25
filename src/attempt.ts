@@ -260,3 +260,13 @@ export function loadAttempt(): Attempt | null {
     return null;
   }
 }
+
+/**
+ * Services found since the Attempt was set aside. One begun as The First Lesson never has them, played
+ * straight through or not, and its log still says so when the lesson itself is over.
+ */
+export function grantFound({ game, playlog }: Attempt, found: { bell: boolean; lamp: boolean }): void {
+  if (playlog.lesson || game.lesson) return;
+  if (found.bell) game.reservation ??= { used: false };
+  if (found.lamp && game.pool?.relics.includes('the-ninth-lamp')) game.lamplight ??= { used: false };
+}

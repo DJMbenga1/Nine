@@ -175,7 +175,7 @@ import { finaleFor, ladderFinale, type Finale } from './finale';
 import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } from './firstGame';
 import { bestMark, loadDegrees, keepNinth, saveDegrees } from './degrees';
 import { validDegree } from './game/degrees';
-import { loadAttempt, resumable, saveAttempt } from './attempt';
+import { grantFound, loadAttempt, resumable, saveAttempt } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteSecrets } from './secrets';
 import { showLeaves, type LeafId } from './secretView';
 import { deedsIn } from './game/unlocks';
@@ -481,8 +481,7 @@ const view = createView(app, {
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
     game.pendingNatures ??= [];
     // The stair may have been found since this Attempt was set aside.
-    if (bellFinds().open && !game.lesson) game.reservation ??= { used: false };
-    if (hasLamp() && game.pool?.relics.includes('the-ninth-lamp')) game.lamplight ??= { used: false };
+    grantFound(saved, { bell: bellFinds().open, lamp: hasLamp() });
     Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
     session.reckoning = saved.lastAction ?? null;
     session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
