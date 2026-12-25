@@ -320,6 +320,18 @@ describe('Reservation after Measure VIII', () => {
       expect(detail(round, beyond, true)).toContain('It will be in the next Workshop, at this price.');
     }
   });
+
+  it('says so on the key in a small window too, where its small print is otherwise left out', () => {
+    expect(detail(8, false, false)).toContain('class="ware-reserve last"');
+    expect(detail(7, false, false)).toContain('class="ware-reserve"');
+    expect(read('src/bell.css')).toContain('.ware-reserve:not(.last) span { display: none; }');
+    // On a phone it takes a row of its own, so the key that buys keeps its price.
+    expect(read('src/compact.css')).toMatch(/\.detail-buy \.ware-reserve\.last \{[^}]*flex: 1 0 100%;/);
+  });
+
+  it('keeps the Reserved stamp on its label where the wares lie on their sides', () => {
+    expect(read('src/compact.css')).toMatch(/\.ware \.ware-sold\.reserved \{ max-width: 100%;/);
+  });
 });
 
 describe('the late fixes, looked at again', () => {

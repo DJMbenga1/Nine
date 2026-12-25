@@ -154,7 +154,10 @@
 
 @media (max-width: 760px), (max-height: 520px) {
   .ware-detail .detail-buy .ware-reserve { flex: 0 0 auto; width: auto; min-height: 40px; }
-  .ware-reserve span { display: none; }
+  .ware-reserve:not(.last) span { display: none; }
+  /* The last Workshop before the Ninth keeps a ware only for Beyond it, so there the small print stays. */
+  .ware-reserve.last { padding-block: 2px; line-height: 1; }
+  .ware-reserve.last span { display: block; font-size: 13px; }
   .ware-detail .detail-buy:has(.ware-reserve) .ware-buy { flex: 0 0 auto; width: auto; }
   .wares .ware .ware-sold.reserved { max-width: 100%; box-sizing: border-box; padding-inline: 4px; font-size: 12px; letter-spacing: .04em; }
 }

@@ -7699,7 +7699,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
     ? `<p class="detail-sold">${facts.reserved ? 'Reserved' : 'Sold'}</p>`
     : `<button type="button" class="key gilt ware-buy${facts.why ? ' cannot' : ''}${facts.verb.length > 6 ? ' long' : ''}" data-act="buy-ware" data-kind="${facts.kind}" data-offer="${facts.offer}"${facts.why ? ` aria-disabled="true" data-why="${facts.why}"` : ''} aria-label="${facts.verb}: ${facts.name}, ${figure}${facts.why ? `, ${facts.why}` : ''}"><span>${facts.verb}</span><b>${facts.price === 0 ? 'Free' : `$${facts.price}`}</b></button>`;
   const reserve = model.reservation && !model.reservation.used && !facts.sold
-    ? `<button type="button" class="ware-reserve" data-act="reserve-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-label="Reserve ${facts.name} for the ${last ? 'first Workshop Beyond the Ninth' : 'next Workshop'}. Once an Attempt.">Reserve <span>${last ? 'for Beyond the Ninth' : 'once an Attempt'}</span></button>`
+    ? `<button type="button" class="ware-reserve${last ? ' last' : ''}" data-act="reserve-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-label="Reserve ${facts.name} for the ${last ? 'first Workshop Beyond the Ninth' : 'next Workshop'}. Once an Attempt.">Reserve <span>${last ? 'for Beyond the Ninth' : 'once an Attempt'}</span></button>`
     : '';
   return `<section class="ware-detail ${facts.kind}-detail${facts.variant ? ` ${facts.variant}-detail` : ''}${facts.sold ? ' sold' : ''}" id="ware-detail" aria-label="${plate.title}: ${facts.name}" aria-live="polite">
       <span class="detail-art" aria-hidden="true">${facts.art}</span>
