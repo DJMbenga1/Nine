@@ -3,4 +3,7 @@
 :root.using-pad kbd[data-pad] { font-size: 0; }
 :root.using-pad kbd[data-pad]::after { content: attr(data-pad); font-size: 15px; font-weight: 700; }
 :root.using-pad :is(button, a, input, select, summary, [tabindex]):focus:not(.seat, .piece, #hand .card) { outline: 3px solid #922d1e; outline-offset: 2px; box-shadow: 0 0 0 6px #fff1cb; }
-.secret-leaf.credits .credits-text { max-height: 55dvh; overflow: auto; white-space: pre-line; text-align: left; font-size: 17px; overflow-wrap: anywhere; }
+/* In a short window the list gives way, not the key under it. */
+.secret-leaf.credits[open] { display: flex; flex-direction: column; align-items: center; }
+.secret-leaf.credits > :not(.credits-text) { flex: none; }
+.secret-leaf.credits .credits-text { align-self: stretch; min-height: 0; max-height: 55dvh; overflow: auto; white-space: pre-line; text-align: left; font-size: 17px; overflow-wrap: anywhere; }
