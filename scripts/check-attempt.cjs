@@ -147,6 +147,13 @@ async function check(browser) {
         assert.match(await prizes.innerText(), /New mastery mark/i);
         await act('advance-finale');
         await page.locator('.end-screen').waitFor();
+        // The first win at IX lights the nine fires. Any leaf lies over the record until it is put away.
+        const leaf = page.locator('dialog.secret-leaf');
+        if (degree === 9) {
+          await leaf.waitFor();
+          assert.equal(await leaf.locator('h2').textContent(), 'The nine fires');
+        }
+        while (await leaf.count()) await leaf.locator('button').click();
         await act('record-open');
       }
       // Early input during the Workshop transition used to shift the
