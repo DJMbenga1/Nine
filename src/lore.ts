@@ -614,6 +614,9 @@ export const PLATE_NOTES: Partial<Record<OmenId, string>> = {
   'eclipse': '~~Triple.~~ Onyx gives no bonus.',
   'dissonance': '~~Echo.~~ No second score.',
   'alchemists-folly': '~~Gold by morning.~~ Very hot pebbles.',
+  'afterimage': 'Half now. Half across.',
+  'borrowed-shelf': '~~Lost.~~ Lent.',
+  'unfinished-figure': 'Three lines, and one through them.',
 };
 
 /** Whose hand a note in the Codex's margin is in. Three unsigned copyists, each in an ink of their own, and the Shopkeeper. */

@@ -104,7 +104,8 @@ import type {
   TransmuteOffer,
 } from './types';
 
-import { openingTarget, sealSize, validDegree } from './degrees';
+import { sealSize, validDegree } from './degrees';
+import { afterimageOf, figureOf, loanOf, targetNow, type SecretOmen } from './ash';
 
 const COLORS: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
@@ -118,6 +119,8 @@ export interface RunOptions {
   challenges?: boolean;
   /** The Shopkeeper offers Reservation in this Attempt. */
   reservation?: boolean;
+  /** One of the three uncounted Omens, asked to the Ninth. */
+  invited?: SecretOmen;
   /** Deal only from these wares. Everything when left out. */
   pool?: Pool;
 }
@@ -132,6 +135,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   const challenge: ChallengeState = {
     enabled: options.challenges ?? true,
     schedule: [null, null, null],
+    ...(options.invited ? { invited: options.invited } : {}),
     pale: 'gold',
     revealed: [],
     overcome: [],
@@ -252,7 +256,22 @@ export function measureOf(state: GameState): MeasureChallenge | null {
 
 /** What the Measure's Omens silence. */
 export function suppressionOfState(state: GameState) {
-  return suppressionFor(measureOf(state));
+  const rules = suppressionFor(measureOf(state));
+  // The Borrowed Shelf is as good as The Hollow until the first relic comes back.
+  return rules.lent && !state.memory.returned?.length ? { ...rules, relics: true } : rules;
+}
+
+/** The rack as it stands: under The Borrowed Shelf, only what has been returned. */
+function rackNow(state: GameState): RelicId[] {
+  if (!suppressionFor(measureOf(state)).lent || state.phase !== 'playing') return state.relics;
+  return state.relics.filter((id) => state.memory.returned?.includes(id));
+}
+
+/** The Borrowed Shelf: bring one relic back, once for each formation that has scored this Measure. */
+export function returnRelic(state: GameState, id: RelicId): GameState | null {
+  const loan = loanOf(state);
+  if (state.phase !== 'playing' || !loan?.owed || !state.relics.includes(id) || loan.back.includes(id)) return null;
+  return { ...state, memory: { ...state.memory, returned: [...loan.back, id] } };
 }
 
 /** Continuous board rules stay in force even when a relic has a scoring effect. */
@@ -265,7 +284,8 @@ export function activeRelics(state: GameState): RelicId[] {
   const rules = suppressionOfState(state);
   if (rules.relics) return [];
   const spent = state.memory.relicsSpent;
-  return rules.relicsOnce && spent?.length ? state.relics.filter((id) => !spent.includes(id)) : state.relics;
+  const rack = rackNow(state);
+  return rules.relicsOnce && spent?.length ? rack.filter((id) => !spent.includes(id)) : rack;
 }
 
 function spendRelicTriggers(state: GameState, relics: readonly RelicId[]): GameState {
@@ -276,9 +296,9 @@ function spendRelicTriggers(state: GameState, relics: readonly RelicId[]): GameS
 
 /** Previously earned permanent bonuses continue to score after their growth trigger is spent. */
 function scoringRelics(state: GameState): RelicId[] {
-  if (!suppressionOfState(state).relicsOnce) return state.relics;
+  if (!suppressionOfState(state).relicsOnce) return rackNow(state);
   const available = activeRelics(state);
-  return state.relics.filter((id) =>
+  return rackNow(state).filter((id) =>
     available.includes(id) || id === 'trinity' || id === 'the-palimpsest' || (state.relicGrowth?.[id] ?? 0) > 0,
   );
 }
@@ -418,7 +438,7 @@ function handLimits(relics: readonly RelicId[], rules: ReturnType<typeof suppres
 }
 
 export function handSize(state: GameState): number {
-  return handLimits(state.relics, suppressionOfState(state)).capacity;
+  return handLimits(rackNow(state), suppressionOfState(state)).capacity;
 }
 
 /** Points that cannot be occupied right now. */
@@ -646,7 +666,7 @@ function opposite(state: GameState, from: number, to: number): boolean {
 
 /** Like gliding, flight is passive. The Closed Eye can spend the bonus, but not the reach. */
 function canFly(state: GameState): boolean {
-  return state.relics.includes('the-winged-sandals') && !suppressionOfState(state).relics
+  return rackNow(state).includes('the-winged-sandals') && !suppressionOfState(state).relics
     && allStones(state).length <= FLIGHT_LIMIT;
 }
 
@@ -869,7 +889,8 @@ export function moveReach(state: GameState, from: number): number[] {
     const reachable = flying ? !state.board[pos] : hub(state, from, pos);
     if (reachable && !closed.has(pos) && !far.includes(pos) && !isSevered(measure, from, pos)) far.push(pos);
   }
-  if (state.relics.includes('springboard') || state.relics.includes('secret-passage') || (copies(state.relics, 'ferryman') > (state.memory.crossingSpentUses ?? Number(!!state.memory.crossingSpent)))) {
+  const rack = rackNow(state);
+  if (rack.includes('springboard') || rack.includes('secret-passage') || (copies(rack, 'ferryman') > (state.memory.crossingSpentUses ?? Number(!!state.memory.crossingSpent)))) {
     for (let pos = 0; pos < state.board.length; pos++) {
       if (!closed.has(pos) && !far.includes(pos) && passage(state, from, pos) && !isSevered(measure, from, pos)) far.push(pos);
     }
@@ -889,7 +910,7 @@ export function moveRefusals(state: GameState, from: number): { pos: number; tex
 export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];
   if (!stone) return false;
-  if (!suppressionOfState(state).relics && hasRelic(state.relics, 'traveler')) return true;
+  if (!suppressionOfState(state).relics && hasRelic(rackNow(state), 'traveler')) return true;
   return activeNature(state, from, 'void');
 }
 
@@ -1089,7 +1110,7 @@ function colorWilds(state: GameState, board: readonly (Stone | null)[], hand: re
 }
 
 function brushWilds(state: GameState): readonly string[] {
-  return !suppressionOfState(state).relics && state.relics.includes('the-limners-brush') ? state.memory.brushed ?? [] : [];
+  return !suppressionOfState(state).relics && rackNow(state).includes('the-limners-brush') ? state.memory.brushed ?? [] : [];
 }
 
 // The Prism and Brush grant wildness by identity. The Veil depends on the current color.
@@ -2239,7 +2260,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
       : state.challenge.revealed,
     extraRelics: 0,
   };
-  const rules = suppressionFor(prepared);
+  const rules = openingRules(prepared);
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const { capacity, hold } = handLimits(state.relics, rules);
@@ -2258,7 +2279,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const almanac = Math.min(MOON_CHARGES, copies(relics, 'the-moon-almanac'));
   const moon = almanac ? Object.fromEntries(everything.filter(stone => intrinsicOf(stone) === 'moonstone').map(stone => [stone.id, almanac])) : undefined;
   const actions = Math.max(1, extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) - Number((state.degree ?? 0) >= 12 && state.round === 8) + (rules.relics ? 0 : dividend) + rules.actions);
-  const targetExact = openingTarget(state.round, state.degree);
+  const targetExact = targetNow({ ...state, challenge }, []);
   const auspices = drawAuspices({
     degree: state.degree,
     seed: state.seed,
@@ -2339,7 +2360,7 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   const option = plan.options[plan.chosen];
   if (!option) return null;
   const prepared = state.challenge.upcoming?.round === state.round ? state.challenge.upcoming : challengeFor(state, state.round);
-  const rules = suppressionFor(prepared);
+  const rules = openingRules(prepared);
   if (rules.relics) return null;
   const stones = option.stoneIds.map((id) => everything.find((stone) => stone.id === id));
   if (stones.some((stone) => !stone)) return null;
@@ -2370,6 +2391,12 @@ function livingWithout(plan: LivingBoard, id: string): LivingBoard {
   return { ...plan, options, chosen };
 }
 
+/** What the Omens silence as a Measure opens, when nothing has yet come back to The Borrowed Shelf. */
+function openingRules(prepared: MeasureChallenge) {
+  const rules = suppressionFor(prepared);
+  return rules.lent ? { ...rules, relics: true } : rules;
+}
+
 function jasperIds(pool: readonly Stone[], rules: ReturnType<typeof suppressionFor>): string[] {
   return pool.filter(s => hasEnhancement(s, 'jasper') && (!rules.inscriptions || hasEnhancement(s, 'hematite'))).map(s => s.id);
 }
@@ -2387,7 +2414,7 @@ export function openingReserved(state: GameState): Stone[] {
   const next = { ...state, round, endless: state.endless || round > 9 };
   const living = state.phase === 'shop' ? livingStart(next, everything) : null;
   const prepared = state.challenge.upcoming?.round === round ? state.challenge.upcoming : challengeFor(next, round);
-  const rules = suppressionFor(prepared);
+  const rules = openingRules(prepared);
   reserved.push(...jasperIds(everything, rules));
   const available = everything.filter(s => reserved.includes(s.id) && !living?.ids.includes(s.id));
   const { hold } = handLimits(state.relics, rules);
@@ -4088,8 +4115,10 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   }
   const scored = exactAdd(state.scoreExact || state.score, score.exact || score.points);
   const run = exactAdd(state.runExact || state.runScore, score.exact || score.points);
-  const lowered = lines.size > state.scoredLines.length && sealSize(state.round, state.degree)
-    ? openingTarget(state.round, state.degree, lines.size) : null;
+  // Only a Seal or The Unfinished Figure lowers a target once the Measure is open.
+  const falls = sealSize(state.round, state.degree) || figureOf(state, []);
+  const now = falls && lines.size > state.scoredLines.length ? targetNow(state, [...lines]) : null;
+  const lowered = now && toBig(now) < toBig(state.targetExact || state.target) ? now : null;
   return {
     ...next,
     memory: remembered,
@@ -4443,6 +4472,7 @@ function scoreQuery(
     scoredLines: state.scoredLines,
     replayedLines: memory.replayedLines,
     relics: scoringRelics(state),
+    afterimage: afterimageOf(state),
     relicsSpent: suppressionOfState(state).relicsOnce ? memory.relicsSpent : undefined,
     millUpgrade: state.millUpgrade,
     firstMillScored: state.firstMillScored,
@@ -4504,8 +4534,8 @@ function scoreQuery(
         dormant: measure.dormant,
         insulated: measure.insulated,
         stain: measure.stained ?? [],
-        ...(state.relics.includes('the-empty-seat') ? { closed: [...closedPoints(measure, natural)] } : {}),
-        ...(state.relics.includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
+        ...(rackNow(state).includes('the-empty-seat') ? { closed: [...closedPoints(measure, natural)] } : {}),
+        ...(rackNow(state).includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
       }
       : undefined,
     auspices: awake(state.auspices, activeRelics(state).includes('the-second-sun')),
@@ -4779,6 +4809,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
     } : {}),
     ...(after.testament ? { testament: after.testament } : {}),
     ...(after.lastDirect ? { lastDirect: after.lastDirect } : {}),
+    ...(after.afterimage ? { afterimage: after.afterimage } : {}),
     ...(after.lastLineColor ? { lastLineColor: after.lastLineColor } : {}),
     ...(after.dismantled ? { dismantled: after.dismantled } : {}),
     ...(after.ashen ? { used: [...(memory.used ?? []), 'the-ashen-coin' as const] } : {}),

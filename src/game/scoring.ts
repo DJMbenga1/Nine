@@ -6,6 +6,7 @@ import { censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature } from './defs';
 import { balanceBonus, emptyPulse } from './instruments';
 import { INTRINSIC_DEFS, PEARL_GROWTH, innateAbility, intrinsicOf, moonFactor, readingOrder } from './intrinsic';
+import { settleAfterimage } from './ash';
 import { NO_SUPPRESSION, OMEN_DEFS } from './omens';
 import { pack, publish, toBig } from './points';
 import type {
@@ -58,6 +59,8 @@ export interface ScoreChallenge {
 }
 
 export interface ScoreQuery {
+  /** The Afterimage: what is written on each line. Missing when the Omen is not here. */
+  afterimage?: Readonly<Record<number, string>>;
   /** Trigger bonuses spent under The Closed Eye. Their continuous rules still count. */
   relicsSpent?: readonly RelicId[];
   rollSeed?: number;
@@ -539,6 +542,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
 
   const funeral = funeralBoost(query);
   const millExacts: bigint[] = [];
+  /** The Afterimage's half of each direct mill, for the line opposite. */
+  const withheld: { millId: number; withheld: bigint }[] = [];
   const shape = shapeOf(query, formed, previous, geometry);
   const touch = (a: number, b: number) => touches(query, a, b);
   // The Tripod reads the standing shape even when the pair earns no board bonus.
@@ -828,6 +833,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       totalExact = halve(totalExact);
       penalties.push('The Empty Seat ×½');
     }
+    if (query.afterimage && !query.replay && oppositeMill(geometry, millId) !== undefined) {
+      const paid = halve(totalExact);
+      withheld.push({ millId, withheld: totalExact - paid });
+      totalExact = paid;
+      penalties.push(`${OMEN_DEFS.afterimage.name} ×½`);
+    } else if (query.afterimage && !query.replay) withheld.push({ millId, withheld: 0n });
     millExacts.push(totalExact);
 
     money.push(...activated.money);
@@ -1076,6 +1087,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
   const pact = spectrumPact(query, achievements, relics);
+  const image = query.afterimage && withheld.length ? settleAfterimage(query.afterimage, geometry, withheld) : null;
+  if (image && image.collected > 0n) {
+    const { n, exact } = pack(image.collected);
+    bonuses.push({ label: OMEN_DEFS.afterimage.name, amount: n, exact });
+  }
 
 
   for (const boon of boons) {
@@ -1275,6 +1291,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       relics.add('the-undertow');
     }
   }
+  if (image) aftermath.afterimage = image.next;
   if (lastDirect) aftermath.lastDirect = lastDirect;
   if (mills.length && hasRelic(query.relics, 'the-philosophers-stone')) {
     const colors = { ...query.lastLineColor };

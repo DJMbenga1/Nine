@@ -1,3 +1,5 @@
+import { ASH_NOTES } from './ashNotes';
+import { tenthFinds } from './tenthInk';
 import { rarityMark, roman } from './art';
 import { egCodexFist } from './art/engraved/plates/codex';
 import { printerEye } from './art/binding';
@@ -167,10 +169,18 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
       <div class="f-large">${e.art ? atlas(e) : twig}</div>
       <h3>${e.name}</h3>${line ? `<small>${line}</small>` : ''}
       <p>${e.rule}</p>${e.act ? `<button data-act="${e.act.act}">${e.act.words}</button>` : ''}${e.note ? `<blockquote>${words(e.note)}</blockquote>` : ''}
-      ${margin(e)}${ownNote(e)}${markKey(e)}${key === 'formations' ? '' : intro(key)}
+      ${margin(e)}${ashNote(e.name)}${ownNote(e)}${markKey(e)}${key === 'formations' ? '' : intro(key)}
     </div>`;
   }
+  /** A line in ash. Hidden by the styles until ash sight is on, so it can be turned on and off with the page open. */
+  function ashNote(name: string) {
+    return tenthFinds().ink && ASH_NOTES[name] ? `<aside class="f-note f-ash">${ASH_NOTES[name]}</aside>` : '';
+  }
   function corner(e: Entry) {
+    const ash = tenthFinds().ink && ASH_NOTES[e.name] ? '<em class="f-tick f-ash" title="Something is written here in ash">x</em>' : '';
+    return ash + inked(e);
+  }
+  function inked(e: Entry) {
     const hand = markFor(place(e));
     return hand ? `<em class="f-tick f-${hand}">${handMark(hand, `In its margin, ${markWords(hand)}:`)}</em>` : '';
   }

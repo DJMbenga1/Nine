@@ -75,6 +75,7 @@ const SET: Partial<Record<OmenId, { width: number; struck: [number, number][] }>
   'eclipse': { width: 67.23, struck: [[0, 14.78]] },
   'dissonance': { width: 57.14, struck: [[0, 13.97]] },
   'alchemists-folly': { width: 85.67, struck: [[0, 41.62]] },
+  'borrowed-shelf': { width: 26.77, struck: [[0, 12.19]] },
 };
 
 /** A note's strikes against the words they strike: each should start a pen's overhang before its word and end one after. */

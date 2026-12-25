@@ -12,7 +12,10 @@ import { noteStars } from './constellation';
 import { FORMATION_IDS } from './game/defs';
 import './compact.css';
 import './stone-ui.css';
-import { bargainReady } from './game/game';
+import { afterimageOf, figureOf as ashFigure, loanOf } from './game/ash';
+import { noteBeyond, tenthFinds } from './tenthInk';
+import { showSightOnRoot } from './tenthView';
+import { bargainReady, returnRelic } from './game/game';
 import { copies, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
@@ -416,6 +419,7 @@ const voice = createVoice();
 installTextures();
 // The table's look (src/look.ts): the new one unless `?look=old` asked for the earlier.
 if (LOOK_NEW) document.documentElement.classList.add('look-new');
+showSightOnRoot();
 // The engraved edition (src/edition.ts) prints every surface, rule and drawing as an engraving.
 if (ENGRAVED) installEngraving();
 
@@ -662,6 +666,14 @@ const view = createView(app, {
     if (session.caseOpen) sound.setDown();
     session.caseOpen = false;
     paint();
+  },
+  returnRelic(id) {
+    if (!session.game || session.animating) return;
+    const next = returnRelic(session.game, id);
+    if (!next) return;
+    sound.setDown();
+    if (!loanOf(next)?.owed) session.caseOpen = false;
+    adopt(next);
   },
   setFullscreen(on) {
     desktop()?.setFullscreen(on);
@@ -1198,6 +1210,7 @@ const view = createView(app, {
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
+    noteBeyond();
     // The next closing record has later Measures in its notes, not yet copied.
     playlogRecord++;
     playlogCopied = 'ready';
@@ -1707,7 +1720,7 @@ function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
-    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open });
+    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, ...(tenthFinds().invited ? { invited: tenthFinds().invited! } : {}) });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
@@ -3871,6 +3884,9 @@ function present(): Model {
     startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],
     relicsSpent: game?.phase === 'playing' ? game.memory.relicsSpent : undefined,
+    loan: game?.phase === 'playing' && !kept ? loanOf(game) : undefined,
+    figure: game?.phase === 'playing' && !kept ? ashFigure(game, game.scoredLines) : undefined,
+    afterimage: game?.phase === 'playing' && !kept ? afterimageOf(game) : undefined,
     millUpgrade: game?.millUpgrade ?? 0,
     engravings: game?.engravings ?? emptyEngravings(geometry()),
     contrastColors: game?.memory.seal,
@@ -4488,7 +4504,7 @@ function forecastOf(score: ActionScore, game: GameState, pos: number, step: Fore
   const target = toBig(projected || game.targetExact || game.target);
   const level = readAction(score, { target, recent: session.recentShares }).level;
   const names = forecastLabel(score, game, step).split('\n').filter(Boolean);
-  if (projected && target < toBig(game.targetExact)) names.push(`Seal · Target falls to ${formatPoints(projected)}`);
+  if (projected && target < toBig(game.targetExact)) names.push(`${ashFigure(game, game.scoredLines) ? 'Target' : 'Seal · Target'} falls to ${formatPoints(projected)}`);
   // A notable action names itself first, drawn as a heading, instead of in the list below it; the
   // mastery, bonus and breakthrough it is played at stay in the list.
   const headline = level >= 4 && names.length ? names[0].split(' · ')[0] : null;

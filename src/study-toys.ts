@@ -12,6 +12,8 @@ import { portraitButton, pressPortrait } from './automatonView';
 import { showSky, skyWords, turnSky } from './constellationView';
 import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { motionStill } from './settings';
+import { PICTURE_LINE, needs, putRight, stonesRight, takeThing, tenthFinds, tenthStage, type Difference } from './tenthInk';
+import { dressStudy, moveMoth, room as shared, standAngle, tenthButton, tenthHands, toggleSight, type Reach } from './tenthView';
 
 /**
  * The study behind the main menu answers the hand. A press on the window sends a star falling past it
@@ -45,11 +47,36 @@ const kept = {
   /** Times the jar of stones has been shaken. */
   shakes: 0,
   answered: new Set<string>(),
+  /** The room has been laid out as the picture has it so far, since the game was opened. */
+  matched: false,
 };
 
 /** The stones as they now stand on the old board. */
 export function studyLayout(): StudyStone[] {
+  matchPicture();
   return [...kept.stones];
+}
+
+/**
+ * While the picture under the study is being matched (tenthInk.ts), whatever has been put right is found as
+ * it was left, even after the game has been closed.
+ */
+function matchPicture(): void {
+  if (tenthStage() !== 'picture' || kept.matched) return;
+  kept.matched = true;
+  const { right } = tenthFinds();
+  if (right.includes('glass') && kept.turns % 2 === 0) kept.turns += 1;
+  if (right.includes('book')) kept.upright = true;
+  if (!right.includes('stones') || stonesRight(kept.stones)) return;
+  for (const point of PICTURE_LINE) {
+    if (kept.stones.get(point) === 'blue') continue;
+    const from = [...kept.stones].find(([at, color]) => color === 'blue' && !(PICTURE_LINE as readonly number[]).includes(at))?.[0];
+    const here = kept.stones.get(point);
+    if (from === undefined) return;
+    kept.stones.delete(from);
+    if (here) kept.stones.set(from, here);
+    kept.stones.set(point, 'blue');
+  }
 }
 
 /** Whether NINEFOLD was left lit. */
@@ -71,6 +98,7 @@ export function resetStudy(): void {
   kept.turns = 0;
   kept.shakes = 0;
   kept.answered.clear();
+  kept.matched = false;
 }
 
 /** Each letter of the sign lights this long after the one before it; the CSS keeps the same beat. */
@@ -271,6 +299,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
       if (mills) mills.innerHTML = studyMills(standingMills(kept.stones), fresh);
       if (fresh.length) later(() => play('mill'), 60);
       later(openStair, still() ? 0 : 420);
+      if (stonesRight(kept.stones)) match('stones');
       refreshHands();
     };
     if (still() || rx * rx + ry * ry < 4) {
@@ -382,6 +411,106 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     const words = turnSky(color, play);
     if (words) tell(words);
   };
+  /* ── the tenth ink ── */
+  const MATCHED: Record<Difference, string> = {
+    glass: 'The sand runs up to the top, and stays there.',
+    book: 'The leaning book stands, and does not lean back.',
+    stones: 'Three blue stones, where the picture has them.',
+    candle: 'The candle goes out. The room is no darker than it was.',
+    portrait: 'The portrait turns its face to the wall. Something is written on the back.',
+    bell: 'There is a fourth bell on the hook. It makes no sound at all.',
+    star: 'The star stops halfway down.',
+    rings: 'The rings close up into a single line.',
+    bottle: 'It is a small glass bottle, and it is empty. The label has a ten on it. The candle has lit itself again.',
+  };
+  /** A key on the picture, drawn again with the focus kept. */
+  const settle = () => {
+    dressStudy(svg);
+    const key = screen.querySelector<HTMLElement>('.tenth-key');
+    const focused = !!key && document.activeElement === key;
+    key?.remove();
+    screen.querySelector('.study-news')?.insertAdjacentHTML('beforebegin', tenthButton());
+    if (focused) screen.querySelector<HTMLElement>('.tenth-key')?.focus({ preventScroll: true });
+    refreshHands();
+  };
+  /** Something in the room is now as the picture has it. */
+  const match = (id: Difference): boolean => {
+    if (!putRight(id)) return false;
+    later(() => play('chime'), 260);
+    settle();
+    const { right } = tenthFinds();
+    tell(`${MATCHED[id]}${right.length === 8 ? ' That is eight. There is something behind the inkwell.' : right.length === 9 ? '' : ` ${right.length} of 9.`}`);
+    return true;
+  };
+  /** The candle, the bottle and the feather once the ink is being made. True when that was the answer. */
+  const gather = (what: 'ash' | 'feather'): boolean => {
+    if (!takeThing(what)) return false;
+    play(what === 'ash' ? 'puff' : 'rustle');
+    settle();
+    tell(what === 'ash' ? 'You take a little ash from under the wick.' : 'You pick up the feather. The bird looks the other way.');
+    return true;
+  };
+  const bottle = () => {
+    if (match('bottle')) return;
+    if (tenthStage() === 'ink') tell(toggleSight(play));
+    else {
+      play('glass');
+      tell('It is empty. The picture has a back.');
+    }
+  };
+  const reach = (thing: Reach) => {
+    const toy = svg.querySelector<SVGGElement>(thing === 'book' ? '.study-book[data-book="6"]' : `[data-toy="${thing}"]`);
+    if (thing === 'candle') {
+      if (!gather('ash')) breathe(0, needs('candle'));
+    } else if (thing === 'window') lookOut();
+    else if (thing === 'armillary') spinRings();
+    else if (thing === 'hourglass' && toy) turnHourglass(toy);
+    else if (thing === 'book' && leaner) pullBook(leaner);
+    else if (thing === 'portrait' && toy) touchFrame(toy);
+    else if (thing === 'hook') touchHook();
+    else if (thing === 'jar' && toy) shakeJar(toy);
+    else if (thing === 'bottle') bottle();
+    else if (thing === 'feather') gather('feather');
+  };
+  const touchHook = () => {
+    play('clink');
+    match('bell');
+  };
+  const lookOut = () => {
+    if (needs('star')) {
+      play('star');
+      match('star');
+      return;
+    }
+    if (allLit()) showSky(play);
+    else {
+      fallingStar();
+      if (skyFinds().stars.length) tell(skyWords());
+    }
+  };
+  const spinRings = () => {
+    if (needs('rings')) {
+      play('armillary');
+      match('rings');
+    } else spinArmillary();
+  };
+  const touchFrame = (toy: SVGGElement) => {
+    if (needs('portrait')) {
+      play('creak');
+      match('portrait');
+    } else if (!portrait()) answer(toy, 'creak');
+  };
+  // Things that already stood as the picture has them count as they are.
+  if (tenthStage() === 'picture') {
+    if (kept.turns % 2) putRight('glass');
+    if (kept.upright) putRight('book');
+    if (stonesRight(kept.stones)) putRight('stones');
+  }
+  later(() => settle(), 0);
+  dressStudy(svg);
+  shared.settle = () => { if (svg.isConnected) settle(); };
+  shared.reach = (thing) => { if (svg.isConnected) reach(thing); };
+
   const redrawDoor = () => {
     const old = svg.querySelector('.study-bells');
     if (old) old.outerHTML = studyBells(studyDoor());
@@ -456,7 +585,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     if (!hands) return;
     const focused = document.activeElement;
     const inside = hands.contains(focused);
-    const key = inside ? ['data-hand-quill', 'data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move'].find((name) => focused!.hasAttribute(name)) : undefined;
+    const key = inside ? ['data-hand-quill', 'data-hand-bell', 'data-hand-from', 'data-hand-to', 'data-hand-move', 'data-tenth-moth', 'data-reach'].find((name) => focused!.hasAttribute(name)) : undefined;
     const value = key && focused!.getAttribute(key);
     hands.outerHTML = studyHands(studyLayout());
     if (key) screen.querySelector<HTMLElement>(value ? `.study-hands [${key}="${value}"]` : `.study-hands [${key}]`)?.focus({ preventScroll: true });
@@ -465,7 +594,11 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
   screen.querySelector('.study-hands')?.parentElement?.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('.study-hands button, .quill-key');
     if (!button) return;
-    if (button.dataset.handPortrait !== undefined) portrait();
+    if (button.dataset.handPortrait !== undefined) {
+      const frame = svg.querySelector<SVGGElement>('[data-toy="portrait"]');
+      if (frame) touchFrame(frame);
+    } else if (button.dataset.tenthMoth !== undefined) tell(moveMoth(play));
+    else if (button.dataset.reach !== undefined) reach(screen.querySelector<HTMLSelectElement>('.study-hands [data-reach-for]')!.value as Reach);
     else if (button.dataset.handQuill !== undefined) {
       play('paper');
       dip();
@@ -503,22 +636,24 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     const toy = (event.target as Element).closest<SVGGElement>('[data-toy]');
     switch (toy?.dataset.toy) {
       case 'bell': ring(Number(toy.dataset.weight) as Bell['weight']); break;
-      case 'hook': play('clink'); break;
+      case 'hook': touchHook(); break;
+      case 'pale-moth': tell(moveMoth(play)); break;
+      case 'bottle': bottle(); break;
+      case 'feather': gather('feather'); break;
       case 'window':
-        if (allLit()) showSky(play);
-        else {
-          fallingStar();
-          if (skyFinds().stars.length) tell(skyWords());
-        }
+        lookOut();
         break;
-      case 'candle': breathe(toStage(event).x); break;
+      case 'candle':
+        if (tenthStage() === 'moth') screen.querySelector<HTMLElement>('[data-act="tenth-moth"]')?.click();
+        else if (!gather('ash')) breathe(toStage(event).x);
+        break;
       case 'book': pullBook(toy); break;
       case 'hourglass': turnHourglass(toy); break;
-      case 'armillary': spinArmillary(); break;
+      case 'armillary': spinRings(); break;
       case 'jar': shakeJar(toy); break;
       case 'vine': answer(toy, 'leaf'); break;
       case 'portrait':
-        if (!portrait()) answer(toy, 'creak');
+        touchFrame(toy);
         break;
       case 'stack': answer(toy, 'squeak'); break;
       case 'skull': answer(toy, 'chatter'); break;
@@ -575,13 +710,14 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
 
   /* ── the candle ── */
   let breaths: number[] = [];
-  const breathe = (x: number) => {
+  const breathe = (x: number, out = false) => {
     const now = performance.now();
     breaths = breaths.filter((t) => now - t < 1800);
     breaths.push(now);
-    const gutter = breaths.length >= 3;
+    const gutter = out || breaths.length >= 3;
     if (gutter) breaths = [];
     play(gutter ? 'gutter' : 'breath');
+    if (gutter && match('candle')) return;
     const gust = screen.querySelector<SVGGElement>('.flame-gust');
     const light = screen.querySelector<SVGElement>('.scene-light');
     const smoke = screen.querySelector<SVGPathElement>('.flame-smoke');
@@ -657,6 +793,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     const deg = standAngle(el);
     kept.upright = !kept.upright;
     el.style.transform = kept.upright ? `skewX(${deg}deg)` : '';
+    if (kept.upright) match('book');
     if (kept.upright) play('book');
     else later(() => play('lean'), still() ? 0 : 260);
     if (still()) return;
@@ -693,6 +830,7 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     // A press while it is still turning is let go, as a book's is: a new turn would snap it half round.
     if (!still() && el.getAnimations().some((a) => a.playState === 'running')) return;
     kept.turns += 1;
+    if (kept.turns % 2) match('glass');
     play('hourglass');
     const was = (kept.turns - 1) * 180;
     el.style.transform = `rotate(${was + 180}deg)`;
@@ -752,9 +890,4 @@ export function wireStudy(screen: HTMLElement, play: Play): void {
     if (still()) return;
     el.animate(eased([0, -3, 3, -2, 2, -1, 0].map((deg) => ({ transform: `rotate(${deg}deg)` }))), { duration: 440 });
   };
-}
-
-/** The shear that stands the leaning book upright: its top is set back over its foot. */
-function standAngle(book: SVGGElement): number {
-  return (Math.atan(Number(book.dataset.lean) / Number(book.dataset.h)) * 180) / Math.PI;
 }

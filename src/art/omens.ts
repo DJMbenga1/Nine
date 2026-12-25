@@ -202,6 +202,16 @@ const DRAW: Record<OmenId, (r: Rand) => string> = {
       <path class="o-faint" d="M10.5 28 C18 26 30 30 37.5 27"/>
       <path class="o-dark" d="${roughCircle(19, 35, 2.8, r, 0.1, 8)}${roughCircle(26, 36.5, 2.8, r, 0.1, 8)}${roughCircle(31, 33, 2.4, r, 0.1, 8)}"/>
       <path class="o-faint" d="${star(38, 9, 1.6)}${star(9, 12, 1.2)}"/>`,
+
+  /* ───────────── The three that are not counted ───────────── */
+  afterimage: (r) => `<path class="o-line" d="${roughPoly([{ x: 5, y: 12 }, { x: 20, y: 12 }, { x: 20, y: 36 }, { x: 5, y: 36 }], r, 0.2)}M12.5 12L12.5 36M5 24L20 24"/>
+      <path class="o-dark" d="${roughPoly([{ x: 28, y: 12 }, { x: 34.5, y: 12 }, { x: 34.5, y: 23 }, { x: 28, y: 23 }], r, 0.2)}${roughPoly([{ x: 36.5, y: 12 }, { x: 43, y: 12 }, { x: 43, y: 23 }, { x: 36.5, y: 23 }], r, 0.2)}${roughPoly([{ x: 28, y: 25 }, { x: 34.5, y: 25 }, { x: 34.5, y: 36 }, { x: 28, y: 36 }], r, 0.2)}${roughPoly([{ x: 36.5, y: 25 }, { x: 43, y: 25 }, { x: 43, y: 36 }, { x: 36.5, y: 36 }], r, 0.2)}"/>`,
+  'borrowed-shelf': (r) => `<path class="o-line" d="${roughLine(5, 22, 43, 22, r, 0.2, 3)}${roughLine(5, 42, 43, 42, r, 0.2, 3)}M5 5L5 42M43 5L43 42"/>
+      <path class="o-faint" d="M10 9L18 8L19 21L11 21ZM21 9L28 9L28 21L21 21ZM32 8L39 9L38 21L31 21ZM10 28L17 28L17 41L10 41ZM32 28L39 28L38 41L31 41Z"/>
+      <path class="o-dark" d="M21 41L20.500 32L22.500 30L22.500 27L26.500 27L26.500 30L28.500 32L28 41Z"/>`,
+  'unfinished-figure': (r) => `<path class="o-line" d="${roughLine(6, 9, 42, 9, r, 0.3, 3)}${roughLine(11, 23, 37, 23, r, 0.3, 3)}${roughLine(16, 37, 32, 37, r, 0.3, 3)}"/>
+      <path class="o-dark" d="${[[6, 9], [42, 9], [11, 23], [37, 23], [16, 37], [32, 37]].map(([x, y]) => roughCircle(x, y, 1.900, r, 0.1, 7)).join('')}"/>
+      <path class="o-faint" d="M24 9L24 37" stroke-dasharray="2 2.600"/>`,
 };
 
 export function omenGlyph(id: OmenId): string {

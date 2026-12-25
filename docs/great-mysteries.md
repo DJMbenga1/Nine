@@ -3,8 +3,8 @@
 Planned backward from the final puzzle, so that every step uses something the player was shown earlier.
 This is a design document and it gives everything away.
 
-**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation, The Sleeping Automaton and The Other Practitioner, open
-to everyone. The last two open The Firmament and The Scribe. To try either without finding it, add `?found` to
+**Built now:** The Fourth Bell, The Three Copyists, The Missing Constellation, The Sleeping Automaton, The Other Practitioner and
+The Tenth Ink, open to everyone. The third and fourth open The Firmament and The Scribe. To try either without finding it, add `?found` to
 the address and both appear in the cabinet. **Everything else here is a plan.** The mystery relics (The Black Key, The Unclosed
 Door and the rest) already exist as ordinary relics; nothing locks them yet.
 
@@ -292,6 +292,31 @@ back in. Its plate shows a full shelf of paper slips and one relic.
 **Leads to:** ash ink for the Scribe, and ash that does not fade. **Changes:** ash sight and three secret
 Final Omens, which come only when invited.
 
+**As built.**
+
+- It begins once an Attempt has been carried on Beyond the Ninth and the room downstairs is open. The moth
+  leaves the candle and sits by the Codex, the window or the portrait. Touching it opens the paper there, and
+  the candle is moved over it by hand or with the arrow keys. The three drawings show the three plates' subjects.
+- The plates lie on the examination table from then on. None has to have been met. The sun turns in eighths, and
+  the page says what its light falls on.
+- The nine differences: the hourglass, the leaning book, three stones, the candle, the portrait, the fourth
+  bell, a star, the armillary's rings, and the bottle, which is there only after the other eight. A key in the
+  picture reaches for the same things, for the keyboard and for a phone too narrow to show the whole room.
+- The order for the still is on the back of the picture: what the candle leaves, what he keeps in his saucer,
+  what the bird will not miss. A wrong order costs nothing.
+- Ash sight can be turned off and on in the study. It shows the notes in the Codex, the backs of the three
+  plates, the things in the study that never went away, and eight people behind the Shopkeeper.
+- **The Afterimage.** A direct mill scores half. The rest is written on the opposite line, and the next direct
+  mill there collects it. What is not collected by the end of the Measure is lost. A line with no opposite scores in full.
+- **The Borrowed Shelf.** Every relic is out on loan. The first time each formation scores, the player may bring
+  one back, whenever they like. It works from the next action.
+- **The Unfinished Figure.** The target is half as high again, and three lines are drawn on the board. A direct
+  mill on one lowers it by a sixth. After the third a last line is drawn, through all three, and a mill there,
+  even an earlier one, lowers it by a sixth more. On The Ascetic the last line can meet only two of them.
+- They are in no pool and are not counted among the twenty-nine. The player asks for one, and it is the Final
+  Omen of every Attempt begun after that until they ask it not to be. Degree XVIII still adds its second.
+- The tablet with the tenth board is left for The Last School.
+
 ## VII. The Last School
 
 With all six found and the ninth page of the drawer read, the tablet with the tenth square can be lifted
@@ -320,10 +345,10 @@ the dust. **The Nine Fires** lights them, one Measure each, and so finishes the 
 | 11 | The Alchemist | Correspondence | **Built** |
 | 12 | The Blue Pencil | Correspondence | **Built** |
 | 13 | The Shopkeeper, as a partner | Correspondence, very late | **Built** |
-| 14 | Ash Sight | The Tenth Ink | Planned |
-| 15 | The Afterimage | The Tenth Ink | Planned |
-| 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | Planned |
-| 17 | The Unfinished Figure | The Tenth Ink | Planned |
+| 14 | Ash Sight | The Tenth Ink | **Built** |
+| 15 | The Afterimage | The Tenth Ink | **Built** |
+| 16 | The Borrowed Shelf (was The Empty Library) | The Tenth Ink | **Built** |
+| 17 | The Unfinished Figure | The Tenth Ink | **Built** |
 | 18 | Measure Replays | The Sleeping Automaton | **Built** |
 | 19 | The Last School | The final puzzle | Planned |
 | 20 | The Composition Table | The Last School | Planned |
@@ -367,4 +392,4 @@ A person who does should get more from it. That has not been tested with people.
 2. The Fourth Bell and the examination table, since four of the others end there.
 3. The Sleeping Automaton, whose reward is already built. The Missing Constellation is done.
 4. The Three Copyists, then The Other Practitioner, which depends on it. Both are done.
-5. The Tenth Ink, then The Last School.
+5. The Tenth Ink, which is done, then The Last School.

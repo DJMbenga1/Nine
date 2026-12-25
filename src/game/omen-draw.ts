@@ -2,7 +2,7 @@ import { behaviour, buildSignals, collection, relevance } from './affinity';
 import { omensAt, STREAM, streamOf, tierAt } from './challenge';
 import { enhancementsOf } from './defs';
 import { intrinsicOf } from './intrinsic';
-import { COMBINED_OMENS, OMEN_POOLS, PALE_TYPES } from './omens';
+import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES } from './omens';
 import { nextRng } from './rng';
 import type { GameState, IntrinsicId, OmenId, Rng, Stone, TagWeights } from './types';
 
@@ -89,6 +89,7 @@ export function lockOmen(state: GameState, round: number): GameState {
     && ((id !== 'pale-stone' && id !== 'black-sun') || palePool.length > 0)
     && (id !== 'erasure' || hasInscriptions)
     && (id !== 'unwritten' || hasEngravings);
+  const invited = round === 9 ? challenge.invited : undefined;
   const pool = OMEN_POOLS[tier].filter(eligible);
   const strength = tier === 'lesser' ? 0.75 : tier === 'greater' ? 3 : 6;
   // Single-achievement counters can matter greatly, but need evidence of that achievement.
@@ -96,10 +97,11 @@ export function lockOmen(state: GameState, round: number): GameState {
   const rng = streamOf(seed, STREAM.schedule, round);
   const paired = round === 9 ? (state.degree ?? 0) >= 18
     : challenge.combinedFrom != null && round > 9 && round >= challenge.combinedFrom;
-  const pairs = paired
+  const pairs = paired && !invited
     ? COMBINED_OMENS.filter((pair) => pair.every(eligible))
     : [];
-  const omens = pairs.length
+  const omens = invited ? [invited, ...(paired ? [choose(pool.filter((id) => invited !== 'borrowed-shelf' || !OMEN_DEFS[id].rules.relics), weight, rng)] : [])]
+    : pairs.length
     ? [...choose(pairs, (pair) => 1 + strength * Math.max(...pair.map(fit)), rng)]
     : [choose(pool, weight, rng)];
 

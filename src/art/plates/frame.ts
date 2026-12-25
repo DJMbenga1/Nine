@@ -146,9 +146,10 @@ export function leaf(def: PlateDef, plateNo: number, note: string | undefined, l
   const picture = def.draw(r, accent);
   const over = def.over ? `<g class="plate-over">${def.over(r, accent)}</g>` : '';
   const pencil = def.pencil ? `<g class="plate-pencil">${def.pencil(r, accent)}</g>` : '';
-  const no = `Pl. ${numeral(plateNo)}.`;
+  // Three plates were never numbered (./uncounted.ts).
+  const no = plateNo > 0 ? `Pl. ${numeral(plateNo)}.` : '';
   const n = def.note ?? {};
-  const noteMark = note ? marginNote(note, n.x ?? IMG.x + 2, n.y ?? IMG_B + 15, rand(plateNo * 13 + 5), { rotate: n.rotate, anchor: n.anchor, size: n.size }) : '';
+  const noteMark = note ? marginNote(note, n.x ?? IMG.x + 2, n.y ?? IMG_B + 15, rand(Math.abs(plateNo) * 13 + 5), { rotate: n.rotate, anchor: n.anchor, size: n.size }) : '';
   return `<svg class="${className}" viewBox="0 0 ${LEAF.w} ${LEAF.h}" role="img" aria-label="${esc(label)}" data-engraved="">
 <defs><clipPath id="§img"><rect x="${IMG.x}" y="${IMG.y}" width="${IMG.w}" height="${IMG.h}"/></clipPath></defs>
 <rect class="leaf" width="${LEAF.w}" height="${LEAF.h}" fill="${LEAF_PAPER}"/>

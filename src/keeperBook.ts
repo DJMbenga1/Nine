@@ -41,6 +41,9 @@ export const advice: Record<OmenId, string> = {
   eclipse: 'Look for a bonus to the whole mill. Individual stone multipliers fall to ×1.',
   dissonance: 'Favor flat points and direct mill multipliers. Neither a device nor a repeated hit can rescue a weak line.',
   'alchemists-folly': 'Count each stone from ten. Seek a mill multiplier or a formation you have mastered.',
+  afterimage: 'Work two opposite lines together. The second mill collects what the first one left.',
+  'borrowed-shelf': 'Score an easy formation first, and ask for the relic that makes the next one easier.',
+  'unfinished-figure': 'The three lines all meet a fourth. Build along that one, and you are part of the way on every other.',
 };
 
 export const leaves = [

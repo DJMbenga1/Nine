@@ -99,6 +99,9 @@ import { egKeeper, egWorkshopPlate, egWorkshopWindow } from './art/engraved/plat
 import { badge, degreeKey, degreeName, sealLabel, showDegrees, type DegreeDisplay } from './degreeView';
 import { bestMark } from './degrees';
 import { LAST_DEGREE, openingTarget, sealSize } from './game/degrees';
+import { figureTarget, type Figure, type Loan } from './game/ash';
+import { ashMarks, loanLine } from './ashTable';
+import { showMark, showOmens, showPicture, showStill, sightWords, tenthButton, tenthNews, toggleSight } from './tenthView';
 import { egPreparationPlate } from './art/engraved/plates/preparation';
 import { egRevealLeaf } from './art/engraved/plates/reveal';
 import { egRecordPlate } from './art/engraved/plates/record';
@@ -189,6 +192,12 @@ export interface RunStats {
 export interface Model {
   /** What is open to the player. Absent in the complete edition, where nothing is locked. */
   open?: Opened;
+  /** The Borrowed Shelf: what has come back, and how many may be chosen now. */
+  loan?: Loan;
+  /** The Unfinished Figure: its lines, and those drawn over. */
+  figure?: Figure;
+  /** The Afterimage: what is written on each line. */
+  afterimage?: Readonly<Record<number, string>>;
   parting?: string;
   finale?: Finale;
   degrees?: DegreeDisplay;
@@ -473,6 +482,8 @@ export interface Hooks {
   closeReckoning(): void;
   openCase(): void;
   closeCase(): void;
+  /** The Borrowed Shelf: bring one relic back. */
+  returnRelic(id: RelicId): void;
   setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
@@ -933,7 +944,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'sky-disc') showDisc(hooks.toy, () => hooks.chooseBoard('firmament'));
     else if (act === 'automaton') showAutomaton(hooks.toy, { blackKey: model.relics.includes('the-black-key'), workshop: model.phase === 'shop' });
     else if (act === 'measures') showMeasures(hooks.toy);
-    else if (act === 'record-back') showRecordBack(hooks.toy, model.boardId, model.strokes);
+    else if (act === 'tenth-moth') showMark(hooks.toy);
+    else if (act === 'tenth-picture') showPicture(hooks.toy);
+    else if (act === 'tenth-omens') showOmens(hooks.toy);
+    else if (act === 'tenth-sight') {
+      const words = toggleSight(hooks.toy);
+      const said = root.querySelector<HTMLElement>('.study-news');
+      if (said) said.textContent = words;
+      if (model.screen === 'codex') actEl.textContent = sightWords();
+    } else if (act === 'tenth-still') {
+      showStill(hooks.toy, () => {
+        if (model?.screen === 'downstairs') screen.innerHTML = downstairsMarkup(bellFinds().visits, counterState());
+      });
+    } else if (act === 'record-back') showRecordBack(hooks.toy, model.boardId, model.strokes);
     else if (act === 'letters') showLetters(hooks.toy);
     else if (act === 'other-counter') {
       const again = () => {
@@ -974,6 +997,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
     }
     else if (act === 'close-case') hooks.closeCase();
+    else if (act === 'return-relic') hooks.returnRelic(actEl.dataset.relic as RelicId);
     else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
@@ -1858,7 +1882,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         degree.dataset.stamp = stamp;
         degree.innerHTML = level ? sealLabel(next.round, level, lines) : '';
       }
-      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(openingTarget(next.round, level, lines + 1))}` : degreeName(level) + ' · Review rules';
+      degree.title = size ? `${degreeName(level)} · Seal ${roman(next.round / 3)} · ${Math.min(size, lines)} of ${size} distinct lines. ${lines >= size ? 'Seal broken.' : 'Next target ' + formatPoints(drawn(next, openingTarget(next.round, level, lines + 1)))}` : degreeName(level) + ' · Review rules';
       degree.setAttribute('aria-label', degree.title);
     }
     // The table is still visible as the Workshop fades in. Leave its lighting
@@ -3144,6 +3168,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const asleep = !!relicsQuiet(next);
     host.classList.toggle('inactive', asleep);
+    host.classList.toggle('owed', !!next.loan?.owed);
+    const loanKey = root.querySelector<HTMLElement>('#loan-key');
+    if (loanKey) {
+      const owed = !next.animating && next.loan?.owed ? next.loan.owed : 0;
+      const words = owed ? `Bring back ${owed === 1 ? 'a relic' : `${owed} relics`}` : '';
+      if (loanKey.textContent !== words) loanKey.textContent = words;
+      setHidden(loanKey, !owed);
+    }
     host.querySelectorAll<HTMLElement>('.medal[data-relic]').forEach((chip) => {
       const id = chip.dataset.relic as RelicId;
       const lit = next.flash.includes(id);
@@ -3152,6 +3184,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (major && !chip.classList.contains('major')) restart(chip, 'major');
       else if (!major) chip.classList.remove('major');
       chip.classList.toggle('flash', lit);
+      chip.classList.toggle('lent', !!next.loan && !next.loan.back.includes(id));
       chip.classList.toggle('foretold', !next.animating && next.foretold.includes(id));
     });
     // Progress on held relics: small stepped marks at the medallion's foot, never on the board.
@@ -3409,10 +3442,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateInk(next: Model) {
     const host = root.querySelector<HTMLElement>('#ink');
     if (!host) return;
-    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join() + `/${next.strokes.at(-1) ?? ''}`;
+    const key = next.ink.map((mark) => `${mark.pos}${mark.color}${mark.in}`).join() + next.memo.map((mark) => `${mark.index}${mark.pos}${mark.color}${mark.in}${mark.ticked ?? ''}`).join() + `/${next.strokes.at(-1) ?? ''}` + JSON.stringify([next.figure?.done, next.afterimage]);
     if (key === inkKey) return;
     inkKey = key;
-    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS) + strokeMarkup(next.phase === 'playing' ? next.strokes.at(-1) ?? null : null, geometry.points);
+    host.innerHTML = inkMarkup(next.ink, geometry.points) + memoMarkup(next.memo, geometry.points, STROKE_NUMERALS) + strokeMarkup(next.phase === 'playing' ? next.strokes.at(-1) ?? null : null, geometry.points)
+      + ashMarks(next.figure, next.afterimage, geometry);
   }
 
   let inversionKey = '';
@@ -3705,7 +3739,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     foot.classList.toggle('seal-foot', !!seal);
     if (seal) {
       const change = lines >= size ? 'Seal broken' :
-        'Next distinct line lowers target to ' + formatPoints(openingTarget(next.round, next.degrees?.level, lines + 1));
+        'Next distinct line lowers target to ' + formatPoints(drawn(next, openingTarget(next.round, next.degrees?.level, lines + 1)));
       const html = `<div><b>${name}</b><i>${points}</i></div><div><b>Seal ${roman(next.round / 3)}</b><i>${change}</i></div>`;
       if (foot.innerHTML !== html) foot.innerHTML = html;
       return;
@@ -3809,7 +3843,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.owed}` : ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -4974,8 +5008,9 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
     const held = !!host.closest('#relics');
     const note = held && model ? relicsQuiet(model) : null;
     const spent = held && model?.relicsSpent?.includes(id);
+    const lent = held && !!model?.loan && !model.loan.back.includes(id);
     const state = held
-      ? note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
+      ? lent ? ' · <span class="quiet-state">out on loan</span>' : note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
       : '';
     const progress = held && !note ? model?.relicMarks[id]?.note : null;
     return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model && !note ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
@@ -5157,7 +5192,7 @@ export function positionTip(model: Model, pos: number): string {
   const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
-  const secondSun = model.relics.includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
+  const secondSun = atWork(model).includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
   const favor = auspice
     ? `<p class="meta auspice-meta">${auspiceStanding(auspice, secondSun)}</p><p><b>${AUSPICE_DEFS[auspice.kind].name}.</b> ${AUSPICE_DEFS[auspice.kind].effect}</p>`
     : '';
@@ -5450,7 +5485,8 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
     ${quillButton()}
     ${skyButton()}
     ${portraitButton()}
-    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || skyNews()}</p>
+    ${tenthButton()}
+    <p class="study-news" role="status">${copyFinds().matched && !copyFinds().dipped ? 'The quill on the desk is dripping. Its ink is brown.' : portraitNews() || tenthNews() || skyNews()}</p>
   </div>`;
 }
 
@@ -5971,6 +6007,7 @@ function playMarkup(model: Model): string {
               <svg class="relic-lines" id="relic-lines" viewBox="0 0 100 100" aria-hidden="true"></svg>
               <div class="reflections" id="reflections" aria-hidden="true"></div>
               <div class="ink" id="ink" aria-hidden="true"></div>
+              <button type="button" class="loan-key" id="loan-key" data-act="case" aria-haspopup="dialog" hidden></button>
               <div class="pieces"></div>
               <div class="invert-ghosts" id="invert-ghosts" aria-hidden="true" hidden></div>
               <div class="turn-ghosts" id="turn-ghosts" aria-hidden="true" hidden></div>
@@ -6181,7 +6218,7 @@ function standingMills(model: Model, geometry: BoardGeometry): number[] {
   const stain = measure?.stained ?? [];
   const wilds = stain.length ? [...model.wilds, ...stainedWilds(model.board, stain)] : model.wilds;
   return completeMillIds(tintBoard(model.board, stain), rules.engravings ? undefined : model.engravings, geometry,
-    wilds, !rules.relics && model.relics.includes('trinity'),
+    wilds, !rules.relics && atWork(model).includes('trinity'),
     !rules.inscriptions, measure?.dormant);
 }
 
@@ -6416,6 +6453,12 @@ export function relicsQuiet(model: Pick<Model, 'phase' | 'challenge'>): string |
   return model.phase === 'playing' ? relicNote(model.challenge.measure) : null;
 }
 
+/** A target as The Unfinished Figure has it, when that is the Omen. */
+const drawn = (model: Pick<Model, 'figure'>, target: string): string => (model.figure ? figureTarget(target, model.figure.count) : target);
+
+/** The relics that can do anything now: all of them, or what The Borrowed Shelf has given back. */
+export const atWork = (model: Pick<Model, 'relics' | 'loan'>): readonly RelicId[] => (model.loan ? model.relics.filter((id) => model.loan!.back.includes(id)) : model.relics);
+
 /** The case, opened: every relic held, in the order it came, each with its rarity and state. */
 export function caseMarkup(model: Model): string {
   const quiet = relicsQuiet(model);
@@ -6428,12 +6471,14 @@ export function caseMarkup(model: Model): string {
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
-    return `<li class="case-entry${quiet ? ' quiet' : ''}" data-specimen="${id}">
+    const lent = !!model.loan && !model.loan.back.includes(id);
+    return `<li class="case-entry${quiet || lent ? ' quiet' : ''}" data-specimen="${id}">
       <span class="case-medal">${collectionMedal(id)}</span>
       <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}
         <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
         <p>${quiet ? def.effect : relicRule(id, model)}</p>
         ${progress ? `<p class="case-progress">${progress}</p>` : ''}
+        ${lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" data-act="return-relic" data-relic="${id}">Bring ${def.name} back</button>` : ''}` : ''}
         ${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}
         ${flavor(RELIC_FLAVOR[id])}
       </div>
@@ -6446,6 +6491,7 @@ export function caseMarkup(model: Model): string {
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
+    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
     ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
@@ -6794,7 +6840,7 @@ function standingOf(model: Model, id: FormationId): Standing {
     need: practiceNeeded(id),
     completions: model.formationCounts[id],
     // The Hollow silences the Corpus Hermeticum with every other relic.
-    rosetta: rosettaDoubles(model.relics, model.phase, model.challenge.measure, model.relicsSpent) ? copies(model.relics, 'the-rosetta-stone') : 0,
+    rosetta: rosettaDoubles(atWork(model), model.phase, model.challenge.measure, model.relicsSpent) ? copies(model.relics, 'the-rosetta-stone') : 0,
   };
 }
 
