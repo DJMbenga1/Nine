@@ -2710,6 +2710,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .wares { --art: clamp(80px, 13vw, 130px); }
   .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr); }
   .bonus-wares { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  /* The counter lies over the page's foot: what the keyboard comes to is brought up clear of it. */
+  .den :is(.ware-pick, .den-relics button, .ware-detail button) { scroll-margin-bottom: 84px; }
   .till {
     order: 4;
     position: sticky;
@@ -3158,14 +3160,15 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     left: 50%;
     translate: -50% -45%;
     width: max-content;
-    max-width: 86%;
+    /* As wide as the frame, so that two Omens keep to one line and off the board's points. */
+    max-width: 112%;
     display: grid;
     gap: 2px;
     padding: 4px 15px 5px;
     border: 3px double #c38f83;
     background: #2b1723;
     color: #f7dfca;
-    font: 400 clamp(13px, 2vmin, 19px) / 1.05 var(--display);
+    font: 400 min(clamp(13px, 2vmin, 19px), max(13px, var(--face) * 0.046)) / 1.05 var(--display);
     text-align: center;
     pointer-events: none;
   }

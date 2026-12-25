@@ -133,6 +133,10 @@
       width: calc(var(--trader-h) * .842);
       margin: 18px auto -8px max(4vw, calc(50% - 244px));
     }
+    /* He makes room for what is set apart, which would otherwise lie wholly under the counter. */
+    @media (min-width: 880px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+      :root.edition-engraved .den.staged:has(.den-bonus) .trader { --trader-h: clamp(110px, 100dvh - 654px, 192px); }
+    }
     :root.edition-engraved .den .speech {
       width: min(45vw, 260px);
       right: max(3vw, calc(50% - 244px));
@@ -670,6 +674,11 @@
   :root.edition-engraved .pegs .peg { width: 15px; height: 15px; }
   :root.edition-engraved .stage .hurry-hint { white-space: normal; width: 100%; text-align: center; }
   :root.edition-engraved .measure-record:not(.folded) { padding: 8px; }
+  /* Folded, it hangs under the frame, clear of the board, as far as the window lets it. */
+  @media (min-height: 561px) {
+    :root.edition-engraved .measure-record.folded { inset: min(100%, 100svh - 104px) 0 auto; place-items: start center; }
+    :root.edition-engraved .measure-record.folded .kept-slip { margin-top: 12px; transform: none; }
+  }
   :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) + 22px); padding: 10px 12px; }
   :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }
   :root.edition-engraved .kept-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

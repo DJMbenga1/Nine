@@ -140,3 +140,52 @@ describe('the documents', () => {
     expect(read('docs/ENGRAVED.md')).not.toContain('is not saved by either edition');
   });
 });
+
+describe('the Workshop and the board, where parts lay over each other', () => {
+  const plain = (file: string) => read(`src/${file}`).replace(/\/\*[\s\S]*?\*\//g, '');
+  const rooms = plain('workshops.css');
+  /** One rule's own number of pixels, from its last place in the sheet. */
+  const px = (selector: string, property: string) => {
+    const body = rooms.slice(rooms.lastIndexOf(`${selector} {`)).split('}')[0];
+    return Number(body.match(new RegExp(`[{;]\\s*${property}: (-?[\\d.]+)px`))?.[1]);
+  };
+
+  it('Orrery: what is set apart is not under the Measure’s card, the ware’s chart or his words', () => {
+    const list = '.den[data-theme="orrery"] .den-bonus';
+    const card = '.den[data-theme="orrery"] .omen-notice';
+    expect(px(list, 'left')).toBeGreaterThan(px(card, 'left') + px(card, 'width'));
+    const speech = '.den[data-theme="orrery"] .speech';
+    expect(px(list, 'left')).toBeGreaterThan(px(speech, 'left') + px(speech, 'max-width'));
+    expect(px(list, 'left') + px(list, 'width')).toBeLessThan(1440 - 40 - 384);
+    // It ends on the rail.
+    expect(px(list, 'top') + px(list, 'max-height')).toBeLessThanOrEqual(828);
+  });
+
+  it('Grimoire: the purse keeps its place beside the key that buys when there is a key to reserve', () => {
+    expect(rooms).toMatch(/\.den\[data-theme="grimoire"\] \.detail-buy \.ware-reserve \{ order: 1; \}/);
+  });
+
+  it('Séance: what is set apart ends before the board’s numbers', () => {
+    const art = read('src/art/workshops.ts');
+    const first = Number(art.match(/<text x="\$\{(\d+) \+ i \* 48\}" y="712"/)?.[1]);
+    const rule = Number(art.match(/M(\d+) 728 L\d+ 728/)?.[1]);
+    const list = '.den[data-theme="seance"] .den-bonus';
+    expect(px(list, 'left') + px(list, 'width')).toBeLessThan(Math.min(first - 10, rule));
+  });
+
+  it('narrow rooms: no inner frame across the words, and no round ends on several rows', () => {
+    const magus = rooms.match(/@media \(max-width: 1060px\) \{\s*\.den\[data-theme="automaton"\] \.notice-line[\s\S]*?\n {2}\}/)?.[0] ?? '';
+    expect(magus).toContain('.ware-detail::after { content: none; }');
+    expect(rooms).toMatch(/@media \(max-width: 720px\) \{\s*\.den\[data-theme="orrery"\] \.notice-line \{ border-radius: 14px;/);
+  });
+
+  it('small windows: what is set apart comes up clear of the counter', () => {
+    expect(plain('style.css')).toMatch(/\.den :is\(\.ware-pick,[^)]*\) \{ scroll-margin-bottom: 84px; \}/);
+    expect(plain('engraved/illumination.css')).toMatch(/\.den\.staged:has\(\.den-bonus\) \.trader \{ --trader-h: clamp\(110px,/);
+  });
+
+  it('tablet: the folded record hangs under the frame, and two Omens are named on one line', () => {
+    expect(plain('engraved/illumination.css')).toMatch(/@media \(min-height: 561px\) \{\s*:root\.edition-engraved \.measure-record\.folded \{ inset: min\(100%,/);
+    expect(plain('style.css')).toMatch(/\.board-omen:not\(\[hidden\]\) \{[^}]*max-width: 112%;[^}]*var\(--face\) \* 0\.046/);
+  });
+});

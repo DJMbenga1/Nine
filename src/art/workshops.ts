@@ -505,7 +505,7 @@ function seanceStage(): string {
     const p = at(472, 408, deg);
     return `<text x="${n1(p.x)}" y="${n1(p.y)}" transform="rotate(${n1(deg + 90)} ${n1(p.x)} ${n1(p.y)})" text-anchor="middle" dominant-baseline="middle">${ch}</text>`;
   }).join('');
-  const numbers = '1234567890'.split('').map((n, i) => `<text x="${340 + i * 50}" y="712" text-anchor="middle">${n}</text>`).join('');
+  const numbers = '1234567890'.split('').map((n, i) => `<text x="${352 + i * 48}" y="712" text-anchor="middle">${n}</text>`).join('');
   const sunRays = Array.from({ length: 16 }, (_, i) => {
     const a = (i / 16) * Math.PI * 2;
     return `M${n1(150 + Math.cos(a) * 40)} ${n1(140 + Math.sin(a) * 40)} L${n1(150 + Math.cos(a) * (i % 2 ? 52 : 60))} ${n1(140 + Math.sin(a) * (i % 2 ? 52 : 60))}`;
@@ -533,7 +533,7 @@ function seanceStage(): string {
     </g>
     <g font-family="IM Fell English SC, serif" font-size="27" fill="${INK.umber}" opacity="0.75">${letters}</g>
     <g font-family="Bodoni Moda, serif" font-weight="700" font-size="34" fill="${INK.umber}" opacity="0.85">${numbers}</g>
-    <path d="M316 728 L814 728" stroke="${INK.umber}" stroke-width="2"/>
+    <path d="M338 728 L798 728" stroke="${INK.umber}" stroke-width="2"/>
     <ellipse cx="${P.x + 6}" cy="${P.y + 9}" rx="${P.rx + 12}" ry="${P.ry + 12}" fill="${INK.lacquer}" opacity="0.5"/>
     <ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx + 12}" ry="${P.ry + 12}" fill="${INK.lacquer}"/>
     <ellipse cx="${P.x}" cy="${P.y}" rx="${P.rx + 9}" ry="${P.ry + 9}" fill="${INK.brass}"/>
