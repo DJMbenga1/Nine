@@ -43,7 +43,7 @@ describe('K30: an inscription is shown at the price it is sold for', () => {
     const detail = detailFor(modelOf(game), { kind: 'stone', offer: 0 });
     const bought = buyStone(game, 0, game.bag[0].id);
     expect(bought.ok).toBe(true);
-    expect(detail).toContain(`will hold $${bought.state.money} after`);
+    expect(detail).toContain(`will have $${bought.state.money} after`);
     const tray = stonePickMarkup(modelOf(game, { picking: { kind: 'stone', offer: 0 } }));
     expect(tray).toContain(`Inscription · Hematite · $${inscriptionPrice('hematite')}</p>`);
   });
@@ -53,7 +53,7 @@ describe('K30: an inscription is shown at the price it is sold for', () => {
     const shop = { ...game.shop!, stones: [{ type: 'golden' as const, sold: false }] };
     const detail = detailFor(modelOf({ ...game, shop }), { kind: 'stone', offer: 0 });
     expect(detail).toContain(`<b>$${PRICES.stone}</b></button>`);
-    expect(detail).toContain(`will hold $${10 - PRICES.stone} after`);
+    expect(detail).toContain(`will have $${10 - PRICES.stone} after`);
   });
 });
 

@@ -715,7 +715,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 
 .forecast {
   z-index: 6;
-  translate: -50% -125%;
+  translate: calc(-1 * var(--at, 50%)) -125%;
   transform: rotate(-2deg);
   background-color: var(--bone);
   background-image: var(--tex-bone);
@@ -2142,6 +2142,8 @@ svg.tally { height: 20px; }
 .notice-icons .aff-icon, .notice-kinds .aff-icon { width: 24px; height: 24px; padding: 2px; border-radius: 50%; background-color: var(--bone); box-shadow: 0 0 0 1px var(--brass); }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
 .notice-head b { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 21px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Two Omens: their names run on to a second line. */
+.notice-sign:not(:has(> :only-child)) + .notice-head b { white-space: normal; }
 .notice-head i { font-family: var(--text); font-style: normal; font-size: 15px; color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice-more {
   display: inline-flex;

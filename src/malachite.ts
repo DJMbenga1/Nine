@@ -1,4 +1,4 @@
-import { stoneSvg } from './art';
+import { roman, stoneSvg } from './art';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { formatPoints } from './game/points';
 import type { ActionResult, InvestmentOffer } from './game/types';
@@ -40,7 +40,7 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
     const name = nature === 'malachite' ? stone.color : INTRINSIC_DEFS[nature].name;
     card.className = 'investment-stone';
     card.innerHTML = `${stoneSvg(stone, 'investment-gem', true)}
-      <span><small>${name} · Point ${position + 1}</small>
+      <span><small>${name} · Point ${roman(position + 1)}</small>
       <b>${formatPoints(stone.baseValue)} <i>→</i> <em>${formatPoints(stone.baseValue * 2)}</em></b></span>`;
     if (card instanceof HTMLButtonElement) {
       card.type = 'button';

@@ -1,3 +1,4 @@
+import { roman } from '../art/notebook';
 import type { BoardId } from './types';
 
 /**
@@ -371,7 +372,7 @@ export function withCrooked(base: BoardGeometry): BoardGeometry {
   const extended = compile({
     ...base,
     mills: [...base.mills, ...mills],
-    millNames: [...base.millNames, ...mills.map(([, corner]) => `Crooked line at point ${corner + 1}`)],
+    millNames: [...base.millNames, ...mills.map(([, corner]) => `Crooked line at point ${roman(corner + 1)}`)],
   });
   const result: BoardGeometry = { ...extended, straight: base.mills.length };
   crookedCache.set(base, result);

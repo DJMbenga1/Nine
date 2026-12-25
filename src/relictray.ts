@@ -42,6 +42,7 @@ import {
   targetReached,
 } from './game/game';
 import { formatPoints } from './game/points';
+import { roman } from './art/notebook';
 import { NAIL_GAIN } from './game/scoring';
 import type { Color, EngravingId, GameState, KeyTarget, OrdinaryColor, RelicId, Stone } from './game/types';
 import type { RelicMark } from './discardview';
@@ -111,7 +112,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   if (has('the-winged-sandals')) {
     const owned = allStones(state).length;
     if (owned > FLIGHT_LIMIT) {
-      marks['the-winged-sandals'] = { figure: String(owned), note: `You own ${owned} stones. Reduce your collection to ${FLIGHT_LIMIT} to fly.` };
+      marks['the-winged-sandals'] = { figure: String(owned), note: `You own ${owned} stones. With ${FLIGHT_LIMIT} or fewer, they can fly.` };
     } else if (suppressionOfState(state).fixed) {
       marks['the-winged-sandals'] = { note: 'The Omen prevents movement this Measure.' };
     } else {
@@ -142,7 +143,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   once('the-reversal', 'Swap two movable stones for free.');
   once('the-doppelganger', memory.copyFrom == null ? 'Choose a model for your next placement.'
-    : `Your next placement copies the stone at point ${memory.copyFrom + 1}.`);
+    : `Your next placement copies the stone at point ${roman(memory.copyFrom + 1)}.`);
   if (has('the-wake')) {
     const left = relicUsesLeft(state, 'the-wake');
     marks['the-wake'] = left ? { figure: String(left), note: `${left} free ${left === 1 ? 'pull' : 'pulls'} left this Measure.` }
@@ -248,7 +249,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('the-great-transmutation')) {
     const turned = memory.transmuted?.length ?? 0;
-    marks['the-great-transmutation'] = { ...(turned ? { figure: String(turned) } : {}), note: turned ? `${turned} ${turned === 1 ? 'stone turned' : 'stones turned'} this Measure; each has its own color back when the Measure ends.` : 'Complete an ordinary mill to turn a stone beside it.' };
+    marks['the-great-transmutation'] = { ...(turned ? { figure: String(turned) } : {}), note: turned ? `${turned} ${turned === 1 ? 'stone turned' : 'stones turned'} this Measure; each has its own color back when the Measure ends.` : 'Form an ordinary mill to turn a stone beside it.' };
   }
   if (has('the-unclosed-door') && targetReached(state)) {
     marks['the-unclosed-door'] = { state: 'ready', note: 'The target is reached and the Measure is complete. Play on, or end it when you choose.' };
@@ -258,8 +259,8 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
 
 function keyLabel(target: KeyTarget): string {
   const name = AFFLICTION_DEFS[target.affliction]?.name ?? target.affliction;
-  if (target.edge) return `${name} · ${target.edge[0] + 1}–${target.edge[1] + 1}`;
-  return `${name} · ${(target.pos ?? 0) + 1}`;
+  if (target.edge) return `${name} · ${roman(target.edge[0] + 1)}–${roman(target.edge[1] + 1)}`;
+  return `${name} · ${roman((target.pos ?? 0) + 1)}`;
 }
 
 /** An index into a list as the controller reads it back. */
@@ -310,7 +311,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const selectedCopy = state.memory.copyFrom;
   if (sources.length) keys.push({
     relic: 'cut', arg: 'copy', label: relicReady(state, 'the-doppelganger') ? name('the-doppelganger') : 'Doppelgänger', on: mode?.kind === 'copy',
-    note: selectedCopy != null ? 'Point ' + (selectedCopy + 1) : 'Choose',
+    note: selectedCopy != null ? 'Point ' + roman(selectedCopy + 1) : 'Choose',
     title: relicReady(state, 'the-doppelganger') ? RELIC_DEFS['the-doppelganger'].effect : ENGRAVING_DEFS.doppelganger.effect,
   });
   const swapSources = [...new Set(swaps.map(step => step.from))];
@@ -318,16 +319,16 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     keys.push({ relic: 'cut', arg: 'swap-source', label: name('the-reversal'), note: 'Free',
       on: mode?.kind === 'swap-source' || mode?.kind === 'reverse', title: RELIC_DEFS['the-reversal'].effect });
   } else for (const from of swapSources) {
-    keys.push({ relic: 'cut', arg: 'reverse:' + from, label: 'Reversal · ' + (from + 1), note: 'Free',
+    keys.push({ relic: 'cut', arg: 'reverse:' + from, label: 'Reversal · ' + roman(from + 1), note: 'Free',
       on: mode?.kind === 'reverse' && mode.from === from, title: ENGRAVING_DEFS.reversal.effect });
   }
   for (const pos of chalcedonyTargets(state)) {
-    choices.push({ relic: 'cut', arg: 'chalcedony:' + pos, label: 'Chalcedony · return ' + stoneWord(state.board[pos]) + ' at ' + (pos + 1),
+    choices.push({ relic: 'cut', arg: 'chalcedony:' + pos, label: 'Chalcedony · return ' + stoneWord(state.board[pos]) + ' at ' + roman(pos + 1),
       note: 'Free', title: STONE_DEFS.chalcedony.ability });
     prompt = 'Chalcedony · return a scoring stone to hand or play on.';
   }
   for (const pos of springTargets(state)) {
-    choices.push({ relic: 'cut', arg: 'spring:' + pos, label: 'Return ' + stoneWord(state.board[pos]) + ' at ' + (pos + 1),
+    choices.push({ relic: 'cut', arg: 'spring:' + pos, label: 'Return ' + stoneWord(state.board[pos]) + ' at ' + roman(pos + 1),
       note: 'Free', title: ENGRAVING_DEFS.spring.effect });
     prompt = 'The Spring · return one stone or play on. It cannot go straight back.';
   }
@@ -414,7 +415,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       prompt = relicReady(state, 'the-doppelganger') ? 'Choose a stone for your next placement to copy.' : 'Choose a stone to copy on the next arrival at the Doppelgänger.';
       for (const pos of sources) {
         const stone = state.board[pos]!;
-        choices.push({ relic: 'cut', arg: 'face:' + pos, label: 'Copy ' + stoneWord(stone) + ' at ' + (pos + 1),
+        choices.push({ relic: 'cut', arg: 'face:' + pos, label: 'Copy ' + stoneWord(stone) + ' at ' + roman(pos + 1),
           note: 'Base ' + stone.baseValue, on: pos === selectedCopy });
       }
       if (selectedCopy != null) choices.push({ relic: 'cut', arg: 'clear', label: 'Clear copy' });
@@ -422,17 +423,17 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     case 'swap-source':
       prompt = RELIC_DEFS['the-reversal'].name + ' · choose the first stone to swap.';
       for (const from of swapSources) {
-        choices.push({ relic: 'cut', arg: 'reverse:' + from, label: stoneWord(state.board[from]) + ' at ' + (from + 1) });
+        choices.push({ relic: 'cut', arg: 'reverse:' + from, label: stoneWord(state.board[from]) + ' at ' + roman(from + 1) });
       }
       break;
     case 'reverse':
-      prompt = (relicReady(state, 'the-reversal') ? RELIC_DEFS['the-reversal'].name : ENGRAVING_DEFS.reversal.name) + ' · choose a stone to swap with point ' + (mode.from + 1) + ' for free.';
+      prompt = (relicReady(state, 'the-reversal') ? RELIC_DEFS['the-reversal'].name : ENGRAVING_DEFS.reversal.name) + ' · choose a stone to swap with point ' + roman(mode.from + 1) + ' for free.';
       for (const { from, to } of swaps) {
         if (from !== mode.from) continue;
         const score = reverseStones(state, from, to).score;
-        choices.push({ relic: 'cut', arg: 'swap:' + from + ':' + to, label: 'Swap with ' + stoneWord(state.board[to]) + ' at ' + (to + 1),
+        choices.push({ relic: 'cut', arg: 'swap:' + from + ':' + to, label: 'Swap with ' + stoneWord(state.board[to]) + ' at ' + roman(to + 1),
           note: score && paysPoints(score) ? '+' + formatPoints(score.exact) : undefined,
-          title: score?.forge?.map(g => 'Forge · point ' + (g.position+1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', ') });
+          title: score?.forge?.map(g => 'Forge · point ' + roman(g.position + 1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', ') });
       }
       break;
     case 'retort': prompt = 'The Retort: choose a stone to take back into your hand.'; break;
@@ -448,7 +449,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       const geometry = playGeometry(state);
       for (const id of selected != null ? altarTargets(state, selected) : []) {
         const score = previewAltar(state, selected as number, id);
-        const points = geometry.mills[id].map((pos) => pos + 1).join('·');
+        const points = geometry.mills[id].map((pos) => roman(pos + 1)).join('·');
         choices.push({ relic: 'the-sacrificial-altar', arg: String(id), label: `Mill ${points}`, note: score ? `+${formatPoints(score.exact)}` : undefined });
       }
       break;
@@ -505,7 +506,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
           const outcome = to + ':' + engraving;
           if (copiesOffered.has(outcome)) continue;
           copiesOffered.add(outcome);
-          choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${to + 1}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${from + 1} onto point ${to + 1}, for the rest of the Attempt.` });
+          choices.push({ relic: 'the-self-cutting-burin', arg: `${from}:${to}:${engraving}`, label: `Copy ${ENGRAVING_DEFS[engraving].name} to point ${roman(to + 1)}`, title: `The Self-Cutting Burin: copy ${ENGRAVING_DEFS[engraving].name} from point ${roman(from + 1)} onto point ${roman(to + 1)}, for the rest of the Attempt.` });
         }
       }
     }
@@ -517,9 +518,9 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
         if (!score) continue;
         choices.push({
           relic: 'the-great-transmutation', arg: `${index}:${pos}`,
-          label: `Turn the ${stoneWord(state.board[pos])} stone at ${pos + 1} ${offer.color}`,
+          label: `Turn the ${stoneWord(state.board[pos])} stone at ${roman(pos + 1)} ${offer.color}`,
           note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
-          title: `The Great Work: the stone at point ${pos + 1} is ${offer.color} until the Measure ends.`,
+          title: `The Great Work: the stone at point ${roman(pos + 1)} is ${offer.color} until the Measure ends.`,
         });
       }
     });
@@ -530,24 +531,24 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   if (magnet) {
     const magnetic = magnet.wake ? RELIC_DEFS['the-wake'].name : magnet.whirlpool ? ENGRAVING_DEFS.whirlpool.name : STONE_DEFS.magnetic.name;
     if ((magnet.whirlpool || magnet.wake) && pulls.length) {
-      if (!prompt) prompt = `${magnetic} · Pull a stone into point ${magnet.to + 1} for free.`;
+      if (!prompt) prompt = `${magnetic} · Pull a stone into point ${roman(magnet.to + 1)} for free.`;
       choices.push({ relic: 'cut', arg: 'skip-pull', label: 'Skip pull' });
     }
     for (const from of pulls) {
       const score = previewPull(state, from);
       choices.push({
         relic: 'magnetic', arg: String(from),
-        label: magnet.whirlpool ? `Pull ${stoneWord(state.board[from])} · ${from + 1}` : `Pull the ${stoneWord(state.board[from])} stone at ${from + 1}`,
+        label: magnet.whirlpool ? `Pull ${stoneWord(state.board[from])} · ${roman(from + 1)}` : `Pull the ${stoneWord(state.board[from])} stone at ${roman(from + 1)}`,
         // A pull scores as a slide: a mill it forms, or one it breaks that The Broken Circle pays for.
         note: paysPoints(score) ? `+${formatPoints(score.exact)}` : undefined,
-        title: `${magnetic}: pull the stone at point ${from + 1} into point ${magnet.to + 1}, for no action.`,
+        title: `${magnetic}: pull the stone at point ${roman(from + 1)} into point ${roman(magnet.to + 1)}, for no action.`,
       });
     }
   }
   if (!prompt && pulls.length) {
     prompt = formedOffers
       ? 'These offers last until your next action.'
-      : `${STONE_DEFS.magnetic.name}: you may pull a neighboring stone into point ${(magnet as NonNullable<typeof magnet>).to + 1}, for no action, until your next action.`;
+      : `${STONE_DEFS.magnetic.name}: you may pull a neighboring stone into point ${roman((magnet as NonNullable<typeof magnet>).to + 1)}, for no action, until your next action.`;
   }
   if (!prompt && formedOffers) prompt = 'The mill you just formed offers these until your next action.';
 
@@ -594,7 +595,7 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
   if (state.relics.includes('the-living-board') && state.living?.options.length) {
     // Each mill by the color it stood in when the Measure was kept: a wild stone of it may be any color.
     state.living.options.forEach((option, index) => {
-      const points = option.positions.map((pos) => pos + 1).join('·');
+      const points = option.positions.map((pos) => roman(pos + 1)).join('·');
       const color = option.color === 'trinity' ? RELIC_DEFS.trinity.name : option.color;
       living.push({ label: color ? `The ${color} mill ${points}` : `The mill ${points}`, arg: String(index), on: state.living?.chosen === index });
     });
@@ -602,7 +603,7 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
   }
   const strip: DenTray['strip'] = state.instrumentId !== 'scribe' ? [] : (state.strip?.marks ?? []).map(({ pos, color }, i) => {
     const at = state.strip!.chosen.indexOf(i);
-    return { label: `${color === 'prismatic' ? 'Prismatic' : color[0].toUpperCase() + color.slice(1)}, point ${pos + 1}`, arg: String(i), order: at < 0 ? null : at + 1, pos, color };
+    return { label: `${color === 'prismatic' ? 'Prismatic' : color[0].toUpperCase() + color.slice(1)}, point ${roman(pos + 1)}`, arg: String(i), order: at < 0 ? null : at + 1, pos, color };
   });
   let sigil: DenTray['sigil'] = null;
   if (copies(state.relics, 'the-wandering-sigil') > (state.shop.visit?.sigilUses ?? Number(!!state.shop.visit?.sigil))) {
@@ -620,12 +621,12 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
           from: null,
           prompt: 'Choose the engraving to move.',
           options: [
-            ...engraved.flatMap((pos) => movable[pos].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${pos + 1}`, arg: `from:${pos}:${id}` }))),
+            ...engraved.flatMap((pos) => movable[pos].map((id) => ({ label: `${ENGRAVING_DEFS[id].name} · ${roman(pos + 1)}`, arg: `from:${pos}:${id}` }))),
             { label: 'Close', arg: 'back' },
           ],
           points: engraved.map((pos) => {
             const id = movable[pos][0];
-            return { pos, arg: `from:${pos}:${id}`, label: `${ENGRAVING_DEFS[id].name}, point ${pos + 1}` };
+            return { pos, arg: `from:${pos}:${id}`, label: `${ENGRAVING_DEFS[id].name}, point ${roman(pos + 1)}` };
           }),
           engraved,
         };
@@ -633,9 +634,9 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
         sigil = {
           open: true,
           from: chosen.pos,
-          prompt: `Move ${ENGRAVING_DEFS[chosen.id].name} from point ${chosen.pos + 1} to an unengraved point.`,
+          prompt: `Move ${ENGRAVING_DEFS[chosen.id].name} from point ${roman(chosen.pos + 1)} to an unengraved point.`,
           options: [{ label: 'Back', arg: 'back' }],
-          points: bare.filter(pos => canHostEngraving(state.boardId, pos, chosen.id)).map((pos) => ({ pos, arg: `to:${pos}`, label: `Point ${pos + 1}` })),
+          points: bare.filter(pos => canHostEngraving(state.boardId, pos, chosen.id)).map((pos) => ({ pos, arg: `to:${pos}`, label: `Point ${roman(pos + 1)}` })),
           engraved,
         };
       }

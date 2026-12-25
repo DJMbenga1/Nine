@@ -110,8 +110,8 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   }
   if (held(state, 'painter') && !history(state).length) {
     const text = stone.color === 'prismatic'
-      ? 'The Painter’s chance will be spent without dyeing the draw.'
-      : `The Painter permanently dyes the drawn stone ${stone.color} unless it is prismatic.`;
+      ? 'The Painter’s chance will be spent without dyeing the draw'
+      : `The Painter permanently dyes the drawn stone ${stone.color} unless it is prismatic`;
     lines.push({ text, tone: stone.color === 'prismatic' ? 'ash' : 'color', relic: 'painter' });
   }
   const amber = result.score?.aftermath.amber.filter(gain => {

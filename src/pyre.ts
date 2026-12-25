@@ -1,4 +1,4 @@
-import { stoneSvg } from './art';
+import { roman, stoneSvg } from './art';
 import { engravingMark } from './art/sigils';
 import { stoneTitle } from './game/defs';
 import { natureName } from './game/intrinsic';
@@ -30,7 +30,7 @@ export function chooseOffering(game: GameState, initial: ActionResult, play: (re
     for (const line of offer.lines) {
       const group = document.createElement('fieldset');
       const legend = document.createElement('legend');
-      legend.textContent = 'Mill · ' + line.points.map(pos => pos + 1).join(' – ') + ' · additional ×' + formatPoints(line.factor);
+      legend.textContent = 'Mill · ' + line.points.map(pos => roman(pos + 1)).join(' – ') + ' · additional ×' + formatPoints(line.factor);
       group.append(legend);
       offer.stones.forEach(stone => {
         const next = offer.sacrifice(line.millId, stone.id);

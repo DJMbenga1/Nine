@@ -52,7 +52,7 @@ function table({ book, open }: DegreeDisplay) {
   const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()];
   const devices = [...open?.devices ?? INSTRUMENT_IDS, ...foundDevices()];
   const headers = devices.map(i => `<th scope="col"><span>${INSTRUMENT_DEFS[i].name.replace(/^The /, '')}</span></th>`).join('');
-  return `<table class="degree-table"><caption>Highest Degree kept</caption>
+  return `<table class="degree-table"><caption>Highest Degree completed</caption>
     <thead><tr><th scope="col">Board</th>${headers}<th scope="col">Best</th></tr></thead>
     <tbody>${boards.map(b => `<tr><th scope="row">${boardOf(b).name.replace(/^The /, '')}</th>
     ${devices.map(i => `<td>${mark(bestMark(book, b, i))}</td>`).join('')}
@@ -86,7 +86,7 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
   }).join('');
   dialog.innerHTML = `<header>${sun(level)}<h2>The eighteen Degrees</h2><button type="button" data-close aria-label="Close">×</button></header>
     <nav><button type="button" data-page="rules">Degrees</button><button type="button" data-page="marks">Mastery</button></nav>
-    <section data-rules><p>Each Degree carries all earlier rules. Keep the Ninth at your highest Degree to open the next for every board and device.</p>
+    <section data-rules><p>Each Degree carries all earlier rules. Complete the Ninth at your highest Degree to open the next for every board and device.</p>
     ${riseNote(level)}
     <div class="degree-rows">${rows}</div>
     ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(display)}</section>`;

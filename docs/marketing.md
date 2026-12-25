@@ -43,7 +43,7 @@ The long description, for a store page or a press kit:
 >
 > Draw stones from your bag, place them on the board's points and move them along its lines. Three stones of one color on a line form a mill, and a mill scores. An Attempt is nine Measures long, and each Measure has a target and a set number of actions. Reach the target to complete the Measure, then climb the stair to the Workshop and spend your purse before the next one. Run out of actions short of it, and the board falls quiet.
 >
-> Every stone has a color and a nature. Gold earns, Pearl grows each time it scores, Ember scores three times and burns out, and a Mirror borrows the ability of the stone beside it. The Shopkeeper's punch dies cut inscriptions into your stones, his stencils cut engravings into the board's points, and his case holds 187 relics, from a stick of Chalk to the Smaragdine Tablet. A new mill's score resonates through the mills that share its stones; mills on consecutive actions build a crescendo of plucked strings; and as an arrangement grows stronger, the whole table begins to hum.
+> Every stone has a color and a nature. Gold earns, Pearl grows each time it scores, Ember scores three times and burns out, and a Mirror borrows the ability of the stone beside it. The Shopkeeper's punch dies cut inscriptions into your stones, his stencils cut engravings into the board's points, and his case holds 250 relics, from a stick of Chalk to the Smaragdine Tablet. A new mill's score resonates through the mills that share its stones; mills on consecutive actions build a crescendo of plucked strings; and as an arrangement grows stronger, the whole table begins to hum.
 >
 > The board resists. Each Measure brings Afflictions: sealed points, severed grooves, locks that admit only one color. On the Third, the Sixth and the Ninth an Omen falls, such as The Waning Moon, The False Geometry or The Black Sun. Each rule is written plainly. Why it happens is left to you.
 >
@@ -56,9 +56,9 @@ The long description, for a store page or a press kit:
 - **A solitaire of mills.** The board of nine men's morris, played alone. Place, slide, glide, swap, jump; three of one color on a line is a mill.
 - **Nine Measures to an Attempt**, with a Lesser, a Greater and a Final Omen on the Third, the Sixth and the Ninth, and Beyond the Ninth for anyone who wants to go on.
 - **Six boards and six devices**, chosen together at the start of every Attempt.
-- **A deep engine to build**: 187 relics, 12 natures, 17 inscriptions, 25 engravings and 9 formations to study and master.
+- **A deep engine to build**: 250 relics, 14 natures, 13 inscriptions, 13 engravings and 9 formations to study and master.
 - **A board that resists**: 29 Omens and 12 kinds of Affliction, each with its rule in plain words.
-- **Engraved, and a little odd.** Each of the 29 Omens has a plate of its own, tipped into its page, and each of the 187 relics is drawn as the object it is, with one thing about it that nobody mentions.
+- **Engraved, and a little odd.** Each of the 29 Omens has a plate of its own, tipped into its page, and each of the 250 relics is drawn as the object it is, with one thing about it that nobody mentions.
 - **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
 - **Made to be read by everyone.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Reduced motion, three tempos, keyboard and touch.
@@ -83,7 +83,7 @@ The long description, for a store page or a press kit:
 | Developer | [Studio name] |
 | Press contact | [press email] |
 
-**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 187 relics (52 common, 65 uncommon, 50 rare, 20 legendary), 12 natures, 17 inscriptions, 25 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 12 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
+**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 250 relics (63 common, 91 uncommon, 72 rare, 24 legendary), 14 natures, 13 inscriptions, 13 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 12 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
 
 ## Social posts
 
@@ -128,7 +128,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 | 0:11–0:16 | The study at night. A star falls past the window; the candle bends. | An ancient practice of stones and lines. | The study's nocturne, piano and cello. |
 | 0:16–0:26 | The table. A stone placed, a mill lit in gilt; a stone slid along a groove into a second mill. | Three of one color on a line is a mill. | The table's handpan; the first plucked strings. |
 | 0:26–0:34 | A long action: Restoration, a linked mill, the crescendo climbing to six. | Mills that follow one another build a crescendo. | Strings up the ladder, ending on a cadence. |
-| 0:34–0:41 | The Workshop: "Oh! A new practitioner! Come in, come in!" A relic picked out and bought, the coins taken. | 187 relics. One purse. | Candles, the creak of the Workshop, a far-off oud. |
+| 0:34–0:41 | The Workshop: "Oh! A new practitioner! Come in, come in!" A relic picked out and bought, the coins taken. | 250 relics. One purse. | Candles, the creak of the Workshop, a far-off oud. |
 | 0:41–0:49 | The Black Sun's page. The table under it: the candle low, the sign burnt into the lid. | The board does not want to be read. | The table's darker piece, its heartbeat drum. |
 | 0:49–0:55 | The preparation: the six boards, then the six devices. | Six boards. Six devices. Nine Measures. | The bag's cord, a device's case set down. |
 | 0:55–1:00 | The wordmark on lacquer. | A solitaire of mills. Planned price for the full game is US$14.99, paid once. djmbenga1.github.io/Nine | One low bell. |
@@ -141,7 +141,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 >
 > [City], [date]. [Studio name] has announced a one-time price of US$14.99 for Ninefold, a single-player puzzle game played on the board of nine men's morris. The browser build is playable at https://djmbenga1.github.io/Nine/.
 >
-> In Ninefold the player is a new practitioner of an ancient practice of arranging stones. Each action places a stone on the board or moves one along its lines, and three stones of one color on a line form a scoring mill. An Attempt runs through nine Measures, each with a target and a set number of actions. Between them, a stair leads up to the Workshop, where a peculiar Shopkeeper sells stones, inscriptions, engravings and 187 relics that change how the board scores.
+> In Ninefold the player is a new practitioner of an ancient practice of arranging stones. Each action places a stone on the board or moves one along its lines, and three stones of one color on a line form a scoring mill. An Attempt runs through nine Measures, each with a target and a set number of actions. Between them, a stair leads up to the Workshop, where a peculiar Shopkeeper sells stones, inscriptions, engravings and 250 relics that change how the board scores.
 >
 > The board resists being understood. Afflictions seal its points and cut its grooves, and on the Third, the Sixth and the Ninth Measures an Omen falls. Each rule is written in plain words; the observations of earlier practitioners, printed beneath them, wonder why.
 >

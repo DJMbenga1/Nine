@@ -8,6 +8,11 @@ import type { Stone } from '../src/game/types';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, PLATE_NOTES, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
 import { omenRule, ruleContext } from '../src/omens';
 import { LINES } from '../src/shopkeeper';
+import { ACHIEVEMENTS } from '../src/achievements';
+import { DEGREES } from '../src/game/degrees';
+import { featWords } from '../src/game/feats';
+import { FINDS, LADDER } from '../src/game/unlocks';
+import { THEME_INFO } from '../src/themes';
 import { TERMS, UNSAID } from '../src/terms';
 
 /** Every rule a player reads, by where it comes from. */
@@ -33,6 +38,12 @@ function rules(): [string, string][] {
     for (const id of OMEN_IDS) out.push([`Omen ${OMEN_DEFS[id].name} with ${instrument}`, omenRule(id, 'ember', ctx)]);
   }
   for (const group of TERMS) for (const term of group.terms) out.push([`term ${term.term}`, term.means]);
+  // What the player is asked to do, and what a medal says was done.
+  for (const [name, rule] of DEGREES) out.push([`Degree ${name}`, rule]);
+  for (const rung of LADDER) out.push([`deed ${rung.deed}`, rung.words]);
+  for (const find of FINDS) out.push([`find ${find.id}`, featWords(find.feat, find.n)]);
+  for (const room of Object.values(THEME_INFO)) out.push([`room ${room.name}`, `${room.place} ${room.earn}`]);
+  for (const { id, words } of ACHIEVEMENTS) out.push([`achievement ${id}`, words]);
   return out;
 }
 
@@ -84,9 +95,9 @@ describe('the language of the table', () => {
   });
 
   it('spells in the American way', () => {
-    const british = /\b(colour\w*|neighbour\w*|practis\w+|recognis\w+|favour\w*|harbour\w*|centre\w*|grey\w*|parlour\w*|honour\w*|armour\w*|cancell\w+|travell\w+|jewellery)\b/i;
+    const british = /\b(colour\w*|neighbour\w*|practis\w+|recognis\w+|favour\w*|harbour\w*|centre\w*|grey\w*|parlour\w*|honour\w*|armour\w*|cancell\w+|travell\w+|quarrell\w+|jewellery)\b/i;
     const broken: string[] = [];
-    for (const [where, text] of [...rules(), ...flavor()]) {
+    for (const [where, text] of [...rules(), ...flavor(), ...ACHIEVEMENTS.map(({ id, name }) => [`achievement ${id}`, name])]) {
       const found = text.match(british);
       if (found) broken.push(`${where}: "${found[0]}"`);
     }

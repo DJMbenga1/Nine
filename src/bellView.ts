@@ -189,7 +189,7 @@ export function cabinetPages(lost: LostThings): { id: string; name: string; body
       ? `<p>These went with the stones they were cut into.</p><ul class="lost-relics">${cuts.map((type) => `<li><span aria-hidden="true">${stoneSvg({ id: `lost-${type}`, color: 'red', type })}</span><b>${STONE_DEFS[type].name}</b><i>${lost.inscriptions[type]}</i></li>`).join('')}</ul>`
       : none('When an inscribed stone is culled or shattered, its inscription is written down in here.') },
     { id: 'racks', name: 'Old racks', body: lost.racks.length
-      ? `<p>${lost.racks.length === RACKS_SHOWN ? `The last ${RACKS_SHOWN} racks` : plural(lost.racks.length, 'rack')}, as they hung when the Attempt ended.</p>${lost.racks.map((rack) => `<section class="lost-rack"><h3>${rack.won ? 'The Ninth kept' : `Lost in Measure ${roman(rack.round)}`}</h3>
+      ? `<p>${lost.racks.length === RACKS_SHOWN ? `The last ${RACKS_SHOWN} racks` : plural(lost.racks.length, 'rack')}, as they hung when the Attempt ended.</p>${lost.racks.map((rack) => `<section class="lost-rack"><h3>${rack.won ? 'The Ninth completed' : `Lost in Measure ${roman(rack.round)}`}</h3>
         <p>${boardOf(rack.board).name}, ${INSTRUMENT_DEFS[rack.device]?.name ?? ''}</p><ul>${rack.relics.map((id) => `<li title="${RELIC_DEFS[id].name}"><span aria-hidden="true">${relicMedallion(id)}</span><span class="lost-name">${RELIC_DEFS[id].name}</span></li>`).join('')}</ul></section>`).join('')}`
       : none('When an Attempt ends, its rack is hung in here.') },
   ];

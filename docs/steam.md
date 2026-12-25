@@ -54,7 +54,7 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `THE_NINTH` | The Ninth | Complete Measure IX. |  |
 | `BEYOND` | And One More | Complete a Measure Beyond the Ninth. |  |
 | `DEVICES_3` | Many Instruments | Win with three different devices. |  |
-| `BOARDS_5` | Well Travelled | Win on five different boards. |  |
+| `BOARDS_5` | Well Traveled | Win on five different boards. |  |
 | `FINDS_25` | Yours to Keep | Unlock 25 relics, inscriptions or engravings. |  |
 | `FINDS_ALL` | Nothing Left Behind the Counter | Unlock every relic, inscription and engraving. |  |
 | `OMENS_10` | Ten Bad Signs | Overcome ten different Omens. |  |

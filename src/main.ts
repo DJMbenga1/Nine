@@ -4644,7 +4644,6 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   };
   const named = new Set<string>();
   const names: string[] = [];
-  if (step.kind === 'place' && compassPlacement(game, step.hand)) names.push('The Compass · Free placement');
   for (const mill of score.mills) {
     if (!isDirectFormation(mill.formation)) continue;
     const name = actionFormationName(score.mills, mill.formation);
@@ -4653,13 +4652,15 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     const flat = mill.flats.find((flat) => flat.label === name);
     const bonus = flat?.exact ?? flat?.amount ?? 0;
     const breakthrough = mill.multipliers.find((mult) => mult.breakthrough)?.factor ?? 1;
-    names.push(describe(name, mill.formation, bonus, breakthrough, mill.formation === 'double' && doubleArms(score).length > 1));
+    names.push(describe(name, mill.formation, bonus, breakthrough, score.mills.filter(other => other.formation === mill.formation).length > 1));
   }
   for (const award of score.achievements) {
     const name = award.id === 'reflection' && award.mixed
       ? `Reflection · ${RELIC_DEFS['the-dichroscope'].name}` : FORMATION_DEFS[award.id].name;
     names.push(describe(name, award.id, award.baseExact ?? award.base ?? award.exact ?? award.points, award.breakthrough ?? 1, false));
   }
+  // After the formation, which heads the forecast.
+  if (step.kind === 'place' && compassPlacement(game, step.hand)) names.push('The Compass · Free placement');
   for (const [name, replays] of [
     ['Three Principles', score.principles],
     ['The Opposition', score.opposition],
@@ -4679,7 +4680,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     }
   }
   for (const copied of copies) names.push(copied);
-  if (score.forge?.length) names.push('Forge · ' + score.forge.map(g => 'point ' + (g.position + 1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', '));
+  if (score.forge?.length) names.push('Forge · ' + score.forge.map(g => 'point ' + roman(g.position + 1) + ' ' + (g.amount > 0 ? '+' : '') + g.amount).join(', '));
   if (score.resonance.some(award => award.bell)) names.push('The Bell');
   for (const boon of score.boons ?? []) names.push(`${AUSPICE_DEFS[boon.kind].name} ${AUSPICE_DEFS[boon.kind].short}`);
   const taken = new Set(score.absorbed ?? []);

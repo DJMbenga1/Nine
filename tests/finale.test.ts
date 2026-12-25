@@ -47,7 +47,7 @@ describe('after the Ninth', () => {
     const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6', 'relics:the-pontifex']);
     expect(win.prizes.map(p => p.kind)).toEqual(['room', 'found', 'opened', 'opened', 'page', 'mastery', 'degree']);
     expect(win.prizes[1]).toMatchObject({ label: 'Relic unlocked', title: 'The Pontifex', detail: 'For scoring a Bridge' });
-    expect(win.prizes[2]).toMatchObject({ label: 'Device unlocked', title: 'The Carillon', detail: 'For keeping Measure VI' });
+    expect(win.prizes[2]).toMatchObject({ label: 'Device unlocked', title: 'The Carillon', detail: 'For completing Measure VI' });
     expect(win.prizes[3].title).toBe('The Weaver');
     expect(ladderFinale(['degree-12', 'degree-15'])!.prizes).toMatchObject([
       { label: 'Nature unlocked', title: 'Geode', detail: 'For winning at Degree XII' },

@@ -8,6 +8,7 @@ import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
 import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
+import { figureOpening } from './game/ash';
 import { brokenTarget, sealSize } from './game/degrees';
 import { formatPoints } from './game/points';
 import { markedBy } from './game/game';
@@ -214,9 +215,9 @@ function plates(omens: readonly OmenId[], className = 'omen-plate'): string | nu
 }
 
 /** "Greater Omen", or with `plural` "Final Omens, beyond the Ninth": the tier takes the plural, never the Ninth. */
-function tierLabel(measure: MeasureChallenge, plural = false): string {
+function tierLabel(measure: MeasureChallenge): string {
   if (measure.kind !== 'omen') return measure.kind === 'affliction' ? 'Affliction' : '';
-  const tier = `${measure.tier ? TIER_NAMES[measure.tier] : 'Omen'}${plural ? 's' : ''}`;
+  const tier = `${measure.tier ? TIER_NAMES[measure.tier] : 'Omen'}${measure.omens.length > 1 ? 's' : ''}`;
   return measure.round > 9 ? `${tier}, beyond the Ninth` : tier;
 }
 
@@ -344,7 +345,7 @@ export function omenIntroMarkup(measure: MeasureChallenge, target: string, famil
   const size = sealSize(measure.round, degree);
   if (ENGRAVED) return engravedOmenPage(measure, target, familiar, ctx, degree);
   const together = measure.omens.length > 1;
-  const tier = tierLabel(measure, together);
+  const tier = tierLabel(measure);
   // The Omen's plate faces its page, like a plate tipped into a book; an Omen not yet engraved shows its sign.
   const engraved = LOOK_NEW ? plates(measure.omens) : null;
   return `<section class="omen-page tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
@@ -389,12 +390,13 @@ function withArticle(label: string): string {
 function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: boolean, ctx: RuleContext | null, degree: number): string {
   const size = sealSize(measure.round, degree);
   const together = measure.omens.length > 1;
-  const tier = tierLabel(measure, together);
+  const tier = tierLabel(measure);
   const engraved = plates(measure.omens);
   const spread = engraved ? egOmenSpread(measure.omens) : null;
   const affects = [...new Set(measure.omens.flatMap((id) => OMEN_DEFS[id].affects))];
   const rules = measure.omens.map((id) => `<div class="omen-entry">${together ? `<b class="omen-name">${OMEN_DEFS[id].name}</b>` : ''}<p class="omen-rule">${omenRule(id, measure.pale, ctx)}</p></div>`).join('');
-  const goal = size ? formatPoints(brokenTarget(measure.round, degree)) : '';
+  const goal = size ? formatPoints(figureOpening(measure, brokenTarget(measure.round, degree)))
+    + (measure.omens.includes('unfinished-figure') ? ', and further for each line of the figure' : '') : '';
   const observations = measure.omens.map((id) => `<p class="omen-observation">${handSet(OMEN_DEFS[id].observation, 64)}</p>`).join('');
   return `<section class="omen-page eg-omen tier-${measure.tier ?? 'final'}${together ? ' together' : ''}${engraved ? ' with-plate' : ''}" role="dialog" aria-labelledby="omen-page-title">
     ${spread ? `<div class="omen-under" aria-hidden="true">${spread.under}</div>` : ''}
@@ -473,7 +475,7 @@ export function socketTip(socket: OmenSocket, pale: IntrinsicId | null, ctx: Rul
   }
   const rules = socket.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, pale, ctx)}</p>`).join('');
   const state = socket.kept ? ' · overcome' : socket.now ? ' · now' : '';
-  return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;
+  return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${socket.omens.length > 1 ? 's' : ''}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;
 }
 
 // Board Omens already describe their own marks in the rule.
@@ -519,7 +521,7 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   let rules = '';
   if (upcoming.kind === 'omen') {
     const size = ENGRAVED ? sealSize(upcoming.round, options.degree) : 0;
-    const seal = size ? ` · Seal ${roman(upcoming.round / 3)} · ${size} lines → ${formatPoints(brokenTarget(upcoming.round, options.degree))}` : '';
+    const seal = size ? ` · Seal ${roman(upcoming.round / 3)} · ${size} lines → ${formatPoints(figureOpening(upcoming, brokenTarget(upcoming.round, options.degree)))}` : '';
     summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}${seal}</i></span>`;
     rules = upcoming.omens.map((id) => `<p class="notice-rule"><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, upcoming.pale, ctx)}</p>`).join('') + additionalMarks(upcoming);
   } else if (upcoming.kind === 'affliction') {

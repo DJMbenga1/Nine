@@ -68,8 +68,8 @@ export interface Rung {
 }
 
 export const LADDER: readonly Rung[] = [
-  { deed: 'measure-6', words: 'keeping Measure VI', device: 'carillon' },
-  { deed: 'ninth', words: 'keeping the Ninth', board: 'weaver' },
+  { deed: 'measure-6', words: 'completing Measure VI', device: 'carillon' },
+  { deed: 'ninth', words: 'completing the Ninth', board: 'weaver' },
   { deed: 'devices-2', words: 'winning with two devices', device: 'balance' },
   { deed: 'degree-2', words: 'winning at Degree II', board: 'nexus' },
   { deed: 'degree-3', words: 'winning at Degree III', device: 'automaton' },

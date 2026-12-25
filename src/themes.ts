@@ -44,14 +44,14 @@ export const THEME_INFO: Record<WorkshopTheme, ThemeInfo> = {
   },
   seance: {
     name: 'The Séance',
-    place: 'A parlour at midnight, the wares laid round a talking board.',
+    place: 'A parlor at midnight, the wares laid round a talking board.',
     earn: 'Overcome the Final Omen and complete the Ninth.',
     line: 'The Ninth! Then you may sit at the board with me. It is in Settings. It will spell for you now.',
   },
   grimoire: {
     name: 'The Grimoire',
     place: 'His catalogue, an open book: the wares listed on one leaf, the one you choose illuminated on the other.',
-    earn: 'Keep a Measure Beyond the Ninth.',
+    earn: 'Complete a Measure Beyond the Ninth.',
     line: 'Beyond the Ninth. Very well: I shall show you the book. You will find it in Settings. Read it twice.',
   },
 };

@@ -76,7 +76,7 @@ it('keeps the Dormancy and Omen descriptions consistent with Hematite', () => {
   const ordinary = stone({ id: 'o', type: 'ruby' });
   const measure = { ...clearMeasure(2), dormant: [0, 1] };
   const board = [protectedStone, ordinary];
-  expect(pointNotes(measure, 0, board)[0].text).toContain('Hematite keeps this stone active');
+  expect(pointNotes(measure, 0, board)[0].text).toContain('This stone bears Hematite and stays active');
   expect(pointNotes(measure, 1, board)[0].text).toContain('adds nothing');
   const context = ruleContext(board, [], [], emptyFormationLevels(1), 'astrolabe');
   expect(omenRule('erasure', null, context)).toContain('Only stones bearing Hematite');

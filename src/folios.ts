@@ -115,7 +115,7 @@ function looseLeaves(): Entry[] {
       art: () => nineLamp(best),
       rule: best >= 18 ? 'Nine wicks, all lit, and somebody has sat up with every one.'
         : best >= 9 ? `Nine wicks, all lit. ${best > 9 ? `${best - 9} of them ${best === 10 ? 'has' : 'have'} been tended through the night.` : 'They will want tending.'}`
-        : `Nine wicks. ${best ? `${best} ${best === 1 ? 'is' : 'are'} lit, one for each Degree you have kept.` : 'None is lit.'} He says it does not like to be moved.`,
+        : `Nine wicks. ${best ? `${best} ${best === 1 ? 'is' : 'are'} lit, one for each Degree you have completed.` : 'None is lit.'} He says it does not like to be moved.`,
       ...(ending ? { act: { act: ending, words: 'Sit up with him again' } } : {}),
     },
     {

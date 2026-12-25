@@ -174,7 +174,7 @@ export const UNSAID: readonly { word: RegExp; say: string }[] = [
   { word: /\bcontribution\b/i, say: 'its points (a stone\'s points)' },
   { word: /\boccupying\b/i, say: 'the stone on this point' },
   { word: /\binnate\b|\bintrinsic\b/i, say: 'nature, or the nature\'s ability' },
-  { word: /\bcompleted (mill|line)s?\b|\bcomplete[sd]? (a |the |one |two |\w+ )?(line|lines|mill|mills)\b|\bline completed\b/i, say: 'form a mill; a standing mill' },
+  { word: /\bcompleted (mill|line)s?\b|\bcomplete[sd]? (a |the |one |two |\w+ )?(new |ordinary )?(line|lines|mill|mills)\b|\bline completed\b/i, say: 'form a mill; a standing mill' },
   { word: /\brefunds?\b|\bgrants?\b/i, say: 'gain (an action), earn (money)' },
   { word: /\breceive \$|\brecover \$|\bdollars?\b/i, say: 'earn $N' },
   { word: /\bconnections?\b/i, say: 'groove' },
