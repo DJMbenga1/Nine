@@ -209,6 +209,16 @@ export function roman(n: number): string {
 }
 
 /**
+ * How wide a numeral runs, reckoned in Xs: an I is about half as wide. Beyond the Ninth the Measures' numerals
+ * grow without end, so whatever has a fixed room for one is given this as --len and sets it smaller to fit.
+ */
+export function numeralWidth(n: number): number {
+  const numeral = roman(n);
+  const narrow = numeral.split('I').length - 1;
+  return Number((numeral.length - narrow + narrow * 0.55).toFixed(2));
+}
+
+/**
  * A breakthrough's wax seal, one of three in the Ledger: fire's triangle for the first, air's barred
  * triangle for the second, gold's circled point for the third. A seal held is pressed in oxblood wax
  * with a gilt glyph; one not yet reached is only pencilled in.

@@ -32,6 +32,7 @@ import {
   rarityMark,
   relicMedallion,
   rivet,
+  numeralWidth,
   roman,
   seatArt,
   serviceSigil,
@@ -1971,6 +1972,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (pulse) restart(score, 'bump');
     const target = root.querySelector('#target') as HTMLElement;
     target.textContent = formatPoints(targetExact);
+    target.style.setProperty('--digits', String(target.textContent.length));
     target.title = fullPoints(targetExact);
     const degree = root.querySelector<HTMLButtonElement>('.degree-live');
     if (degree && next.degrees) {
@@ -4328,10 +4330,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     (disc.querySelector('#round') as HTMLElement).textContent = numeral;
     const beyond = next.round > 9;
     disc.classList.toggle('beyond', beyond);
-    // Beyond the Ninth the numeral grows without end, so it is set smaller as it grows and stays within
-    // the inner ring. Its width is reckoned in Xs: an I is about half as wide.
-    const narrow = numeral.split('I').length - 1;
-    disc.style.setProperty('--len', String(numeral.length - narrow + narrow * 0.55));
+    // A long numeral is set smaller, to stay within the inner ring.
+    disc.style.setProperty('--len', String(numeralWidth(next.round)));
     const table = root.querySelector('.table') as HTMLElement | null;
     if (table) {
       const round = next.round;
@@ -6525,13 +6525,15 @@ export function recordMarkup(model: Model, stats: RunStats): string {
     best && best.baseValue > 10 ? `<div class="record-note record-stone" ${stoneAttrs(best)} tabindex="0" aria-label="Most valuable stone, ${pickName(best)}">${stoneSvg(best)}<p><span>Most valuable stone</span><b>${name}</b> <i>base ${best.baseValue}</i></p></div>` : '',
     omenRecord(model, stats),
   ].filter(Boolean).join('');
+  // A figure of eight characters or more is wider than its half of a phone's page.
+  const wide = (points: Parameters<typeof formatPoints>[0]) => (formatPoints(points).length > 7 ? ` style="--digits:${formatPoints(points).length}"` : '');
   return `<p class="record-pair">${boardOf(model.boardId).name} <span>with</span> ${INSTRUMENT_DEFS[model.instrumentId].name}</p>
       <div class="stats record-figures">
-        <div><span>Measure reached</span><strong>${measure}</strong></div>
-        <div><span>Total score</span><strong title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
+        <div><span>Measure reached</span><strong style="--len:${numeralWidth(stats.round)}">${measure}</strong></div>
+        <div><span>Total score</span><strong${wide(stats.runScore)} title="${fullPoints(stats.runScore)}">${formatPoints(stats.runScore)}</strong></div>
         <div>${model.reckoning
-          ? `<button type="button" class="best-action" data-act="reckoning" aria-haspopup="dialog" aria-label="Inspect best action, ${fullPoints(stats.highest)} points"><span>Best action · View</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></button>`
-          : `<span>Best action</span><strong title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong>`}</div>
+          ? `<button type="button" class="best-action" data-act="reckoning" aria-haspopup="dialog" aria-label="Inspect best action, ${fullPoints(stats.highest)} points"><span>Best action · View</span><strong${wide(stats.highest)} title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong></button>`
+          : `<span>Best action</span><strong${wide(stats.highest)} title="${fullPoints(stats.highest)}">${formatPoints(stats.highest)}</strong>`}</div>
         <div><span>Omens overcome</span><strong>${stats.omens}</strong></div>
       </div>
       <dl class="record-ledger">${ledger.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -6965,7 +6967,7 @@ export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pic
   const onward = record.onward === 'victory' ? 'Back to the closing record' : record.onward === 'return' ? 'Back to the Workshop ↑' : 'To the Workshop ↑';
   const onwardKey = keyButton('record-onward', onward, 'gilt kept-onward');
   if (record.folded) {
-    return `<div class="kept-slip">
+    return `<div class="kept-slip${kept.round > 9 ? ' beyond' : ''}">
       <button type="button" class="kept-unfold" data-act="record-unfold" aria-label="Open the record of Measure ${n} again">
         <span class="kept-slip-name">Measure ${n}, complete</span>
         <span class="kept-slip-figures">${figure(kept.score, '')} <i>of</i> ${figure(kept.target, '')}</span>
@@ -7783,10 +7785,13 @@ export function restockMarkup(model: Model): string {
 }
 
 /** The gilt key that starts the next Measure. The Magus's is the lever at his other side. */
-function leaveMarkup(model: Model): string {
-  const measure = `Measure ${roman(model.round + 1)}`;
+export function leaveMarkup(model: Pick<Model, 'round' | 'workshop'>): string {
+  const round = model.round + 1;
+  const measure = `Measure ${roman(round)}`;
   const art = model.workshop === 'automaton' ? leverArt() : '';
-  return `<button type="button" class="key gilt lever" data-act="leave" aria-label="Start ${measure}">${art}<span>Start <span class="lever-measure">${measure}</span></span></button>`;
+  // Past the Ninth the numeral has the second line of the Magus's plate to itself.
+  const words = round > 9 ? `Start Measure <span class="lever-measure">${roman(round)}</span>` : `Start <span class="lever-measure">${measure}</span>`;
+  return `<button type="button" class="key gilt lever" data-act="leave" style="--len:${numeralWidth(round)}" aria-label="Start ${measure}">${art}<span>${words}</span></button>`;
 }
 
 /**
@@ -7888,7 +7893,7 @@ function denWaresMarkup(model: Model, pick: WarePick | null, rulesOpen: boolean)
 function roomExtras(model: Model): string {
   if (model.workshop === 'orrery') {
     const upcoming = model.challenge.upcoming;
-    const face = upcoming ? `<div class="orrery-face"><small>Measure</small><b>${roman(upcoming.round)}</b><span>${measureHeading(upcoming)}</span></div>` : '';
+    const face = upcoming ? `<div class="orrery-face"><small>Measure</small><b style="--len:${numeralWidth(upcoming.round)}">${roman(upcoming.round)}</b><span>${measureHeading(upcoming)}</span></div>` : '';
     return `<div class="room-extra" aria-hidden="true"><div class="orrery-floor"></div><i class="orrery-arm"></i>${face}</div>`;
   }
   if (model.workshop === 'automaton') return '<div class="room-extra" aria-hidden="true"><div class="magus-face"></div></div>';

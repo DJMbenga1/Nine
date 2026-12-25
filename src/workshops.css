@@ -540,6 +540,9 @@
   .den.staged .notice-more { align-self: flex-start; }
   .den.staged .notice-more .more-board { display: none; }
   .den.staged .notice-rules { right: auto; z-index: 6; width: 640px; }
+  /* Past the Ninth a Measure can carry six Afflictions: their rules are set closer, so that the leaf still opens inside the window. */
+  .den.staged .beyond .notice-rules { grid-template-columns: minmax(0, 1fr) 170px; gap: 16px; padding: 12px 16px 14px; }
+  .den.staged .beyond .notice-kinds { gap: 6px; font-size: 15px; line-height: 1.26; }
   .den.staged:is([data-theme="orrery"], [data-theme="seance"], [data-theme="grimoire"]) .notice-line { color: var(--lacquer); }
   .den.staged:is([data-theme="orrery"], [data-theme="seance"], [data-theme="grimoire"]) :is(.notice-measure, .notice-target) span { color: var(--oxblood); font-size: 13px; letter-spacing: 0.16em; }
   .den.staged:is([data-theme="orrery"], [data-theme="seance"], [data-theme="grimoire"]) .notice-measure b { font-family: var(--label); color: var(--lacquer); }
@@ -656,7 +659,8 @@
     pointer-events: none;
   }
   .orrery-face small { font-family: var(--label); font-size: 14px; letter-spacing: 0.24em; color: var(--brass); }
-  .orrery-face b { font-family: var(--label); font-weight: 400; font-size: 56px; color: var(--gilt); }
+  /* --len, here and below, is the numeral's width in Xs, from the view: a long one is set smaller, to stay in its place. */
+  .orrery-face b { font-family: var(--label); font-weight: 400; font-size: min(56px, calc(160px / var(--len, 1))); color: var(--gilt); }
   .orrery-face span { max-width: 132px; margin-top: 4px; font-style: italic; font-size: 15px; line-height: 1.15; color: var(--vellum); }
   /* The gilt arm from the sun to the planet picked out. */
   .orrery-arm {
@@ -765,6 +769,7 @@
   .den[data-theme="automaton"] .den-bar { display: contents; }
   .den[data-theme="automaton"] .den-tools { position: absolute; right: 24px; bottom: 14px; }
   .den[data-theme="automaton"] .den-back { position: absolute; right: 22px; top: 8px; }
+  .den[data-theme="automaton"] .counsel { position: absolute; left: 22px; top: 6px; }
 
   /* The enamelled sign at the cabinet's side: the next Measure. */
   .den[data-theme="automaton"] .omen-notice { left: 22px; top: 148px; width: 196px; }
@@ -780,12 +785,15 @@
   }
   .den[data-theme="automaton"] .notice-measure { flex-direction: column; align-items: center; gap: 2px; }
   .den[data-theme="automaton"] .notice-measure span, .den[data-theme="automaton"] .notice-target span { color: var(--gilt); font-size: 13px; letter-spacing: 0.16em; }
-  .den[data-theme="automaton"] .notice-measure b { font-family: var(--label); font-size: 30px; }
+  .den[data-theme="automaton"] .notice-measure b { font-family: var(--label); font-size: min(30px, calc(194px / var(--len, 1))); }
   .den[data-theme="automaton"] .notice-target { justify-content: center; }
   .den[data-theme="automaton"] .notice-summary { flex-direction: column; justify-content: center; }
   .den[data-theme="automaton"] .notice-head b { font-family: var(--text); font-style: italic; font-weight: 400; font-size: 17px; color: var(--bone); }
   .den[data-theme="automaton"] .notice-head i { color: var(--vellum); }
   .den[data-theme="automaton"] .notice-more { align-self: center; }
+  /* Past the Ninth a Measure carries many Afflictions. The list says what the icons say, and Rules lists them all. */
+  .den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-icons { display: none; }
+  .den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   .den[data-theme="automaton"] .notice-rules { left: calc(100% + 14px); top: 0; }
 
   /* The coin slots: the ware behind its glass, its number at the corner, its price on the dial. */
@@ -909,7 +917,7 @@
   .den[data-theme="automaton"] .restock-key:active:not(:disabled) .crank-wheel { rotate: 220deg; }
   .den[data-theme="automaton"] .till .key.lever { left: 86px; top: 436px; width: 150px; padding: 290px 12px 9px 12px; font-size: 14px; }
   .den[data-theme="automaton"] .till .key.lever::before { left: 6px; right: 14px; top: 282px; }
-  .den[data-theme="automaton"] .till .key.lever .lever-measure { display: block; margin-top: 2px; font-size: 18px; color: var(--oxblood); }
+  .den[data-theme="automaton"] .till .key.lever .lever-measure { display: block; margin-top: 2px; font-size: min(18px, calc(150px / var(--len, 1))); color: var(--oxblood); }
   .den[data-theme="automaton"] .lever-art { left: 32px; top: 4px; width: 120px; height: 230px; }
   .den[data-theme="automaton"] .lever-arm { transform-origin: 100px 210px; transition: rotate 300ms cubic-bezier(0.3, 0.8, 0.4, 1); }
   .den[data-theme="automaton"] .lever:hover:not(:disabled) .lever-arm, .den[data-theme="automaton"] .lever:focus-visible .lever-arm { rotate: -12deg; }
@@ -977,7 +985,12 @@
   .den[data-theme="seance"] .notice-head { justify-items: center; }
   .den[data-theme="seance"] .notice-head b { font-size: 18px; }
   .den[data-theme="seance"] .notice-more { align-self: center; margin-top: 4px; }
+  /* Past the Ninth the coming Omen and the Rules key share a row, so the notice ends above the board's numbers. */
+  .den.staged[data-theme="seance"] .beyond .notice-line { flex-flow: row wrap; justify-content: center; column-gap: 18px; }
+  .den.staged[data-theme="seance"] .beyond :is(.notice-measure, .notice-target, .notice-summary) { flex-basis: 100%; }
+  .den.staged[data-theme="seance"] .beyond .notice-head i { -webkit-line-clamp: 2; }
   .den[data-theme="seance"] .notice-rules { left: -130px; top: auto; bottom: calc(100% + 10px); text-align: left; }
+  .den.staged[data-theme="seance"] .beyond .notice-rules { width: 720px; }
 
   /* The stations: each ware on its velvet in a ring of the board's wood, its name and price beneath. */
   .den[data-theme="seance"] .wares > .ware { --art: 68px; width: 0; height: 0; }
