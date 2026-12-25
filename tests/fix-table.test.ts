@@ -109,6 +109,10 @@ describe('what the engraved table prints', () => {
     const [paper] = find(style, '.plate-icons .aff-icon', '').filter((rule) => rule.body.includes('background'));
     expect(paper.selector).toContain(':root:not(.edition-engraved)');
     expect(paper.body).toContain('var(--bone)');
+    // Dormancy is drawn in hairlines, which fade into that paper at the plate's size.
+    const [sleep] = find(style, '.plate-icons .aff.dormant', '');
+    expect(sleep.selector).toContain(':root:not(.edition-engraved)');
+    expect(sleep.body).toContain('stroke: var(--lacquer) !important');
   });
 
   it('inks in a scored pip of the peal off the sheet as on it', () => {
@@ -182,6 +186,14 @@ describe('the relic tray while it asks for a choice', () => {
     expect(own.selector).toContain(':root:not(.edition-engraved)');
     expect(own.body).toContain('position: static');
     expect(own.body).toContain('transform: none');
+    // The stage grows with what stands in it, so a share of its width alone would let many choices run off the window.
+    expect(own.body).toMatch(/max-width: min\(100%, .*var\(--face\)/);
+  });
+
+  it('is only as wide as its widest row when cramped, clear of the painted keys beside the board', () => {
+    const [cramped] = find(style, '.relic-tray.cramped.asking', '');
+    expect(cramped.body).toContain('display: grid; grid-template-columns: auto auto');
+    expect(find(style, '.relic-tray.cramped.asking > :is(.choices, .book-pages)', '')[0].body).toContain('grid-column: 1 / -1');
   });
 });
 

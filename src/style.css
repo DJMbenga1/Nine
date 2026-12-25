@@ -2929,6 +2929,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .plate-icons .aff-icon { width: 17px; height: 17px; }
 /* The marks are cut in dark ink, so on the black plate each lies on a scrap of paper. */
 :root:not(.edition-engraved) .plate-icons .aff-icon { background: var(--bone); border-radius: 2px; }
+/* Sleep is drawn in hairlines, for the board. This small they fade into the paper, so they are inked over. */
+:root:not(.edition-engraved) .plate-icons .aff.dormant [style*="fill:none"] { stroke: var(--lacquer) !important; stroke-width: 0.6 !important; }
 .plate-text { display: grid; min-width: 0; line-height: 1.1; }
 .plate-text b { font-family: var(--display); font-weight: 400; font-size: 14px; }
 .plate-text i { font-family: var(--text); font-size: 12px; color: var(--vellum); }
@@ -5579,9 +5581,10 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
  */
 .relic-tray.cramped { max-height: var(--tray-room); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
 .relic-tray.cramped > .tray-row:not(.choices) { order: 1; }
-/* Asked to choose, the key that puts the choice away stands beside the words, so neither is scrolled for. */
-.relic-tray.cramped.asking { flex-flow: row wrap; justify-content: center; gap: 3px 12px; padding-block: 3px; }
-.relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; flex: 1 0 100%; justify-content: center; }
+/* Asked to choose, the key that puts the choice away stands beside the words, so neither is scrolled for.
+   A grid is as wide as its widest row; a wrapping flex row would take the whole width, over the keys beside the board. */
+.relic-tray.cramped.asking { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 3px 12px; padding-block: 3px; }
+.relic-tray.cramped.asking > :is(.choices, .book-pages) { order: 2; grid-column: 1 / -1; }
 .relic-tray .tray-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .relic-tray .key, .den-relic .key { font-size: 13px; padding: 6px 12px 5px; }
 .relic-tray .key.on, .den-relic .key.on { background-color: var(--gilt); background-image: var(--tex-gilt); box-shadow: 0 0 0 2px var(--oxblood) inset; }
@@ -6053,7 +6056,7 @@ button.investment-stone:disabled { opacity: .55; }
 /* In one column above a phone's width the hand follows the board too, so the painted tray takes its own
    room between them. (The engraved tray does already.) */
 @media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
-  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: 100%; }
+  :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100%, max(480px, var(--face) + 44px)); }
 }
 
 /* Short phones keep the numeric indicators, with room to tap the board and the hand. */
