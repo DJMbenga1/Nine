@@ -91,6 +91,8 @@ export function keepFocus(dialog: HTMLElement): void {
 
 const RINGS = ['outer', 'middle', 'inner'];
 const COMPASS = ['northwest', 'north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west'];
+/** How many of nine, at the head of a sentence. */
+export const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 export const pointWords = (i: number) => `${RINGS[Math.floor(i / 8)]} square, ${COMPASS[i % 8]}`;
 
 /** The quill, once it has taken a copyist's ink. */

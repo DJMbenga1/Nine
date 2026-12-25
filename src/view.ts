@@ -5126,7 +5126,8 @@ export function swallowToldPress(root: EventTarget): () => void {
     told = false;
   }, true);
   root.addEventListener('click', (event) => {
-    if (!told) return;
+    // A click a key makes (`.click()`) ends no press, so its detail is 0. It is the player's next choice.
+    if (!told || (event as MouseEvent).detail === 0) return;
     told = false;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -6051,13 +6052,16 @@ function fullscreenLabel(): string {
   return `Full screen: ${desktop()?.isFullscreen() ? 'on' : 'off'}`;
 }
 
+/** The painted edition is won: until it is, the engraved one has no other to offer. */
+const choosesEdition = (model: Model): boolean => !(model.open && ENGRAVED && !model.open.painted);
+
 function settingsMarkup(model: Model): string {
-  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied)}</div>` : ''}
+  return `<div class="screen desk"><section class="page single settings" aria-labelledby="settings-title">${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egSettingsPlate(model.musicSupplied, choosesEdition(model))}</div>` : ''}
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
     ${settingsControls(model)}
-    ${model.open && ENGRAVED && !model.open.painted ? '' : editionSetting()}
+    ${choosesEdition(model) ? editionSetting() : ''}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
     <div class="menu left extras">${keyButton('credits', 'Credits')}${fullscreenKey()}${desktop() ? keyButton('quit-game', 'Quit') : ''}</div>
   </section></div>`;

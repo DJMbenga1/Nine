@@ -51,8 +51,8 @@ export function showConcession(play: Sound, down: () => void, heard: () => void)
           <p>His relics can now be found in the Workshop, from your next Attempt.</p>
           <p><b>Lamplight.</b> Once an Attempt, hold the lamp up in the Workshop and choose one of the three. He will stand it beside the other wares, at its price.</p>
           <p><b>The Cold Floor.</b> There is a hatch in the floor of the Downstairs Workshop. You can see the light round it now.</p>
-          <p class="bell-keys"><button type="button" data-down>Go down with him</button><button type="button" data-close>Not yet</button></p>`;
-      leaf.querySelector<HTMLElement>(gifts ? '[data-down]' : '[data-on]')!.focus({ preventScroll: true });
+          <p class="bell-keys">${firstGame().laid ? '<button type="button" data-close>Close</button>' : '<button type="button" data-down>Go down with him</button><button type="button" data-close>Not yet</button>'}</p>`;
+      leaf.querySelector<HTMLElement>(gifts ? '.bell-keys button' : '[data-on]')!.focus({ preventScroll: true });
       dialog.scrollTop = 0;
     };
     leaf.addEventListener('click', (event) => {

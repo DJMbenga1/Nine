@@ -175,7 +175,7 @@ function validNatureGift(game: GameState, relic: RelicId, nature: IntrinsicId, c
   return !!gift && gift.nature === nature && gift.count === count;
 }
 
-function validRings({ boardId, turns, turnRing }: GameState): boolean {
+export function validRings({ boardId, turns, turnRing }: Pick<GameState, 'boardId' | 'turns' | 'turnRing'>): boolean {
   if (boardId !== 'firmament') return turns === undefined;
   return Array.isArray(turns) && turns.length === 3 && turns.every(turn => Number.isInteger(turn) && turn >= 0 && turn < 8)
     && (turnRing === undefined || [0, 1, 2].includes(turnRing));

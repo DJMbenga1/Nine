@@ -290,6 +290,9 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
   });
   root.addEventListener('change', (ev) => {
     if (ev.target instanceof HTMLSelectElement) {
+      // As the page arrows do, a turned page closes the note being written on the last one.
+      marked = '';
+      writing = false;
       selected = undefined;
       pointer().page = +ev.target.value;
       render('select');

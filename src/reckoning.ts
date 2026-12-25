@@ -791,6 +791,8 @@ export interface Reckoned {
   beats: Beat[];
   /** The board as the action left it, before growth: the stones as they scored. */
   board: (Stone | null)[];
+  /** How The Firmament's rings stood as the action scored. Absent on other boards, and in older records. */
+  turns?: readonly number[];
   /** Score before and after, exact. */
   before: string;
   after: string;

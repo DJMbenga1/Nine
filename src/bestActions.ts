@@ -1,4 +1,4 @@
-import { readPoints, validRecord, writePoints } from './attempt';
+import { readPoints, validRecord, validRings, writePoints } from './attempt';
 import { boardOf } from './game/board';
 import type { BoardId } from './game/types';
 import type { Reckoned } from './reckoning';
@@ -24,7 +24,8 @@ const more = (one: BestAction, two: BestAction) => {
 
 function valid(record: BestAction): boolean {
   try {
-    return validRecord(record, boardOf(record.boardId).points.length) && Number.isInteger(record.round) && BigInt(record.total) > 0n;
+    return validRecord(record, boardOf(record.boardId).points.length) && (record.turns === undefined || validRings(record))
+      && Number.isInteger(record.round) && BigInt(record.total) > 0n;
   } catch {
     return false;
   }

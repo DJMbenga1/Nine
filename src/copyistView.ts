@@ -1,7 +1,7 @@
 import { roman, stoneSvg } from './art';
 import { INKS, coverArt, grooves, handMark, sheetArt } from './art/copywork';
 import type { StudyToy } from './audio';
-import { openPage, pointWords } from './bellView';
+import { NUMBERS, openPage, pointWords } from './bellView';
 import { bestActions, type BestAction } from './bestActions';
 import {
   DEFAULT_LINE, HAND, HANDS, LIMITS, PAGES, PROPOSITIONS, QUARREL, allSettled, bindPages, canLay, copyFinds, layPages,
@@ -45,6 +45,9 @@ export function stoneWords(stone: Stone): string {
   const nature = stone.intrinsic && stone.intrinsic !== 'stone' ? INTRINSIC_DEFS[stone.intrinsic].name : 'stone';
   return `${stone.color} ${cuts}${nature}${stone.baseValue !== undefined && stone.baseValue !== 10 ? `, base value ${stone.baseValue}` : ''}${stone.spectral ? ', a ghost' : ''}`;
 }
+
+/** How many of the nine positions are back together. */
+export const laidWords = (n: number): string => (n === 9 ? 'All nine positions put back together' : `${n ? NUMBERS[n] : 'None'} of the nine positions put back together`);
 
 const worth = (stone: Stone) => (stone.baseValue !== undefined && stone.baseValue !== 10 ? `<i class="paper-worth">${stone.baseValue}</i>` : '');
 
@@ -270,7 +273,7 @@ export function showLaying(play: Sound): void {
         <p class="bell-keys"><button type="button" data-half aria-pressed="${left.turned}">Turn the brown page round</button></p>
         <div class="copy-found" role="status">${found ? foundWords(found, settled) : '<p>These pages do not agree.</p>'}</div>
         ${found?.n === 6 ? `<p class="bell-keys"><button type="button" data-quarrel>${settled ? 'Play it again' : 'Play it out'}</button></p>` : ''}
-        <p class="copy-tally" aria-label="${laid.length} of nine positions put back together">${PROPOSITIONS.map(({ n }) => `<span class="${laid.includes(n) ? 'laid' : ''}">${roman(n)}</span>`).join('')}</p>`;
+        <p class="copy-tally" aria-label="${laidWords(laid.length)}">${PROPOSITIONS.map(({ n }) => `<span class="${laid.includes(n) ? 'laid' : ''}">${roman(n)}</span>`).join('')}</p>`;
       if (focus) side.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
     };
     dialog.addEventListener('click', (event) => {
@@ -367,7 +370,7 @@ export function showBinding(play: Sound): void {
       <p class="copy-keeper">${bound ? 'They never could agree whose name ought to go first.' : 'I have had a cover for these since before I had the pages. They never could agree whose name ought to go first. There seems to be room for one more.'}</p>
       <ul class="copy-names">${HANDS.map((hand) => `<li class="copy-${hand}">${handMark(hand)} ${HAND[hand].name}</li>`).join('')}
         <li>${bound ? (name ? plain(name) : '<span class="copy-blank" aria-label="A blank line"></span>') : `<form data-name><label for="copy-name">The fourth line is blank</label><input id="copy-name" maxlength="${LIMITS.name}" autocomplete="name" placeholder="Leave it blank, if you like"><button type="submit">Bind them</button></form>`}</li></ul>
-      ${bound ? `<p class="copy-own copy-said"><span>${plain(copyFinds().line)}</span></p><p>${laid.length} of nine positions put back together.</p>
+      ${bound ? `<p class="copy-own copy-said"><span>${plain(copyFinds().line)}</span></p><p>${laidWords(laid.length)}.</p>
         <p class="bell-keys"><button type="button" data-go="disputes">The Book of Disputes</button><button type="button" data-go="best">Your best actions</button><button type="button" data-go="lay">The nine positions</button></p>` : ''}`;
   };
   openPage('copy-page copy-bound', 'The Three Copyists', `<div data-body>${draw()}</div>`, (dialog) => {
@@ -462,7 +465,7 @@ interface Moment { title: string; points: bigint; lit: number[]; lines: number[]
 
 /** An action's scoring beats, one page each. */
 export function momentsOf(record: BestAction): Moment[] {
-  const { mills, rings: squares } = withCrooked(boardOf(record.boardId));
+  const { mills, rings: squares } = withCrooked(boardOf(record.boardId, record.turns));
   const linesOf = (beat: Beat): number[] => (beat.kind === 'mill' || beat.kind === 'resonance' ? [beat.millId]
     : beat.kind === 'formation' ? [...(beat.ring !== null && squares[beat.ring] ? squares[beat.ring] : beat.mills)]
     : beat.kind === 'instrument' ? [...beat.mills] : []).filter((id) => mills[id]);
@@ -501,7 +504,7 @@ export function showBest(play: Sound): void {
       const moment = moments[step];
       const sum = moments.slice(0, step + 1).reduce((total, { points }) => total + points, 0n);
       for (const key of dialog.querySelectorAll<HTMLElement>('[data-best]')) key.setAttribute('aria-pressed', String(Number(key.dataset.best) === chosen));
-      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [], lines: moment?.lines ?? [] })}
+      sheet.innerHTML = `<div class="paper-table">${paperBoard(record.boardId, record.board, { lit: moment?.lit ?? [], lines: moment?.lines ?? [], turns: record.turns })}
         <div class="paper-side"><div role="status">${moment ? `<h3>${moment.title}</h3><p class="best-points">+${number(moment.points)}</p>${moment.rows.length ? `<ul>${moment.rows.map((row) => `<li>${row}</li>`).join('')}</ul>` : ''}` : ''}<p>${number(sum)} of ${number(BigInt(record.total))}</p></div>
         <div class="bell-keys paper-keys"><button type="button" data-step="-1" ${step ? '' : 'disabled'}>Back</button><span>${Math.min(step + 1, moments.length)} of ${moments.length}</span><button type="button" data-step="1" ${step + 1 < moments.length ? '' : 'disabled'}>Next</button></div></div></div>`;
       if (focus) (sheet.querySelector<HTMLElement>(`${focus}:not(:disabled)`) ?? sheet.querySelector<HTMLElement>('[data-step]:not(:disabled)'))?.focus({ preventScroll: true });

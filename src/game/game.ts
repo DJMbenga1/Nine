@@ -3053,7 +3053,8 @@ export function previewInvert(state: GameState): InversionPreview {
   const moving = state.board.flatMap((stone, pos) => (stone && !stone.spectral && map[pos] !== pos ? [pos] : []));
   const bound = moving.filter((pos) => isBound(measure, pos));
   if (bound.length) return refuse('bound', bound);
-  const closed = closedPoints(measure, board);
+  // As the board stands now: a stone cannot keep a point open for itself by arriving on it.
+  const closed = closedNow(state);
   const shut = moving.map((pos) => map[pos]).filter((to) => closed.has(to));
   if (shut.length) return refuse('closed', shut);
   const colors = moving.map((pos) => map[pos]).filter((to) => {

@@ -1,7 +1,5 @@
 Ninefold • Table, study and Workshop
-The chamber instruments, piano in the study coda and engraved room
-accompaniments use instrument recordings from Ben Brosowsky's
-tonejs-instruments collection, licensed under Creative Commons Attribution 3.0.
+The chamber instruments, piano in the study coda and engraved room accompaniments use instrument recordings from Ben Brosowsky's tonejs-instruments collection, licensed under Creative Commons Attribution 3.0.
 https://github.com/nbrosowsky/tonejs-instruments
 https://creativecommons.org/licenses/by/3.0/
 
@@ -9,8 +7,7 @@ Acoustic guitar — University of Iowa Musical Instrument Samples
 Harp, piano, xylophone, contrabass and flute — Versilian Studios Chamber Orchestra
 https://github.com/nbrosowsky/tonejs-instruments/blob/master/sample-source-info.txt
 
-Recordings were resampled, transposed, enveloped, arranged and mixed with
-synthesized resonance and room reflections for this game.
+Recordings were resampled, transposed, enveloped, arranged and mixed with synthesized resonance and room reflections for this game.
 
 Physical effects • Kenney, 50 RPG sound effects (CC0)
 https://opengameart.org/content/50-rpg-sound-effects
@@ -25,5 +22,4 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 Effects were trimmed, filtered, layered and level matched for the game.
 
-The recorded pieces were played with FluidSynth and the FluidR3 GM
-SoundFont by Frank Wen (MIT License).
+The recorded pieces were played with FluidSynth and the FluidR3 GM SoundFont by Frank Wen (MIT License).

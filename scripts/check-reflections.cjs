@@ -3,22 +3,28 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const base = process.env.NINEFOLD_URL || 'http://localhost:5173/';
 
-// For mixed actions each group names the lit lines through the direct
-// strikes, followed by each relic replay in playback order.
-const pulseRelics = ['harmonic-crown', 'chromatic-bridge', 'the-long-road'];
+// An action that closes two lines scores one formation, the highest it completes. Both lines take its name,
+// and what it passes over (a Double Mill, or a Reflection beneath a Spectrum) is neither named nor drawn.
+// For these actions each group names the lit lines through the direct strikes, followed by each relic
+// replay in playback order.
+const pulseRelics = ['chromatic-bridge', 'the-long-road'];
+// The Monochord triples a Double or Linked Mill's pulse. Neither line is one here, so it has to stay dark.
+const table = ['harmonic-crown', ...pulseRelics];
 const cases = [
-  { formation: 'reflection', second: 'double', points: [1, 2, 4, 5, 6, 7], to: 0,
-    eternal: 0, emberAt: 7, relics: ['the-silver-diptych', ...pulseRelics, 'aftershock'],
+  { formation: 'reflection', passed: 'double', points: [1, 2, 4, 5, 6, 7], to: 0,
+    eternal: 0, emberAt: 7, relics: ['the-silver-diptych', ...table, 'aftershock'],
     paths: [[2, 3]], harmonica: 2, groups: [[0, 2], [3], [2]] },
-  { formation: 'spectrum', second: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
-    eternal: 18, emberAt: 19, relics: ['three-principles', ...pulseRelics, 'aftershock'],
-    channels: [[16, 0], [20, 8]], paths: [[4, 9], [0, 8, 9]], harmonica: 0, groups: [[0, 4, 8], [9], [0], [4], [8]] },
+  // The whole Spectrum scores on line 8, so its pulse is the strong one, and crosses line 9 to reach line 4.
+  { formation: 'spectrum', passed: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
+    eternal: 18, emberAt: 19, relics: ['three-principles', ...table, 'aftershock'],
+    channels: [[16, 0], [20, 8]], paths: [[0, 8], [4, 8, 9]], harmonica: 4, groups: [[0, 4, 8], [9], [0], [4], [8]] },
   // Equal distances. The Harmonica repeats line 0, though line 4 plays last.
-  { formation: 'spectrum', second: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
-    eternal: 18, emberAt: 19, relics: ['three-principles', ...pulseRelics, 'aftershock'],
-    channels: [[19, 0], [20, 8]], paths: [[0, 9], [4, 9]], harmonica: 0, groups: [[0, 4, 8], [9], [0], [4], [8]] },
-  { formation: 'reflection', second: 'spectrum', points: [1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18], to: 0,
-    eternal: 7, emberAt: 1, groups: [[0, 2], [3, 4, 8]] },
+  { formation: 'spectrum', passed: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
+    eternal: 18, emberAt: 19, relics: ['three-principles', ...table, 'aftershock'],
+    channels: [[19, 0], [20, 8]], paths: [[0, 8, 9], [4, 8, 9]], harmonica: 0, groups: [[0, 4, 8], [9], [0], [4], [8]] },
+  // Line 2 stands opposite line 0, but the Reflection between them gives way, so points 4 and 5 stay quiet.
+  { formation: 'spectrum', passed: 'reflection', points: [1, 2, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18], to: 0,
+    eternal: 7, emberAt: 1, scoring: [0, 1, 2, 6, 7, 8, 9, 10, 16, 17, 18], groups: [[0, 4, 8], [3]] },
   { formation: 'simple', points: [0, 1], to: 2 },
   { formation: 'simple', points: [1, 2], to: 0, ember: true, mastery: 2 },
   { formation: 'restoration', points: [0, 1], to: 2 },
@@ -35,7 +41,7 @@ const cases = [
   { formation: 'perfect-ring', points: [0, 2, 3, 4, 5, 6], to: 7, glass: true, scoring: [0, 1, 2, 3, 4, 5, 6, 7] },
 ];
 
-async function play({ formation, second, points, from, to, glass, ember, emberAt, eternal, relics, channels, paths, mastery = 1, breakthrough }) {
+async function play({ formation, passed, points, from, to, glass, ember, emberAt, eternal, relics, channels, paths, mastery = 1, breakthrough }) {
   const { createRun, allStones, grantEngraving, previewPlace, previewMove, standingLineColors } = await import('/src/game/game.ts');
   const { FORMATION_DEFS } = await import('/src/game/defs.ts');
   const { asOrdinary, arrange } = await import('/tests/helpers.ts');
@@ -47,7 +53,7 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
   const pieces = allStones(game);
   for (const [i, pos] of [...points, to].entries()) {
     const stone = pieces[i];
-    stone.color = second || formation === 'spectrum' ? ['red', 'blue', 'green'][Math.floor(pos / 8)] : 'red';
+    stone.color = passed || formation === 'spectrum' ? ['red', 'blue', 'green'][Math.floor(pos / 8)] : 'red';
     if (pos === (ember ? to : emberAt)) stone.intrinsic = 'ember';
     if (pos === eternal) stone.intrinsic = 'eternal';
   }
@@ -65,8 +71,8 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
   if (glass) state = grantEngraving(state, 1, 'looking-glass');
   state.completedMills = standingLineColors(state).map(line => line.millId);
   state.scoredLines = formation === 'restoration' ? [0] : state.completedMills.slice();
-  if (second === 'spectrum') {
-    // Line 2 has already contributed to a Spectrum, so line 3 closes the next set.
+  if (passed === 'reflection') {
+    // Line 2 has already contributed to a Spectrum, so line 0 closes the next set.
     state.spectrumAwarded = true;
     state.spectrumMills = [6, 10, 2];
   }
@@ -107,7 +113,7 @@ async function play({ formation, second, points, from, to, glass, ember, emberAt
     }
     const hot = document.querySelector('.piece.hot, .reflection.hot');
     if (hot && hot !== previous) {
-      if (second) {
+      if (passed) {
         const glow = glowingLines();
         const flashes = [...document.querySelectorAll('.mill.fig-double')].map(el => Number(el.id.slice(5)));
         const detail = document.querySelector('.score-live header') ?? document.querySelector('.banner-note');
@@ -170,7 +176,7 @@ async function check(browser, edition) {
   await page.waitForFunction(() => !document.querySelector('#world').inert && !window.__ninefold.busy());
   for (const test of cases) {
     const preview = await page.evaluate(play, test);
-    if (test.second) assert.deepEqual(preview.formations, [test.formation, test.second]);
+    if (test.passed) assert.deepEqual(preview.formations, [test.formation, test.formation]);
     else assert.ok(preview.formations.length && preview.formations.every(id => id === test.formation));
     const expected = test.scoring ?? [...test.points, test.to];
     assert.deepEqual(new Set(preview.order), new Set(expected));
@@ -186,16 +192,15 @@ async function check(browser, edition) {
         { name: "mesmer's harmonica", glow: [test.harmonica], medals: ['aftershock'] },
       ]);
     }
-    if (test.second) {
+    if (test.passed) {
       assert.equal(preview.strikes.length, test.groups.length);
       const expectedLights = preview.strikes.flatMap((strikes, i) => strikes.map(() => test.groups[i]));
       assert.deepEqual(lights.map(light => light.glow), expectedLights);
-      assert.match(lights[0].detail, new RegExp(test.formation, 'i'));
-      const { detail: second, flashes } = lights[preview.strikes[0].length];
-      if (test.second === 'spectrum') assert.match(second, /Spectrum/);
-      else {
-        assert.deepEqual(flashes, test.groups[1]);
-        assert.doesNotMatch(second, /a line/);
+      const [first, second] = [lights[0], lights[preview.strikes[0].length]];
+      for (const line of [first, second]) {
+        assert.match(line.detail, new RegExp(test.formation, 'i'));
+        assert.doesNotMatch(line.detail, new RegExp(test.passed + '|a line', 'i'));
+        assert.deepEqual(line.flashes, []);
       }
     }
     const seals = edition === 'engraved' ? preview.expected : [];

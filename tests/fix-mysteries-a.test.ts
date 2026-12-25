@@ -277,7 +277,7 @@ describe('the leaves', () => {
 
   it('are written down by the game wherever something is found', () => {
     const main = source('src/main.ts');
-    for (const id of ["freshLeaf = 'signed'", "'black-sun'", "freshLeaf = 'figure'"]) expect(main).toContain(`oweLeaf(${id})`);
+    for (const id of ["playlog.freshLeaf = 'signed'", "'black-sun'", "playlog.freshLeaf = 'figure'"]) expect(main).toContain(`oweLeaf(${id})`);
     expect(main).toContain('showLeaves([...owedLeaves(), ');
   });
 });
