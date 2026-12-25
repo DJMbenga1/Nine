@@ -2,6 +2,7 @@ import { boardOf } from './board';
 import { RELIC_DEFS, STONE_DEFS } from './defs';
 import { createRun, discardStone, hasLegalAction, moveStone, moveTargets, placeStone, placementTargets } from './game';
 import { emptyInstrument, roundInstrument } from './instruments';
+import { chimeraNature, intrinsicOf } from './intrinsic';
 import { nextInt, shuffle } from './rng';
 import type { ActionResult, BoardId, Color, FormationId, GameState, InstrumentId, RelicId, Rng, Stone, StoneType } from './types';
 
@@ -135,10 +136,13 @@ function lay(table: Omit<PairTable, 'state'> & { state?: GameState }, board: Boa
     const standing = (old?.board ?? []).filter((stone): stone is Stone => !!stone && !stone.spectral && !stone.ink && !stone.chalk && ownerOf(stone) === who);
     return [...side.hand, ...side.bag, ...side.discard, ...side.ashes, ...standing];
   };
+  // A Chimera takes its next nature. The two bags begin alike, so a stone and its copy take the same one.
+  const disguised = (stone: Stone): Stone => (stone.chimera || intrinsicOf(stone) === 'chimera'
+    ? { ...stone, chimera: true, intrinsic: chimeraNature(table.seed, stone.id.replace(THEIRS, ''), round) } : stone);
   let rng = table.rng;
   const sides = {} as Record<Who, Side>;
   for (const who of ['you', 'them'] as const) {
-    const mixed = shuffle(rng, owned(who));
+    const mixed = shuffle(rng, owned(who).map(disguised));
     rng = mixed.rng;
     sides[who] = { ...table[who], hand: mixed.items.slice(0, 4), bag: mixed.items.slice(4), discard: [], ashes: [], instrument: roundInstrument(table[who].instrument) };
   }

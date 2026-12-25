@@ -275,7 +275,9 @@ function rackNow(state: GameState): RelicId[] {
 export function returnRelic(state: GameState, id: RelicId): GameState | null {
   const loan = loanOf(state);
   if (state.phase !== 'playing' || !loan?.owed || !state.relics.includes(id) || loan.back.includes(id)) return null;
-  return { ...state, memory: { ...state.memory, returned: [...loan.back, id] } };
+  const next = { ...state, memory: { ...state.memory, returned: [...loan.back, id] } };
+  // A line the relic lets stand (Trinity, The Empty Seat, The Crooked Rule) stands without scoring, and scores when it is next formed.
+  return { ...next, completedMills: standing(next, next.board) };
 }
 
 /** Continuous board rules stay in force even when a relic has a scoring effect. */
@@ -1841,6 +1843,9 @@ export function restartRound(state: GameState): GameState {
     formationCounts,
     score: 0,
     shop: null,
+    // The stones set aside for the hand open it again.
+    reserved: state.memory.reserved ?? [],
+    anchored: state.memory.anchored ?? [],
     affinity: forgetPending(state.affinity),
     challenge: {
       ...state.challenge,
@@ -2333,6 +2338,7 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     openingActions: actions,
     memory: {
       ...emptyMemory(geometry), dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
+      ...(state.reserved?.length ? { reserved: state.reserved } : {}), ...(state.anchored?.length ? { anchored: state.anchored } : {}),
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
     instrument: { ...roundInstrument(state.instrument), ...(state.instrumentId === 'scribe' ? { ink: circled(state) } : {}), ...(writesDown(state) ? { written: [], strokes: 0 } : {}) },

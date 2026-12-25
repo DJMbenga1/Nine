@@ -705,6 +705,9 @@ export interface RoundMemory {
   wildColor?: OrdinaryColor;
   actionNumber?: number;
   carry?: number;
+  /** Stones set aside in the Workshop, and by Anchors, for the opening hand. Kept for a Measure restart. */
+  reserved?: string[];
+  anchored?: string[];
 
   crossingSpent?: boolean;
   crossingSpentUses?: number;
