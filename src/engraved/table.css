@@ -265,9 +265,14 @@
   :root.edition-engraved .relic-tray .key::before,
   :root.edition-engraved .relic-tray .key::after { content: none; }
   :root.edition-engraved .relic-tray .key:hover:not(:disabled),
-  :root.edition-engraved .relic-tray .key.on {
+  :root.edition-engraved :is(.relic-tray, .den-relic) .key.on {
     background: color-mix(in srgb, var(--mark) 85%, var(--rubric));
     border-color: var(--rubric);
+  }
+  /* In the Workshop the key is a printed slip, which would lie over the tint. */
+  :root.edition-engraved .den-relic .key.on {
+    border-image: none;
+    box-shadow: inset 0 0 0 2px var(--leaf), inset 0 0 0 3px var(--rubric);
   }
   :root.edition-engraved .medal-mark {
     background: var(--leaf);
@@ -515,7 +520,8 @@
     box-shadow: none;
   }
   :root.edition-engraved .medal.empty::before { inset: -3px; border-style: dashed; background: none; }
-  :root.edition-engraved .medals { scrollbar-color: var(--print) transparent; }
+  /* In the sheet's own inks, which an Omen turns over. */
+  :root.edition-engraved .medals { background-color: var(--mark); border-color: var(--print); scrollbar-color: var(--print) transparent; }
   :root.edition-engraved .medals.inactive .medal { filter: none; opacity: 0.42; }
   :root.edition-engraved #rack-starter,
   :root.edition-engraved .rack-starter {
