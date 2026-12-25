@@ -41,11 +41,10 @@ const codex = CODEX_ART_IDS.map((id): [string, () => string | null] => [`codex:$
 const jobs: [string, () => string | null][] = [
   ...leaves([['plate:preparation', egPreparationPlate]]),
   ...INSTRUMENT_IDS.map((id): [string, () => string | null] => [`device:${id}`, () => drawDeviceInner(id)]),
-  // The bag opened, the table's leaf, and the Workshop's with him in it: the Attempt the preparation
-  // opens sets them all.
+  // The bag opened (every Attempt brings a keepsake out of it), the table's leaf, and the Workshop's with
+  // him in it: the Attempt the preparation opens sets them all.
   ...leaves([
     ['plate:reveal:relic', () => egRevealLeaf(true)],
-    ['plate:reveal:none', () => egRevealLeaf(false)],
     ['plate:table', egTablePlate],
     ['plate:workshop', egWorkshopPlate],
     ['plate:keeper', egKeeper],

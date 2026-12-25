@@ -9,11 +9,13 @@
 // keeps a whole trace of that stretch and its layers, in TRACE_DIR. Compare two sets of runs with
 // scripts/perf/compare.cjs.
 process.env.NINEFOLD_SCALE ||= '1';
+// The kit opens every scene at NINEFOLD_URL, so the edition measured is the one named here.
+process.env.NINEFOLD_URL ||= 'http://localhost:5173/engraved.html';
 const path = require('path');
 const { chromium } = require('playwright');
 const fs = require('fs');
 const kit = require(process.env.NINEFOLD_KIT || path.join(__dirname, '..', 'press', 'screens.cjs'));
-const URL = process.env.NINEFOLD_URL || 'http://localhost:5173/engraved.html';
+const URL = process.env.NINEFOLD_URL;
 const [out, ...only] = process.argv.slice(2);
 
 const THROTTLE = Number(process.env.THROTTLE || 0);
@@ -267,7 +269,7 @@ const SCEN = {
       for (let i = 0; i < 40; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
     }));
     R.push(await during(page, 'codex-jump-contents', 4000, async () => {
-      const links = page.locator('.codex a[href^="#"], .codex [data-act="codex-jump"], .codex-contents a');
+      const links = page.locator('.codex-contents [data-act="codex-go"]');
       const n = await links.count();
       if (n) { await links.nth(Math.min(n - 1, 8)).click().catch(() => {}); }
     }));

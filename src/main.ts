@@ -1335,6 +1335,12 @@ const codexArtComes = LOOK_NEW ? fetchCodexArt() : Promise.resolve();
 // wanted. The drawer is sent for once the page's own drawings have come, so they have the line to themselves.
 const drawnAll = Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done) => {
   if (!LOOK_NEW || typeof Worker !== 'function') { done(); return; }
+  // His laboratory is wanted only while it is the room he keeps shop in; were it chosen again later, the
+  // page would draw it then.
+  if (themeShown(session.settings.workshop, earnedRooms, askedRoom) !== 'lab') {
+    settleAhead('den:5');
+    settleAhead('plate:workshop');
+  }
   try {
     const drawer = new Worker(new URL('./art/drawer.ts', import.meta.url), { type: 'module', name: ENGRAVED ? 'engraved' : 'painted' });
     drawer.onmessage = (event: MessageEvent<[string, string] | null>) => {
