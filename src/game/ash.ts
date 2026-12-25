@@ -70,14 +70,26 @@ export interface Figure {
 
 const figures = new Map<BoardId, number[][]>();
 
+/** The better figure has a last line that meets more of the others, and others that touch each other less. */
+function drawnWell(mills: BoardGeometry['mills'], [x, y, z, last]: readonly number[]): number {
+  const touch = (p: number, q: number) => mills[p].some((point) => mills[q].includes(point));
+  return [x, y, z].filter((id) => touch(id, last)).length * 10 - [[x, y], [y, z], [x, z]].filter(([p, q]) => touch(p, q)).length;
+}
+
+function bestDrawn(boardId: BoardId, all: readonly number[][]): number[][] {
+  const { mills } = boardOf(boardId);
+  const marks = all.map((lines) => drawnWell(mills, lines));
+  const mark = marks.reduce((most, one) => Math.max(most, one), -Infinity);
+  return all.filter((_, i) => marks[i] === mark);
+}
+
 /** Every figure a board has: three lines that touch as little as they can, and a fourth that meets as many of them as it can. */
 function figuresOn(boardId: BoardId): number[][] {
   const known = figures.get(boardId);
   if (known) return known;
   const { mills } = boardOf(boardId);
   const shared = (p: number, q: number) => mills[p].filter((point) => mills[q].includes(point));
-  let best: number[][] = [];
-  let mark = -Infinity;
+  const all: number[][] = [];
   mills.forEach((_, last) => {
     // One line at each point of the fourth, or none where nothing else crosses it.
     const at = mills[last].map((point) => {
@@ -85,25 +97,36 @@ function figuresOn(boardId: BoardId): number[][] {
       return others.length ? others : mills.flatMap((__, id) => (id !== last && !shared(id, last).length ? [id] : []));
     });
     for (const x of at[0]) for (const y of at[1]) for (const z of at[2]) {
-      if (x === y || y === z || x === z) continue;
-      const met = [x, y, z].filter((id) => shared(id, last).length).length;
-      const score = met * 10 - [[x, y], [y, z], [x, z]].filter(([p, q]) => shared(p, q).length).length;
-      if (score > mark) { mark = score; best = []; }
-      if (score === mark) best.push([x, y, z, last]);
+      if (x !== y && y !== z && x !== z) all.push([x, y, z, last]);
     }
   });
+  const best = bestDrawn(boardId, all);
   figures.set(boardId, best);
   return best;
 }
 
-export function figureLines(boardId: BoardId, seed: number): number[] {
-  const all = figuresOn(boardId);
+/** The best figures of these lines alone, for when the marks on the board leave no better one whole. With only three, the last line is lost. */
+function figuresOf(boardId: BoardId, ids: readonly number[]): number[][] {
+  const lasts = ids.length > 3 ? ids : boardOf(boardId).mills.map((_, id) => id);
+  return bestDrawn(boardId, lasts.flatMap((last) => ids.flatMap((x) => ids.flatMap((y) => ids.flatMap((z) => (
+    x < y && y < z && ![x, y, z].includes(last) ? [[x, y, z, last]] : []))))));
+}
+
+/** The figure the seed draws. With `formable`, it is drawn only along lines the Measure's marks leave possible. */
+export function figureLines(boardId: BoardId, seed: number, formable?: (millId: number) => boolean): number[] {
+  let all = figuresOn(boardId);
+  if (formable) {
+    let whole = all.filter((lines) => lines.every(formable));
+    if (!whole.length) whole = figuresOf(boardId, boardOf(boardId).mills.flatMap((_, id) => (formable(id) ? [id] : [])));
+    if (whole.length) all = whole;
+  }
   return all[(Math.imul(seed ^ 0x7e47, 2654435761) >>> 8) % all.length];
 }
 
 export function figureOf(state: Pick<GameState, 'challenge' | 'boardId' | 'seed' | 'round'>, scored: readonly number[]): Figure | undefined {
   if (!under(state, 'unfinished-figure')) return undefined;
-  const lines = figureLines(state.boardId, state.seed + state.round);
+  // A Measure keeps the figure it was laid with: The Black Key may lift a mark, but the lines stay where they are.
+  const lines = state.challenge.measure.figure ?? figureLines(state.boardId, state.seed + state.round);
   const made = lines.map((line) => scored.includes(line));
   const first = made.slice(0, 3).filter(Boolean).length;
   return { lines, done: made, count: first + Number(first === 3 && made[3]) };

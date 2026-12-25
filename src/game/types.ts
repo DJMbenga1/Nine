@@ -612,6 +612,8 @@ export interface MeasureChallenge {
   cracked: number[];
   /** Points The Vanishing has sealed, in order. */
   vanished: number[];
+  /** The Unfinished Figure's lines, chosen to suit these marks as they were laid. Absent in older saves. */
+  figure?: number[];
   /** Completed player actions this Measure. Instability turns on every third. */
   steps: number;
   /** The Measure's own stream for dynamic events. Previews never draw on it. */

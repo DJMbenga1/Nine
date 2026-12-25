@@ -1,3 +1,4 @@
+import { figureLines } from './ash';
 import { boardOf, type BoardGeometry } from './boards';
 import { ORDINARY_COLORS, alternationColor, effectiveColor, isWildStone } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
@@ -572,6 +573,12 @@ export function lineAccepts(
   return !(overlay.discord ?? []).some(([a, b]) => line.includes(a) && line.includes(b));
 }
 
+/** Whether the line can be formed at all: no point of it is closed for good, and some color can take it. */
+function formable(geometry: BoardGeometry, millId: number, overlay: Overlay): boolean {
+  return !geometry.mills[millId].some((pos) => overlay.sealed.includes(pos))
+    && ORDINARY_COLORS.some((color) => lineAccepts(geometry, millId, color, overlay));
+}
+
 /**
  * Whether a Seal's condition can be met with these points open. This is structure only: it never
  * asks whether the practitioner's stones happen to suit it.
@@ -881,6 +888,7 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     ...overlay,
     cracked: [],
     vanished: [],
+    ...(omens.includes('unfinished-figure') ? { figure: figureLines(source.boardId, source.seed + round, (id) => formable(geometry, id, overlay)) } : {}),
     steps: 0,
     rng: streamOf(source.seed, STREAM.dynamic, round),
     report,

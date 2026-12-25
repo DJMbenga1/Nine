@@ -314,7 +314,9 @@ Final Omens, which come only when invited.
   one back, whenever they like. It works from the next action.
 - **The Unfinished Figure.** The target is half as high again, and three lines are drawn on the board. A direct
   mill on one lowers it by a sixth. After the third a last line is drawn, through all three, and a mill there,
-  even an earlier one, lowers it by a sixth more. On The Ascetic the last line can meet only two of them.
+  even an earlier one, lowers it by a sixth more. On The Ascetic the last line can meet only two of them. No line is drawn where the
+  Measure's Afflictions would keep it from being formed, and when they leave no figure whole, the last line may
+  meet fewer of the others.
 - They are in no pool and are not counted among the twenty-nine. The player asks for one, and it is the Final
   Omen of every Attempt begun after that until they ask it not to be. Degree XVIII still adds its second.
 - The tablet with the tenth board is left for The Last School.

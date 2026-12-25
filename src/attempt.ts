@@ -214,6 +214,8 @@ export function loadAttempt(): Attempt | null {
       || (playlog.finds !== undefined && !Number.isInteger(playlog.finds))
       || (game.challenge.second !== undefined && !Object.hasOwn(OMEN_DEFS, game.challenge.second))
       || !measure.omens.every(id => Object.hasOwn(OMEN_DEFS, id))
+      || (measure.figure !== undefined && !(Array.isArray(measure.figure) && measure.figure.length === 4
+        && measure.figure.every(line => !!boardOf(game.boardId).mills[line])))
       || ![game.scoreExact, game.targetExact, game.runExact].every(exact)
       || ![game.board, game.hand, game.bag, game.ashes, game.discard, game.engravings, game.relics,
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)
@@ -246,7 +248,9 @@ export function loadAttempt(): Attempt | null {
       saved.bestActions = saved.bestActions.filter(record => validRecord(record, game.board.length));
     } else delete saved.bestActions;
     // Older saves could have a discounted target while playing The Hollow on the Ninth.
+    // The Unfinished Figure came later, and its lines do bring the target below that.
     if (game.phase === 'playing' && game.round === 9 && game.challenge.measure.omens.includes('hollow')
+      && !game.challenge.measure.omens.includes('unfinished-figure')
       && game.target < targetForRound(9)) {
       game.target = targetForRound(9);
       game.targetExact = targetExactForRound(9);
