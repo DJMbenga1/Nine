@@ -104,8 +104,13 @@ async function check(browser) {
   await slip.click();
   assert.ok(await page.locator('.reckon-lines .r-mill').isVisible());
   await press('Escape');
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.ok(await pause.isHidden() && await foot.isHidden());
+  // Off the sheet there is no foot to name the keys, and on a phone no Escape: the Pause key stays.
+  for (const [width, height] of [[768, 1024], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await foot.isHidden());
+    await pause.click();
+    await page.locator('[data-act="menu-resume"]').click();
+  }
   assert.deepEqual(page.errors, []);
   console.log('Engraved desktop hints, point inspection, pause, resume and scoring passed.');
 }

@@ -16,7 +16,7 @@
  */
 @supports (--engraved: 1) {
   /* Off the sheet the leaf is not shown: ./table.css lays the table out on its own. */
-  :root.edition-engraved :is(.table-leaf, .table-foot, .table-pause) { display: none; }
+  :root.edition-engraved :is(.table-leaf, .table-foot) { display: none; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved {
@@ -573,14 +573,6 @@
       height: calc(4.8 * var(--pu));
       margin: 0;
     }
-    /* The marks are printed in reverse too, as the prototype's two rings are: paper lines on the black,
-       their tinctures left out (a dark hatch would sink into the slip). The press sets its inks inline,
-       so only an important rule reaches them. */
-    :root.edition-engraved .instrument .challenge-plate .plate-icons svg :is(path, circle, ellipse, line, polyline, polygon, rect) {
-      fill: none !important;
-      stroke: var(--mark) !important;
-      stroke-width: 1.1px !important;
-    }
     :root.edition-engraved .instrument .challenge-plate .plate-text { position: static; display: block; margin: 0; }
     :root.edition-engraved .instrument .challenge-plate .plate-text b {
       position: absolute;
@@ -656,6 +648,12 @@
     :root.edition-engraved .instrument .pegs:has(> :nth-child(11)) { left: calc(29.3 * var(--pu)); grid-template-columns: repeat(6, calc(12.6 * var(--pu))); }
     :root.edition-engraved .instrument .pegs:has(> :nth-child(13)) { left: calc(29.7 * var(--pu)); grid-template-columns: repeat(7, calc(10.8 * var(--pu))); }
     :root.edition-engraved .instrument .pegs:has(> :nth-child(15)) { top: calc(169.4 * var(--pu)); grid-auto-rows: calc(7.6 * var(--pu)); }
+    /* Past three rows of seven the beads close up, so the tray holds as many as the count can draw. */
+    :root.edition-engraved .instrument .pegs:has(> :nth-child(22)) { grid-template-columns: repeat(10, calc(7.56 * var(--pu))); }
+    :root.edition-engraved .instrument .pegs:has(> :nth-child(31)) {
+      grid-template-columns: repeat(16, calc(4.72 * var(--pu)));
+      grid-auto-rows: calc(5.7 * var(--pu));
+    }
     :root.edition-engraved .instrument .peg {
       position: relative;
       width: 100%;
@@ -669,6 +667,7 @@
     :root.edition-engraved .instrument .peg.spent .peg-hole { r: 5.6px; fill: var(--print); stroke: none; }
     :root.edition-engraved .instrument .peg.spent .peg-pin { display: none; }
     :root.edition-engraved .instrument .pegs:has(> :nth-child(15)) .peg-art { width: calc(7.4 * var(--pu)); height: calc(7.4 * var(--pu)); }
+    :root.edition-engraved .instrument .pegs:has(> :nth-child(31)) .peg-art { width: calc(4.6 * var(--pu)); height: calc(4.6 * var(--pu)); }
 
     /* ───────────── Fig. 4: the purse and the bag ───────────── */
 
@@ -1146,6 +1145,10 @@
     }
     :root.edition-engraved .instrument .flank-keys .book-key { left: calc(364 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys .table-pause { left: calc(416 * var(--pu)); }
+    /* Its reach goes up toward the relics' case, clear of the key beneath it. */
+    #app .instrument .flank-keys .table-pause span::after {
+      inset: min(0px, max(-5.5 * var(--pu), 100% + 4 * var(--pu) - 44px)) 0 calc(-4 * var(--pu));
+    }
     :root.edition-engraved .instrument .flank-keys [data-act="mute"] { left: calc(364 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys [data-act="pace"] { left: calc(416 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys #end-round { left: calc(378 * var(--pu)); top: calc(282 * var(--pu)); width: calc(70 * var(--pu)); font-size: calc(5.2 * var(--pu)); line-height: calc(11.73 * var(--pu)); }

@@ -9,6 +9,20 @@
     text-decoration: underline dotted;
     text-underline-offset: .16em;
   }
+  /* A touch screen has no Escape, so the Pause key answers a finger over 44px whatever size it is printed. */
+  .tool[data-act="pause"] { position: relative; }
+  #app [data-act="pause"] span { position: static; }
+  #app [data-act="pause"] span::after {
+    --finger: 48px;
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - var(--finger)) / 2);
+  }
+  /* The wide rooms are scaled whole (workshops.css), and the book's tabs stand at the window's edge. */
+  @media (min-width: 1061px) {
+    #app .den.staged [data-act="pause"] span::after { --finger: calc(48px / var(--zk, 1)); }
+    #app .den[data-theme="grimoire"] [data-act="pause"] span::after { inset: 0 0 min(0px, 100% - var(--finger)); }
+  }
   #hand .slot-number { display: none; }
   #app.using-keys #hand .slot-number, #hand.prism-hand .slot-number {
     display: block;
@@ -29,6 +43,8 @@
     outline-offset: 2px;
     box-shadow: 0 0 0 6px #fff1cb;
   }
+  /* The next card along would lie over the ring. */
+  #app.using-keys #hand .card:focus { z-index: 2; }
   #app.using-keys .face :is(.seat,.piece):focus { outline: none; }
   .point-cursor {
     display: none;

@@ -341,7 +341,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     keys.push({ relic: 'the-retort', arg: 'mode', label: name('the-retort'), on: mode?.kind === 'retort', title: 'Take a stone on the board back into your hand, for no action.' });
   }
   const marks = keyTargets(state);
-  if (marks.length) keys.push({ relic: 'the-black-key', arg: 'mode', label: name('the-black-key'), on: mode?.kind === 'key', title: 'Lift one Affliction from a point or a groove, for no action.' });
+  if (marks.length) keys.push({ relic: 'the-black-key', arg: 'mode', label: mode?.kind === 'key' ? 'Cancel' : name('the-black-key'), on: mode?.kind === 'key', title: 'Lift one Affliction from a point or a groove, for no action.' });
   if (relicReady(state, 'the-lodestone') && state.actions > 0) {
     const open = selected != null && exchangeTargets(state, selected).length > 0;
     keys.push({ relic: 'the-lodestone', arg: 'mode', label: name('the-lodestone'), on: mode?.kind === 'lodestone', disabled: !open, title: open ? 'Trade the selected stone for a stone on the board, for one action.' : 'Select a stone in your hand first.' });
@@ -369,7 +369,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   const pages = openPages(state);
   const arranging = mode?.kind === 'book';
   if (pages.length > 1 && relicReady(state, 'the-open-book')) {
-    keys.push({ relic: 'the-open-book', arg: 'mode', label: name('the-open-book'), on: arranging, title: 'Put the next stones of the bag in the order you choose. Once a Measure.' });
+    keys.push({ relic: 'the-open-book', arg: 'mode', label: arranging ? 'Cancel' : name('the-open-book'), on: arranging, title: 'Put the next stones of the bag in the order you choose. Once a Measure.' });
   }
 
   switch (mode?.kind) {

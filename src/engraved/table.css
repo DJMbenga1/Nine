@@ -185,7 +185,17 @@
   :root.edition-engraved .challenge-plate .plate-text i,
   :root.edition-engraved .challenge-plate .plate-text .plate-turn { color: var(--mark); }
   :root.edition-engraved .challenge-plate svg [stroke]:not([stroke="none"]) { stroke: var(--mark); }
-  :root.edition-engraved .challenge-plate .aff-icon .groove { stroke: var(--mark); }
+  /* The marks are printed in reverse too, as the prototype's two rings are: paper lines on the black,
+     their tinctures left out (a dark hatch would sink into the slip). The press sets its inks inline,
+     so only an important rule reaches them. */
+  :root.edition-engraved .challenge-plate .plate-icons svg :is(path, circle, ellipse, line, polyline, polygon, rect) {
+    fill: none !important;
+    stroke: var(--mark) !important;
+    stroke-width: 1.1px !important;
+  }
+
+  /* A score made toward the peal is a pip inked in. */
+  :root.edition-engraved .peal i.rung { background: var(--hand-ink); }
 
   /* The actions: beads on a counting tray. */
   :root.edition-engraved .pegs {
@@ -279,6 +289,18 @@
     gap: 6px;
     align-items: center;
   }
+
+  /* What the moment asks and the key that puts it away share a line, so the choices fit beneath them. */
+  :root.edition-engraved .instrument .stage .relic-tray.asking {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    padding: 4px 6px;
+    gap: 3px 8px;
+  }
+  :root.edition-engraved .relic-tray.asking .tray-prompt { flex: 1 1 210px; }
+  :root.edition-engraved .relic-tray.asking .tray-controls .tray-row { display: flex; flex-wrap: wrap; justify-content: center; }
+  :root.edition-engraved .relic-tray.asking > :is(.choices, .book-pages) { order: 1; flex: 1 0 100%; }
 
   /* Keep the selection and its controls together on short tables. */
   :root.edition-engraved .instrument .stage .relic-tray.stone-picker {
