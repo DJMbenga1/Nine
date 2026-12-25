@@ -136,6 +136,7 @@ export function liftLastStone(screen: HTMLElement, play: Sound, still: () => boo
     line.textContent = 'For me?';
     words.innerHTML = '<p class="below-news">It takes him a moment to understand what you are doing. Then he takes the stone, and gets down on his knees, and puts it where he always knew that it went.</p>';
     nav.innerHTML = '';
+    screen.querySelector<HTMLElement>('#below-title')?.focus({ preventScroll: true });
     const lit = () => {
       if (!stage.isConnected) return;
       play('mill');

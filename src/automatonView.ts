@@ -4,7 +4,7 @@ import type { StudyToy } from './audio';
 import {
   STROKE_NAMES, automatonFinds, fitBrassKey, portraitState, readBack, stripAhead, touchPortrait, turnBlackKey,
 } from './automaton';
-import { openPage } from './bellView';
+import { keepFocus, openPage } from './bellView';
 import { paperBoard, plainNumber, pointName, stoneWords } from './copyistView';
 import { boardOf } from './game/board';
 import { FORMATION_DEFS } from './game/defs';
@@ -95,6 +95,15 @@ export const memoWords = ({ color, index, in: left, ticked }: MemoMark): string 
   ? `<p><b>${INSTRUMENT_DEFS.automaton.name}’s strip.</b> ${STROKE_NUMERALS[index]} is ticked.</p>`
   : `<p><b>${INSTRUMENT_DEFS.automaton.name}’s strip.</b> ${cap(colorWords(color))} here, with ${left === null ? `the ${STROKE_NAMES[index]} placement or slide of a Measure. That has passed in this one` : left === 1 ? 'your next placement or slide' : `your ${STROKE_NAMES[index]} placement or slide`}.</p>`;
 
+/** The line in the Workshop after a visit to the head. It is gone once the head has been opened. */
+function redrawDen(): void {
+  const den = document.querySelector('.den-head');
+  if (!den) return;
+  const focused = den.contains(document.activeElement);
+  den.outerHTML = automatonDen();
+  if (focused) (document.querySelector<HTMLElement>('.den-head button') ?? document.querySelector<HTMLElement>('.den-bar button'))?.focus({ preventScroll: true });
+}
+
 /* ───────────── face to face ───────────── */
 
 const listMarks = (board: BoardId, marks: readonly InkMark[], ticks: readonly boolean[]) => `<ol class="head-marks">${marks.map((mark, i) =>
@@ -160,6 +169,7 @@ export function showAutomaton(play: Play, hand: AtHand): void {
       }
       play(read === 3 ? 'mill' : 'set');
       draw(lines[read - 1]);
+      keepFocus(dialog);
       if (read < 3) window.setTimeout(() => { if (dialog.isConnected) recite(); }, motionStill() ? 900 : 1500);
       else {
         read = 0;
@@ -179,13 +189,11 @@ export function showAutomaton(play: Play, hand: AtHand): void {
         draw('The key turns seven times. The crown of the head swings back on a hinge. There is another device inside it, with three inkwells and a roll of paper. The Scribe has been in there all along.', '[data-measures]');
       } else if (pressed.dataset.measures !== undefined) {
         dialog.close();
+        redrawDen();
         showMeasures(play);
       }
     });
-    dialog.addEventListener('close', () => {
-      const den = document.querySelector('.den-head');
-      if (den) den.outerHTML = automatonDen();
-    }, { once: true });
+    dialog.addEventListener('close', redrawDen, { once: true });
   });
 }
 
@@ -219,10 +227,9 @@ export function showMeasures(play: Play): void {
       const sheet = sheets[chosen];
       const step = sheet.steps[at];
       list.innerHTML = sheets.map((entry, i) => `<li><button type="button" data-sheet="${i}" aria-pressed="${i === chosen}"><b>Measure ${roman(entry.round)}${BigInt(entry.score) >= BigInt(entry.target) ? '' : ', lost'}</b> <span>${boardOf(entry.board).name}, ${INSTRUMENT_DEFS[entry.device].name}${entry.kept ? '. Kept' : ''}</span></button></li>`).join('');
-      const lit = [...new Set(step.lines.flatMap((mill) => boardOf(sheet.board).mills[mill]))];
       const total = sheet.steps.slice(0, at + 1).reduce((sum, { points }) => sum + BigInt(points), 0n);
       const end = at === sheet.steps.length - 1;
-      paper.innerHTML = `<div class="paper-table">${paperBoard(sheet.board, step.board, { lit, turns: step.turns })}
+      paper.innerHTML = `<div class="paper-table">${paperBoard(sheet.board, step.board, { lines: step.lines, turns: step.turns })}
         <div class="paper-side"><div role="status"><p>${writtenWords(step, sheet.board)}</p>${step.names.length ? `<h3>${step.names.map((name) => FORMATION_DEFS[name].name).join(' and ')}</h3>` : ''}
           ${BigInt(step.points) ? `<p class="best-points">+${plainNumber(BigInt(step.points))}</p>` : ''}<p>${plainNumber(total)} of ${plainNumber(BigInt(sheet.target))}</p></div>
         <div class="bell-keys paper-keys"><button type="button" data-step="-1" ${at ? '' : 'disabled'}>Back</button><span>${at + 1} of ${sheet.steps.length}</span><button type="button" data-step="1" ${end ? 'disabled' : ''}>Next</button></div>

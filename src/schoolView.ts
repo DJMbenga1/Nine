@@ -4,9 +4,9 @@ import { figureArt, tagFront } from './art/bellwork';
 import { schoolScene, tabletArt, underSheet } from './art/school';
 import { chartArt } from './art/skywork';
 import type { StudyToy } from './audio';
-import { openPage } from './bellView';
+import { keepFocus, openPage } from './bellView';
 import { bestActions } from './bestActions';
-import { paperBoard, plain, plainNumber, playTable, showBest, showBinding, showDisputes, stepWords } from './copyistView';
+import { paperBoard, plain, plainNumber, playTable, showBest, showBinding, showDisputes, showUnder, stepWords } from './copyistView';
 import { showChart } from './constellationView';
 import { HAND, HANDS, copyFinds } from './copyists';
 import { showMeasures } from './automatonView';
@@ -132,6 +132,7 @@ export function showTablet(play: Sound, enter: () => void): void {
     const answer = () => {
       const seen = Array.from({ length: 24 }, (_, i) => (stones[i] ? { id: `s${i}`, color: 'blue' as const, type: 'ordinary' as const, baseValue: 10 } : null));
       body.innerHTML = `<div class="tablet-far">${paperBoard('classic', seen)}</div><p class="tablet-said" role="status">The page goes across the table and stops. Somebody has put a hand on it.</p>`;
+      keepFocus(dialog);
       const later = (ms: number, then: () => void) => setTimeout(() => { if (dialog.open) then(); }, ms);
       later(1500, () => {
         play('mill');
@@ -305,10 +306,12 @@ export function showFires(play: Sound, from: number, after: () => void): void {
       };
       playTable(sheet.querySelector<HTMLElement>('.paper-table')!, set, play, (steps) => {
         line = steps.map(({ play: one }) => one);
+        const fresh = !end.firstChild;
         end.innerHTML = '';
         if (!steps.length) return '';
         const left = steps[steps.length - 1].result.state.actions;
         if (met(fire.goal, steps)) {
+          if (fresh) showUnder(end);
           if (!fire.reply) { won(steps); return 'That is everything it asked for.'; }
           end.innerHTML = '<p class="bell-keys"><button type="button" data-leave>Leave it there for them</button></p>';
           return 'That is your part of it.';
@@ -376,6 +379,8 @@ export function showSchoolEnding(play: Sound): void {
       play(at === 1 ? 'creak' : 'chime');
       if (at < ENDING.length) draw(); else dialog.close();
     });
+    // From the ninth desk the room is drawn again behind this page, and the key for it is new.
+    dialog.addEventListener('close', () => document.querySelector<HTMLElement>('nav [data-act="school-ending"]')?.focus({ preventScroll: true }), { once: true });
     draw();
   });
 }
@@ -415,9 +420,12 @@ export function showArchive(play: Sound, openCode: (code: string) => void): void
       else if (key?.dataset.code) { dialog.close(); openCode(key.dataset.code); }
       else if (key?.dataset.drop) {
         if (key.dataset.sure === undefined) { key.dataset.sure = ''; key.textContent = 'Throw it away?'; return; }
+        const place = [...body.querySelectorAll('[data-drop]')].indexOf(key);
         dropCode(key.dataset.drop);
         play('paper');
         draw();
+        const left = body.querySelectorAll<HTMLElement>('[data-drop]');
+        (left[Math.min(place, left.length - 1)] ?? body.querySelector<HTMLElement>('[data-shelf]:not(:disabled)'))?.focus({ preventScroll: true });
       }
     });
     draw();
@@ -443,6 +451,7 @@ export function showComposition(play: Sound, code: string): void {
       }
       if (!had) { had = true; play('chime'); }
       solveCode(code, steps);
+      if (!end.firstChild) showUnder(end);
       end.innerHTML = '<p><b>Solved.</b> It has been put on the shelf with your name on it.</p>';
       return 'That is what it asked for.';
     });

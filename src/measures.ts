@@ -1,7 +1,7 @@
 import { automatonFinds } from './automaton';
 import { boardOf } from './game/board';
 import { FORMATION_IDS } from './game/defs';
-import { isBoardAvailable } from './game/boards';
+import { isBoardAvailable, withCrooked } from './game/boards';
 import { isInstrumentAvailable } from './game/instruments';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId, Motion, Stone } from './game/types';
 import { storage } from './storage';
@@ -54,7 +54,8 @@ const figures = (value: unknown): value is string => typeof value === 'string' &
 function valid(sheet: MeasureSheet): boolean {
   if (!sheet || !isBoardAvailable(sheet.board, true) || !isInstrumentAvailable(sheet.device, true) || !Number.isInteger(sheet.round)
     || !figures(sheet.score) || !figures(sheet.target) || !Array.isArray(sheet.steps) || !sheet.steps.length) return false;
-  const { points, mills } = boardOf(sheet.board);
+  // The Crooked Rule's lines are numbered after the board's own.
+  const { points, mills } = withCrooked(boardOf(sheet.board));
   return sheet.steps.every((step) => step && Array.isArray(step.board) && step.board.length === points.length && figures(step.points)
     && step.board.every((stone) => stone === null || (typeof stone?.color === 'string' && typeof stone.type === 'string'))
     && Array.isArray(step.names) && step.names.every((id) => FORMATION_IDS.includes(id))

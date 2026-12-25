@@ -43,7 +43,7 @@
 .school-key ~ .study-news { max-width: 60%; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .tenth-key.school-key { bottom: 118px; }
-  .school-key ~ .study-news { bottom: 172px; max-width: 92%; }
+  .study .school-key ~ p.study-news { bottom: 172px; max-width: 92%; }
   .school .below-stage { height: 50dvh; }
 }
 .dispute-index.fire-index > div { flex-wrap: wrap; }

@@ -110,6 +110,7 @@
 .below-scene [data-act] { cursor: pointer; }
 .below-page {
   position: absolute; left: clamp(12px, 2vw, 30px); top: clamp(12px, 2vw, 30px); width: min(330px, 40vw); box-sizing: border-box; padding: 16px 18px;
+  max-height: calc(100dvh - 2 * clamp(12px, 2vw, 30px)); overflow-y: auto;
   color: var(--bell-ink); background: var(--bell-leaf) var(--eg-paper, none); border: 4px double currentColor; text-align: left; text-shadow: none;
   font: 400 18px/1.35 'EB Garamond', Georgia, serif;
 }
@@ -130,7 +131,7 @@
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .screen.below { height: auto; min-height: 100dvh; overflow: visible; }
   .below-stage { position: relative; inset: auto; height: 46dvh; }
-  .below-page { position: relative; left: auto; top: auto; width: auto; margin: 0; border-width: 4px 0 0; }
+  .below-page { position: relative; left: auto; top: auto; width: auto; max-height: none; overflow: visible; margin: 0; border-width: 4px 0 0; }
   .below-page nav { grid-template-columns: 1fr 1fr; }
   .below-page nav button:last-child { grid-column: 1 / -1; text-align: center; }
 }

@@ -463,14 +463,15 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
     rings: 'The rings close up into a single line.',
     bottle: 'It is a small glass bottle, and it is empty. The label has a ten on it. The candle has lit itself again.',
   };
-  /** A key on the picture, drawn again with the focus kept. */
+  /** A key on the picture, drawn again where it stands with the focus kept. The way to the school is dressed like it, and is left alone. */
   const settle = () => {
     dressStudy(svg);
-    const key = screen.querySelector<HTMLElement>('.tenth-key');
+    const own = '.tenth-key:not(.school-key)';
+    const key = screen.querySelector<HTMLElement>(own);
     const focused = !!key && document.activeElement === key;
-    key?.remove();
-    screen.querySelector('.study-news')?.insertAdjacentHTML('beforebegin', tenthButton());
-    if (focused) screen.querySelector<HTMLElement>('.tenth-key')?.focus({ preventScroll: true });
+    if (key) key.outerHTML = tenthButton();
+    else (screen.querySelector('.school-key') ?? screen.querySelector('.study-news'))?.insertAdjacentHTML('beforebegin', tenthButton());
+    if (focused) (screen.querySelector<HTMLElement>(own) ?? screen.querySelector<HTMLElement>('.study-menu button'))?.focus({ preventScroll: true });
     refreshHands();
   };
   /** Something in the room is now as the picture has it. */
