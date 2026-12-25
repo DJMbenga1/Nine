@@ -3439,7 +3439,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // Under an Omen the candle burns a little lower and the shadows deepen. Nothing jumps.
       const dim = omenTier === 'final' ? 0.16 : omenTier === 'greater' ? 0.1 : omenTier ? 0.06 : 0;
       const keep = () => {
-        if (!table.isConnected || disc.dataset.round !== String(round)) return;
+        // Held for the pan, it yields to any later change to the Measure (an Omen forced just after the
+        // turn), which has set the table already and would otherwise be undone.
+        if (!table.isConnected || disc.dataset.key !== key) return;
         const step = Math.min(round, 9) - 1;
         // Set on the props, the only things that read them: custom properties are inherited, and set
         // on the table they would restyle every element on it.
