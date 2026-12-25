@@ -2124,12 +2124,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     (root.querySelector('#ware-detail .ware-buy[data-act="buy-ware"]') as HTMLElement | null)?.click();
   }
 
-  /** The room downstairs or the schoolroom, drawn again: its page stays where it was scrolled, and `focus` is the key to go to. */
+  /** The room downstairs or the schoolroom, drawn again: its page stays where it was scrolled, unless what `focus` goes to would be out of sight. */
   function redrawRoom(markup: string, focus: string) {
     const top = screen.querySelector('.below-page')?.scrollTop ?? 0;
     screen.innerHTML = markup;
     screen.querySelector('.below-page')!.scrollTop = top;
-    screen.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    const to = screen.querySelector<HTMLElement>(focus);
+    to?.focus({ preventScroll: true });
+    to?.scrollIntoView({ block: 'nearest' });
   }
 
   /** Folds the next Measure's rules and its board out over the stand, or away again. */

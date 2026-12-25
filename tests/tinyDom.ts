@@ -122,7 +122,13 @@ export class Tiny {
 
   all(): Tiny[] { return this.children.flatMap((child) => [child, ...child.all()]); }
   querySelectorAll(selector: string) { return this.all().filter((el) => matches(el, selector)); }
-  querySelector(selector: string): Tiny | null { return this.all().find((el) => matches(el, selector)) ?? null; }
+  querySelector(selector: string): Tiny | null {
+    for (const child of this.children) {
+      const found = matches(child, selector) ? child : child.querySelector(selector);
+      if (found) return found;
+    }
+    return null;
+  }
   closest(selector: string): Tiny | null { let at: Tiny | null = this; while (at && !matches(at, selector)) at = at.parentElement; return at; }
   contains(el: Tiny | null): boolean { let at = el; while (at && at !== this) at = at.parentElement; return !!at; }
 

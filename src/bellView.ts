@@ -172,7 +172,10 @@ export function wireDownstairs(screen: HTMLElement): void {
 let asked = 0;
 export function askAboutChair(screen: HTMLElement): void {
   const said = screen.querySelector('.below-line');
-  if (said) said.textContent = line(CHAIR, ++asked);
+  if (!said) return;
+  said.textContent = line(CHAIR, ++asked);
+  // In a short window the page may be scrolled down to the key.
+  said.scrollIntoView({ block: 'nearest' });
 }
 
 /* ───────────── the cabinet ───────────── */

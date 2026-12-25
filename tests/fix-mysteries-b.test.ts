@@ -18,7 +18,7 @@ const { resetAutomaton } = await import('../src/automaton');
 const { resetPractitioner } = await import('../src/practitioner');
 const { resetFirstGame } = await import('../src/firstGame');
 const { resetMeasures, measureSheets, noteMeasure } = await import('../src/measures');
-const { firstLie, studyHands } = await import('../src/bellView');
+const { askAboutChair, downstairsMarkup, firstLie, studyHands } = await import('../src/bellView');
 const { room, showMark, showStill, tenthButton } = await import('../src/tenthView');
 const { schoolButton, schoolMarkup, showArchive, showComposition, showFires, showSchoolEnding, showTablet } = await import('../src/schoolView');
 const { concessionButton } = await import('../src/coldFloorView');
@@ -28,6 +28,7 @@ const { momentsOf, paperBoard } = await import('../src/copyistView');
 const { wireStudy } = await import('../src/study-toys');
 const { studyScene } = await import('../src/art/study');
 const { reckon } = await import('../src/reckoning');
+const { FIRES } = await import('../src/game/fires');
 const { encode } = await import('../src/game/composition');
 const { createRun, placeStone } = await import('../src/game/game');
 const { arrange, asOrdinary, stone } = await import('./helpers');
@@ -243,15 +244,22 @@ describe('The Nine Fires', () => {
   });
 
   it('go on to the last page, which gives the focus to its own new key', () => {
-    six({ 'last-school': { ...SCHOOL, fires: [] } });
+    const played = ANSWERS.map((answer) => answer.split(' ').map((word) => {
+      const [from, to] = word.split('>');
+      return from[0] === 'h' ? { place: Number(from.slice(1)), to: Number(to) } : { from: Number(from), to: Number(to) };
+    }));
+    six({ 'last-school': { ...SCHOOL, fires: played.slice(0, 8) } });
+    expect(S.firesLit()).toBe(8);
     const { screen, again } = school();
     screen.querySelector('nav [data-act="school-fire"]')!.focus();
-    showFires(quiet, 0, again);
-    ANSWERS.forEach((answer, i) => {
-      solve(answer);
-      dialog().querySelector('[data-leave]')?.press();
-      if (i < 8) key('[data-next]').press();
-    });
+    // The desk that is left for them, once more, and then the last one.
+    const theirs = FIRES.findIndex(({ reply }) => reply);
+    showFires(quiet, theirs, again);
+    solve(ANSWERS[theirs]);
+    key('[data-leave]').press();
+    expect(focused().dataset.next).toBe('');
+    key('[data-fire="8"]').press();
+    solve(ANSWERS[8]);
     expect(S.allFires()).toBe(true);
     key('[data-last]').press();
     settle();
@@ -390,6 +398,15 @@ describe('the rooms below', () => {
     // Every redraw of a room that is already open goes through the one way that keeps its place.
     expect(view.match(/screen\.innerHTML = (?:schoolMarkup|downstairsMarkup)\(/g)).toHaveLength(2);
     expect(view.match(/redrawRoom\(\w+Markup\(/g)).toHaveLength(4);
+    // In a short window the page may be scrolled past what the focus goes to.
+    expect(view).toMatch(/function redrawRoom\([^}]*to\?\.focus\([^}]*\}\);\s*to\?\.scrollIntoView\(\{ block: 'nearest' \}\)/);
+  });
+
+  it('bring what he says about the other counter into view', () => {
+    six();
+    const body = tinyPage(`<div id="screen">${downstairsMarkup(3)}</div>`);
+    askAboutChair(body.querySelector('#screen') as unknown as HTMLElement);
+    expect(body.querySelector('.below-line')!.shown).toBe(1);
   });
 });
 
