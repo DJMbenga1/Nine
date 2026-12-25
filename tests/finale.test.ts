@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rewardsMarkup } from '../src/finaleView';
 import { finaleFor, ladderFinale, prizeInterval } from '../src/finale';
@@ -63,6 +64,13 @@ describe('after the Ninth', () => {
     // A room he never got to speak of still has its medal.
     expect(ladderFinale([], ['orrery'])!.prizes.map(p => p.title)).toEqual(['The Orrery']);
     expect(rewardsMarkup(finaleFor(game, 1, [], false), game.instrumentId, '')).toContain('victory-crest');
+  });
+
+  it('forgets the rooms once their medals are laid out, so a loss Beyond the Ninth does not show them again', () => {
+    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+    const laid = main.slice(main.indexOf('function showRewards()'), main.indexOf('function advanceFinale()'));
+    expect(laid).toContain('delete playlog.newRooms;');
+    expect(main).toContain('ladderFinale([...ladder.unseen], playlog.newRooms)');
   });
 
   it('has words and art for every rung and every find', () => {
