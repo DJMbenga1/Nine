@@ -29,9 +29,6 @@ function selectors(css: string): string[] {
 }
 
 /** A small stand-in for an element's class list. */
-// A restarted animation has its element's style worked out between its class going and coming back.
-(globalThis as { getComputedStyle?: unknown }).getComputedStyle ??= () => ({ animationName: 'none' });
-
 function fakeNode() {
   const classes = new Set<string>();
   const classList = {

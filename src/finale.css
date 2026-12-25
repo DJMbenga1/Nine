@@ -147,8 +147,9 @@
 
 /* The night side of the wheel. Its seals land in the row, then on the paper underneath. */
 @supports (--engraved: 1) {
-  body:has(.prize-stage) { overflow: hidden; }
-  .edition-engraved body:has(.prize-stage)::before { display: none; }
+  /* The stage stands right under #screen; the plate mark is hidden with visibility (src/engraved/base.css). */
+  body:has(> :where(#app) > :where(#screen) > .prize-stage) { overflow: hidden; }
+  .edition-engraved body:has(> :where(#app) > :where(#screen) > .prize-stage)::before { visibility: hidden; }
   .awaiting-prizes { visibility: hidden; }
   .prize-stage {
     --ink-night: #120f11;

@@ -48,28 +48,25 @@ checked by seeded games played with clicks: the same seed must make the same mov
 ## What the game does to stay within the frame
 
 **Drawings are drawn ahead, off the page's thread.** The longest drawings are drawn by a worker while the
-game opens (`src/art/drawer.ts`) and kept until a screen wants them (`src/art/ahead.ts`): the devices,
-the relics as objects, the pictures in the books, the Shopkeeper's laboratory, and in the painted edition
-the Shopkeeper; in the engraved edition the leaves the preparation, the bag opened, the table, the
-Workshop (with him), the opening, the Codex, Settings, the Ledger, the case, the pause and the question
-before leaving are printed on. The study's
-scene, an Omen's spread and the leaves of the end of an Attempt are still drawn on the page, the Omens'
-while the game is idle (`src/art/plates/shelf.ts`). A drawing the game will not want (Settings for the
-other answer about the music, the laboratory while he keeps shop in another room) is let go as soon as
-that is known (`settleAhead`). A drawing taken from there
-is exactly the one the page would draw, from the same seed; its ids are named apart (`nameApart`) so they
-never meet the page's. Only a drawing that is fixed for its seed can be drawn this way: nothing in it may
-read the page, the time or `Math.random`. One not come yet is drawn on the page, as before.
+game opens (`src/art/drawer.ts`) and kept until a screen wants them (`src/art/ahead.ts`): the relics as
+objects, the pictures in the books, the Shopkeeper's laboratory, and in the painted edition the devices
+and the Shopkeeper; in the engraved edition the leaves the preparation, the bag opened, the table, the
+Workshop (with him), the opening, Settings, the Ledger, the case, the pause and the question before
+leaving are printed on. The study's scene, an Omen's spread and the leaves of the end of an Attempt are
+still drawn on the page, the Omens' while the game is idle (`src/art/plates/shelf.ts`). A drawing the
+game will not want (Settings for the other answer about the music, the opening once it has been read,
+the laboratory while he keeps shop in another room) is let go as soon as that is known (`settleAhead`).
 
-**Long pages are set a part at a time.** The Codex is set a few parts per frame as it opens
-(`src/typeset.ts`), ahead of the reader: what they scroll toward is set before they reach it, End and the
-browser's own find have the whole of it at once, and a screen reader is told the Codex is still coming
-(`aria-busy`). Once it has been set whole at a window's size, the pages to come keep their room on the
-next openings at that size, so the scrollbar stands as it will. Its parts are written while
-the game is idle beforehand.
+A drawing taken from there is exactly the one the page would draw, from the same seed; its ids are named
+apart (`nameApart`) so they never meet the page's. Only a drawing that is fixed for its seed can be
+drawn this way: nothing in it may read the page, the player's progress, the time or `Math.random`. The
+worker is named for the page's edition, and `src/edition.ts` reads its name where there is no page, so
+a drawing that differs between the editions is drawn for the right one. One not come yet is drawn on
+the page, as before.
 
-**What is out of sight does not move.** Loops out of view are paused (the Codex's, those of the screen
-not shown), and the screen left behind is not drawn at all (`.offstage`, `content-visibility: hidden`).
+**What is out of sight does not move.** Of the table and the Workshop, the loops of the one not in view
+are held (`holdLoops`), and the one left behind is not drawn at all (`.offstage`, `content-visibility:
+hidden`).
 
 **Style is worked out only where something changed.** Blink, which Ninefold is measured in, has three
 habits a stylesheet must allow for:

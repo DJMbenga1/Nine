@@ -211,8 +211,9 @@
   /* Keep the board next to the hand on a scrolling leaf. The landscape plate
      takes over at 880px when the aspect ratio is wide enough. */
   @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
-    :root.edition-engraved body:has(#world)::before,
-    :root.edition-engraved #app:has(#world)::after { content: none; }
+    /* Hidden with visibility, and asked only under #screen (src/engraved/base.css). */
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > #world)::before,
+    :root.edition-engraved #app:has(> :where(#screen) > #world)::after { visibility: hidden; }
     :root.edition-engraved .track > .table { padding: 12px 6px 18px; }
     :root.edition-engraved .table .instrument {
       width: min(100%, 700px);

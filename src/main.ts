@@ -1693,6 +1693,8 @@ void Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done
     settleAhead('den:5');
     settleAhead('plate:workshop');
   }
+  // The opening is read once, on the first visit.
+  if (readFlag('ninefold-opened')) settleAhead('plate:opening');
   try {
     const drawer = new Worker(new URL('./art/drawer.ts', import.meta.url), { type: 'module', name: ENGRAVED ? 'engraved' : 'painted' });
     drawer.onmessage = (event: MessageEvent<[string, string] | null>) => {

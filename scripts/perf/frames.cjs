@@ -260,21 +260,21 @@ const SCEN = {
     const page = await kit.open(browser);
     await kit.debug(page, false);
     await page.waitForTimeout(800);
-    R.push(await during(page, 'codex-open', 3000, async () => { await kit.click(page, 'codex'); }));
+    // The Codex is a book of turned pages (src/reader.ts): its contents on the left, a chapter on the right.
+    const tap = async (sel) => { const el = page.locator(sel).first(); if (await el.count()) await el.click().catch(() => {}); };
+    R.push(await during(page, 'codex-open', 3000, async () => { await tap('.study-menu [data-act="codex"]'); }));
     R.push(await during(page, 'codex-idle', 2500));
-    R.push(await during(page, 'codex-scroll-wheel', 5000, async () => {
-      const fr = await page.locator('.codex-reading').first().boundingBox().catch(() => null);
-      const x = fr ? fr.x + fr.width / 2 : 1000, y = fr ? fr.y + fr.height / 2 : 450;
-      await page.mouse.move(x, y);
-      for (let i = 0; i < 40; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+    R.push(await during(page, 'codex-turn-pages', 5000, async () => {
+      for (let i = 0; i < 8; i++) { await tap('[data-turn="1"]:not([disabled])'); await page.waitForTimeout(350); }
     }));
     R.push(await during(page, 'codex-jump-contents', 4000, async () => {
-      const links = page.locator('.codex-contents [data-act="codex-go"]');
+      const links = page.locator('.f-groups [data-page]');
       const n = await links.count();
-      if (n) { await links.nth(Math.min(n - 1, 8)).click().catch(() => {}); }
+      for (const i of [Math.min(n - 1, 8), Math.min(n - 1, 3)]) { if (n) { await links.nth(i).click().catch(() => {}); await page.waitForTimeout(900); } }
     }));
+    R.push(await during(page, 'codex-open-entry', 3000, async () => { await tap('[data-item]'); await page.waitForTimeout(900); await tap('[data-book-back]'); }));
     R.push(await during(page, 'codex-find-typing', 4000, async () => {
-      const f = page.locator('.codex input[type="search"], .codex input').first();
+      const f = page.locator('#book-query').first();
       if (await f.count()) { await f.click().catch(() => {}); await page.keyboard.type('pearl', { delay: 150 }); await page.waitForTimeout(600); await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); }
     }));
     await page.close();
