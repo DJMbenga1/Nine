@@ -1,6 +1,7 @@
 import { LOOK_NEW } from '../look';
 import { INK } from './palette';
 import { shopkeeper } from './shopkeeper';
+import { takeAhead } from './ahead';
 import { hatch, jit, rand, roughCircle, roughLine, roughPoly, type Rand } from './rough';
 import {
   LAB, alembic, bat, bookStack, candle, chain, crocodile, curio, drawers, gapsOn, herbs, lamp, lectern, retort, scrolls, shelfLoad, shelfRoom, solid, stroke, toy, type Curio,
@@ -164,7 +165,17 @@ function hangings(r: Rand): string {
   return out;
 }
 
+const scenes = new Map<number, string>();
+
+/** The laboratory behind him. The drawing is fixed for a seed, so it is built once, or drawn ahead (src/art/drawer.ts). */
 export function denScene(seed = 5): string {
+  let scene = scenes.get(seed) ?? takeAhead(`den:${seed}`);
+  if (!scene) scene = drawScene(seed);
+  scenes.set(seed, scene);
+  return scene;
+}
+
+function drawScene(seed: number): string {
   const r = rand(seed);
   let blocks = '';
   for (let row = 0; row < 14; row++) {

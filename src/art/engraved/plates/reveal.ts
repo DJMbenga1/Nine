@@ -2,6 +2,7 @@ import { hash, rand } from '../../rough';
 import { lines } from '../../ink';
 import { sub } from '../../motifs';
 import { FONT, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, plate, ruled, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * The bag opened, drawn after the prototype's four plates for the moment they never drew: a leaf laid
@@ -27,8 +28,11 @@ const drawn = new Map<string, string>();
 /** The leaf under the bag opened: with the starting relic's figure ruled, or without. */
 export function egRevealLeaf(relic: boolean): string {
   const key = relic ? 'relic' : 'none';
-  const cached = drawn.get(key);
-  if (cached) return cached;
+  const cached = drawn.get(key) ?? leafAhead(`reveal:${key}`);
+  if (cached) {
+    drawn.set(key, cached);
+    return cached;
+  }
   const { w: W, h: H } = REVEAL;
   const r = rand(hash('pw-reveal'));
   let out = looseLeaf(0, 0, W, H, r, rand(hash('pw-reveal-leaf')));

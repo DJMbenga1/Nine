@@ -3,6 +3,7 @@ import { EVEN, SWELL, TAPER, curve, inEllipse, inPoly, lines, n2, pen, poly, pt,
 import { book, sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, marginNote, plateLeaf, seeded, txt } from '../kit';
 import { ruled } from './proto';
+import { leafAhead } from '../../ahead';
 
 /**
  * The workshop, as the prototype's plate III (concepts/plate-world.ts, workshop()), drawn by the same
@@ -274,9 +275,12 @@ function draw(): Drawn {
   return drawn;
 }
 
+let leafDrawn = '';
+
 /** The leaf under the workshop: his room, and the plate's paper, mark and number. */
 export function egWorkshopPlate(): string {
-  return draw().leaf;
+  leafDrawn ||= leafAhead('workshop') ?? draw().leaf;
+  return leafDrawn;
 }
 
 /** The mouths the prototype did not draw, for his other moods: shut in a smirk, pursed, and an O. */
@@ -312,6 +316,7 @@ let keeperCache = '';
  * `.mien` and `.arm-point`. He is cut off where his room's frame is, at the foot of the picture.
  */
 export function egKeeper(): string {
+  keeperCache ||= leafAhead('keeper') ?? '';
   if (keeperCache) return keeperCache;
   const k = draw().keeper;
   const m = otherMouths(seeded('eg-keeper-mouths'));
