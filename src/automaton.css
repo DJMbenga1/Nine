@@ -50,7 +50,7 @@
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .quill-key.portrait-button { right: auto; left: 12px; bottom: 66px; }
-  .portrait-button ~ .study-news { bottom: 120px; }
+  .study .portrait-button ~ .study-news { bottom: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .head-pupil, .gaze-ring, .portrait-key { animation: none !important; opacity: 1; } }
 :root[data-motion="still"] :is(.head-pupil, .gaze-ring, .portrait-key) { animation: none !important; opacity: 1; }

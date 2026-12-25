@@ -20,7 +20,8 @@
 .tenth-key.narrow { display: none; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .tenth-key, .tenth-key.narrow { display: block; right: 12px; bottom: 66px; }
-  .tenth-key ~ .study-news { bottom: 120px; }
+  /* Clear of this row of keys, whatever keys stand below it too. */
+  .study .tenth-key ~ .study-news { bottom: 120px; }
 }
 
 /* ── the pages ── */
