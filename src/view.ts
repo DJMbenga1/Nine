@@ -2006,6 +2006,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (ENGRAVED) updateTableFoot(next, !discard.disabled);
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
     bag.disabled = next.animating || next.phase !== 'playing';
+    root.querySelector<HTMLButtonElement>('.table-pause')!.disabled = next.animating;
     const rays = root.querySelectorAll<SVGPathElement>('.face .ray');
     rays.forEach((ray, i) => ray.classList.toggle('kept', i < next.roundsKept));
     updateRecord(next);
@@ -3762,8 +3763,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** The free margin under plate II. Use the engine's existing previews,
    * including swaps, rather than scoring again when the pointer moves. */
   function updateTableFoot(next: Model, canDiscard: boolean) {
-    const pauseKey = root.querySelector<HTMLButtonElement>('.table-pause')!;
-    pauseKey.disabled = next.animating;
     const foot = root.querySelector<HTMLElement>('.table-foot')!;
     foot.hidden = next.phase !== 'playing' || next.animating || !!next.menu || !!next.reveal || next.challenge.intro;
     if (foot.hidden) return;
@@ -6089,7 +6088,7 @@ function playMarkup(model: Model): string {
           ${well('relics', `<div class="relic-rack"><button type="button" class="rack-head" data-act="case" id="case-key" aria-haspopup="dialog" title="Open the case: every relic you hold, and what each does"><span class="label">Relics</span><span class="rack-count" id="relic-count"></span></button><button type="button" id="rack-starter" data-act="case" hidden></button><div class="medals" id="relics"></div><button type="button" class="rack-more" data-act="case" id="rack-more" aria-haspopup="dialog" hidden>the rest are in the case</button></div>`)}
           ${well('keys', `<div class="flank-keys">
             <button type="button" class="key book-key" data-act="ledger">${notebookIcon()}<span>Ledger</span></button>
-            ${ENGRAVED ? keyButton('pause', 'Pause', 'table-pause') : ''}
+            ${keyButton('pause', 'Pause', 'table-pause')}
             <button type="button" class="key quiet-key" data-act="mute"><span>Sound on</span></button>
             <button type="button" class="key quiet-key" data-act="pace" title="How quickly each turn is played out"><span>Tempo</span></button>
             <button type="button" class="key gilt" id="end-round" data-act="end-round" hidden><span>End Measure</span></button>
@@ -7534,12 +7533,13 @@ function toolsMarkup(model: Model, seed: number): string {
   const bag = `<button type="button" class="tool" data-act="bag" aria-label="Bag, ${model.stones.length} stones${model.reserved.length ? `, ${model.reserved.length} set aside to open Measure ${next} in your hand` : ''}"><span class="tool-name">Bag</span><b>${model.stones.length}</b>${held}</button>`;
   const relics = `<button type="button" class="tool" data-act="case" aria-label="Relics, ${model.relics.length}"><span class="tool-name">Relics</span><b>${model.relics.length}</b></button>`;
   const studies = '<button type="button" class="tool" data-act="ledger"><span class="tool-name">Studies</span></button>';
+  const pause = '<button type="button" class="tool" data-act="pause"><span class="tool-name">Pause</span></button>';
   const back = model.recordable
     ? `<button type="button" class="den-back" data-act="record-open" aria-label="Return to the board, to the record of Measure ${roman(model.round)}"><i aria-hidden="true">←</i> Return to the board</button>`
     : '';
   const warning = model.challenge.upcoming?.kind === 'omen' ? model.challenge.upcoming : model.challenge.later;
   return `<nav class="den-bar" aria-label="What you carry">
-      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}${lampTool(model)}</div>
+      <div class="den-tools">${bag}${relics}${studies}${cullTool(model, seed)}${lampTool(model)}${pause}</div>
       ${warning ? `<button type="button" class="counsel" data-act="counsel">Prepare for ${roman(warning.round)}</button>` : ''}
       ${back}
     </nav>`;

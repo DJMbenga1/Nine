@@ -9,6 +9,20 @@
     text-decoration: underline dotted;
     text-underline-offset: .16em;
   }
+  /* A touch screen has no Escape, so the Pause key answers a finger over 44px whatever size it is printed. */
+  .tool[data-act="pause"] { position: relative; }
+  #app [data-act="pause"] span { position: static; }
+  #app [data-act="pause"] span::after {
+    --finger: 48px;
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - var(--finger)) / 2);
+  }
+  /* The wide rooms are scaled whole (workshops.css), and the book's tabs stand at the window's edge. */
+  @media (min-width: 1061px) {
+    #app .den.staged [data-act="pause"] span::after { --finger: calc(48px / var(--zk, 1)); }
+    #app .den[data-theme="grimoire"] [data-act="pause"] span::after { inset: 0 0 min(0px, 100% - var(--finger)); }
+  }
   #hand .slot-number { display: none; }
   #app.using-keys #hand .slot-number, #hand.prism-hand .slot-number {
     display: block;

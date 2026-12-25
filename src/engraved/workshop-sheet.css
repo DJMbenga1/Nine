@@ -271,6 +271,10 @@
       font-size: calc(5 * var(--pu));
       line-height: calc(12.7 * var(--pu));
     }
+    /* With his lamp among them there are six, and they close up to leave the way back its place. */
+    :root.edition-engraved .den[data-theme="lab"] .den-tools:has(> :nth-child(6)) { gap: calc(2.5 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .den-tools:has(> :nth-child(6)) .tool { padding-inline: calc(6.4 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .den-tools:has(> :nth-child(6)) .tool-held i { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .cull-tool.done em {
       margin-left: .35em;
       font: italic 1em var(--f-fell);

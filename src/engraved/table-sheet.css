@@ -16,7 +16,7 @@
  */
 @supports (--engraved: 1) {
   /* Off the sheet the leaf is not shown: ./table.css lays the table out on its own. */
-  :root.edition-engraved :is(.table-leaf, .table-foot, .table-pause) { display: none; }
+  :root.edition-engraved :is(.table-leaf, .table-foot) { display: none; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved {
@@ -1146,6 +1146,10 @@
     }
     :root.edition-engraved .instrument .flank-keys .book-key { left: calc(364 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys .table-pause { left: calc(416 * var(--pu)); }
+    /* Its reach goes up toward the relics' case, clear of the key beneath it. */
+    #app .instrument .flank-keys .table-pause span::after {
+      inset: min(0px, max(-5.5 * var(--pu), 100% + 4 * var(--pu) - 44px)) 0 calc(-4 * var(--pu));
+    }
     :root.edition-engraved .instrument .flank-keys [data-act="mute"] { left: calc(364 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys [data-act="pace"] { left: calc(416 * var(--pu)); top: calc(268 * var(--pu)); width: calc(46 * var(--pu)); }
     :root.edition-engraved .instrument .flank-keys #end-round { left: calc(378 * var(--pu)); top: calc(282 * var(--pu)); width: calc(70 * var(--pu)); font-size: calc(5.2 * var(--pu)); line-height: calc(11.73 * var(--pu)); }

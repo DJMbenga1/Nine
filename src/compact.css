@@ -174,11 +174,17 @@
     #world .instrument .bag-key .pouch { display: none; }
     #world .instrument .gauge.tally { min-width: 0; }
   }
+  /* The smallest of these leave the score its figures, and the four keys one row. */
+  @media (min-width: 660px) and (max-width: 760px) and (max-height: 560px) {
+    #world .instrument .tally-dial { display: none; }
+    #world .instrument .flank-keys { gap: 6px 4px; }
+    #world .instrument .flank-keys .key { padding-inline: 6px; }
+  }
 
   @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
     #world .den { --trader-h: 100px; --room: 122px; --floor: 0px; gap: 6px; padding: 0; min-height: 100dvh; }
     #world .den .den-bar { gap: 7px; margin: 6px; align-items: center; flex-wrap: wrap; }
-    #world .den .den-tools { gap: 6px; flex-wrap: nowrap; }
+    #world .den .den-tools { gap: 6px; }
     #world .den .den-bar :is(.tool, .den-back, .counsel) { font-size: 14px; padding: 4px 9px; min-height: 32px; min-width: 0; gap: 4px; }
     #world .den .stand { margin: 0 8px; gap: 7px; padding: 0 3px; flex: 1 0 auto; }
     #world .den .stand .notice-line { padding: 3px 8px; min-height: 0; row-gap: 3px; }
