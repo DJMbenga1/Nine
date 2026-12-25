@@ -3618,10 +3618,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
       const wild = wildSource(next, stone, pos, rules);
-      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}`;
+      const hammer = hammerReady(next);
+      const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}:${hammer}`;
       if (node.dataset.stamp !== stamp) {
         // A Moonstone's charges show as small crescents at its foot.
-        node.innerHTML = stoneSvg(stone) + mysteryMark(stone) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
+        node.innerHTML = stoneSvg(stone) + mysteryMark(stone, hammer) + moonMark(charges) + titheMark(next.tithes?.[stone.id]);
         node.dataset.stamp = stamp;
         const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
         node.setAttribute('aria-label', `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}`);
@@ -3804,7 +3805,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#hand') as HTMLElement;
     const rules = suppressionFor(next.challenge.measure);
     host.classList.toggle('prism-hand', next.instrumentId === 'prism');
-    const key = (next.compassStone ?? '') + '/' + next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}`).join('|');
+    const hammer = hammerReady(next);
+    const key = (next.compassStone ?? '') + '/' + next.hand.map((stone) => `${stone.id}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${next.moon[stone.id] ?? 0}:${next.tithes?.[stone.id] ?? 0}:${mysteryMark(stone, hammer)}`).join('|');
     if (key !== handKey) {
       handKey = key;
       // A stone new to the hand was just drawn: it slides up out of the drawer, and a rarer one catches the
@@ -5079,7 +5081,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
+  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource, !!model && hammerReady(model)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -5129,7 +5131,7 @@ export function wildSource(model: Model, stone: Stone, pos?: number, rules = sup
   return 'point';
 }
 
-function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = ''): string {
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = '', hammer = false): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
@@ -5144,6 +5146,7 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | '
     : '';
   const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
   const mystery = stone.chimera ? `<p>This Chimera is ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name} until the Measure ends.</p>`
+    : hammer && innate === 'geode' ? `<p>${RELIC_DEFS['the-assayers-hammer'].name} opens it the next time it scores, for +${GEODE.hammered.growth} base value.</p>`
     : stone.cracks ? `<p>It has scored ${stone.cracks} of ${GEODE.cracks} times.</p>` : '';
   return `<b>${natureName(stone)}</b><div class="meta">${colorSwatch(color)} · <span class="rarity ${def.rarity}">${def.rarity}</span> · base ${base}</div>${grant}<p>${ability}</p>${mystery}${inscriptions}${flavor(NATURE_FLAVOR[innate])}`;
 }
@@ -5214,7 +5217,7 @@ export function positionTip(model: Model, pos: number): string {
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos)) + silence
+    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos), !stone.borrowed && hammerReady(model)) + silence
       + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
@@ -5367,10 +5370,18 @@ function moonMark(charges: number): string {
   return charges ? `<i class="moon-charge" aria-hidden="true">${'<b></b>'.repeat(charges)}</i>` : '';
 }
 
-/** A Chimera's sign beside the nature it wears, or how far a sealed Geode has cracked. */
-function mysteryMark(stone: Stone): string {
+/** Whether The Assayer's Hammer opens the next Geode to score. An Omen can silence it, lend it out or let it answer once. */
+function hammerReady(model: Partial<Pick<Model, 'relics' | 'loan' | 'relicsSpent' | 'phase' | 'challenge'>>): boolean {
+  const { relics, loan, relicsSpent, phase, challenge } = model;
+  const id = 'the-assayers-hammer';
+  return !!relics && atWork({ relics, loan }).includes(id) && !relicsSpent?.includes(id)
+    && !(phase === 'playing' && challenge && relicsQuiet({ phase, challenge }));
+}
+
+/** A Chimera's sign beside the nature it wears, or how far a sealed Geode has cracked. The Hammer needs no count. */
+function mysteryMark(stone: Stone, hammer = false): string {
   if (stone.chimera) return '<i class="mystery-mark" aria-hidden="true">?</i>';
-  return stone.cracks ? `<i class="mystery-mark" aria-hidden="true">${stone.cracks}/${GEODE.cracks}</i>` : '';
+  return stone.cracks && !hammer ? `<i class="mystery-mark" aria-hidden="true">${stone.cracks}/${GEODE.cracks}</i>` : '';
 }
 
 /** What a Moonstone's charges will do, in its tip. */
@@ -5388,12 +5399,12 @@ function titheMark(amount?: number): string {
   return `<span class="tithe-coin" title="${note}" aria-label="${note}">$${amount}</span>`;
 }
 
-export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes' | 'compassStone'>, stone: Stone, index: number, drawn = '', delay = 0): string {
+export function handCard(next: Pick<Model, 'phase' | 'animating' | 'moon' | 'tithes' | 'compassStone'> & Partial<Pick<Model, 'relics' | 'loan' | 'relicsSpent' | 'challenge'>>, stone: Stone, index: number, drawn = '', delay = 0): string {
   const charges = next.moon[stone.id] ?? 0;
   const free = next.compassStone === stone.id;
   return `
             <button type="button" class="card${drawn}${charges ? ' charged' : ''}" ${next.phase === 'playing' && !next.animating ? `data-drag="hand:${index}"` : ''} data-act="hand" data-index="${index}" aria-label="${handLabel(stone, index, '', charges, next.tithes?.[stone.id], free)}" aria-keyshortcuts="${index + 1}" ${stoneAttrs(stone, charges)} style="--i:${index};--d:${delay}">
-              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${mysteryMark(stone)}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
+              <span class="slot-number" aria-hidden="true">${index + 1}</span>${stoneSvg(stone)}${mysteryMark(stone, hammerReady(next))}${moonMark(charges)}${titheMark(next.tithes?.[stone.id])}
               <span class="base-value" title="Base value ${stone.baseValue}" aria-label="base value ${stone.baseValue}">${formatPoints(stone.baseValue)}</span>
               <span class="wild-flag" aria-hidden="true">Wild</span>
               ${free ? '<span class="compass-flag" aria-hidden="true">Free</span>' : ''}

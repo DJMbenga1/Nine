@@ -3247,6 +3247,7 @@ function completions(score: ActionScore, id: FormationId): number {
 /**
  * Geode. Each action in which one scores in a direct mill cracks it a little; the third opens it for good.
  * A silent nature does not crack, and neither does a ghost or a borrowed face, which is no Geode.
+ * A stone that shatters is gone before it can open, unless The Black Testament brings it back.
  */
 function crackGeodes(state: GameState, score: ActionScore): { state: GameState; opened: NonNullable<ActionResult['geodes']> } {
   const opened: NonNullable<ActionResult['geodes']> = [];
@@ -3254,6 +3255,7 @@ function crackGeodes(state: GameState, score: ActionScore): { state: GameState; 
   const scored = new Map<string, number>();
   for (const mill of score.mills) for (const pos of geometry.mills[mill.millId]) {
     const stone = state.board[pos];
+    if (stone && score.shattered?.includes(stone.id) && !score.relics.includes('black-testament')) continue;
     if (stone && !stone.spectral && !stone.borrowed && activeNature(state, pos, 'geode')) scored.set(stone.id, pos);
   }
   if (!scored.size) return { state, opened };
@@ -4644,12 +4646,12 @@ function settleInstrument(
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
   if (mode === 'closed') return { rng, instrument, actions, refunded };
-  if (motion.kind === 'place' && motion.to != null && writesDown(state)) {
-    const stone = [...state.hand, ...state.board].find((entry) => entry?.id === motion.stoneId);
-    // A chalk mark is nobody's placement: it is not in the hand, so it is not written down.
-    if (stone) instrument.written = [...(instrument.written ?? []), { pos: motion.to, color: stone.color }];
+  // A chalk mark is nobody's placement: it is not in the hand, so it is neither written down nor counted.
+  const placed = motion.kind === 'place' ? state.hand.find((stone) => stone.id === motion.stoneId) : undefined;
+  if (placed && motion.to != null && writesDown(state)) {
+    instrument.written = [...(instrument.written ?? []), { pos: motion.to, color: placed.color }];
   }
-  if (motion.kind === 'place' && state.instrumentId === 'automaton') {
+  if (placed && state.instrumentId === 'automaton') {
     instrument.placements += 1;
     if (instrument.placements >= 3) {
       instrument.placements = 0;

@@ -6,7 +6,7 @@ import { collection } from './affinity';
 import { FORMATION_DEFS, RELIC_DEFS, enhancementsOf } from './defs';
 import { roman } from '../art/notebook';
 import { INTRINSIC_DEFS, intrinsicOf } from './intrinsic';
-import type { FormationId, GameState, IntrinsicId } from './types';
+import type { FormationId, GameState, IntrinsicId, Stone } from './types';
 
 export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
   | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree' | 'name'
@@ -14,12 +14,15 @@ export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'mone
 
 export type Tally = Partial<Record<FeatKind, number>>;
 
+/** A Chimera is a Chimera whatever it wears. A Measure that is lost ends with its disguise still on. */
+const natureOf = (stone: Stone): IntrinsicId => (stone.chimera ? 'chimera' : intrinsicOf(stone));
+
 export function tallyOf(game: GameState): Tally {
   const stones = collection(game);
   const cuts = stones.map(stone => enhancementsOf(stone).length);
   const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
   const own: Tally = {};
-  for (const id of stones.map(intrinsicOf)) if (id !== 'stone') own[`own-${id}`] = (own[`own-${id}`] ?? 0) + 1;
+  for (const id of stones.map(natureOf)) if (id !== 'stone') own[`own-${id}`] = (own[`own-${id}`] ?? 0) + 1;
   return {
     ...own,
     ...game.formationCounts,
@@ -36,7 +39,7 @@ export function tallyOf(game: GameState): Tally {
     stones: stones.length,
     // A small bag only counts once some Measures have been kept with it.
     fewest: kept >= 5 ? stones.length : 99,
-    natures: new Set(stones.map(intrinsicOf).filter(id => id !== 'stone')).size,
+    natures: new Set(stones.map(natureOf).filter(id => id !== 'stone')).size,
     base: Math.max(0, ...stones.map(stone => stone.baseValue)),
     omens: game.challenge.overcome.length,
     mastery: Math.max(...Object.values(game.mastery)),
