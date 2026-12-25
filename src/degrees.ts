@@ -27,11 +27,17 @@ export function keepNinth(book: DegreeBook, board: BoardId, device: InstrumentId
 
 export function saveDegrees(book: DegreeBook): boolean {
   if (!saveProfile({ marks: book.marks })) return false;
-  // Take up better marks from other tabs.
-  const saved = loadDegrees(false);
-  book.marks = saved.marks;
-  book.unlocked = Math.max(book.unlocked, saved.unlocked);
+  syncDegrees(book);
   return true;
+}
+
+/** Take up better marks from other tabs. Any this one could not save are kept. */
+export function syncDegrees(book: DegreeBook): void {
+  const saved = loadDegrees(false);
+  for (const [pair, degree] of Object.entries(saved.marks) as [keyof Marks, number][]) {
+    book.marks[pair] = Math.max(degree, book.marks[pair] ?? 0);
+  }
+  book.unlocked = Math.max(book.unlocked, saved.unlocked);
 }
 
 export function bestMark(book: DegreeBook, board?: BoardId, device?: InstrumentId): number {

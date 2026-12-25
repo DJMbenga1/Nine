@@ -4,7 +4,7 @@ import { loadAttempt, saveAttempt } from '../src/attempt';
 import { catalog } from '../src/folios';
 import { codexMarkup } from '../src/view';
 import { firstLesson, lessonOffers } from '../src/lesson';
-import { emptyBook } from '../src/keeperBook';
+import { closeBook, emptyBook, readBook, saveBook, syncBook } from '../src/keeperBook';
 import { createPlaylog } from '../src/playlog';
 import { BOARD_IDS } from '../src/game/boards';
 import { ENGRAVING_DEFS, ENGRAVING_IDS, RELIC_DEFS, RELIC_IDS, SPECIAL_TYPES, STONE_DEFS, availableRelic } from '../src/game/defs';
@@ -13,8 +13,8 @@ import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { KEEPSAKES, buyRelic, createRun, drawKeepsake, leaveShop, restockShop, setTarget } from '../src/game/game';
 import { eligibleRelic, inventoryReport, openInventory } from '../src/game/workshop';
 import { DEEDS, FINDS, LADDER, STARTING_POOL, deedsIn, findsIn, openedBy } from '../src/game/unlocks';
-import { deedsBefore, loadLadder, loadProfile, markSeen, noteDeeds, noteFinds, opened, saveProfile } from '../src/profile';
-import { loadDegrees } from '../src/degrees';
+import { deedsBefore, loadLadder, loadProfile, markSeen, noteDeeds, noteFinds, opened, saveProfile, syncLadder } from '../src/profile';
+import { bestMark, keepNinth, loadDegrees, saveDegrees, syncDegrees } from '../src/degrees';
 import { isLocked } from '../src/found';
 import { lockedSlot } from '../src/unlockView';
 import type { GameState } from '../src/game/types';
@@ -87,7 +87,9 @@ describe('the ladder', () => {
       expect(new RegExp(`\\b${name}\\b`).test(RELIC_DEFS[relic].effect), `${relic} names ${name}`).toBe(false);
     }
     const strong = { ...createRun(1), phase: 'defeat' as const };
-    strong.bag = strong.bag.map((stone, i) => ({ ...stone, intrinsic: (['ember', 'mirror', 'trickster', 'void', 'moonstone', 'crown', 'phantom', 'eclipse'] as const)[i % 8] }));
+const natures = ['ember', 'mirror', 'trickster', 'void', 'moonstone', 'crown', 'phantom', 'eclipse', 'gold'] as const;
+    const various = [...strong.bag, ...strong.hand].map((stone, i) => ({ ...stone, intrinsic: natures[i % natures.length] }));
+    Object.assign(strong, { bag: various, hand: [] });
     expect(findsIn(strong, new Set(), 99)).not.toContain('relics:black-testament');
     expect(findsIn(strong, new Set(['inscriptions:unstable']), 99)).toContain('relics:black-testament');
   });
@@ -185,9 +187,10 @@ describe('an Attempt’s pool', () => {
 describe('the profile', () => {
   it('reads deeds from an Attempt', () => {
     const at = (phase: GameState['phase'], round: number, endless = false) => deedsIn({ phase, round, endless, board: [] });
-    expect(at('playing', 6)).toEqual([]);
-    expect(at('shop', 6)).toEqual(['measure-6']);
-    expect(at('defeat', 6)).toEqual([]);
+    expect(at('shop', 6)).toEqual([]);
+    expect(at('playing', 7)).toEqual([]);
+    expect(at('shop', 7)).toEqual(['measure-6']);
+    expect(at('defeat', 7)).toEqual([]);
     expect(at('victory', 9)).toEqual(['measure-6', 'ninth']);
     expect(at('playing', 10, true)).toEqual(['measure-6', 'ninth']);
   });
@@ -195,7 +198,7 @@ describe('the profile', () => {
   it('finds the hardest three feats of an Attempt, once each', () => {
     const base = createRun(3);
     expect(findsIn({ ...base, phase: 'defeat' }, new Set())).toEqual([]);
-    const lost = { ...base, phase: 'defeat', round: 4, totalMills: 26, formationCounts: { ...base.formationCounts, linked: 5 } } as GameState;
+    const lost = { ...base, phase: 'defeat', round: 5, totalMills: 31, formationCounts: { ...base.formationCounts, linked: 8 } } as GameState;
     const all = findsIn(lost, new Set(), 99);
     expect(all.length).toBeGreaterThan(5);
     const first = findsIn(lost, new Set());
@@ -235,12 +238,12 @@ describe('the profile', () => {
   it('credits earlier wins and Attempts without announcing them as new', () => {
     memory({ 'ninefold-degrees-v1': '{"classic/astrolabe":4,"classic/prism":0}' });
     const ladder = loadLadder(true, { ...emptyBook(), wins: 2, losses: 3 });
-    expect(sorted([...ladder.deeds])).toEqual(sorted(['measure-6', 'ninth', 'devices-2', 'degree-2', 'degree-3']));
+    expect(sorted([...ladder.deeds])).toEqual(sorted(['measure-6', 'ninth', 'degree-2', 'degree-3']));
     expect(ladder.finds.size).toBe(15);
     expect(ladder.unseen.size).toBe(0);
     // Once only: later Attempts have to find their own.
     expect(loadLadder(true, { ...emptyBook(), wins: 9, losses: 9 }).finds.size).toBe(15);
-    for (const [degree, natures] of [[11, []], [12, ['geode']], [18, ['geode', 'chimera']]] as const) {
+    for (const [degree, natures] of [[12, []], [13, ['geode']], [18, ['geode', 'chimera']]] as const) {
       memory({ 'ninefold-degrees-v1': JSON.stringify({ 'classic/astrolabe': degree }) });
       const high = loadLadder(true, emptyBook());
       expect(opened(high)!.pool.natures!.filter(id => !STARTING_POOL.natures!.includes(id))).toEqual(natures);
@@ -281,16 +284,102 @@ describe('the profile', () => {
   it('survives a damaged file, a refused read and a file from a later version', () => {
     const values = memory({ 'ninefold-profile': '{oops' });
     expect(loadProfile().deeds).toEqual([]);
-    const later = '{"version":4,"deeds":["ninth","something-new"]}';
-    values.set('ninefold-profile', later);
+    // An older copy of the game can be opened after a newer one. It saves, and keeps what it does not know.
+    values.set('ninefold-profile', JSON.stringify({
+      version: 4, deeds: ['ninth', 'something-new'], finds: ['relics:not-yet'], unseen: ['relics:not-yet', 'ninth'], marks: { 'attic/lamp': 3 }, rooms: ['cellar'], extra: { kept: true },
+    }));
     expect(loadProfile().deeds).toEqual(['ninth']);
-    expect(saveProfile({ deeds: ['measure-6'] })).toBe(false);
-    expect(values.get('ninefold-profile')).toBe(later);
+    expect(saveProfile({ deeds: ['measure-6'], marks: { 'classic/astrolabe': 1 } }, ['ninth'])).toBe(true);
+    expect(JSON.parse(values.get('ninefold-profile')!)).toEqual({
+      version: 4, deeds: ['ninth', 'something-new', 'measure-6'], finds: ['relics:not-yet'], unseen: ['relics:not-yet'],
+      marks: { 'attic/lamp': 3, 'classic/astrolabe': 1 }, rooms: ['cellar'], extra: { kept: true },
+    });
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { getItem: () => { throw Error('disk'); }, setItem });
     expect(loadProfile().deeds).toEqual([]);
     expect(saveProfile({ deeds: ['measure-6'] })).toBe(false);
     expect(setItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('an unlock', () => {
+  const won = { ...createRun(3), phase: 'victory', round: 9, totalMills: 31 } as GameState;
+
+  it('is given once, though the game is open twice', () => {
+    memory();
+    const [here, there] = [loadLadder(true, emptyBook()), loadLadder(true, emptyBook())];
+    expect(noteDeeds(there, won, { 'classic/astrolabe': 0 })).toBe(true);
+    expect(noteFinds(there, won)).toBe(3);
+    const first = [...there.unseen];
+    for (const id of first) markSeen(there, id);
+    expect(noteDeeds(here, won, { 'classic/astrolabe': 0 })).toBe(false);
+    noteFinds(here, won);
+    expect([...here.unseen].filter(id => first.includes(id))).toEqual([]);
+    for (const id of first) expect(here.deeds.has(id as 'ninth') || here.finds.has(id as 'relics:rainbow')).toBe(true);
+  });
+
+  it('is shown once, though two copies were waiting to show it', () => {
+    memory();
+    noteDeeds(loadLadder(true, emptyBook()), won, {});
+    const [here, there] = [loadLadder(true, emptyBook()), loadLadder(true, emptyBook())];
+    expect(here.unseen.size).toBe(2);
+    for (const id of [...there.unseen]) markSeen(there, id);
+    syncLadder(here);
+    expect(here.unseen.size).toBe(0);
+    // Nor can anything mark as new what the file already holds.
+    saveProfile({ deeds: ['ninth'], unseen: ['ninth'] });
+    expect(loadProfile().unseen).toEqual([]);
+  });
+
+  it('survives a write that failed, once a later one succeeds', () => {
+    memory();
+    const ladder = loadLadder(true, emptyBook());
+    const { setItem } = localStorage;
+    localStorage.setItem = () => { throw Error('full'); };
+    expect(noteFinds(ladder, won)).toBe(3);
+    localStorage.setItem = setItem;
+    expect(loadProfile().finds).toEqual([]);
+    for (const id of [...ladder.unseen]) markSeen(ladder, id);
+    expect(loadProfile().finds).toHaveLength(3);
+    expect(loadProfile().unseen).toEqual([]);
+  });
+
+  it('is not closed again by a deed that now asks more', () => {
+    // Opened when Degree II and Measure VI were enough.
+    memory({ 'ninefold-profile': JSON.stringify({ version: 3, deeds: ['measure-6', 'ninth', 'degree-2'], finds: ['relics:the-pontifex'], unseen: [], marks: { 'classic/astrolabe': 2 }, rooms: [] }) });
+    const ladder = loadLadder(true, emptyBook());
+    expect(opened(ladder)).toMatchObject({ boards: ['classic', 'weaver', 'nexus'], devices: ['astrolabe', 'carillon'] });
+    expect(opened(ladder)!.pool.relics).toContain('the-pontifex');
+    expect(noteDeeds(ladder, won, { 'classic/astrolabe': 3 })).toBe(false);
+    expect(ladder.unseen.size).toBe(0);
+  });
+
+  it('gives each Degree and each page of the drawer once', () => {
+    memory();
+    const [here, there] = [loadDegrees(false), loadDegrees(false)];
+    expect(keepNinth(there, 'classic', 'astrolabe', 0)).toBe(true);
+    expect(saveDegrees(there)).toBe(true);
+    syncDegrees(here);
+    expect(bestMark(here, 'classic', 'astrolabe')).toBe(0);
+    expect(keepNinth(here, 'classic', 'astrolabe', 0)).toBe(false);
+    const [mine, theirs] = [readBook(), readBook()];
+    closeBook(theirs, won);
+    saveBook(theirs);
+    syncBook(mine);
+    closeBook(mine, won);
+    saveBook(mine);
+    expect(readBook().wins).toBe(2);
+    // A copy that is behind cannot put the count back.
+    saveBook(theirs);
+    expect(readBook().wins).toBe(2);
+  });
+
+  it('asks a little more of each deed than its name does, and more devices only of Degrees that are open', () => {
+    const with2 = (degree: number) => { memory(); const ladder = loadLadder(true, emptyBook()); noteDeeds(ladder, won, { 'classic/astrolabe': degree, 'classic/carillon': degree }); return [...ladder.deeds]; };
+    expect(with2(0)).not.toContain('devices-2');
+    expect(with2(1)).toContain('devices-2');
+    expect(with2(2)).not.toContain('degree-2');
+    expect(with2(3)).toContain('degree-2');
   });
 });
 

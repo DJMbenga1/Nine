@@ -6,7 +6,10 @@ import { OMEN_IDS } from '../src/game/omens';
 import { FINDS, deedsIn } from '../src/game/unlocks';
 import { emptyBook } from '../src/keeperBook';
 import { giveFind, loadLadder, loadProfile, opened, saveProfile } from '../src/profile';
-import { SLIPS, answerTo, bareMill, endingsFor, heard, nextSlip, noteOmens, noteSecrets, resetSecrets, secrets } from '../src/secrets';
+import { SLIPS, answerTo, bareMill, endingsFor, heard, nextSlip, noteOmens, noteProgress, noteSecrets, resetSecrets, secrets } from '../src/secrets';
+import { earnedIds } from '../src/achievements';
+import { forget } from '../src/copies';
+import { bellFinds, goDown } from '../src/fourthBell';
 import type { GameState } from '../src/game/types';
 
 const store = new Map<string, string>();
@@ -60,6 +63,37 @@ describe('the ninth night', () => {
     expect(leaf('The dark page').rule).toContain('inked');
     saveProfile({ deeds: ['black-sun'] });
     expect(leaf('The dark page').rule).toContain('cracked');
+  });
+});
+
+describe('a secret', () => {
+  it('is new once, whichever tab found it', () => {
+    expect(secrets().size).toBe(0);
+    saveProfile({ secrets: ['figure'] });
+    expect(noteSecrets('figure')).toBe(false);
+    expect(noteSecrets('figure', 'signed')).toBe(true);
+    expect(loadProfile().secrets).toEqual(['figure', 'signed']);
+  });
+
+  it('is read again when another tab has written its file', () => {
+    expect(bellFinds().open).toBe(false);
+    store.set('ninefold-fourth-bell-v1', '{"turned":true,"rung":true,"open":true,"visits":2}');
+    forget('ninefold-fourth-bell-v1');
+    goDown();
+    expect(JSON.parse(store.get('ninefold-fourth-bell-v1')!)).toMatchObject({ open: true, visits: 3 });
+  });
+});
+
+describe('Steam’s first achievements', () => {
+  it('still ask what they say, now that the rooms and the ladder ask more', () => {
+    const at = (round: number, phase: GameState['phase'], overcome: number[]) => {
+      noteProgress({ round, phase, challenge: { overcome } });
+      return earnedIds(loadProfile());
+    };
+    expect(at(3, 'shop', [3])).toEqual(['LESSER_OMEN']);
+    expect(at(6, 'shop', [3, 6])).toEqual(['MEASURE_VI', 'LESSER_OMEN', 'GREATER_OMEN']);
+    expect(at(10, 'playing', [])).not.toContain('BEYOND');
+    expect(at(10, 'shop', [])).toContain('BEYOND');
   });
 });
 

@@ -11,7 +11,7 @@ import { storage } from './storage';
 import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
 import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import { validDegree } from './game/degrees';
-import { DEEDS, FINDS, FINDS_PER_ATTEMPT, type Deed, type FindKey, type Opened, deedsIn, findsIn, openedBy } from './game/unlocks';
+import { ASKED, DEEDS, FINDS, FINDS_PER_ATTEMPT, type Asked, type Deed, type FindKey, type Opened, deedsIn, findsIn, openedBy } from './game/unlocks';
 import type { BoardId, GameState, InstrumentId } from './game/types';
 import type { Book } from './keeperBook';
 
@@ -57,20 +57,23 @@ function mergeMarks(into: Marks, from: unknown): void {
   }
 }
 
-function read(): { profile: Profile; newer: boolean } {
-  const saved = parsed(KEY) as (Partial<Record<keyof Profile, unknown>> & { version?: unknown }) | null;
+type Raw = Partial<Record<keyof Profile, unknown>> & { version?: unknown };
+
+function read(): { profile: Profile; raw: Raw } {
+  const file = parsed(KEY);
+  const saved: Raw = file && typeof file === 'object' && !Array.isArray(file) ? file : {};
   const marks: Marks = {};
-  mergeMarks(marks, saved?.marks);
+  mergeMarks(marks, saved.marks);
   mergeMarks(marks, parsed(OLD_DEGREES));
   return {
-    newer: typeof saved?.version === 'number' && saved.version > VERSION,
+    raw: saved,
     profile: {
-      deeds: deedsOf(saved?.deeds),
-      ...(Array.isArray(saved?.finds) ? { finds: findsOf(saved.finds) } : {}),
-      unseen: [...deedsOf(saved?.unseen), ...findsOf(saved?.unseen)],
+      deeds: deedsOf(saved.deeds),
+      ...(Array.isArray(saved.finds) ? { finds: findsOf(saved.finds) } : {}),
+      unseen: [...deedsOf(saved.unseen), ...findsOf(saved.unseen)],
       marks,
-      rooms: union(strings(saved?.rooms), strings(parsed(OLD_ROOMS))),
-      ...(strings(saved?.secrets).length ? { secrets: strings(saved?.secrets) } : {}),
+      rooms: union(strings(saved.rooms), strings(parsed(OLD_ROOMS))),
+      ...(strings(saved.secrets).length ? { secrets: strings(saved.secrets) } : {}),
     },
   };
 }
@@ -80,23 +83,43 @@ export function loadProfile(): Profile {
 }
 
 /**
- * Merge progress into the file. `seen` clears the unlocks already shown. A file from a later version
- * of the game is left alone, since writing it back would drop what this version does not know.
+ * What goes in the file: the progress this version knows, laid over whatever else was there. An app can open
+ * an older copy of the game after a newer one (desktop/update.cjs), and must neither drop what the newer one
+ * kept nor refuse to save, or the same things would be unlocked again at every visit.
+ */
+function keeping(raw: Raw, next: Profile): Raw {
+  const list = (key: 'deeds' | 'finds' | 'rooms' | 'secrets') => {
+    const all = union(strings(raw[key]), next[key] ?? []);
+    return raw[key] || next[key] ? { [key]: all } : {};
+  };
+  const known = new Set<string>([...DEEDS, ...FINDS.map(find => find.key)]);
+  return {
+    ...raw,
+    version: Math.max(VERSION, typeof raw.version === 'number' ? raw.version : 0),
+    ...list('deeds'), ...list('finds'), ...list('rooms'), ...list('secrets'),
+    unseen: union(strings(raw.unseen).filter(id => !known.has(id)), next.unseen),
+    marks: { ...(raw.marks as Marks | undefined), ...next.marks },
+  };
+}
+
+/**
+ * Merge progress into the file. `seen` clears the unlocks already shown, and anything the file already holds
+ * is not new, whoever says so.
  */
 export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKey)[] = []): boolean {
   try {
-    const { profile, newer } = read();
-    if (newer) return false;
+    const { profile, raw } = read();
     mergeMarks(profile.marks, add.marks);
-    const next = {
+    const had = new Set<string>([...profile.deeds, ...(profile.finds ?? [])]);
+    const next: Profile = {
       deeds: union(profile.deeds, add.deeds ?? []),
       ...(profile.finds || add.finds ? { finds: union(profile.finds ?? [], add.finds ?? []) } : {}),
-      unseen: union(profile.unseen, add.unseen ?? []).filter(id => !seen.includes(id)),
+      unseen: union(profile.unseen, (add.unseen ?? []).filter(id => !had.has(id))).filter(id => !seen.includes(id)),
       marks: profile.marks,
       rooms: union(profile.rooms, add.rooms ?? []),
       ...(profile.secrets || add.secrets ? { secrets: union(profile.secrets ?? [], add.secrets ?? []) } : {}),
     };
-    storage().setItem(KEY, JSON.stringify({ version: VERSION, ...next }));
+    storage().setItem(KEY, JSON.stringify(keeping(raw, next)));
     tellSteam(earnedIds(next));
     return true;
   } catch { return false; }
@@ -106,12 +129,14 @@ export function saveProfile(add: Partial<Profile>, seen: readonly (Deed | FindKe
 function deedsFromMarks(marks: Marks): Deed[] {
   const won = Object.entries(marks) as [keyof Marks, number][];
   const best = Math.max(-1, ...won.map(([, degree]) => degree));
-  const devices = new Set(won.map(([pair]) => pair.split('/')[1])).size;
-  return [
-    ...(best >= 0 ? ['measure-6', 'ninth'] as const : []),
-    ...([2, 3] as const).filter(n => devices >= n).map(n => `devices-${n}` as const),
-    ...([2, 3, 5, 7, 8, 9, 12, 15] as const).filter(degree => best >= degree).map(degree => `degree-${degree}` as const),
-  ];
+  const devices = (least: number) => new Set(won.filter(([, degree]) => degree >= least).map(([pair]) => pair.split('/')[1])).size;
+  return DEEDS.filter(id => {
+    const asked: Partial<Record<Deed, Asked>> = ASKED;
+    const { degree, devices: count } = asked[id] ?? {};
+    if (count) return devices(degree ?? 0) >= count;
+    if (degree !== undefined) return best >= degree;
+    return best >= 0 && (id === 'measure-6' || id === 'ninth');
+  });
 }
 
 /** Credit for what a player had already done before the ladder existed. */
@@ -119,7 +144,7 @@ export function deedsBefore(profile: Pick<Profile, 'marks' | 'rooms'>, book: Pic
   const has = (room: string) => profile.rooms.includes(room);
   const won = book.wins > 0 || has('seance') || has('grimoire');
   return union<Deed>(deedsFromMarks(profile.marks), [
-    ...(won || has('automaton') || book.marks.some(mark => mark.round > 6) ? ['measure-6' as const] : []),
+    ...(won || has('automaton') || book.marks.some(mark => mark.round > ASKED['measure-6'].measure) ? ['measure-6' as const] : []),
     ...(won ? ['ninth' as const] : []),
   ]);
 }
@@ -147,37 +172,64 @@ export function loadLadder(on: boolean, book: Pick<Book, 'wins' | 'losses' | 'ma
   return { on, deeds: new Set(deeds), finds: new Set(finds), unseen: new Set(on ? profile.unseen : []) };
 }
 
+/**
+ * Take up what the file has gained since it was read, from another tab or window. What was shown there is not
+ * shown again here.
+ */
+export function syncLadder(ladder: Ladder): void {
+  let saved: Profile;
+  // Unreadable for now: what is held in memory still stands.
+  try { saved = read().profile; } catch { return; }
+  for (const id of saved.deeds) ladder.deeds.add(id);
+  for (const id of saved.finds ?? []) ladder.finds.add(id);
+  const had = new Set<string>([...saved.deeds, ...(saved.finds ?? [])]);
+  for (const id of [...ladder.unseen]) if (had.has(id) && !saved.unseen.includes(id)) ladder.unseen.delete(id);
+}
+
+/** Write the whole ladder, so that a write that failed is made good by the next. */
+function keepLadder(ladder: Ladder, seen: readonly (Deed | FindKey)[] = []): void {
+  saveProfile({ deeds: [...ladder.deeds], finds: [...ladder.finds], unseen: [...ladder.unseen] }, seen);
+}
+
 /** Record the deeds an Attempt has just done. Returns true if any of them is new. */
 export function noteDeeds(ladder: Ladder, game: GameState, marks: Marks): boolean {
-  const fresh = union(deedsIn(game), deedsFromMarks(marks)).filter(id => !ladder.deeds.has(id));
+  const done = union(deedsIn(game), deedsFromMarks(marks));
+  const news = () => done.filter(id => !ladder.deeds.has(id));
+  if (!news().length) return false;
+  syncLadder(ladder);
+  const fresh = news();
   if (!fresh.length) return false;
   for (const id of fresh) ladder.deeds.add(id);
   if (ladder.on) for (const id of fresh) ladder.unseen.add(id);
-  saveProfile({ deeds: fresh, unseen: ladder.on ? fresh : [] });
+  keepLadder(ladder);
   return true;
 }
 
 /** Record what an Attempt that has ended finds, less the `already` it has had. Returns how many are new. */
 export function noteFinds(ladder: Ladder, game: GameState, already = 0): number {
   if (game.phase !== 'victory' && game.phase !== 'defeat') return 0;
-  const fresh = findsIn(game, ladder.finds, FINDS_PER_ATTEMPT - already);
+  const news = () => findsIn(game, ladder.finds, FINDS_PER_ATTEMPT - already);
+  if (!news().length) return 0;
+  syncLadder(ladder);
+  const fresh = news();
   if (!fresh.length) return 0;
   for (const id of fresh) ladder.finds.add(id);
   if (ladder.on) for (const id of fresh) ladder.unseen.add(id);
-  saveProfile({ finds: fresh, unseen: ladder.on ? fresh : [] });
+  keepLadder(ladder);
   return fresh.length;
 }
 
 /** Open one ware for a secret found outside an Attempt. */
 export function giveFind(ladder: Ladder, id: FindKey): void {
+  if (!ladder.finds.has(id)) syncLadder(ladder);
   if (ladder.finds.has(id)) return;
   ladder.finds.add(id);
   if (ladder.on) ladder.unseen.add(id);
-  saveProfile({ finds: [id], unseen: ladder.on ? [id] : [] });
+  keepLadder(ladder);
 }
 
 export function markSeen(ladder: Ladder, id: Deed | FindKey): void {
-  if (ladder.unseen.delete(id)) saveProfile({}, [id]);
+  if (ladder.unseen.delete(id)) keepLadder(ladder, [id]);
 }
 
 /** What is open, or undefined when everything is. */

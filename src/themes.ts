@@ -6,12 +6,17 @@
  * dressing and the way the wares are mounted change. None of it touches the rules.
  */
 
+import { roman } from './art/notebook';
 import { tierAt } from './game/challenge';
 import { loadProfile, saveProfile } from './profile';
 
 export type WorkshopTheme = 'lab' | 'orrery' | 'automaton' | 'seance' | 'grimoire';
 
 export const WORKSHOP_THEMES: readonly WorkshopTheme[] = ['lab', 'orrery', 'automaton', 'seance', 'grimoire'];
+
+/** What the last two rooms ask. */
+export const SEANCE_DEGREE = 3;
+export const GRIMOIRE_MEASURE = 12;
 
 export interface ThemeInfo {
   name: string;
@@ -33,26 +38,26 @@ export const THEME_INFO: Record<WorkshopTheme, ThemeInfo> = {
   orrery: {
     name: 'The Orrery',
     place: 'An observatory at night, under his great orrery: the wares ride its rings.',
-    earn: 'Overcome a Lesser Omen.',
-    line: 'You overcame the Lesser Omen! I\'ve had the orrery brought down for you. Ask for it in Settings, whenever you like.',
+    earn: 'Overcome a Greater Omen.',
+    line: 'You overcame the Greater Omen! I\'ve had the orrery brought down for you. Ask for it in Settings, whenever you like.',
   },
   automaton: {
     name: 'The Mechanical Magus',
     place: 'A coin-op cabinet at the fair, with a window for every ware and him in the booth.',
-    earn: 'Overcome a Greater Omen.',
-    line: 'The Greater Omen, overcome! For that you may have the cabinet from the fair. It\'s in Settings. Mind the lever.',
+    earn: 'Overcome a Final Omen.',
+    line: 'The Final Omen, overcome! For that you may have the cabinet from the fair. It\'s in Settings. Mind the lever.',
   },
   seance: {
     name: 'The Séance',
     place: 'A parlour at midnight, the wares laid round a talking board.',
-    earn: 'Overcome the Final Omen and complete the Ninth.',
-    line: 'The Ninth! Then you may sit at the board with me. It is in Settings. It will spell for you now.',
+    earn: `Overcome a Final Omen at Degree ${roman(SEANCE_DEGREE)} or higher.`,
+    line: 'The Ninth, and by so little light! Then you may sit at the board with me. It is in Settings. It will spell for you now.',
   },
   grimoire: {
     name: 'The Grimoire',
     place: 'His catalogue, an open book: the wares listed on one leaf, the one you choose illuminated on the other.',
-    earn: 'Keep a Measure Beyond the Ninth.',
-    line: 'Beyond the Ninth. Very well: I shall show you the book. You will find it in Settings. Read it twice.',
+    earn: `Keep Measure ${roman(GRIMOIRE_MEASURE)}, Beyond the Ninth.`,
+    line: 'This far Beyond the Ninth. Very well: I shall show you the book. You will find it in Settings. Read it twice.',
   },
 };
 
@@ -62,18 +67,19 @@ export interface Progress {
   overcome: readonly number[];
   round: number;
   phase: string;
+  degree?: number;
 }
 
 /** The rooms an Attempt as it stands has earned, besides the laboratory. */
 export function earnedBy(progress: Progress): WorkshopTheme[] {
   const out: WorkshopTheme[] = [];
   const tiers = new Set(progress.overcome.map(tierAt));
-  if (tiers.has('lesser')) out.push('orrery');
-  if (tiers.has('greater')) out.push('automaton');
+  if (tiers.has('greater')) out.push('orrery');
   // The Final Omen stands at the Ninth and at every third Measure Beyond it: any of them overcome will do.
-  if (tiers.has('final')) out.push('seance');
-  // The Workshop after the tenth Measure, or any later: a Measure Beyond the Ninth was kept.
-  if (progress.round >= 10 && (progress.phase === 'shop' || progress.phase === 'victory')) out.push('grimoire');
+  if (tiers.has('final')) out.push('automaton');
+  if (tiers.has('final') && (progress.degree ?? 0) >= SEANCE_DEGREE) out.push('seance');
+  // The Workshop after the twelfth Measure, or any later.
+  if (progress.round >= GRIMOIRE_MEASURE && (progress.phase === 'shop' || progress.phase === 'victory')) out.push('grimoire');
   return out;
 }
 
@@ -81,6 +87,17 @@ export function earnedBy(progress: Progress): WorkshopTheme[] {
 export function loadEarned(): Set<WorkshopTheme> {
   const { rooms } = loadProfile();
   return new Set(WORKSHOP_THEMES.filter(id => id === 'lab' || rooms.includes(id)));
+}
+
+/** Add what an Attempt has earned to the rooms held. Returns the ones that are new, to this tab and to the file. */
+export function noteRooms(earned: Set<WorkshopTheme>, progress: Progress): WorkshopTheme[] {
+  const news = () => earnedBy(progress).filter(id => !earned.has(id));
+  if (!news().length) return [];
+  for (const id of loadEarned()) earned.add(id);
+  const fresh = news();
+  for (const id of fresh) earned.add(id);
+  if (fresh.length) saveEarned(earned);
+  return fresh;
 }
 
 /** Private windows may refuse storage; the room still holds for this visit. */

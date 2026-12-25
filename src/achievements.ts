@@ -25,11 +25,11 @@ const room = (id: string) => ({ rooms }: Profile) => rooms.includes(id);
 const omens = ({ secrets }: Profile) => (secrets ?? []).filter((id) => id.startsWith('omen:')).length;
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'MEASURE_VI', name: 'Six of Nine', words: 'Complete Measure VI.', earned: deed('measure-6') },
-  { id: 'LESSER_OMEN', name: 'A Small Bad Sign', words: 'Overcome a Lesser Omen.', earned: room('orrery') },
-  { id: 'GREATER_OMEN', name: 'A Larger Bad Sign', words: 'Overcome a Greater Omen.', earned: room('automaton') },
+  { id: 'MEASURE_VI', name: 'Six of Nine', words: 'Complete Measure VI.', earned: (p) => deed('measure-6')(p) || secret('kept:6')(p) },
+  { id: 'LESSER_OMEN', name: 'A Small Bad Sign', words: 'Overcome a Lesser Omen.', earned: (p) => room('orrery')(p) || secret('kept:lesser')(p) },
+  { id: 'GREATER_OMEN', name: 'A Larger Bad Sign', words: 'Overcome a Greater Omen.', earned: (p) => room('automaton')(p) || secret('kept:greater')(p) },
   { id: 'THE_NINTH', name: 'The Ninth', words: 'Complete Measure IX.', earned: deed('ninth') },
-  { id: 'BEYOND', name: 'And One More', words: 'Complete a Measure Beyond the Ninth.', earned: room('grimoire') },
+  { id: 'BEYOND', name: 'And One More', words: 'Complete a Measure Beyond the Ninth.', earned: (p) => room('grimoire')(p) || secret('kept:10')(p) },
   { id: 'DEVICES_3', name: 'Many Instruments', words: 'Win with three different devices.', earned: (p) => pairs(p, 1) >= 3 || p.deeds.includes('devices-3') },
   { id: 'BOARDS_5', name: 'Well Travelled', words: 'Win on five different boards.', earned: (p) => pairs(p, 0) >= 5 },
   { id: 'FINDS_25', name: 'Yours to Keep', words: 'Unlock 25 relics, inscriptions or engravings.', earned: (p) => (p.finds?.length ?? 0) >= 25 },
