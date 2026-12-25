@@ -100,7 +100,7 @@ module.exports = {
     await page.waitForTimeout(500);
     await shot(page, kit, 'L3-ledger-focus');
     // The key under the hand.
-    const key = page.locator('[data-act="close-ledger"]');
+    const key = page.locator('[data-act="close-ledger"]:visible').first();
     const kb = await key.boundingBox();
     if (kb) {
       await page.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2);
@@ -144,7 +144,7 @@ module.exports = {
     await bare(page, 'ledger', 240, 30);
     await bare(page, 'ledger', 165, 150);
     // Closed by its key.
-    await page.locator('[data-act="close-ledger"]').click();
+    await page.locator('[data-act="close-ledger"]:visible').first().click();
     await page.waitForTimeout(500);
     const open = await page.evaluate(() => !!document.querySelector('.gatefold'));
     console.log(`ledger closed by its key: ${!open}`);
@@ -161,7 +161,7 @@ module.exports = {
       await shot(page, kit, name);
     };
     await openCase('R1-case');
-    const key = page.locator('[data-act="close-case"]');
+    const key = page.locator('[data-act="close-case"]:visible').first();
     const kb = await key.boundingBox();
     if (kb) {
       await page.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2);
@@ -216,7 +216,7 @@ module.exports = {
     await close(page);
     await kit.grant(page, () => ({ ...window.__ninefold.game(), relics: [], startingRelic: undefined }));
     await openCase('R8-case-empty');
-    await page.locator('[data-act="close-case"]').click();
+    await page.locator('[data-act="close-case"]:visible').first().click();
     await page.waitForTimeout(500);
     const open = await page.evaluate(() => !!document.querySelector('.case-sheet'));
     console.log(`case closed by its key: ${!open}`);

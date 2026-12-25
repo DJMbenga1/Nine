@@ -21,6 +21,7 @@ module.exports = {
       });
     });
     await page.waitForTimeout(950);
+    await kit.answerTray(page);
     const cards = page.locator('#hand .card');
     assert.equal(await cards.count(), 5);
     assert.ok(await cards.evaluateAll((items) => {
