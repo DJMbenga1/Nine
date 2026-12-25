@@ -1,6 +1,6 @@
 import { tellMystery } from './achievements';
 import type { Color } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Fourth Bell, first of the Great Mysteries (docs/great-mysteries.md). Pythagoras is said to have
@@ -61,7 +61,7 @@ let finds: BellFinds | null = null;
 let pealed: number[] = [];
 
 export function bellFinds(): Readonly<BellFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = { ...NONE };
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -77,7 +77,7 @@ export function bellFinds(): Readonly<BellFinds> {
 function keep(change: Partial<BellFinds>): void {
   finds = { ...bellFinds(), ...change };
   try {
-    storage().setItem(KEY, JSON.stringify(finds));
+    keepStored(KEY, JSON.stringify(finds));
   } catch { /* As above. */ }
 }
 

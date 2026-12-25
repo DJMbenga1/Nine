@@ -3,7 +3,7 @@ import './controls.css';
 import { storage } from './storage';
 import './keeper.css';
 import './ledgerPage.css';
-import { readBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
+import { keptBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
 import './lesson.css';
@@ -198,7 +198,6 @@ let pendingChain: Chain | null = null;
 /** The old game was sat down to on the Cold Floor, so that is where it is left for. */
 let gameBelow = false;
 let playlog = createPlaylog();
-const keeperBook = readBook();
 let bookSaved = true;
 let recordedEnding = false;
 let playlogCopied: 'ready' | 'copied' | 'failed' = 'ready';
@@ -411,7 +410,7 @@ const session: Session = {
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
-const ladder = loadLadder(ladderOn(switches()), keeperBook);
+const ladder = loadLadder(ladderOn(switches()), keptBook());
 let selectedDegree = degreeBook.unlocked;
 let finale: Finale | undefined;
 let newDegree: number | undefined;
@@ -523,7 +522,7 @@ const view = createView(app, {
     const game = session.game;
     const done = game && (session.screen === 'defeat' || session.screen === 'victory');
     sound.page();
-    showBook(keeperBook, bookSaved, done ? { game, log: playlog, retry() {
+    showBook(keptBook(), bookSaved, done ? { game, log: playlog, retry() {
       const lesson = playlog.lesson || game.lesson;
       endAttempt();
       session.choice = { board: game.boardId, instrument: game.instrumentId };
@@ -566,8 +565,7 @@ const view = createView(app, {
     window.scrollTo(0, 0);
   },
   setLevel(kind, level) {
-    session.settings = { ...session.settings, [kind]: level };
-    saveSettings(session.settings);
+    prefer({ [kind]: level });
     if (kind === 'music') music.volume(level);
     else {
       setEffectsVolume(level);
@@ -576,14 +574,12 @@ const view = createView(app, {
     }
   },
   toggleQuickAttempts() {
-    session.settings = { ...session.settings, quickAttempts: !session.settings.quickAttempts };
-    saveSettings(session.settings);
+    prefer({ quickAttempts: !session.settings.quickAttempts });
     sound.flick();
     paint();
   },
   toggleStill() {
-    session.settings = { ...session.settings, still: !session.settings.still };
-    saveSettings(session.settings);
+    prefer({ still: !session.settings.still });
     applyMotion(session.settings.still);
     sound.flick();
     paint();
@@ -650,8 +646,7 @@ const view = createView(app, {
   setWorkshop(theme) {
     if (!earnedRooms.has(theme) && askedRoom !== theme) return;
     if (theme !== session.settings.workshop) sound.flick();
-    session.settings = { ...session.settings, workshop: theme };
-    saveSettings(session.settings);
+    prefer({ workshop: theme });
     paint();
   },
   hurry() {
@@ -1827,8 +1822,9 @@ function geometry(): BoardGeometry {
 function noteEarned(game: GameState) {
   if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
-    closeBook(keeperBook, game);
-    bookSaved = saveBook(keeperBook);
+    const book = keptBook();
+    closeBook(book, game);
+    bookSaved = saveBook(book);
     noteRack(game);
   }
   const fresh = earnedBy({ overcome: game.challenge?.overcome ?? [], round: game.round, phase: game.phase }).filter((id) => !earnedRooms.has(id));
@@ -1851,7 +1847,7 @@ function noteEarned(game: GameState) {
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
     noteDeeds(ladder, game, degreeBook.marks);
-    finale = finaleFor(game, keeperBook.wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
+    finale = finaleFor(game, keptBook().wins, playlog.newRooms ?? [], improved, newDegree, [...ladder.unseen]);
     delete playlog.freshRoom;
   }
   noteDeeds(ladder, game, degreeBook.marks);
@@ -2032,8 +2028,9 @@ async function playAction(result: ActionResult) {
     };
     if (target > 0n && toBig(score.exact) >= 2n * target) {
       playlog.greatAction = { round: result.state.round, total: score.exact };
-      marked = inscribe(keeperBook, result.state, session.reckoning);
-      if (marked) bookSaved = saveBook(keeperBook);
+      const book = keptBook();
+      marked = inscribe(book, result.state, session.reckoning);
+      if (marked) bookSaved = saveBook(book);
     }
     if (!result.state.lesson && !session.debug) {
       noteAction(session.reckoning, result.state.boardId);
@@ -2945,7 +2942,7 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'bonus': {
-      const first = !keeperBook.ledgerSigned;
+      const first = !keptBook().ledgerSigned;
       const page = beat.page && !quick ? view.ledgerPage(beat.page, first, session.settings.tempo === 'brisk') : null;
       if (page && beat.page) {
         try {
@@ -2963,8 +2960,9 @@ async function playBeat(beat: Beat, at: Playback) {
           if (!brief()) {
             sound.clack(9);
             if (first) {
-              keeperBook.ledgerSigned = true;
-              bookSaved = saveBook(keeperBook);
+              const book = keptBook();
+              book.ledgerSigned = true;
+              bookSaved = saveBook(book);
             }
           }
           deliver(50, 70);
@@ -3862,14 +3860,16 @@ function arrive(game: GameState): string {
   session.ledgerOpen = false;
   session.caseOpen = false;
   const remembered = playlog.keeperLine?.round === game.round ? playlog.keeperLine.text : null;
-  const personal = () => keeperGreeting(keeperBook, game,
+  const personal = () => keeperGreeting(keptBook(), game,
     playlog.greatAction?.round === game.round ? playlog.greatAction.total : null, playlog.remarkedPairs ??= []);
   const strange = () => {
-    const line = encounter(keeperBook, game);
-    if (line) bookSaved = saveBook(keeperBook);
+    const book = keptBook();
+    const line = encounter(book, game);
+    if (line) bookSaved = saveBook(book);
     return line;
   };
-  // What was found since the last visit. A leaf already read needs no word from him.
+  // What was found and not yet mentioned. It waits for a visit when he has nothing nearer to say, but a leaf
+  // already read needs no word from him.
   const found = () => {
     const { freshRoom, freshLeaf } = playlog;
     if (freshRoom) {
@@ -3946,7 +3946,7 @@ function present(): Model {
   return {
     screen: session.screen,
     finale,
-    parting: game && phase === 'defeat' ? parting(keeperBook, game) : undefined,
+    parting: game && phase === 'defeat' ? parting(keptBook(), game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
       lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree, open: opened(ladder),
@@ -5207,9 +5207,13 @@ function hurry() {
   paint();
 }
 
+function prefer(change: Partial<Settings>) {
+  session.settings = { ...session.settings, ...change };
+  saveSettings(change);
+}
+
 function setTempo(tempo: Tempo) {
-  session.settings = { ...session.settings, tempo };
-  saveSettings(session.settings);
+  prefer({ tempo });
   try { storage().removeItem('ninefold-fast'); } catch { /* private mode */ }
   paint();
 }

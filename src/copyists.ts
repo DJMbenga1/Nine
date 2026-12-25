@@ -3,7 +3,7 @@ import { MILLS } from './game/board';
 import { DISPUTES, type Author, type Dispute } from './game/disputeList';
 import { playOut, setOut, type Play, type Setting, type Step } from './game/disputes';
 import type { Color, FormationId, GameState } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Three Copyists, second of the Great Mysteries (docs/great-mysteries.md). Three hands wrote in the
@@ -172,7 +172,7 @@ export function settles(dispute: Dispute, plays: readonly Play[]): boolean {
 }
 
 export function copyFinds(): Readonly<CopyFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -203,7 +203,7 @@ export function copyFinds(): Readonly<CopyFinds> {
 function keep(change: Partial<CopyFinds>): void {
   finds = { ...copyFinds(), ...change };
   try {
-    storage().setItem(KEY, JSON.stringify(finds));
+    keepStored(KEY, JSON.stringify(finds));
   } catch { /* As above. */ }
 }
 

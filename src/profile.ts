@@ -30,7 +30,7 @@ export interface Profile {
 }
 
 const VERSION = 3;
-const KEY = 'ninefold-profile';
+export const KEY = 'ninefold-profile';
 // Marks are kept for every pairing, the hidden ones included.
 const BOARDS = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];
 const DEVICES = [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS];

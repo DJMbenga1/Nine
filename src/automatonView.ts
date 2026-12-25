@@ -222,8 +222,9 @@ export function showMeasures(play: Play): void {
     let chosen = 0;
     let at = 0;
     let note = '';
+    let sheets = measureSheets();
     const draw = (focus = '') => {
-      const sheets = measureSheets();
+      sheets = measureSheets();
       const sheet = sheets[chosen];
       const step = sheet.steps[at];
       list.innerHTML = sheets.map((entry, i) => `<li><button type="button" data-sheet="${i}" aria-pressed="${i === chosen}"><b>Measure ${roman(entry.round)}${BigInt(entry.score) >= BigInt(entry.target) ? '' : ', lost'}</b> <span>${boardOf(entry.board).name}, ${INSTRUMENT_DEFS[entry.device].name}${entry.kept ? '. Kept' : ''}</span></button></li>`).join('');
@@ -239,7 +240,11 @@ export function showMeasures(play: Play): void {
     };
     dialog.addEventListener('click', (event) => {
       const pressed = (event.target as Element).closest<HTMLElement>('button');
-      if (pressed?.dataset.sheet !== undefined) {
+      // Another tab has filed or kept a Measure, so the numbers on this list are not the sheets' any more.
+      if (pressed && measureSheets() !== sheets) {
+        chosen = at = 0;
+        draw('[data-sheet="0"]');
+      } else if (pressed?.dataset.sheet !== undefined) {
         chosen = Number(pressed.dataset.sheet);
         at = 0;
         play('paper');

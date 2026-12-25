@@ -4,7 +4,7 @@ import { FORMATION_IDS } from './game/defs';
 import { isBoardAvailable, withCrooked } from './game/boards';
 import { isInstrumentAvailable } from './game/instruments';
 import type { ActionResult, BoardId, FormationId, GameState, InstrumentId, Motion, Stone } from './game/types';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * Measures on paper. Once The Scribe has been found it writes down every Measure as it is played, whatever
@@ -66,11 +66,11 @@ function read<T>(key: string): T | null {
   try { return JSON.parse(storage().getItem(key) ?? 'null') as T | null; } catch { return null; }
 }
 function write(key: string, value: unknown): void {
-  try { storage().setItem(key, JSON.stringify(value)); } catch { /* Without storage they last while the game is open. */ }
+  try { keepStored(key, JSON.stringify(value)); } catch { /* Without storage they last while the game is open. */ }
 }
 
 export function measureSheets(): readonly MeasureSheet[] {
-  if (!done) {
+  if (changedElsewhere(DONE) || !done) {
     const saved = read<MeasureSheet[]>(DONE);
     done = Array.isArray(saved) ? saved.filter(valid) : [];
   }

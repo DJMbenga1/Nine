@@ -8,7 +8,7 @@ import { decode, encode, met, type Composition } from './game/composition';
 import { playOut, playStep, reach, type Play, type Step } from './game/disputes';
 import type { Color, GameState } from './game/types';
 import { practitionerFinds } from './practitioner';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 import { tenthFinds } from './tenthInk';
 
 /**
@@ -78,7 +78,7 @@ function plays(value: unknown): Play[] | null {
 const codes = (value: unknown): string[] => (Array.isArray(value) ? [...new Set(value.filter((code): code is string => typeof code === 'string' && !!decode(code)))].slice(-KEPT) : []);
 
 export function schoolFinds(): Readonly<SchoolFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -110,7 +110,7 @@ export function schoolFinds(): Readonly<SchoolFinds> {
 
 function keep(change: Partial<SchoolFinds>): void {
   finds = { ...schoolFinds(), ...change };
-  try { storage().setItem(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
+  try { keepStored(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
 }
 
 /* ───────────── the tablet ───────────── */

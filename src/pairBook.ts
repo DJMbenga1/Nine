@@ -1,7 +1,7 @@
 import { isBoardAvailable } from './game/boards';
 import { MEASURES, PAIR_DEVICES, PARTNERS, PARTNER_IDS, choose, pairScore, targetOf, type PairTable, type PartnerId } from './game/correspondence';
 import { boardOf } from './game/board';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /** Correspondence as it is kept: the table being played, and the most Measures completed with each partner. */
 const KEY = 'ninefold-correspondence-v1';
@@ -21,7 +21,7 @@ function sound(table: PairTable | null): PairTable | null {
 }
 
 function read(): PairBook {
-  if (book) return book;
+  if (!changedElsewhere(KEY) && book) return book;
   book = { table: null, best: {} };
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -37,7 +37,7 @@ function read(): PairBook {
 }
 
 function write(): void {
-  try { storage().setItem(KEY, JSON.stringify(read())); } catch { /* As above. */ }
+  try { keepStored(KEY, JSON.stringify(read())); } catch { /* As above. */ }
 }
 
 export const pairTable = (): PairTable | null => read().table;

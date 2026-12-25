@@ -63,9 +63,10 @@ export function loadSettings(): Settings {
   }
 }
 
-export function saveSettings(settings: Settings): void {
+/** Only what was changed is written, so a choice made in another tab stands. */
+export function saveSettings(change: Partial<Settings>): void {
   try {
-    storage().setItem(KEY, JSON.stringify(settings));
+    storage().setItem(KEY, JSON.stringify({ ...loadSettings(), ...change }));
   } catch {
     // Private windows may refuse storage; the choice still holds for this visit.
   }

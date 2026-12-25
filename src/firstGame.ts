@@ -4,7 +4,7 @@ import { ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from './game/defs';
 import { HIS_RELICS } from './game/relics';
 import type { Pool, RelicId } from './game/types';
 import { allFires } from './lastSchool';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The First Game: Nine Men's Morris against the Shopkeeper (concepts/the-first-game). It comes after all
@@ -59,11 +59,11 @@ function read(): FirstGame {
   return out;
 }
 
-export const firstGame = (): Readonly<FirstGame> => (finds ??= read());
+export const firstGame = (): Readonly<FirstGame> => (!changedElsewhere(KEY) && finds ? finds : (finds = read()));
 
 function keep(change: Partial<FirstGame>): void {
   finds = { ...firstGame(), ...change };
-  try { storage().setItem(KEY, JSON.stringify(finds)); } catch { /* Kept until the game is closed. */ }
+  try { keepStored(KEY, JSON.stringify(finds)); } catch { /* Kept until the game is closed. */ }
 }
 
 /** Forget what is held in memory (for tests). */

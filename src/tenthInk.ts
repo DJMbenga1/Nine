@@ -1,7 +1,7 @@
 import { tellMystery } from './achievements';
 import { bellFinds } from './fourthBell';
 import { SECRET_OMENS, isSecretOmen, type SecretOmen } from './game/ash';
-import { storage } from './storage';
+import { changedElsewhere, keepStored, storage } from './storage';
 
 /**
  * The Tenth Ink, the sixth of the Great Mysteries. After an Attempt goes Beyond the Ninth the study's moth
@@ -49,7 +49,7 @@ let finds: TenthFinds | null = null;
 const among = <T extends string>(all: readonly T[], value: unknown): T[] => (Array.isArray(value) ? all.filter((id) => value.includes(id)) : []);
 
 export function tenthFinds(): Readonly<TenthFinds> {
-  if (finds) return finds;
+  if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
@@ -77,7 +77,7 @@ export function tenthFinds(): Readonly<TenthFinds> {
 
 function keep(change: Partial<TenthFinds>): void {
   finds = { ...tenthFinds(), ...change };
-  try { storage().setItem(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
+  try { keepStored(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
 }
 
 export function noteBeyond(): void {
