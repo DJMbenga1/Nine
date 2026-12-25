@@ -85,7 +85,8 @@ describe('the candle\'s light across the case', () => {
     for (const rule of RULES) {
       if (value(rule.body, 'fill') == null) continue;
       for (const selector of rule.selectors.filter((s) => s.includes('.case-light'))) {
-        expect(selector).toMatch(/\.case-light > circle/);
+        // Written `:where(.case-light) > circle.cl-hole` where an Omen's rule names it, to keep its weight.
+        expect(selector).toMatch(/\.case-light\)? > circle/);
       }
     }
   });

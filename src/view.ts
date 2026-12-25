@@ -71,7 +71,7 @@ import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
-import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
+import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
 import { OMEN_POOLS } from './game/omens';
@@ -1127,6 +1127,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const readout = slider.parentElement?.querySelector('output');
     if (readout) readout.textContent = `${Math.round(level * 100)}%`;
     hooks.setLevel(kind, level);
+  });
+
+  // An Omen picked in the debug panel has its plate engraved ahead, as one drawing near in play has,
+  // so forcing it opens its page the way play does rather than drawing the plate on the spot.
+  root.addEventListener('change', (event) => {
+    const pick = event.target as HTMLSelectElement;
+    if (pick.id !== 'dbg-omen') return;
+    if (LOOK_NEW) void fetchPlates([pick.value as OmenId]);
+    warmOmenSpread([pick.value as OmenId]);
   });
 
   root.addEventListener('focusin', (event) => {
@@ -3565,6 +3574,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // The plates of the Omens about to be met are engraved ahead of their page.
     const ahead = challenge.upcoming?.kind === 'omen' ? challenge.upcoming.omens : live?.kind === 'omen' ? live.omens : null;
     if (LOOK_NEW && ahead) void fetchPlates(ahead);
+    if (ahead) warmOmenSpread(ahead);
     const intro = root.querySelector('#omen-intro') as HTMLElement | null;
     if (intro) {
       const show = challenge.intro && !!live && live.kind === 'omen' && !next.reveal;
@@ -3985,7 +3995,9 @@ export function liveFigure(model: Pick<Model, 'animating' | 'counting' | 'shownS
 
 function restart(el: Element, className: string) {
   el.classList.remove(className);
-  void (el as HTMLElement).offsetWidth;
+  // Working out the element's style without the class is enough to end its animation, so the next
+  // one starts afresh. The page is not laid out for it: the frame lays it out once for every restart.
+  void getComputedStyle(el).animationName;
   el.classList.add(className);
 }
 

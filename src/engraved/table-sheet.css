@@ -28,8 +28,8 @@
     }
 
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.world[data-at="table"])::before { display: none; }
-    :root.edition-engraved #app:has(.world[data-at="table"])::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .world[data-at="table"])::before { display: none; }
+    :root.edition-engraved #app:has(> :where(#screen) > .world[data-at="table"])::after { content: none; }
 
     :root.edition-engraved .track > .table { overflow: hidden; }
 

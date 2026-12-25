@@ -124,7 +124,7 @@ export function rivet(index: number): string {
   const r = rand(900 + index);
   return `<svg class="rivet-art" viewBox="0 0 12 12" aria-hidden="true">
     <path d="${roughCircle(6.4, 6.9, 4.6, r, 0.2, 10)}" fill="${INK.lacquer}" opacity="0.6"/>
-    <path d="${roughCircle(6, 6, 4.4, r, 0.2, 10)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.6"/>
+    <path class="rivet-head" d="${roughCircle(6, 6, 4.4, r, 0.2, 10)}" fill="${INK.brass}" stroke="${INK.lacquer}" stroke-width="0.6"/>
     <path d="M3.4 5 Q4 3.2 6 2.8" stroke="${INK.gilt}" stroke-width="1" fill="none" stroke-linecap="round"/>
   </svg>`;
 }

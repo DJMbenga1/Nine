@@ -3881,7 +3881,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .prop-glow, .prop-candle { z-index: 1; }
 .table.beyond .prop-candle .f1 { fill: var(--ash); }
 .table.beyond .prop-candle .f2 { fill: var(--bone); }
-.table.beyond .prop-glow path { fill: var(--ash); }
+.table.beyond :where(.prop-glow) path.glow-ring { fill: var(--ash); }
 
 /* Before the Ninth the Workshop is quieter: the lamps burn slow and low, and fewer motes drift. */
 .den.hush .flame { animation-duration: 1.7s; }
@@ -4538,7 +4538,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
   will-change: transform;
 }
 .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1)); transition: r 1.2s ease-out; }
-.look-new .table.beyond .case-light > circle[fill] { fill: var(--ash); }
+.look-new .table.beyond :where(.case-light) > circle.cl-hole[fill] { fill: var(--ash); }
 
 /* The study's things lie over the case's edges: the book at its foot, the inkwell, the note pinned at its shoulder. */
 .look-new .case-props { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
@@ -5313,6 +5313,9 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
    and a groove reached from that trace comes on at its full strength, not slowly out of it. */
 .look-new .mill .lamp { transition: opacity 2.4s ease; }
 .look-new .mill:is(.preview, .echo, .glow, .touched, .current, .sympathy, .forming, [class*="fig-"]) .lamp { transition: none; }
+/* What an Omen's rule restyles is named by a class as well as its tag (path.glow-ring): when the Omens on
+   the table change, the browser restyles everything under it that a rule's last part could name, and a
+   bare path or [fill] there was every drawing on the table. The :where() keeps each rule's weight. */
 /* The Short Night: the candle has burned further than it had any right to. */
 .look-new .table[data-omens~="short-measure"] .prop-candle .wax { scale: 1 calc(var(--wax, 1) * 0.8); }
 .look-new .table[data-omens~="short-measure"] .prop-candle .wick { translate: 0 calc((1 - var(--wax, 1) * 0.8) * 100px); }
@@ -5327,10 +5330,10 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table[data-omens~="fading"] .case-props .script { opacity: 0.32; }
 /* The Still Air: the flame stands perfectly upright and does not move. */
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame,
-.look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle .flame path,
+.look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-candle :where(.flame) path.flame-tongue,
 .look-new .table:is([data-omens~="stillness"], [data-omens~="unchanging"]) .prop-glow { animation-play-state: paused; }
 /* The Waning Moon: the light is thinner and paler, as by a moon going out. */
-.look-new .table[data-omens~="waning"] .case-light > circle[fill] { fill: var(--vellum); }
+.look-new .table[data-omens~="waning"] :where(.case-light) > circle.cl-hole[fill] { fill: var(--vellum); }
 .look-new .table[data-omens~="waning"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.88); }
 /* The Pale Stone: the two stones by the inkwell have lost their color. */
 .look-new .table[data-omens~="pale-stone"] .case-props .loose { fill: var(--vellum); }
@@ -5343,10 +5346,10 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 /* The Unread Marks: the book's writing is gone; its diagram stays. */
 .look-new .table[data-omens~="erasure"] .case-props .script { opacity: 0.08; }
 /* The Closed Eye: the candle's glow narrows, as a room does through lids nearly shut. */
-.look-new .table[data-omens~="closed-eye"] .prop-glow path { opacity: 0.03; }
+.look-new .table[data-omens~="closed-eye"] :where(.prop-glow) path.glow-ring { opacity: 0.03; }
 .look-new .table[data-omens~="closed-eye"] .case-light .cl-hole { r: calc(var(--k) * 100% * var(--light, 1) * 0.8); }
 /* The Fixed Stars: the case's rivets catch the light like stars that will not move. */
-.look-new .table:is([data-omens~="fixed-form"], [data-omens~="unchanging"]) .rivet-art path:nth-child(2) { fill: var(--gilt); }
+.look-new .table:is([data-omens~="fixed-form"], [data-omens~="unchanging"]) :where(.rivet-art) path.rivet-head:nth-child(2) { fill: var(--gilt); }
 /* The False Geometry: the medallion at the board's heart is a degree or two out of true. */
 .look-new .table[data-omens~="false-geometry"] .heart { transform: skewX(3.5deg) rotate(-1.5deg); transform-origin: 50px 50px; transition: transform 2.4s ease; }
 /* The Unison: the green stone by the inkwell has gone the color of the red. */
@@ -5365,8 +5368,8 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 .look-new .table[data-omens~="black-sun"] .prop-candle .f2 { fill: var(--umber); }
 .look-new .table[data-omens~="black-sun"] .prop-candle .f3 { fill: var(--oxblood); }
 .look-new .table[data-omens~="black-sun"] .prop-candle .f4 { fill: var(--gilt); }
-.look-new .table[data-omens~="black-sun"] .prop-glow path,
-.look-new .table[data-omens~="black-sun"] .case-light > circle[fill] { fill: var(--ash); }
+.look-new .table[data-omens~="black-sun"] :where(.prop-glow) path.glow-ring,
+.look-new .table[data-omens~="black-sun"] :where(.case-light) > circle.cl-hole[fill] { fill: var(--ash); }
 .look-new .table[data-omens~="black-sun"] .piece:not(.lift) .stone-shadow { transform: translate(-3px, 3px); }
 /* The Hollow: the relics' hooks are only dull iron. */
 .look-new .table[data-omens~="hollow"] .medal::before { background-color: var(--umber); }
@@ -5377,7 +5380,7 @@ button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--o
 /* The Vanishing: the board's border is going the way of its points. */
 .look-new .table[data-omens~="vanishing"] .face .rule { opacity: 0.3; }
 /* The Ninth Seal: the case's rivets have been sealed over in red wax. */
-.look-new .table[data-omens~="ninth-seal"] .rivet-art path:nth-child(2) { fill: var(--oxblood); }
+.look-new .table[data-omens~="ninth-seal"] :where(.rivet-art) path.rivet-head:nth-child(2) { fill: var(--oxblood); }
 /* The Long Shadow: every shadow on the table is longer. */
 .look-new .table[data-omens~="eclipse"] .piece:not(.lift) .stone-shadow { transform: translate(4px, 11px); }
 .look-new .table[data-omens~="eclipse"] .instrument { --cast-x: 26px; --cast-y: 20px; }
