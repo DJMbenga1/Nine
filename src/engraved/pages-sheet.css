@@ -14,8 +14,8 @@
  * A window too narrow or too tall for the leaf to be read sets the pages as they were, without the leaves.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved #app:has(> * > .screen.desk > .page.single.opening:not(.beyond-page)) { --plate-no: "Frontispiece."; }
-  :root.edition-engraved #app:has(> * > .screen.desk > .page.single.beyond-page) { --plate-no: "Pl. IX."; }
+  :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .page.single.opening:not(.beyond-page)) { --plate-no: "Frontispiece."; }
+  :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .page.single.beyond-page) { --plate-no: "Pl. IX."; }
 
   /* Off the sheet the leaves are not shown. */
   :root.edition-engraved :is(.opening-leaf, .beyond-leaf, .pause-leaf, .leave-leaf) { display: none; }
@@ -31,8 +31,8 @@
     }
 
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(> * > * > .screen.desk > .page.single.opening)::before { display: none; }
-    :root.edition-engraved #app:has(> * > .screen.desk > .page.single.opening)::after { content: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .screen.desk > .page.single.opening)::before { display: none; }
+    :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .page.single.opening)::after { content: none; }
 
     /* ───────────── the sheet ───────────── */
 

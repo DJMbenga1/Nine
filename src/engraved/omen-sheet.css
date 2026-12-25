@@ -13,7 +13,7 @@
  */
 @supports (--engraved: 1) {
   /* The page over the table is not the table's plate: its number is not shown over it. */
-  :root.edition-engraved #app:has(> * > .omen-intro:not([hidden]) > .eg-omen)::after { content: none; }
+  :root.edition-engraved #app:has(> :where(#screen) > .omen-intro:not([hidden]) > .eg-omen)::after { content: none; }
 
   /* Off the sheet the leaf and its tissue are not shown, nor the note about them. */
   :root.edition-engraved .eg-omen :is(.omen-under, .omen-over, .omen-fist, .omen-sub) { display: none; }
@@ -38,7 +38,7 @@
     }
 
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(> * > * > .omen-intro:not([hidden]) > .eg-omen)::before { display: none; }
+    :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .omen-intro:not([hidden]) > .eg-omen)::before { display: none; }
 
     /* ───────────── the leaf ───────────── */
 

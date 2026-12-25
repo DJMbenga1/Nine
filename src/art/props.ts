@@ -53,17 +53,17 @@ function candle(r: Rand): string {
     <g class="wick">
       <path d="M40 70 L40 60" stroke="${INK.lacquer}" stroke-width="2"/>
       <g class="flame" style="transform-origin:40px 64px">
-        <path class="f1" d="${flame(30, 10)}" fill="${INK.oxblood}"/>
-        <path class="f2" d="${flame(23, 7)}" fill="${INK.brass}"/>
-        <path class="f3" d="${flame(15, 4.4)}" fill="${INK.gilt}"/>
-        <path class="f4" d="${flame(7, 2)}" fill="${INK.bone}"/>
+        <path class="f1 flame-tongue" d="${flame(30, 10)}" fill="${INK.oxblood}"/>
+        <path class="f2 flame-tongue" d="${flame(23, 7)}" fill="${INK.brass}"/>
+        <path class="f3 flame-tongue" d="${flame(15, 4.4)}" fill="${INK.gilt}"/>
+        <path class="f4 flame-tongue" d="${flame(7, 2)}" fill="${INK.bone}"/>
       </g>
     </g>
   </svg>`;
 }
 
 function glow(r: Rand): string {
-  return `<svg class="prop prop-glow" viewBox="0 0 200 200" aria-hidden="true">${[[96, 0.05], [66, 0.07], [38, 0.09]].map(([rad, a]) => `<path d="${roughCircle(100, 100, rad, r, 4, 22)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</svg>`;
+  return `<svg class="prop prop-glow" viewBox="0 0 200 200" aria-hidden="true">${[[96, 0.05], [66, 0.07], [38, 0.09]].map(([rad, a]) => `<path class="glow-ring" d="${roughCircle(100, 100, rad, r, 4, 22)}" fill="${INK.gilt}" opacity="${a}"/>`).join('')}</svg>`;
 }
 
 function book(r: Rand): string {

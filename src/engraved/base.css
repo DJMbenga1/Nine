@@ -62,9 +62,15 @@
     pointer-events: none;
     z-index: 2147483001;
   }
-  .edition-engraved #app:has(> * > .screen.study) { --plate-no: "Pl. I."; }
-  .edition-engraved #app:has(> * > #world[data-at="table"]) { --plate-no: "Pl. II."; }
-  .edition-engraved #app:has(> * > #world[data-at="den"]) { --plate-no: "Pl. III."; }
+  /*
+   * The page's own rules ask which screen is up: the screen stands right under #screen, and they
+   * look only there (> :where(#screen) > ...). Looking through the whole page instead, they were worked
+   * out again on every change to any text in the game, a third of each frame while the stones scored.
+   * The :where() keeps each rule's weight as it was.
+   */
+  .edition-engraved #app:has(> :where(#screen) > .screen.study) { --plate-no: "Pl. I."; }
+  .edition-engraved #app:has(> :where(#screen) > #world[data-at="table"]) { --plate-no: "Pl. II."; }
+  .edition-engraved #app:has(> :where(#screen) > #world[data-at="den"]) { --plate-no: "Pl. III."; }
 
   /* ───────────── type ───────────── */
 
