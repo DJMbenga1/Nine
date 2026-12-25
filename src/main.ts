@@ -417,7 +417,6 @@ let finale: Finale | undefined;
 let newDegree: number | undefined;
 let unsavedDegree = false;
 const askedRoom = askedTheme(switches());
-/** A room earned since he last greeted the practitioner: he says so at the next visit. */
 
 /** The Shopkeeper's voice. Cosmetic: it draws on Math.random, never on the game's seed. */
 const voice = createVoice();
@@ -3873,7 +3872,11 @@ function arrive(game: GameState): string {
   // What was found since the last visit. A leaf already read needs no word from him.
   const found = () => {
     const { freshRoom, freshLeaf } = playlog;
-    if (freshRoom) return THEME_INFO[freshRoom]?.line;
+    if (freshRoom) {
+      delete playlog.freshRoom;
+      return THEME_INFO[freshRoom]?.line;
+    }
+    delete playlog.freshLeaf;
     return freshLeaf && owedLeaves().includes(freshLeaf) ? LEAF_LINES[freshLeaf] : undefined;
   };
   // Once an Attempt he takes you for somebody else.
@@ -3891,8 +3894,6 @@ function arrive(game: GameState): string {
     playlog.keeperLine = { round: game.round, text: session.greeting };
     checkpoint = null;
   }
-  delete playlog.freshRoom;
-  delete playlog.freshLeaf;
   session.lastSpoke = performance.now() + 1250;
   if (!visit.met) writeFlag('ninefold-met', true);
   for (const stone of allStones(game)) {
