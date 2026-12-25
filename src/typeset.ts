@@ -1,37 +1,67 @@
 /**
- * The compositor: a long page set on the screen a few lines at a time, between frames, so that the page
- * can be read (and the window keeps moving) while the rest of it is still being set below. What is set
- * is exactly what the whole page's markup would have made at once; only the order in time differs.
+ * The compositor: a long page set on the screen a little at a time, so the window keeps moving while
+ * the rest of it is still being set below where the reader is looking. What is set is exactly what the
+ * page's whole markup would have made at once; only the order in time differs.
  *
- * A page comes in pieces (`Galley`). A piece is its markup, or a way to write it when it is wanted (so a
- * page never written is never paid for), and may leave an element empty for pieces of its own: the
- * element is marked `data-set="<key>"` in the markup, and the pieces in `within[key]` are set into it,
- * in order, once it is on the page. The mark is taken off before the element is set.
+ * A page comes as its markup in parts (`Part`): pieces of markup, each whole in itself (an element and
+ * all it holds, or text); boxes, set empty and then filled with their own parts; lists of parts; and
+ * ways of writing a part when it is wanted, so a part not yet reached is not yet paid for. The parts
+ * joined (`joinParts`) are the page's whole markup.
  *
- * Each frame the compositor sets as much as it can in a few milliseconds, counting everything that
- * setting it costs (writing it, the page working out its styles and laying it out, and anything that
- * watches the page for new drawings, as the engraved edition's press does), and sets more or less in the
- * next frame by what it took.
+ * The first of it is set at once, as far down as the reader can see. The rest is set between frames,
+ * as much as a few milliseconds allow, counting everything that setting it costs: writing it, the page
+ * working out its styles and laying it out, and whatever watches the page for new drawings (the
+ * engraved edition's press). Each frame sets more or less by what the last one took.
  */
 
-export interface Galley {
-  html: string | (() => string);
-  within?: Record<string, Galley[]>;
+export type Part = string | Box | (() => Part) | readonly Part[];
+
+/** An element set empty first, and filled with its parts after. */
+export interface Box {
+  /** Its start tag. */
+  open: string;
+  /** Its end tag. */
+  close: string;
+  parts: Part;
 }
 
-/** The markup a piece makes, whole: what setting it a part at a time comes to. */
-export function galleyHtml(piece: Galley): string {
-  let html = typeof piece.html === 'function' ? piece.html() : piece.html;
-  for (const [key, parts] of Object.entries(piece.within ?? {})) {
-    html = html.replace(new RegExp(` data-set="${key}"></([a-z0-9-]+)>`), (_m, tag: string) => `>${parts.map(galleyHtml).join('')}</${tag}>`);
-  }
-  return html;
+export function box(open: string, close: string, parts: Part): Box {
+  return { open, close, parts };
 }
 
-interface Place { parent: Node; before: Node | null }
-type Job =
-  | { kind: 'piece'; piece: Galley; at: Place; between: string }
-  | { kind: 'nodes'; nodes: Node[]; next: number; at: Place; within: Record<string, Galley[]> };
+/** The whole markup the parts make. */
+export function joinParts(part: Part): string {
+  if (typeof part === 'string') return part;
+  if (typeof part === 'function') return joinParts(part());
+  if (isBox(part)) return part.open + joinParts(part.parts) + part.close;
+  let out = '';
+  for (const p of part) out += joinParts(p);
+  return out;
+}
+
+function isBox(part: Part): part is Box {
+  return typeof part === 'object' && !Array.isArray(part);
+}
+
+/**
+ * Writes the parts not yet written, one at a time, so they are ready before they are wanted: `step`
+ * writes the next one and says whether any are left.
+ */
+export function preparer(part: Part): { step(): boolean } {
+  const stack: Part[] = [part];
+  return {
+    step() {
+      while (stack.length) {
+        const p = stack.pop()!;
+        if (typeof p === 'string') continue;
+        if (typeof p === 'function') { stack.push(p()); return true; }
+        if (isBox(p)) { stack.push(p.parts); continue; }
+        for (let i = p.length - 1; i >= 0; i--) stack.push(p[i]);
+      }
+      return false;
+    },
+  };
+}
 
 /** How long a frame's setting should take, in milliseconds, all its costs counted. */
 const TARGET_MS = 6;
@@ -45,102 +75,152 @@ export interface Setting {
   cancel(): void;
 }
 
-/**
- * Sets `pieces` at `at` (before `at.before`, or at the end of `at.parent`), from the next frame on, with
- * `between` (text, usually the markup's own line break and indent) before each. `onSet` is told of each
- * node set at the top of a piece. `units` is how many elements to try in the first frame.
- */
-export function typeset(pieces: readonly Galley[], at: Place, opts: { between?: string; units?: number; onSet?: (node: Node) => void } = {}): Setting {
-  const stack: Job[] = [];
-  for (let i = pieces.length - 1; i >= 0; i--) stack.push({ kind: 'piece', piece: pieces[i], at, between: opts.between ?? '' });
-  let units = Math.max(1, opts.units ?? 120);
-  let frame = 0;
-  let cancelled = false;
-  const template = document.createElement('template');
+export interface SetOptions {
+  /** How far down the screen the reader can see: what is set before the first frame reaches past it. */
+  reach?: () => number;
+  /** Told what was set after the first of it, once it is laid out: the elements and text set, outermost first. */
+  placed?: (nodes: readonly Node[]) => void;
+  /** Told once everything is set. */
+  done?: () => void;
+}
 
-  /** Sets up to `budget` elements (and any piece's writing and parsing) from the top of the stack. */
-  const work = (budget: number, until: number): number => {
+/**
+ * Sets the parts into `parent`, before `before` (or at its end). What reaches down to `opts.reach` is
+ * set now; the rest from the next frame on. `before` is taken away once everything is set.
+ */
+export function typeset(part: Part, parent: Node, before: ChildNode | null, opts: SetOptions = {}): Setting {
+  const template = document.createElement('template');
+  /** The parts left, each with the box it goes into, the next on top. */
+  const stack: { part: Part; into: Node; before: ChildNode | null }[] = [{ part, into: parent, before }];
+  let batch = '';
+  let batchInto: Node = parent;
+  let batchBefore: ChildNode | null = before;
+  let last: Element | null = null;
+  /** What has been set since `placed` was last told. */
+  let fresh: Node[] = [];
+  let cancelled = false;
+  let finished = false;
+  let frame = 0;
+
+  const flush = () => {
+    if (!batch) return;
+    template.innerHTML = batch;
+    batch = '';
+    const set = template.content.lastElementChild;
+    if (set) last = set;
+    if (opts.placed) fresh.push(...template.content.childNodes);
+    batchInto.insertBefore(template.content, batchBefore);
+  };
+
+  /** Sets up to `budget` characters of markup, all of it for Infinity; says how many it set. */
+  const work = (budget: number): number => {
     let spent = 0;
-    while (stack.length && (spent < budget || budget <= 0) && (until <= 0 || performance.now() < until)) {
-      const job = stack[stack.length - 1];
-      if (job.kind === 'piece') {
-        stack.pop();
-        template.innerHTML = typeof job.piece.html === 'function' ? job.piece.html() : job.piece.html;
-        const nodes = [...template.content.childNodes];
-        template.content.replaceChildren();
-        if (job.between) nodes.unshift(document.createTextNode(job.between));
-        stack.push({ kind: 'nodes', nodes, next: 0, at: job.at, within: job.piece.within ?? {} });
+    while (stack.length && spent < budget) {
+      const top = stack.pop()!;
+      const p = top.part;
+      if (typeof p === 'string') {
+        if (!p) continue;
+        // A long piece that would run past what is left is kept for the next frame, unless it is the first.
+        if (spent > 0 && spent + p.length > budget) { stack.push(top); break; }
+        if (top.into !== batchInto || top.before !== batchBefore) {
+          flush();
+          batchInto = top.into;
+          batchBefore = top.before;
+        }
+        batch += p;
+        spent += p.length;
         continue;
       }
-      if (job.next >= job.nodes.length) { stack.pop(); continue; }
-      const node = job.nodes[job.next];
-      const weight = node instanceof Element ? 1 + node.getElementsByTagName('*').length : 0;
-      const whole = !(node instanceof Element) || node instanceof SVGElement || !node.firstChild || weight <= budget - spent || budget <= 0;
-      job.next += 1;
-      const holes = node instanceof Element ? [...(node.hasAttribute('data-set') ? [node] : []), ...node.querySelectorAll('[data-set]')] : [];
-      if (whole) {
-        const filling: Job[] = [];
-        for (const hole of holes) {
-          const key = hole.getAttribute('data-set')!;
-          hole.removeAttribute('data-set');
-          const parts = job.within[key] ?? [];
-          for (let i = parts.length - 1; i >= 0; i--) filling.push({ kind: 'piece', piece: parts[i], at: { parent: hole, before: null }, between: '' });
-        }
-        job.at.parent.insertBefore(node, job.at.before);
-        if (job.at === at) opts.onSet?.(node);
-        spent += Math.max(1, weight);
-        stack.push(...filling);
-      } else {
-        // Too long for what is left of the frame: the element is set empty, and its contents after it.
-        const kids = [...node.childNodes];
-        (node as Element).replaceChildren();
-        if (node instanceof Element && node.hasAttribute('data-set')) {
-          // Its own pieces follow its contents.
-          const key = node.getAttribute('data-set')!;
-          node.removeAttribute('data-set');
-          const parts = job.within[key] ?? [];
-          for (let i = parts.length - 1; i >= 0; i--) stack.push({ kind: 'piece', piece: parts[i], at: { parent: node, before: null }, between: '' });
-        }
-        job.at.parent.insertBefore(node, job.at.before);
-        if (job.at === at) opts.onSet?.(node);
-        spent += 1;
-        stack.push({ kind: 'nodes', nodes: kids, next: 0, at: { parent: node, before: null }, within: job.within });
+      if (typeof p === 'function') { stack.push({ part: p(), into: top.into, before: top.before }); continue; }
+      if (isBox(p)) {
+        flush();
+        template.innerHTML = p.open + p.close;
+        const el = template.content.firstElementChild!;
+        top.into.insertBefore(el, top.before);
+        last = el;
+        if (opts.placed) fresh.push(el);
+        spent += p.open.length;
+        stack.push({ part: p.parts, into: el, before: null });
+        continue;
       }
+      for (let i = p.length - 1; i >= 0; i--) stack.push({ part: p[i], into: top.into, before: top.before });
     }
+    flush();
     return spent;
   };
 
-  const tick = (start: number) => {
+  const busy = () => !cancelled && !finished && stack.length > 0;
+  const tell = () => {
+    if (!fresh.length) return;
+    const nodes = fresh;
+    fresh = [];
+    opts.placed?.(nodes);
+  };
+  const complete = () => {
+    if (finished || cancelled) return;
+    finished = true;
+    if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    if (cancelled || !stack.length) return;
-    const t0 = Math.max(start, performance.now() - 1);
-    const done = work(units, t0 + TARGET_MS);
-    // Whatever watches the page for what was set (the engraved press) answers before this, and the
-    // page then works out its styles and lays it out here, so all of it is counted.
-    queueMicrotask(() => {
-      const parent = at.parent as Element;
-      if (parent.isConnected && typeof parent.getBoundingClientRect === 'function') parent.getBoundingClientRect();
-      const took = Math.max(0.5, performance.now() - t0);
-      const rate = done / took;
-      units = Math.round(Math.min(units * 2, Math.max(8, rate * TARGET_MS)));
-      if (stack.length && !cancelled) frame = requestAnimationFrame(tick);
-    });
+    if (before && before.parentNode === parent) before.remove();
+    opts.done?.();
   };
 
-  frame = requestAnimationFrame(tick);
+  // As far down as the reader can see, now.
+  if (opts.reach) {
+    const reach = opts.reach();
+    while (stack.length) {
+      work(3000);
+      const at = last as Element | null;
+      if (at?.isConnected && at.getBoundingClientRect().top > reach) break;
+    }
+  }
+  fresh = [];
+
+  /** Characters set a millisecond, everything counted, as last measured. */
+  let rate = 0;
+  const tick = () => {
+    frame = 0;
+    if (!busy()) return;
+    if (!parent.isConnected) { cancelled = true; return; }
+    const t0 = performance.now();
+    // A frame sets a few pieces at a time, and after each lets whatever watches the page for what was set
+    // (the engraved press) answer, and the page work out its styles and lay it out, so all of it is
+    // counted before more is set.
+    const more = () => {
+      if (cancelled || finished) return;
+      const left = TARGET_MS - (performance.now() - t0);
+      if (!stack.length) { complete(); return; }
+      if (left <= 0.5) { frame = requestAnimationFrame(tick); return; }
+      const c0 = performance.now();
+      const set = work(rate ? Math.max(150, left * rate) : 600);
+      queueMicrotask(() => {
+        if (cancelled || finished) return;
+        if (last?.isConnected) last.getBoundingClientRect();
+        tell();
+        const took = Math.max(0.05, performance.now() - c0);
+        if (set) rate = rate ? rate * 0.7 + (set / took) * 0.3 : set / took;
+        more();
+      });
+    };
+    more();
+  };
+  if (stack.length) frame = requestAnimationFrame(tick);
+  else queueMicrotask(complete);
+
   return {
-    get busy() { return !cancelled && stack.length > 0; },
+    get busy() { return busy(); },
     finish() {
-      if (cancelled) return;
-      cancelAnimationFrame(frame);
+      if (!busy()) return;
+      if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      work(0, 0);
+      work(Infinity);
+      tell();
+      complete();
     },
     cancel() {
       cancelled = true;
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      stack.length = 0;
     },
   };
 }

@@ -4136,6 +4136,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px), calc(100vw - 920px)
 .codex-found { font-family: var(--hand); font-size: 18px; color: var(--umber); }
 /* While finding: only what holds the words, and the page titles above them. */
 .codex.searching .codex-page:not(.has-hit) { display: none; }
+/* What the find has not yet put back on the page, a part at a time below the reader (see the find in src/view.ts). */
+.codex .cx-held { display: none !important; }
 .codex.searching .codex-page > :not(h3):not(.found):not(.c-entries):not(.traditions):not(.resistance):not(.noted) { display: none; }
 .codex.searching .noted > :not(.found):not(.c-entries):not(.resistance), .codex.searching .noted:not(:has(.found)) { display: none; }
 .codex.searching .c-entry:not(.found), .codex.searching .tradition:not(.found), .codex.searching .resistance > p:not(.found) { display: none; }

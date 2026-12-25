@@ -1,6 +1,7 @@
 import { hash, rand } from '../../rough';
 import { lines, n2 } from '../../ink';
 import { FONT, PRINT, manicule, marginNote, openBook, plateLeaf, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * The Codex, as plate VIII: drawn after the prototype's four plates (concepts/plate-world.ts) for the
@@ -51,6 +52,7 @@ function foreEdge(x: number, dir: 1 | -1): string {
 
 /** The leaf under the Codex. */
 export function egCodexPlate(): string {
+  drawn ||= leafAhead('codex') ?? '';
   if (drawn) return drawn;
   const r = rand(hash('pw-codex'));
   const G = CODEX.gutter;

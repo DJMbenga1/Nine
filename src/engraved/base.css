@@ -62,9 +62,9 @@
     pointer-events: none;
     z-index: 2147483001;
   }
-  .edition-engraved #app:has(.screen.study) { --plate-no: "Pl. I."; }
-  .edition-engraved #app:has(#world[data-at="table"]) { --plate-no: "Pl. II."; }
-  .edition-engraved #app:has(#world[data-at="den"]) { --plate-no: "Pl. III."; }
+  .edition-engraved #app:has(> * > .screen.study) { --plate-no: "Pl. I."; }
+  .edition-engraved #app:has(> * > #world[data-at="table"]) { --plate-no: "Pl. II."; }
+  .edition-engraved #app:has(> * > #world[data-at="den"]) { --plate-no: "Pl. III."; }
 
   /* ───────────── type ───────────── */
 

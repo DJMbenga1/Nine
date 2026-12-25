@@ -4,6 +4,7 @@ import { sub } from '../../motifs';
 import type { FormationId } from '../../../game/types';
 import { FORMATION_ROWS } from '../../../game/defs';
 import { FONT, HAND, MARK, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, ruled, stoneFace, txt, type Tint } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * The Formation Ledger and the relic case, drawn after the prototype's four plates for two books they
@@ -238,6 +239,7 @@ let ledgerDrawn = '';
 
 /** The leaf under the Formation Ledger: a plate folded in three, opened out over plate II. */
 export function egLedgerLeaf(): string {
+  ledgerDrawn ||= leafAhead('ledger') ?? '';
   if (ledgerDrawn) return ledgerDrawn;
   const r = rand(hash('pw-ledger'));
   const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
@@ -284,6 +286,7 @@ let caseDrawn = '';
 
 /** The leaf under the relic case, opened: a catalog, its specimens listed in a ruled frame. */
 export function egCaseLeaf(): string {
+  caseDrawn ||= leafAhead('case') ?? '';
   if (caseDrawn) return caseDrawn;
   const r = rand(hash('pw-case'));
   const { leaf: L, frame: F, key } = CASE;

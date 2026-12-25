@@ -2,6 +2,7 @@ import { hash, rand, type Pt, type Rand } from '../../rough';
 import { EVEN, arcPts, curve, fill, inEllipse, inPoly, lines, n2, pen, poly, pt, quad, seg, smooth, solid, spline, toneLines } from '../../ink';
 import { sub } from '../../motifs';
 import { FONT, LEAF, MARK, PIGMENT, PRINT, figLabel, hatchShadow, looseLeaf, manicule, marginNote, plate, plateLeaf, ruled, txt } from '../kit';
+import { leafAhead } from '../../ahead';
 
 /**
  * Settings, as plate VII: drawn after the prototype's four plates (concepts/plate-world.ts), in their
@@ -381,8 +382,11 @@ const HEAD = 'The Apparatus, in Five Figures';
 /** The leaf under Settings, opened from the study: with the music's scale, or with none where no music came with the copy. */
 export function egSettingsPlate(music: boolean): string {
   const id = music ? 'plate-music' : 'plate-quiet';
-  const cached = leafCache.get(id);
-  if (cached) return cached;
+  const cached = leafCache.get(id) ?? leafAhead(`settings:${music}`);
+  if (cached) {
+    leafCache.set(id, cached);
+    return cached;
+  }
   const r = rand(hash('pw-settings'));
   const { plate } = SETTINGS;
   let out = '';
@@ -403,8 +407,11 @@ export function egSettingsPlate(music: boolean): string {
 /** The loose leaf laid over plate II when Settings is opened from the pause: the same five panels, and the key back. */
 export function egPauseSettingsLeaf(music: boolean): string {
   const id = music ? 'leaf-music' : 'leaf-quiet';
-  const cached = leafCache.get(id);
-  if (cached) return cached;
+  const cached = leafCache.get(id) ?? leafAhead(`pause-settings:${music}`);
+  if (cached) {
+    leafCache.set(id, cached);
+    return cached;
+  }
   const { leaf } = SETTINGS;
   const W = leaf.w;
   const H = leaf.h;

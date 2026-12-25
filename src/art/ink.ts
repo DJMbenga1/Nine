@@ -683,9 +683,18 @@ export const dots = (d: string, size: number, color: string = INK.lacquer, more 
  * share a clip.
  */
 let copies = 0;
+let prefix = 'k';
 export function unique(markup: string): string {
   copies = (copies + 1) % 1e9;
-  return markup.replace(/§/g, `k${copies.toString(36)}`);
+  return markup.replace(/§/g, `${prefix}${copies.toString(36)}`);
+}
+
+/**
+ * Names the ids given out from here on with a prefix of their own: drawings made apart from the page
+ * (src/art/drawer.ts) never share an id with one the page made itself.
+ */
+export function nameApart(own: string): void {
+  prefix = own;
 }
 
 /** A clip path named with the `§` prefix, for drawings passed through `unique`. */

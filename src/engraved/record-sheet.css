@@ -11,13 +11,13 @@
  * A window too narrow or too tall for the leaf to be read keeps the record as the page lays it out.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved #app:has(.end-screen) { --plate-no: "Pl. VI."; }
+  :root.edition-engraved #app:has(> * > .end-screen) { --plate-no: "Pl. VI."; }
   :root.edition-engraved .record-leaf { display: none; }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.end-screen)::before { display: none; }
-    :root.edition-engraved #app:has(.end-screen)::after { content: none; }
+    :root.edition-engraved body:has(> * > * > .end-screen)::before { display: none; }
+    :root.edition-engraved #app:has(> * > .end-screen)::after { content: none; }
 
     /* ───────────── the sheet ───────────── */
 

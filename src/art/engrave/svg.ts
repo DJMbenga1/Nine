@@ -59,24 +59,8 @@ export function useCssTokens(cuts: Extract<Cut, { kind: 'lines' }>[]): void {
   cssTokens = [...seen].map(([t, cut]) => ({ token: t, cut }));
 }
 
-/**
- * What the press reads from the page, taken ahead for a whole batch of drawings before any of them is
- * printed: each part's scale on screen, a drawing's guessed scale, and the ink `currentColor` stands
- * for. Printing a part does not move it or change its ink, so a reading taken before the batch is the
- * one taken while printing it; but a reading taken after a part has been inked makes the page work its
- * styles out again, and a drawing read part by part between its inkings was worked out once per part.
- */
-let scalesRead: Map<Element, number> | null = null;
-let guessesRead: Map<Element, number> | null = null;
-let colorsRead: Map<Element, string> | null = null;
-
 /** Pixels on screen for one unit of the drawing, where it is drawn; 0 when it is not drawn. */
 function scaleOf(el: Element): number {
-  const known = scalesRead?.get(el);
-  return known === undefined ? measureScale(el) : known;
-}
-
-function measureScale(el: Element): number {
   const m = (el as SVGGraphicsElement).getScreenCTM?.();
   if (!m) return 0;
   return Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
@@ -84,11 +68,6 @@ function measureScale(el: Element): number {
 
 /** A guess at the scale of a drawing that is not drawn yet, from its box and its viewBox. */
 function guessScale(svg: SVGSVGElement): number {
-  const known = guessesRead?.get(svg);
-  return known === undefined ? measureGuess(svg) : known;
-}
-
-function measureGuess(svg: SVGSVGElement): number {
   const vb = svg.viewBox?.baseVal;
   const cs = getComputedStyle(svg);
   const w = parseFloat(svg.getAttribute('width') ?? '') || parseFloat(cs.width) || 0;
@@ -121,6 +100,24 @@ function gradientColor(id: string): Rgba | null {
   return { r: r / a, g: gr / a, b: b / a, a: a / stops.length };
 }
 
+/** Colors as the game writes them, read once each: a drawing names the same few over and over. */
+const parsed = new Map<string, Rgba | null>();
+function parse(value: string): Rgba | null {
+  let c = parsed.get(value);
+  if (c === undefined) {
+    c = parseColor(value);
+    if (parsed.size > 4000) parsed.clear();
+    parsed.set(value, c);
+  }
+  return c;
+}
+
+/**
+ * The ink `currentColor` stands for in the parts of the drawing being printed, read before any part is
+ * printed (see readDrawing).
+ */
+let inkAhead: Map<Element, string> | null = null;
+
 /** The color an attribute or inline style names, resolving gradients and currentColor. */
 function colorOf(el: Element, value: string): Rgba | null | 'skip' {
   const v = value.trim();
@@ -130,9 +127,24 @@ function colorOf(el: Element, value: string): Rgba | null | 'skip' {
     if (!id || id.startsWith('eg-')) return 'skip';
     return gradientColor(id) ?? 'skip';
   }
-  if (v === 'currentColor' || v === 'currentcolor') return parseColor(colorsRead?.get(el) ?? getComputedStyle(el).color);
+  if (v === 'currentColor' || v === 'currentcolor') return parse(inkAhead?.get(el) ?? getComputedStyle(el).color);
   if (v.startsWith('var(')) return 'skip';
-  return parseColor(v);
+  return parse(v);
+}
+
+const isCurrent = (v: string | null | undefined) => {
+  const t = v?.trim();
+  return t === 'currentColor' || t === 'currentcolor';
+};
+
+/** Whether printing the part will read the ink `currentColor` stands for. */
+function readsInk(el: Element): boolean {
+  const style = (el as SVGElement).style;
+  for (const prop of ['fill', 'stroke'] as const) {
+    const original = el.getAttribute(`data-eg-${prop}`) ?? (style?.getPropertyValue(prop) || el.getAttribute(prop));
+    if (isCurrent(original)) return true;
+  }
+  return false;
 }
 
 function opacityOf(el: Element, attr: string): number {
@@ -226,72 +238,40 @@ function setCssLines(svg: SVGSVGElement, gi: number) {
 const pending = new Set<SVGSVGElement>();
 let watcher: IntersectionObserver | null = null;
 
-const isCurrent = (v: string | null | undefined) => {
-  const t = v?.trim();
-  return t === 'currentColor' || t === 'currentcolor';
-};
-
-/** Reads ahead the ink a part's `currentColor` stands for, if it is painted in it. */
-function readColor(el: Element) {
-  const style = (el as SVGElement).style;
-  for (const prop of ['fill', 'stroke'] as const) {
-    if (isCurrent(el.getAttribute(`data-eg-${prop}`)) || isCurrent(style?.getPropertyValue(prop)) || isCurrent(el.getAttribute(prop))) {
-      colorsRead!.set(el, getComputedStyle(el).color);
-      return;
-    }
-  }
+/** What printing a drawing needs, read from the page before anything is printed. */
+interface Reading {
+  svg: SVGSVGElement;
+  /** A plate drawn for the engraved edition: marked, and left as drawn. */
+  plate: boolean;
+  exact: number;
+  gi: number;
+  parts: Element[];
+  spacing: number[];
+  plates: Element[];
+  inks: Map<Element, string>;
 }
 
-/** Reads ahead everything printing a drawing will read: its scale, its parts' scales and inks. */
-function readDrawing(svg: SVGSVGElement, recut: boolean) {
-  if (scalesRead!.has(svg) || (!recut && svg.hasAttribute('data-eg'))) return;
-  if (svg.hasAttribute('data-engraved') || svg.closest('[data-engraved]')) return;
-  const exact = measureScale(svg);
-  scalesRead!.set(svg, exact);
-  if (!exact) {
-    guessesRead!.set(svg, measureGuess(svg));
-    for (const el of svg.querySelectorAll('*')) readColor(el);
-    readColor(svg);
-    return;
-  }
-  readColor(svg);
-  for (const el of svg.querySelectorAll('*')) {
-    if (el.closest('[data-engraved]')) continue;
-    if (el.tagName !== 'pattern' && !el.closest('pattern, defs, clipPath, mask, symbol, marker')) scalesRead!.set(el, measureScale(el));
-    readColor(el);
-  }
-}
-
-/** Runs `print` with what it will read taken ahead, by `read`, for the whole batch. */
-function readAhead(read: () => void, print: () => void) {
-  if (scalesRead) { print(); return; }
-  scalesRead = new Map();
-  guessesRead = new Map();
-  colorsRead = new Map();
-  try {
-    read();
-    print();
-  } finally {
-    scalesRead = guessesRead = colorsRead = null;
-  }
-}
-
-/** Prints a drawing, if it is not printed already. */
-export function engraveSvg(svg: SVGSVGElement, recut = false): void {
-  if (!recut && svg.hasAttribute('data-eg')) return;
-  if (svg.hasAttribute('data-engraved') || svg.closest('[data-engraved]')) {
-    svg.setAttribute('data-eg', 'plate');
-    for (const inner of svg.querySelectorAll('svg')) inner.setAttribute('data-eg', 'plate');
-    return;
-  }
+/**
+ * Everything printing a drawing reads (each part's scale, the ink currentColor stands for), or null when
+ * it needs no printing. Inking a part moves nothing and changes no ink anywhere else, so the readings are
+ * the ones taken drawing by drawing and part by part; but a reading taken after something has been
+ * inked makes the page work out its styles and its layout again first, once for every part.
+ */
+function readDrawing(svg: SVGSVGElement, recut: boolean): Reading | null {
+  if (!recut && svg.hasAttribute('data-eg')) return null;
+  const none = { exact: 0, gi: 0, parts: [], spacing: [], plates: [], inks: new Map<Element, string>() };
+  if (svg.hasAttribute('data-engraved') || svg.closest('[data-engraved]')) return { svg, plate: true, ...none };
   const exact = scaleOf(svg);
   const scale = exact || guessScale(svg);
   const gi = gapIndex(scale);
-  if (recut && svg.getAttribute('data-eg') === String(gi)) return;
-  setCssLines(svg, gi);
+  if (recut && svg.getAttribute('data-eg') === String(gi)) return null;
+  const parts: Element[] = [];
+  const spacing: number[] = [];
+  const plates: Element[] = [];
+  const inks = new Map<Element, string>();
   for (const el of [svg, ...svg.querySelectorAll('*')]) {
     if (el !== svg && el.tagName.toLowerCase() === 'svg') {
-      if (el.hasAttribute('data-engraved')) { el.setAttribute('data-eg', 'plate'); continue; }
+      if (el.hasAttribute('data-engraved')) { plates.push(el); continue; }
     }
     if (el.closest('[data-engraved]') && el !== svg) continue;
     // A group scaled inside the drawing has a spacing of its own.
@@ -301,7 +281,27 @@ export function engraveSvg(svg: SVGSVGElement, recut = false): void {
       const s = scaleOf(el);
       if (s && Math.abs(Math.log2(s / exact)) > 0.4) own = gapIndex(s);
     }
-    cutElement(el, own);
+    parts.push(el);
+    spacing.push(own);
+    if (readsInk(el)) inks.set(el, getComputedStyle(el).color);
+  }
+  return { svg, plate: false, exact, gi, parts, spacing, plates, inks };
+}
+
+/** Prints a drawing from what was read of it. */
+function printDrawing({ svg, plate, exact, gi, parts, spacing, plates, inks }: Reading) {
+  if (plate) {
+    svg.setAttribute('data-eg', 'plate');
+    for (const inner of svg.querySelectorAll('svg')) inner.setAttribute('data-eg', 'plate');
+    return;
+  }
+  setCssLines(svg, gi);
+  for (const el of plates) el.setAttribute('data-eg', 'plate');
+  inkAhead = inks;
+  try {
+    parts.forEach((el, i) => cutElement(el, spacing[i]));
+  } finally {
+    inkAhead = null;
   }
   for (const inner of svg.querySelectorAll('svg')) if (!inner.hasAttribute('data-eg')) inner.setAttribute('data-eg', String(gi));
   svg.setAttribute('data-eg', String(gi));
@@ -311,16 +311,33 @@ export function engraveSvg(svg: SVGSVGElement, recut = false): void {
   }
 }
 
-/** The drawings inside `root` that stand on their own, not inside another drawing. */
-function drawingsIn(root: ParentNode): SVGSVGElement[] {
-  if (root instanceof SVGSVGElement) return [root];
-  return ([...root.querySelectorAll('svg')] as SVGSVGElement[]).filter((svg) => !svg.ownerSVGElement);
+/** Prints a drawing, if it is not printed already. */
+export function engraveSvg(svg: SVGSVGElement, recut = false): void {
+  const reading = readDrawing(svg, recut);
+  if (reading) printDrawing(reading);
+}
+
+/** Prints drawings, all of them read before any is printed. */
+function engraveAll(svgs: Iterable<SVGSVGElement>) {
+  const readings: Reading[] = [];
+  for (const svg of svgs) {
+    const reading = readDrawing(svg, false);
+    if (reading) readings.push(reading);
+  }
+  readings.forEach(printDrawing);
 }
 
 /** Prints every drawing inside `root`. */
 export function engraveWithin(root: ParentNode): void {
-  const drawings = drawingsIn(root);
-  readAhead(() => { for (const svg of drawings) readDrawing(svg, false); }, () => { for (const svg of drawings) engraveSvg(svg); });
+  if (root instanceof SVGSVGElement) { engraveSvg(root); return; }
+  engraveAll(topsWithin(root));
+}
+
+/** The drawings inside `root` that are not inside another drawing. */
+function topsWithin(root: ParentNode): SVGSVGElement[] {
+  const tops: SVGSVGElement[] = [];
+  for (const svg of root.querySelectorAll('svg')) if (!svg.ownerSVGElement) tops.push(svg as SVGSVGElement);
+  return tops;
 }
 
 /** The colors the press itself writes, which are not the game's and need no printing. */
@@ -352,66 +369,53 @@ function topSvg(svg: SVGSVGElement): SVGSVGElement {
   return s;
 }
 
-/** Reads ahead what printing a batch of changes to the page will read. */
-function readRecords(records: MutationRecord[]) {
-  for (const rec of records) {
-    if (rec.type === 'childList') {
-      for (const node of rec.addedNodes) {
-        if (node.nodeType !== 1) continue;
-        const el = node as Element;
-        if (el.id === 'engraving-press' || !el.isConnected) continue;
-        if (el instanceof SVGSVGElement) { readDrawing(topSvg(el), false); continue; }
-        if (el instanceof SVGElement) {
-          const top = el.ownerSVGElement ? topSvg(el.ownerSVGElement) : null;
-          if (top?.hasAttribute('data-eg')) { for (const e of [el, ...el.querySelectorAll('*')]) readColor(e); }
-          else if (top) readDrawing(top, false);
-          continue;
-        }
-        for (const svg of drawingsIn(el)) readDrawing(svg, false);
-      }
-    } else if (rec.type === 'attributes' && rec.target instanceof SVGElement) {
-      readColor(rec.target);
-    }
-  }
-}
-
 /** Starts the press: everything on the page now, and everything the game draws from here on. */
 export function startPress(root: HTMLElement = document.body): void {
   press();
   watcher = new IntersectionObserver((entries) => {
-    const shown = entries.filter((e) => e.isIntersecting).map((e) => e.target as SVGSVGElement);
-    readAhead(() => { for (const svg of shown) if (svg.isConnected) readDrawing(svg, true); }, () => {
-      for (const svg of shown) {
-        watcher!.unobserve(svg);
-        pending.delete(svg);
-        if (svg.isConnected) engraveSvg(svg, true);
-      }
-    });
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const svg = e.target as SVGSVGElement;
+      watcher!.unobserve(svg);
+      pending.delete(svg);
+      if (svg.isConnected) engraveSvg(svg, true);
+    }
   });
   engraveWithin(root);
-  const mo = new MutationObserver((records) => readAhead(() => readRecords(records), () => {
+  const mo = new MutationObserver((records) => {
+    // The drawings set on the page are read together and then printed together, in the order they came.
+    const coming = new Set<SVGSVGElement>();
+    const printComing = () => {
+      if (!coming.size) return;
+      const svgs = [...coming];
+      coming.clear();
+      engraveAll(svgs);
+    };
     for (const rec of records) {
       if (rec.type === 'childList') {
         for (const node of rec.addedNodes) {
           if (node.nodeType !== 1) continue;
           const el = node as Element;
           if (el.id === 'engraving-press') continue;
-          if (el instanceof SVGSVGElement) { engraveSvg(topSvg(el)); continue; }
+          if (el instanceof SVGSVGElement) { coming.add(topSvg(el)); continue; }
           if (el instanceof SVGElement) {
             const top = el.ownerSVGElement ? topSvg(el.ownerSVGElement) : null;
             if (top?.hasAttribute('data-eg')) {
+              printComing();
               const gi = Number(top.getAttribute('data-eg')) || 0;
               if (top.getAttribute('data-eg') !== 'plate') for (const e of [el, ...el.querySelectorAll('*')]) cutElement(e, gi);
-            } else if (top) engraveSvg(top);
+            } else if (top) coming.add(top);
             continue;
           }
-          engraveWithin(el);
+          for (const svg of topsWithin(el)) coming.add(svg);
         }
       } else if (rec.type === 'attributes' && rec.target instanceof SVGElement) {
+        printComing();
         recolor(rec.target, rec.attributeName ?? 'fill');
       }
     }
-  }));
+    printComing();
+  });
   mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['fill', 'stroke', 'style'] });
 }
 

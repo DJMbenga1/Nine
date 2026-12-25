@@ -63,12 +63,14 @@ import { LEAF, PIGMENT_LINE, PRINT } from './art/engrave/tincture';
 import { hash, rand, roughCircle, roughLine } from './art/rough';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY, type MarginNote } from './lore';
 import type { CodexArtId } from './art/codex';
-import { readyCodexArt as codexArt } from './art/codex/shelf';
+import { codexArtArrived, readyCodexArt as codexArt } from './art/codex/shelf';
+import { relicBook } from './art/relics/shelf';
 import { readingSketch } from './art/reading';
 import { fetchPlates, platesArrived } from './art/plates/shelf';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { egCodexFist, egCodexPlate } from './art/engraved/plates/codex';
+import { box, joinParts, preparer, typeset, type Part, type Setting } from './typeset';
 import { TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, type ChallengeModel } from './omenview';
@@ -110,6 +112,8 @@ const CANVAS_INK = ENGRAVED
  * stylesheets' media query); a window narrower or taller than this reads the screen as a page instead.
  */
 const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4)';
+/** How long the find goes on through the Codex in a frame, after the pages in sight. */
+const FIND_MS = 5;
 
 export interface RunStats {
   round: number;
@@ -801,6 +805,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'record-onward') hooks.record('onward');
     else if (act === 'record-open') hooks.record('open');
     else if (act === 'codex-go') {
+      // A part not yet set is set now, and everything before it, so the page turns to where it will stay.
+      codexSetting?.finish();
+      finishFind();
       const page = root.querySelector(`#codex-${actEl.dataset.page ?? ''}`) as HTMLElement | null;
       hooks.cue('page');
       page?.scrollIntoView({ behavior: motionStill() ? 'auto' : 'smooth', block: 'start' });
@@ -1137,38 +1144,275 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * Finding in the Codex: every entry, tradition, paragraph and figure that holds the words stays; the
    * rest of the page steps back, and pages with nothing to show are passed over. Clearing the box puts
    * the whole Codex back. The margins are not read: a box with a note written into it is read without it.
+   *
+   * What each passage says is read once and kept while the Codex is open. A find begun changes the whole
+   * Codex at once; after that each change goes through the pages from the top, those in sight at once and
+   * the rest between frames, below where anyone is reading, and a page that was not on show is put back a
+   * part at a time. Clearing the box holds the pages below out of the Codex until they are put back, so
+   * they are not all laid out again in one frame.
    */
+  let findBook: { codex: Element; pages: { page: HTMLElement; units: { unit: HTMLElement; words: string }[] }[] } | null = null;
+  let findPass: (() => void) | null = null;
+  let findFrame = 0;
+  /** Goes through whatever pages the find has not yet reached. */
+  function finishFind() {
+    cancelAnimationFrame(findFrame);
+    findFrame = 0;
+    findPass?.();
+  }
   root.addEventListener('input', (event) => {
     const input = event.target as HTMLInputElement;
     if (input.id !== 'codex-find') return;
     const codex = root.querySelector('.codex') as HTMLElement | null;
     if (!codex) return;
+    cancelAnimationFrame(findFrame);
+    findFrame = 0;
+    findPass = null;
+    // The find reads the whole Codex: whatever is not yet set is set now, and printed (in the engraved
+    // edition) as the page lays it out, before the find takes any of it away.
+    if (codexSetting?.busy) {
+      codexSetting.finish();
+      queueMicrotask(() => runFind(input, codex));
+    } else runFind(input, codex);
+  });
+  /** The find itself, once the whole Codex is set. */
+  function runFind(input: HTMLInputElement, codex: HTMLElement) {
+    if (!codex.isConnected) return;
     const query = input.value.trim().toLowerCase();
-    codex.classList.toggle('searching', query.length > 0);
+    let book = findBook?.codex === codex ? findBook : null;
+    if (!book) {
+      book = {
+        codex,
+        pages: [...codex.querySelectorAll<HTMLElement>('.codex-page')].map((page) => ({
+          page,
+          units: [...page.querySelectorAll<HTMLElement>(CODEX_UNITS)].map((unit) => ({
+            unit,
+            words: unit.querySelector('.margin') ? findable(unit.innerHTML) : (unit.textContent ?? '').toLowerCase(),
+          })),
+        })),
+      };
+      // A place still kept for a picture is filled when the picture comes, and the passages read again.
+      findBook = codex.querySelector('[data-codex-art], [data-relic-wait], [data-relic-stand]') ? null : book;
+    }
+    const { pages } = book;
     let found = 0;
-    codex.querySelectorAll<HTMLElement>('.codex-page').forEach((page) => {
-      let any = false;
-      page.querySelectorAll<HTMLElement>(CODEX_UNITS).forEach((unit) => {
-        const words = unit.querySelector('.margin') ? findable(unit.innerHTML) : (unit.textContent ?? '').toLowerCase();
-        const hit = query.length > 0 && words.includes(query);
-        unit.classList.toggle('found', hit);
-        if (hit) {
-          any = true;
-          found += 1;
-        }
-      });
-      page.classList.toggle('has-hit', any);
-    });
+    const hits = pages.map(({ units }) => units.map(({ words }) => {
+      const hit = query.length > 0 && words.includes(query);
+      if (hit) found += 1;
+      return hit;
+    }));
     const label = root.querySelector('#codex-found') as HTMLElement | null;
     if (label) label.textContent = !query ? '' : found === 0 ? 'Nothing in the Codex says that.' : found === 1 ? 'one place' : `${found} places`;
     // On the engraved plate the text is read through a frame of its own, wherever the find box is: what
     // was found is read from its top, as it is on the page below the box.
     const frame = codex.querySelector('.codex-reading') as HTMLElement | null;
-    if (frame) {
-      frame.scrollTop = 0;
-      followReading?.();
+    if (frame) frame.scrollTop = 0;
+    // The pages in sight run down to the foot of the frame on the plate, of the window on the page. A
+    // reader partway down keeps their place as the page changes around what they were reading: so that
+    // it is kept as it was when the whole Codex changed at once, every page shown above the foot then is
+    // gone through at once.
+    const sheet = frame !== null && window.matchMedia(SHEET).matches;
+    const foot = sheet ? frame.getBoundingClientRect().bottom : window.innerHeight;
+    let seen = 0;
+    // A find begun restyles the whole Codex whichever way it is gone through, and a page with nothing
+    // found taken off and put back costs more than the change itself: the Codex changes at once.
+    if (query && !codex.classList.contains('searching')) seen = pages.length;
+    else if (!sheet && window.scrollY > 0) {
+      pages.forEach(({ page }, i) => {
+        if (page.getClientRects().length && page.getBoundingClientRect().top < foot) seen = i + 1;
+      });
     }
-  });
+    if (!query && codex.classList.contains('searching')) for (const { page } of pages.slice(seen)) page.classList.add('cx-held');
+    codex.classList.toggle('searching', query.length > 0);
+    const mark = (at: number) => {
+      const { page, units } = pages[at];
+      let any = false;
+      units.forEach(({ unit }, i) => {
+        const hit = hits[at][i];
+        unit.classList.toggle('found', hit);
+        if (hit) any = true;
+      });
+      page.classList.toggle('has-hit', any);
+      return any;
+    };
+    // A page not on show before is put back a part at a time, in order, so nothing below a part still
+    // held back moves up into its place.
+    const release = (el: Element) => {
+      el.classList.remove('cx-held');
+      if (!el.classList.length) el.removeAttribute('class');
+    };
+    const unhold = (el: Element) => {
+      release(el);
+      for (const held of el.querySelectorAll('.cx-held')) release(held);
+    };
+    // Each step is what it put back, with how much of the page that was.
+    function* putBack(el: Element): Generator<[Element, number]> {
+      const parts = [...el.children];
+      for (const part of parts) part.classList.add('cx-held');
+      release(el);
+      yield [el, 1];
+      for (const part of parts) {
+        if (part.childElementCount > 1 && part.matches('.c-entries, .traditions, .noted, .resistance')) yield* putBack(part);
+        else {
+          unhold(part);
+          yield [part, part.getElementsByTagName('*').length + 1];
+        }
+      }
+    }
+    function* steps(): Generator<[Element, number]> {
+      for (let at = seen; at < pages.length; at++) {
+        const { page, units } = pages[at];
+        const shown = !page.classList.contains('cx-held') && !page.querySelector('.cx-held') && (!query || page.classList.contains('has-hit'));
+        const shows = mark(at) || !query;
+        if (!shows) unhold(page);
+        else if (shown) yield [page, units.length + 1];
+        else yield* putBack(page);
+      }
+    }
+    for (let at = 0; at < seen; at++) {
+      mark(at);
+      unhold(pages[at].page);
+    }
+    const pass = steps();
+    // Parts are put back a batch at a time, the batch as large as the time left allows at the pace the
+    // page has been laying them out, and laid out before the next: the frame then holds what it can.
+    let pace = 0;
+    let ended = false;
+    let size = 0;
+    const batch = (budget: number): Element | null => {
+      size = 0;
+      let last: Element | null = null;
+      while (size < budget) {
+        const step = pass.next();
+        if (step.done) { ended = true; break; }
+        last = step.value[0];
+        size += step.value[1];
+      }
+      return last;
+    };
+    const timed = (budget: number): Element | null => {
+      const t0 = performance.now();
+      const last = batch(budget);
+      const box = last?.getBoundingClientRect();
+      const took = Math.max(0.05, performance.now() - t0);
+      if (last) pace = pace ? pace * 0.7 + (size / took) * 0.3 : size / took;
+      return box && box.height > 0 && box.bottom > foot ? null : last;
+    };
+    while (!ended && timed(pace ? Math.max(40, pace * FIND_MS) : 150) !== null);
+    followReading?.();
+    if (ended) return;
+    findPass = () => {
+      findPass = null;
+      while (!pass.next().done);
+      followReading?.();
+    };
+    const more = () => {
+      findFrame = 0;
+      if (!codex.isConnected) { findPass = null; return; }
+      const t0 = performance.now();
+      do timed(Math.max(40, pace * (FIND_MS - (performance.now() - t0))));
+      while (!ended && performance.now() - t0 < FIND_MS - 0.5);
+      if (!ended) {
+        findFrame = requestAnimationFrame(more);
+        return;
+      }
+      findPass = null;
+      followReading?.();
+    };
+    findFrame = requestAnimationFrame(more);
+  }
+
+  /**
+   * The Codex is set a few parts at a time as it opens (src/typeset.ts): what the reader can see at once,
+   * the rest between frames below it. Before the pictures have come it is set whole, so that every place
+   * kept for one is on the page when they come and is filled where it stands.
+   */
+  let codexSetting: Setting | null = null;
+  function setCodex(met: readonly string[]) {
+    codexSetting?.cancel();
+    codexSetting = null;
+    const { head, pages, tail } = codexParts(met);
+    if (!LOOK_NEW || !codexArtArrived() || !relicBook()) {
+      screen.innerHTML = head + joinParts(pages) + tail;
+      requestAnimationFrame(holdUnseenLoops);
+      return;
+    }
+    // The pages' place is kept by a mark, taken away once they are all set.
+    screen.innerHTML = `${head}<!---->${tail}`;
+    const menu = screen.querySelector('.codex > .menu.left');
+    const mark = ENGRAVED ? screen.querySelector('.codex-reading')?.firstChild : menu?.previousSibling?.previousSibling;
+    if (!mark || mark.nodeType !== Node.COMMENT_NODE || !mark.parentNode) {
+      screen.innerHTML = head + joinParts(pages) + tail;
+      requestAnimationFrame(holdUnseenLoops);
+      return;
+    }
+    // What is set later moves in step with what was set as the Codex opened, as it would had the whole
+    // Codex been set at once: an empty animation begun now keeps the time the Codex's own begin at.
+    const opened = screen.animate(null, 1);
+    codexSetting = typeset(pages, mark.parentNode, mark as ChildNode, {
+      reach: () => window.innerHeight,
+      placed: (nodes) => {
+        if (opened.startTime === null) return;
+        for (const node of nodes) {
+          if (!(node instanceof Element)) continue;
+          for (const anim of node.getAnimations({ subtree: true })) if (anim instanceof CSSAnimation) anim.startTime = opened.startTime;
+        }
+      },
+      done: () => holdUnseenLoops(),
+    });
+  }
+
+  /**
+   * The Codex's drawings that move (the instruments at work, a stone turning) hold still while they are
+   * well out of sight, and take up their motion where it would have been by then as they come near again,
+   * so no one sees one stop. A loop out of sight still has its drawing restyled and its paint worked out
+   * on every frame. On the engraved sheet what is in sight is what the reading frame shows.
+   */
+  let loopWatch: IntersectionObserver | null = null;
+  let loopSheetWatch = false;
+  const loopsHeld = new Map<Animation, number>();
+  const loopsOf = (el: Element) => el.getAnimations({ subtree: true }).filter((anim) => anim instanceof CSSAnimation && anim.effect?.getTiming().iterations === Infinity);
+  function releaseCodexLoops() {
+    loopWatch?.disconnect();
+    loopWatch = null;
+    for (const [anim, start] of loopsHeld) if (anim.playState === 'paused') anim.startTime = start;
+    loopsHeld.clear();
+  }
+  function holdUnseenLoops() {
+    releaseCodexLoops();
+    const codex = screen.querySelector('.page.single.codex');
+    if (!codex || typeof IntersectionObserver !== 'function') return;
+    const sheet = window.matchMedia(SHEET);
+    if (ENGRAVED && !loopSheetWatch) {
+      loopSheetWatch = true;
+      sheet.addEventListener('change', () => { if (loopWatch && screen.querySelector('.page.single.codex')) holdUnseenLoops(); });
+    }
+    const frame = ENGRAVED && sheet.matches ? codex.querySelector('.codex-reading') : null;
+    const drawings = new Set<Element>();
+    for (const anim of loopsOf(codex)) {
+      let drawing = (anim.effect as KeyframeEffect | null)?.target ?? null;
+      while (drawing instanceof SVGElement && drawing.ownerSVGElement) drawing = drawing.ownerSVGElement;
+      if (drawing) drawings.add(drawing);
+    }
+    if (!drawings.size) return;
+    loopWatch = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        for (const anim of loopsOf(target)) {
+          const start = loopsHeld.get(anim);
+          if (!isIntersecting) {
+            if (anim.playState === 'running' && anim.startTime !== null) {
+              loopsHeld.set(anim, Number(anim.startTime));
+              anim.pause();
+            }
+          } else if (start !== undefined) {
+            loopsHeld.delete(anim);
+            if (anim.playState === 'paused') anim.startTime = start;
+          }
+        }
+      }
+    }, { root: frame, rootMargin: '50% 0px' });
+    for (const drawing of drawings) loopWatch.observe(drawing);
+  }
 
   /**
    * In the engraved edition the Codex is read through a frame on its right page (src/engraved/codex-sheet.css).
@@ -1194,7 +1438,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!frame || !leaf) return;
     const sheet = window.matchMedia(SHEET);
     const links = [...host.querySelectorAll<HTMLElement>('.codex-link')];
-    const parts = [...frame.querySelectorAll<HTMLElement>('.codex-page')];
+    // The parts as they are set: the Codex is set a few at a time as it opens.
+    const parts = frame.getElementsByClassName('codex-page') as HTMLCollectionOf<HTMLElement>;
     codexPlace = { sheet: null, page: null };
     let pending = 0;
     // The running head stands 17 of the plate's 300 deep at the top of the frame; off the sheet the line is the window's top.
@@ -1205,7 +1450,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       frame.tabIndex = sheet.matches ? 0 : -1;
       const line = readingLine();
       let reading = -1;
-      parts.forEach((part, i) => {
+      Array.prototype.forEach.call(parts, (part: HTMLElement, i: number) => {
         const reached = sheet.matches && part.getClientRects().length > 0 && part.getBoundingClientRect().top <= line + 0.5;
         part.classList.toggle('reached', reached);
         if (reached) reading = i;
@@ -1447,6 +1692,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       millClass = [];
       tip.hidden = true;
       geometry = boardOf(next.screen === 'select' ? next.choice.board : next.boardId);
+      codexSetting?.cancel();
+      codexSetting = null;
+      releaseCodexLoops();
       if (next.screen === 'title') {
         screen.innerHTML = titleMarkup(next.choice.instrument);
         wireTitle(screen);
@@ -1455,7 +1703,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
-        screen.innerHTML = codexMarkup(next.metOmens);
+        setCodex(next.metOmens);
         if (ENGRAVED) followCodex(screen);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);
@@ -4558,38 +4806,67 @@ function afflictionRhythm(): string {
   return ` ${fixed}${chance}, and grow heavier as the Attempt goes on.`;
 }
 
+/**
+ * The Codex's parts, each written once and kept: the Codex is set a few parts at a time as it opens
+ * (src/typeset.ts), and the parts are written while the game is idle beforehand, so opening it is
+ * quick. A part that still keeps a place for a picture to come is written afresh the next time.
+ */
+const codexKept = new Map<string, string>();
+const AWAITED = /data-(?:codex-art|relic-wait|relic-stand)=/;
+function kept(key: string, make: () => string): () => string {
+  return () => {
+    let text = codexKept.get(key);
+    if (text === undefined) {
+      text = make();
+      if (!AWAITED.test(text)) codexKept.set(key, text);
+    }
+    return text;
+  };
+}
+
+/** A list of entries, set a few entries at a time. */
+const entryList = (entries: Part, className = 'c-entries') => box(`<div class="${className}">`, '</div>', entries);
+
+/** `noted` in parts: the note kept with the passage it answers, the passage in parts of its own. */
+function notedParts(at: string, passage: Part): Part {
+  if (!LOOK_NEW || !CODEX_MARGINS.some((note) => note.at === at)) return passage;
+  return box('<div class="noted">', '</div>', [kept(`margin:${at}`, () => margin(at)), passage]);
+}
+
 /** The Codex's last page: the Afflictions and Seals in full, and the Omens met so far. */
-function codexOmens(met: readonly string[]): string {
+function codexOmens(met: readonly string[]): Part {
   const known = new Set(met);
   // A color Affliction says when it is first met; the older kinds can fall from the first Affliction on.
   const introduced = CHALLENGE_CONFIG.introduced as Partial<Record<AfflictionKind, number>>;
-  const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
+  const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => kept(`affliction:${kind}`, () => codexEntry(
     kindIcon(kind, 'crimson', { color: kind === 'locked' ? 'blue' : 'red' }), AFFLICTION_DEFS[kind].name,
-    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])).join('');
-  const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
-    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)).join('');
+    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])));
+  const seals = SEAL_KINDS.map((kind) => kept(`seal:${kind}`, () => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
+    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)));
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
     const pool = OMEN_POOLS[tier];
     const seen = pool.filter((id) => known.has(id));
     const entries = pool.map((id) => known.has(id)
-      ? codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation)
-      : codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'The page is blank until the Omen has been seen.')).join('');
-    return `<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4><div class="c-entries">${entries}</div>`;
-  }).join('');
-  return `
-      ${noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)}
+      ? kept(`omen:${id}`, () => codexEntry(omenSign(id, 'omen-sign codex-omen'), OMEN_DEFS[id].name, omenRule(id, null), OMEN_DEFS[id].observation))
+      : kept(`omen-unmet:${id}`, () => codexEntry(unknownSign('omen-sign unknown codex-omen'), 'Not yet met', 'The page is blank until the Omen has been seen.')));
+    return [`<h4 class="codex-sub">${OMEN_TIER_NAMES[tier]}s <small>${seen.length} of ${pool.length} met</small></h4>`, entryList(entries)];
+  });
+  return [
+    `
+      `, kept('omens-resistance', () => noted('omens', `<div class="resistance">${RESISTANCE.map((line) => `<p>${line}</p>`).join('')}</div>`)), `
       <p>Some Measures are not only a matter of score. An Affliction changes the board itself for one Measure: a sealed point, a cut groove, a point with a condition. An Omen changes a rule for one Measure: something that usually helps you is inactive, or something you rely on works differently.</p>
       <p>Each Attempt draws three Omens when it begins: a Lesser Omen for Measure III, a Greater for Measure VI, and a Final Omen for the Ninth. The Lesser is revealed in the Workshop after Measure II and the Greater after Measure V. The Final is revealed after Measure VI, with three Workshops still to prepare. Until then the Measure Disc shows only that an Omen is coming.${afflictionRhythm()} An Affliction is shown in the Workshop before the Measure it falls on, so you can inspect the board before you choose your wares.</p>
       <p>${omenRewards()}</p>
       <p>Whatever an Omen makes inactive works again, unchanged, when its Measure ends. Every mark an Affliction lays is lifted when its Measure ends. Neither ever removes a stone, a relic, an inscription or an engraving.</p>
       <p>Beneath each Omen's rule is a note left by an earlier practitioner: what it was like, and what they believe let it in. You never need the notes to play.</p>
       <h4 class="codex-sub">Afflictions</h4>
-      <div class="c-entries">${afflictions}</div>
+      `, entryList(afflictions), `
       <p>Four Afflictions read color. A stone's own color never changes: Stained Glass only lends the point's color to the stone on it, for every mill, formation, Seal and relic that reads color, and the stone is its own color again when it leaves. Color Lock, Discord and Alternation decide only which stones may enter a point, by placing or moving; a stone already on the point is never pushed off. A wild stone passes all of them: a prismatic stone, a Prism, a stone on a Prismatic engraving, or a stone made wild for the Measure. Alternation turns after every action, a discard included, and never on a canceled one.</p>
       <h4 class="codex-sub">Seals</h4>
       <p>A Seal closes a point until a condition is met during the Measure.</p>
-      <div class="c-entries">${seals}</div>
-      ${noted('omens-tiers', tiers)}`;
+      `, entryList(seals), `
+      `, notedParts('omens-tiers', tiers),
+  ];
 }
 
 /**
@@ -4600,63 +4877,75 @@ function codexOmens(met: readonly string[]): string {
 export const CODEX_UNITS = '.c-entry, .tradition, .codex-page > p, .noted > p, .resistance > p, .codex-page > figure:not(.margin), .codex-page > .example';
 
 export function codexMarkup(met: readonly string[] = []): string {
+  const { head, pages, tail } = codexParts(met);
+  return head + joinParts(pages) + tail;
+}
+
+/**
+ * The Codex in three: its leaf, front matter and contents (`head`), its pages, in parts to be set a few
+ * at a time (src/typeset.ts), and what closes it (`tail`). Joined, they are the Codex's whole markup.
+ */
+export function codexParts(met: readonly string[] = []): { head: string; pages: Part; tail: string } {
   const red = (id: string) => stoneSvg({ id, color: 'red', type: 'ordinary' });
   const contents = CODEX_SECTIONS.map(([id, title], i) => `<li><button type="button" class="codex-link" data-act="codex-go" data-page="${id}"><span>${roman(i + 1)}</span>${title}</button></li>`).join('');
-  const page = (id: string, body: string) => {
+  const page = (id: string, body: Part): Part => {
     const i = CODEX_SECTIONS.findIndex(([key]) => key === id);
     const manner = LOOK_NEW ? SECTION_MANNER[id] : undefined;
-    const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
-    // The engraved edition prints the part's name over its text as a running head, and its picture as a figure in a ruled box.
-    if (ENGRAVED) {
-      const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
-      const figure = head ? `<div class="cx-fig">${head}</div>` : '';
-      return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}">${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}${body}</article>`;
-    }
-    return `<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}"><h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}${body}</article>`;
+    const top = kept(`top:${id}`, () => {
+      const head = LOOK_NEW && SECTION_HEAD[id] ? codexArt(SECTION_HEAD[id]!, 'cx-headpiece') : '';
+      // The engraved edition prints the part's name over its text as a running head, and its picture as a figure in a ruled box.
+      if (ENGRAVED) {
+        const run = `<div class="cx-run" aria-hidden="true"><span>${CODEX_SECTIONS[i][1]}</span><span>§ ${roman(i + 1)}</span></div>`;
+        const figure = head ? `<div class="cx-fig">${head}</div>` : '';
+        return `${run}<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${figure}`;
+      }
+      return `<h3>${manner ? traditionMark(manner) : ''}${roman(i + 1)}. ${CODEX_SECTIONS[i][1]}</h3>${head}`;
+    });
+    return box(`<article class="codex-page${manner ? ` by-${manner}` : ''}" id="codex-${id}">`, '</article>', [top, body]);
   };
   const colors: Color[] = ['red', 'blue', 'green'];
-  const natures = INTRINSIC_IDS.map((id, i) => codexEntry(
+  const natures = INTRINSIC_IDS.map((id, i) => kept(`nature:${id}`, () => codexEntry(
     stoneSvg({ id: `codex-n-${id}`, color: colors[i % 3], type: 'ordinary', intrinsic: id }),
-    INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)).join('');
-  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => codexEntry(
+    INTRINSIC_DEFS[id].name, INTRINSIC_DEFS[id].ability, NATURE_FLAVOR[id], INTRINSIC_DEFS[id].rarity)));
+  const inscriptions = STONE_TYPES.filter((type) => STONE_DEFS[type].special).map((type, i) => kept(`inscription:${type}`, () => codexEntry(
     stoneSvg({ id: `codex-i-${type}`, color: colors[i % 3], type }),
-    STONE_DEFS[type].name, STONE_DEFS[type].ability, INSCRIPTION_FLAVOR[type])).join('');
-  const engravings = ENGRAVING_IDS.map((id) => codexEntry(
-    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect, ENGRAVING_FLAVOR[id])).join('');
-  const auspices = AUSPICE_KINDS.map((kind) => codexEntry(
-    `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
-  const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
-    serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.map((id) => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
-  const boards = BOARD_IDS.map((id) => {
+    STONE_DEFS[type].name, STONE_DEFS[type].ability, INSCRIPTION_FLAVOR[type])));
+  const engravings = ENGRAVING_IDS.map((id) => kept(`engraving:${id}`, () => codexEntry(
+    `<span class="codex-point">${engravingMark(id)}</span>`, ENGRAVING_DEFS[id].name, ENGRAVING_DEFS[id].effect, ENGRAVING_FLAVOR[id])));
+  const auspices = AUSPICE_KINDS.map((kind) => kept(`auspice:${kind}`, () => codexEntry(
+    `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])));
+  const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => kept(`service:${id}`, () => codexEntry(
+    serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])));
+  const relics = RELIC_IDS.map((id) => kept(`relic:${id}`, () => codexEntry(relicMedallion(id), RELIC_DEFS[id].name, RELIC_DEFS[id].effect, RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)));
+  const boards = BOARD_IDS.map((id) => kept(`board:${id}`, () => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
-  }).join('');
-  const instruments = INSTRUMENT_IDS.map((id, i) => codexEntry(
-    instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])).join('');
-  const formations = FORMATION_IDS.map((id, i) => codexEntry(
-    formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)).join('');
-  const lineage = LINEAGE.map((school, i) => `<div class="tradition">
+  }));
+  const instruments = INSTRUMENT_IDS.map((id, i) => kept(`instrument:${id}`, () => codexEntry(
+    instrumentArt(id, i + 3), INSTRUMENT_DEFS[id].name, INSTRUMENT_DEFS[id].ability, INSTRUMENT_FLAVOR[id])));
+  const formations = FORMATION_IDS.map((id, i) => kept(`formation:${id}`, () => codexEntry(
+    formationSketch(id, i), FORMATION_DEFS[id].name, FORMATION_DEFS[id].requirement)));
+  const lineage = LINEAGE.map((school, i) => kept(`lineage:${i}`, () => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       <h4>${school.name}</h4>
       <p class="tradition-concern">${school.when[0].toUpperCase()}${school.when.slice(1)}.</p>
       <p>${school.text}</p>
       ${LINEAGE_NOTED[school.name] ? margin(`lineage-${LINEAGE_NOTED[school.name]}`) : ''}
-    </div>`).join('');
-  const traditions = TRADITIONS.map((t, i) => `<div class="tradition">
+    </div>`));
+  const traditions = TRADITIONS.map((t, i) => kept(`tradition:${i}`, () => `<div class="tradition">
       <span class="tradition-mark" aria-hidden="true">${roman(i + 1)}</span>
       ${LOOK_NEW ? codexArt(TRADITION_EMBLEM[i], 'cx-tradition') : ''}
       <h4>${t.name}</h4>
       <p class="tradition-concern">Concerned with ${t.concern}.</p>
       <p>${t.text}</p>
       ${margin(`tradition-${i}`)}
-    </div>`).join('');
+    </div>`));
 
   // The engraved edition lays the Codex open on its plate VIII: the front matter on the left page, the text
   // read through a frame on the right (src/engraved/codex-sheet.css). The fist the contents points with is
   // given to the stylesheet here, as the plate draws it.
-  const sheet = ENGRAVED ? ` style="--cx-fist:${egCodexFist()}"` : '';
-  return `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${egCodexPlate()}</div>` : ''}
+  const sheet = ENGRAVED ? ` style="--cx-fist:${kept('fist', egCodexFist)()}"` : '';
+  const head = `<div class="screen desk"><section class="page single codex" aria-labelledby="codex-title"${sheet}>${ENGRAVED ? `<div class="codex-leaf" aria-hidden="true">${kept('leaf', egCodexPlate)()}</div>` : ''}
     <p class="hand-eyebrow">Copied out by practitioners</p>
     <h2 class="manuscript-title" id="codex-title">The Codex</h2>
     <nav class="codex-contents" aria-label="Contents"><ol>${contents}</ol></nav>
@@ -4665,76 +4954,100 @@ export function codexMarkup(met: readonly string[] = []): string {
       <input type="search" id="codex-find" autocomplete="off" spellcheck="false" placeholder="a relic, an Omen, a word">
       <span class="codex-found" id="codex-found" aria-live="polite"></span>
     </div>
-    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}${page('opening', OPENING.map((line, i) => noted(`opening-${i}`, `<p>${line}</p>`)).join(''))}
-    ${page('lineage', `
+    ${ENGRAVED ? '<div class="codex-reading" tabindex="0" role="region" aria-label="The pages of the Codex">' : ''}`;
+  const pages: Part = [
+    page('opening', OPENING.map((line, i) => kept(`opening:${i}`, () => noted(`opening-${i}`, `<p>${line}</p>`)))), `
+    `, page('lineage', [`
       <p>${LINEAGE_NOTE}</p>
-      <div class="traditions lineage">${lineage}</div>`)}
-    ${page('practice', `
+      `, box('<div class="traditions lineage">', '</div>', lineage)]), `
+    `, page('practice', [kept('practice:a', () => `
       <p>Ninefold is practiced alone, on a board of points joined by grooves. An Attempt is nine Measures long. Each Measure has a target score and a number of actions. You draw a hand of stones from your bag, and you must reach the target before your actions run out. Reaching it completes the Measure.</p>
       <p>Each action does one thing: place a stone from your hand on an empty point, move a stone on the board (most often by sliding it along a groove to the neighboring point), or discard a stone from your hand and draw the top stone of the bag in its place. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
       ${slip('slip-mill')}${noted('practice-mill', `
-      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>`)}
+      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once; a stone they share scores in both.</p>`)}`), kept('practice:b', () => `
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. A click does the same. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
       <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>After each Measure you complete, you climb to the Workshop. Its counter is laid out in trays, and each tray says where its wares go: stones join your bag, inscriptions are cut into one of your stones, services do one job on a stone, relics hang on the rack beside your board, engravings are cut into a point of the board, and studies raise your mastery of a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
-      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
-    ${page('terms', `
+      <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)]), `
+    `, page('terms', kept('terms', () => `
       <p>Every rule in Ninefold uses these words, and each word means one thing.</p>
-      ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)}
-    ${page('traditions', `
+      ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)), `
+    `, page('traditions', [`
       <p>The old records return again and again to three broad interests. They are themes rather than factions: nothing in the practice depends on them.</p>
-      <div class="traditions">${traditions}</div>
-      <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
-    ${page('stones', `
-      ${noted('stones', `
-      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
-      ${slip('slip-three-views')}${noted('stones-natures', `
-      <div class="c-entries">${natures}</div>`)}`)}
-    ${page('inscriptions', `
+      `, box('<div class="traditions">', '</div>', traditions), `
+      <p class="codex-note">${TRADITIONS_NOTE}</p>`]), `
+    `, page('stones', [`
+      `, kept('stones', () => noted('stones', `
+      <p>Every stone has a color, red, blue or green, or now and then prismatic, which is wild and counts as any color in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)), `
+      `, kept('slip-three-views', () => slip('slip-three-views')), notedParts('stones-natures', [`
+      `, entryList(natures)])]), `
+    `, page('inscriptions', [`
       <p>An inscription is cut into a stone and goes wherever the stone goes. A stone can have several. A stone with none is uninscribed.</p>
-      <div class="c-entries">${inscriptions}</div>
+      `, entryList(inscriptions), `
       <h4 class="codex-sub">Engravings</h4>
-      ${noted('engravings', `
-      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
-      <div class="c-entries">${engravings}</div>
+      `, kept('engravings', () => noted('engravings', `
+      <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)), `
+      `, entryList(engravings), `
       <h4 class="codex-sub">Auspices</h4>
       <p>Each Measure a few points favor the practitioner: two, sometimes three, marked by a small gilt sign beside the point. An Auspice never falls on a point an Affliction touches, and falls on an engraved point only when the board leaves nowhere else. Each acts once, for the first mill formed through its point that meets its condition, and is then used up. The next Measure brings new ones.</p>
-      <div class="c-entries">${auspices}</div>
+      `, entryList(auspices), `
       <h4 class="codex-sub">Services of the Workshop</h4>
-      ${noted('services', `
-      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}
-      <div class="c-entries">${services}</div>`)}
-    ${page('relics', `
-      ${noted('relics', `
-      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>`)}
-      ${noted('relics-entries', `
-      <div class="c-entries">${relics}</div>`)}
+      `, kept('services', () => noted('services', `
+      <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)), `
+      `, entryList(services)]), `
+    `, page('relics', [`
+      `, kept('relics', () => noted('relics', `
+      <p>A relic hangs on the rack beside the board and acts for the rest of the Attempt.</p>`)), `
+      `, notedParts('relics-entries', [`
+      `, entryList(relics)]), kept('relics:discarding', () => `
       <h4 class="codex-sub">Discarding</h4>
       <p>A discard costs an action and draws the top stone of the bag into the same place in your hand. Nothing can be discarded once the bag is empty, or without an action left. ${spelled(DISCARD_RELICS.length).replace(/^./, (c) => c.toUpperCase())} relics act on a discard, and every discard resolves in the same order: the stone drawn (or chosen, with ${RELIC_DEFS['the-curator'].name}); the cost; the stone discarded, and what relics pay for it; the stone drawn, and what is done to it; actions gained; money earned. Then the Measure's clock turns, as it does for every action, a free discard included. ${RELIC_DEFS['the-phoenix'].name} rises last, and only then does the Measure complete or fail.</p>
-      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)}
-    ${page('boards', `
-      ${noted('boards', `
-      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>`)}
-      ${slip('slip-tenth-board')}
-      <div class="c-entries">${boards}</div>
+      <p>The discard pile is every stone discarded this Measure that is still there. The Measure also remembers every stone discarded, even those ${RELIC_DEFS['the-phoenix'].name} has returned: ${RELIC_DEFS['the-kaleidoscope'].name} and ${RELIC_DEFS['the-chromatic-funeral'].name} read that memory, and ${RELIC_DEFS['the-undertaker'].name} reads the pile. Select a stone in your hand, then rest the pointer on the Discard key, focus it or long-press it: its tip says what discarding that stone would do. It never says which stone would be drawn.</p>`)]), `
+    `, page('boards', [`
+      `, kept('boards', () => noted('boards', `
+      <p>Each board is its own discipline. Some practitioners have studied one all their lives.</p>`)), `
+      `, kept('slip-tenth-board', () => slip('slip-tenth-board')), `
+      `, entryList(boards), `
       <h4 class="codex-sub">Devices</h4>
-      ${noted('devices', `
-      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
-      <div class="c-entries">${instruments}</div>`)}
-    ${page('formations', `
+      `, kept('devices', () => noted('devices', `
+      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)), `
+      `, entryList(instruments)]), `
+    `, page('formations', [kept('formations', () => `
       <p>A formation is a recognized shape of play. Each earns a bonus that grows with your mastery of it. Every formation starts at mastery level I, and mastery has no highest level. Each time you score a formation you earn one practice toward its next level, and every level asks the same number: five for a Simple Mill, one for a Perfect Ring. A new level counts from your next action. The Formation Ledger beside the board counts all nine.</p>
       ${noted('formations-breakthrough', `
       <p>The Workshop sells three kinds of study, one a visit, even after a restock: a Standard Study raises a formation one level ($4), an Advanced Study three levels ($8), and a Breakthrough multiplies the formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Equilibrium or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Every mill that scores takes one name, the first of these that fits it: Double Mill, Restoration, Exchange, Bridge, Linked Mill, Simple Mill. Names never stack. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>An Exchange is made only by sliding a stone, never by placing one, and only onto a line that has not scored this Measure: slide back to a line that has, and it is a Restoration. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Spectrum, Equilibrium and a Perfect Ring belong to the board as a whole. Each scores once a Measure, with the mill that earns it, and stays earned until the Measure ends, whatever becomes of those mills.</p>
-      <div class="c-entries">${formations}</div>`)}
-    ${page('omens', codexOmens(met))}${ENGRAVED ? '</div>' : ''}
+      `), entryList(formations)]), `
+    `, page('omens', codexOmens(met)),
+  ];
+  const tail = `${ENGRAVED ? '</div>' : ''}
     <div class="menu left">${keyButton('title', 'Close the Codex')}</div>
   </section></div>`;
+  return { head, pages, tail };
+}
+
+/**
+ * Writes the Codex's parts while the game is idle, a part at a time and only while there is time to
+ * spare in the frame, so that the Codex opens without waiting on them.
+ */
+export function prepareCodex(met: readonly string[] = []): void {
+  if (typeof window === 'undefined' || typeof window.requestIdleCallback !== 'function') return;
+  const { pages } = codexParts(met);
+  const writer = preparer(pages);
+  const next = (deadline: IdleDeadline) => {
+    // The longest parts take a good share of a frame to write: one is begun only when nothing on the page
+    // is moving, so that no frame is waiting on it.
+    while (deadline.timeRemaining() > 16) {
+      if (!writer.step()) return;
+    }
+    window.requestIdleCallback(next);
+  };
+  window.requestIdleCallback(next);
 }
 
 /** Settings: two volumes, three switches. Everything here is cosmetic. */

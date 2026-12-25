@@ -17,7 +17,7 @@
  * A window too narrow or too tall for the leaf to be read shows the Codex as the page lays it out.
  */
 @supports (--engraved: 1) {
-  :root.edition-engraved #app:has(.page.single.codex) { --plate-no: "Pl. VIII."; }
+  :root.edition-engraved #app:has(> * > .screen.desk > .page.single.codex) { --plate-no: "Pl. VIII."; }
 
   /* Off the sheet the leaf and the running heads are not shown. */
   :root.edition-engraved .codex .codex-leaf,
@@ -44,9 +44,13 @@
       --f-hand: 'Caveat', cursive;
     }
 
-    /* The plate carries its own plate mark and number. */
-    :root.edition-engraved body:has(.page.single.codex)::before { display: none; }
-    :root.edition-engraved #app:has(.page.single.codex)::after { content: none; }
+    /*
+     * The plate carries its own plate mark and number. The window's are hidden, not taken away: a mark
+     * or number the page does not have is worked out afresh every frame something moves on the page,
+     * and working this one out searches the whole Codex for what each screen's rule asks.
+     */
+    :root.edition-engraved body:has(> * > * > .screen.desk > .page.single.codex)::before { visibility: hidden; }
+    :root.edition-engraved #app:has(> * > .screen.desk > .page.single.codex)::after { visibility: hidden; }
 
     /* ───────────── the sheet ───────────── */
 

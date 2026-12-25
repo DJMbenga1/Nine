@@ -15,6 +15,7 @@ import { ENGRAVED } from './edition';
 import { installEngraving } from './art/engrave';
 import { fetchPlates, whenPlatesArrive } from './art/plates/shelf';
 import { fetchCodexArt } from './art/codex/shelf';
+import { drawnAhead } from './art/ahead';
 import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
@@ -118,7 +119,7 @@ import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf } from './game/mastery';
 import { cascadeOf, flatsGist, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, relicMarks, type CuratorOffer } from './discardview';
-import { createView, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
+import { createView, prepareCodex, revealOrder, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { inventoryReport } from './game/workshop';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
@@ -1317,6 +1318,25 @@ if (session.debug) {
   };
 }
 paint();
+// The longest drawings are drawn off the page's thread while the game opens, and kept for when they are wanted.
+const drawnAll = new Promise<void>((done) => {
+  if (!LOOK_NEW || typeof Worker !== 'function') { done(); return; }
+  try {
+    const drawer = new Worker(new URL('./art/drawer.ts', import.meta.url), { type: 'module', name: ENGRAVED ? 'engraved' : 'painted' });
+    drawer.onmessage = (event: MessageEvent<[string, string] | null>) => {
+      if (!event.data) { done(); return; }
+      const [key, inner] = event.data;
+      if (!drawnAhead.has(key)) drawnAhead.set(key, inner);
+    };
+    drawer.onerror = () => {
+      drawer.terminate();
+      done();
+    };
+  } catch {
+    // Drawn on the page when they are wanted, as before.
+    done();
+  }
+});
 // The relics' drawings follow the game too, and are wanted first: each relic's place is kept until they come.
 if (LOOK_NEW) void fetchRelicArt();
 // The Omens' plates follow the game in a chunk of their own; whatever is open when they arrive is set again with them,
@@ -1325,8 +1345,12 @@ if (LOOK_NEW) {
   whenPlatesArrive(paint);
   void fetchPlates();
 }
-// So do the pictures in the books, each filled in where its place was kept.
-if (LOOK_NEW) void fetchCodexArt();
+// So do the pictures in the books, each filled in where its place was kept. Once they and the relics have
+// come, and the drawings drawn ahead, the Codex is written out while the game is idle, so it opens
+// without waiting on them.
+if (LOOK_NEW) {
+  void Promise.all([fetchCodexArt(), fetchRelicArt(), drawnAll]).then(() => prepareCodex([...metOmens()]));
+}
 // The Shopkeeper's short film plays over the study as the game opens.
 if (wantsPrelude(motionStill(), location.search)) {
   preludeShowing = true;
