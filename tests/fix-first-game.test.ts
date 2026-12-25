@@ -77,7 +77,7 @@ function almostWon(): { moves: number[]; last: number } {
 }
 
 function sitDown(room: Partial<FirstGameHost> = {}) {
-  const page = new El() as El & { documentElement: El; activeElement: null };
+  const page = new El() as El & { documentElement: El; activeElement: { dataset: { i: string } } | null };
   page.documentElement = new El();
   page.activeElement = null;
   const over = vi.fn(() => 'Three in a row.');
@@ -99,7 +99,12 @@ function sitDown(room: Partial<FirstGameHost> = {}) {
     return event;
   };
   return {
-    over, part, press,
+    page, over, leave: host.leave, part, press,
+    listKey: (name: string) => {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), { key: name });
+      Object.defineProperty(event, 'target', { value: { tagName: 'SELECT', closest: () => null } });
+      page.dispatchEvent(event);
+    },
     touch: (i: number) => site(i, new Event('click'), part('#board')),
     key: (i: number, name: string) => site(i, Object.assign(new Event('keydown', { cancelable: true }), { key: name }), page),
   };
@@ -151,6 +156,29 @@ describe('the First Game, at the table', () => {
     expect(key(0, 'ArrowRight').defaultPrevented).toBe(true);
     expect(key(0, 'ArrowLeft').defaultPrevented).toBe(false);
     expect(key(0, 'Enter').defaultPrevented).toBe(true);
+  });
+
+  it('lets a controller out from the list of opponents too', () => {
+    const { leave, listKey } = sitDown();
+    listKey('ArrowDown');
+    expect(leave).not.toHaveBeenCalled();
+    listKey('Escape');
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus on a stone that slides, which is brought to the front as it does', () => {
+    const { moves, last } = almostWon();
+    const [from, to] = M.decode(last);
+    expect(from).not.toBe(M.OFF);
+    const { page, part, touch } = sitDown({ saved: JSON.stringify({ moves, first: 0, level: 0, told: false, pending: null }), still: () => false });
+    const dots = part('#dots'), done: string[] = [];
+    dots.append = () => { done.push('front'); };
+    dots.children[to].focus = () => { done.push('focus'); };
+    Object.assign(dots.children[to].querySelector('.piece')!, { animate: () => {} });
+    touch(from);
+    page.activeElement = { dataset: { i: String(to) } };
+    touch(to);
+    expect(done.slice(0, 2)).toEqual(['front', 'focus']);
   });
 
   it('sets his name over his words in the narrow layout', () => {
