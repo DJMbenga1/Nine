@@ -1667,7 +1667,8 @@ svg.tally { height: 20px; }
 
 /* ───────────── the two storeys: the den above, the table below ───────────── */
 
-.world { position: relative; height: 100vh; overflow: hidden; }
+/* Clipped, not hidden: a hidden overflow still scrolls to a control given the focus on the storey out of view. */
+.world { position: relative; height: 100vh; overflow: clip; }
 /* The track never slides: the storeys change places while the veil is down (see updateDen() in view.ts). */
 .track { transform: translateY(-100vh); }
 .world[data-at="den"] .track { transform: translateY(0); }

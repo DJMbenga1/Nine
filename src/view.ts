@@ -2428,8 +2428,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
           (den.querySelector('.ware-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
         }
-        if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert)
-          table?.querySelector<HTMLElement>('#hand .card')?.focus({ preventScroll: true });
+        if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert) {
+          // An open record has the only keys that answer. On a small screen the table is one long page: go to it.
+          const key = table?.querySelector<HTMLElement>('#measure-record:not([hidden]) [data-act="record-onward"]') ?? table?.querySelector<HTMLElement>('#hand .card');
+          key?.focus({ preventScroll: true });
+          const box = key?.getBoundingClientRect();
+          if (box && (box.top < 0 || box.bottom > window.innerHeight)) key!.scrollIntoView({ block: 'nearest' });
+        }
         if (inDen) lookAt(window.innerWidth / 2, window.innerHeight * 0.86);
         if (inDen && greeting) say(greeting, 3600);
       };
@@ -3407,7 +3412,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const { lift, room } = trayFit(box.top, box.bottom, window.innerHeight - 8, foot + 4);
     if (lift > 0) host.style.setProperty('--tray-lift', `${lift}px`);
     const world = root.querySelector('#world') as HTMLElement | null;
-    if (room != null && world && getComputedStyle(world).overflowY === 'hidden') {
+    if (room != null && world && getComputedStyle(world).overflowY === 'clip') {
       host.style.setProperty('--tray-room', `${room}px`);
       host.classList.add('cramped');
     }
