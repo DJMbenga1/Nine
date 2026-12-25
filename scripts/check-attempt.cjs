@@ -8,9 +8,11 @@ async function check(browser) {
   const { engine } = await import('./balance/solver/engine.mjs');
   const degree = Number(process.env.NINEFOLD_DEGREE || 0);
   assert.ok([0, 6, 9].includes(degree), 'Supported replay Degrees are 0, 6 and 9');
-  const win = degree === 6 ? engine.solve(32, 3, { board: 'weaver', instrument: 'carillon', degree })
+  // Degree VI needs a route that ends with eight relics, on a two-line action that is also the
+  // Attempt's best, where some relics pay on one line only. A balance change can lose it.
+  const win = degree === 6 ? engine.solve(7295, 3, { board: 'weaver', instrument: 'carillon', degree })
     : degree === 9 ? engine.solve(6, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
-  assert.equal(win.status, 'win');
+  assert.equal(win.status, 'win', 'The recorded seed no longer wins at Degree ' + degree + '. Choose another.');
   const { seed, board, instrument, steps } = win.route;
   // The solver assigns nature gifts automatically. The browser prompts for
   // their recipients, so replay the same choices before leaving the Workshop.
@@ -95,7 +97,9 @@ async function check(browser) {
         if (before.round <= degree) assert.match(await page.locator('.seal-rule').innerText(), /distinct line/);
         await press('Enter');
         if (before.round <= degree) {
-          await page.locator('.table-foot.seal-foot').waitFor();
+          assert.match(await page.locator('.degree-live').innerText(), /0\/\d lines/);
+          // A relic with a key of its own, such as an action for sale, has the lower margin first.
+          if (await page.locator('#relic-tray').isHidden()) await page.locator('.table-foot.seal-foot').waitFor();
           assert.ok(await page.locator('#board-omen').isHidden());
         }
       }
@@ -118,9 +122,8 @@ async function check(browser) {
           await seat.hover();
           const preview = page.locator('.score-preview');
           await preview.locator('.paired-score').waitFor();
-          assert.match(await preview.innerText(), /The Temple Step/);
-          assert.match(await preview.innerText(), /The Spindle\s+—\s+\+80/);
-          assert.match(await preview.innerText(), /Lamp\s+×2\s+—/);
+          assert.match(await preview.innerText(), /The Unremarkable\s+\+125\s+—/);
+          assert.match(await preview.innerText(), /The Menagerie\s+—\s+×3/);
           assert.ok(await preview.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
         }
         await seat.click();
