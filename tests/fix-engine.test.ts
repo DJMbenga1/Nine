@@ -294,6 +294,19 @@ describe('Geode and Chimera', () => {
     expect(lost.natures).toBe(1);
   });
 
+  it('a lost Attempt counts a stone under a copied face as itself', () => {
+    const eclipse = stone({ id: 'e', intrinsic: 'eclipse', rarity: 'legendary', baseValue: 90, enhancements: ['ruby'], type: 'ruby' });
+    const plain = stone({ id: 'p' });
+    // One wears an Eclipse and the other a Chimera that is an Eclipse now. The first grew by 5 under it.
+    const lost = tallyOf({
+      ...table('', { hand: [{ ...eclipse, id: 'p', baseValue: 95, borrowed: { original: plain, base: 90, mask: true } }, { ...eclipse, id: 'q', chimera: true, borrowed: { original: plain, base: 90 } }] }),
+      bag: [], phase: 'defeat',
+    });
+    expect(lost['own-eclipse']).toBeUndefined();
+    expect(lost['own-chimera']).toBeUndefined();
+    expect(lost).toMatchObject({ natures: 0, base: 15, cuts: 0 });
+  });
+
   it('a Geode that shatters for good does not open, unless The Black Testament brings it back', () => {
     const line = (...relics: RelicId[]) => place(table('r0 r1', { relics: ['the-assayers-hammer', ...relics], board: { 0: { intrinsic: 'geode', type: 'unstable' } } }), 2);
     const gone = line();

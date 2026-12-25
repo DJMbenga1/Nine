@@ -50,7 +50,7 @@ import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise
 import { FLIGHT_LIMIT, HIS_RELICS, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
 import { INK_STROKES, emptyInstrument, formationsScored, inkDue, roundInstrument } from './instruments';
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
-import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic } from './intrinsic';
+import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic, unmask } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
@@ -510,12 +510,6 @@ function freeSlide(state: GameState, from: number, to: number): boolean {
 function hub(state: GameState, from: number, to: number) {
   return from !== to && !state.board[to] &&
     (activeCut(state, from, 'crossroads') || activeCut(state, to, 'crossroads'));
-}
-
-function unmask(stone: Stone): Stone {
-  if (!stone.borrowed) return stone;
-  const { original, base } = stone.borrowed;
-  return { ...original, baseValue: original.baseValue + (stone.baseValue - base) };
 }
 
 export function copySources(state: GameState): number[] {

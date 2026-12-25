@@ -5,7 +5,7 @@
 import { collection } from './affinity';
 import { FORMATION_DEFS, RELIC_DEFS, enhancementsOf } from './defs';
 import { roman } from '../art/notebook';
-import { INTRINSIC_DEFS, intrinsicOf } from './intrinsic';
+import { INTRINSIC_DEFS, intrinsicOf, unmask } from './intrinsic';
 import type { FormationId, GameState, IntrinsicId, Stone } from './types';
 
 export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
@@ -18,7 +18,8 @@ export type Tally = Partial<Record<FeatKind, number>>;
 const natureOf = (stone: Stone): IntrinsicId => (stone.chimera ? 'chimera' : intrinsicOf(stone));
 
 export function tallyOf(game: GameState): Tally {
-  const stones = collection(game);
+  // A lost Measure ends with copied faces still on as well.
+  const stones = collection(game).map(unmask);
   const cuts = stones.map(stone => enhancementsOf(stone).length);
   const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
   const own: Tally = {};

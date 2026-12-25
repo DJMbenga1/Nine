@@ -178,6 +178,13 @@ export function geodeNature(seed: number, stoneId: string): IntrinsicId {
   return RARE_WONDERS[nextInt(mysteryRng(seed, stoneId, 0x6e0de), RARE_WONDERS.length).value];
 }
 
+/** The stone under a face a Doppelgänger copied, with the growth it earned while it wore it. */
+export function unmask(stone: Stone): Stone {
+  if (!stone.borrowed) return stone;
+  const { original, base } = stone.borrowed;
+  return { ...original, baseValue: original.baseValue + (stone.baseValue - base) };
+}
+
 /**
  * What a Chimera is this Measure. It walks a shuffled list of natures, so it never repeats one until it
  * has been them all. The Bestiary leaves only the rare and legendary ones in the list.
