@@ -169,7 +169,7 @@ import { canStartEngraving, inventoryReport, type InventoryReport } from './game
 import './degree.css';
 import './unlock.css';
 import './finale.css';
-import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened, roomKey, syncLadder } from './profile';
+import { ladderOn, loadLadder, markSeen, giveFind, loadProfile, noteDeeds, noteFinds, opened, oweRooms, retryProfile, roomKey, syncLadder } from './profile';
 import { finaleFor, ladderFinale, stillUnseen, type Finale } from './finale';
 import { forget } from './copies';
 import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } from './firstGame';
@@ -492,7 +492,7 @@ const view = createView(app, {
     session.greeting = null;
     session.relicMode = null;
     playlog = log;
-    for (const room of log.newRooms ?? []) ladder.unseen.add(roomKey(room));
+    if (log.newRooms) oweRooms(ladder, log.newRooms);
     delete log.newRooms;
     playlogCopied = 'ready';
     paint();
@@ -1755,6 +1755,7 @@ function advanceReveal(): void {
 function newRun(seed?: number) {
   endAttempt();
   session.pendingSeed = seed;
+  retryProfile();
   catchUp();
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
@@ -1844,6 +1845,7 @@ function noteEarned(game: GameState) {
   let entered = true;
   if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
+    retryProfile();
     catchUp();
     const book = keptBook();
     entered = closeBook(book, game, playlog.attempt);

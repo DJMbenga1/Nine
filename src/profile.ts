@@ -154,6 +154,14 @@ export function saveProfile(add: Partial<Profile>, seen: readonly Unseen[] = [])
   }
 }
 
+/**
+ * Try again what storage refused, which may be all there is to say, with no other write to come. Not in answer to
+ * another tab's write: that tab may be about to write once more, over a file it has not seen change.
+ */
+export function retryProfile(): void {
+  if (refused) saveProfile({});
+}
+
 /** What the Degree marks prove. A win at a Degree covers the ones below it. */
 function deedsFromMarks(marks: Marks): Deed[] {
   const won = Object.entries(marks) as [keyof Marks, number][];
@@ -256,6 +264,16 @@ export function giveFind(ladder: Ladder, id: FindKey): void {
   ladder.finds.add(id);
   if (ladder.on) ladder.unseen.add(id);
   keepLadder(ladder);
+}
+
+/** Put the rooms an Attempt from before this list had still to announce on it. The file has them as earned already. */
+export function oweRooms(ladder: Ladder, rooms: readonly string[]): void {
+  for (const room of rooms) ladder.unseen.add(roomKey(room));
+  try {
+    const { profile, raw } = read();
+    const unseen = union(profile.unseen, rooms.map(roomKey));
+    storage().setItem(KEY, JSON.stringify(keeping(raw, { ...profile, unseen })));
+  } catch { /* They stay with this window. */ }
 }
 
 export function markSeen(ladder: Ladder, id: Unseen): void {

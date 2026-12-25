@@ -62,7 +62,47 @@ describe('a write that storage refused', () => {
   });
 });
 
+describe('what storage refused, when no other write is to come', () => {
+  it('is tried again as an Attempt ends or begins', async () => {
+    const { profile, secrets } = await openTab();
+    refuses = true;
+    secrets.noteSecrets('figure');
+    profile.retryProfile();
+    refuses = false;
+    expect(file()).toBeNull();
+    profile.retryProfile();
+    expect(file().secrets).toEqual(['figure']);
+    const main = read('src/main.ts');
+    expect(main.match(/retryProfile\(\);\s*catchUp\(\);/g)).toHaveLength(2);
+  });
+
+  it('keeps a leaf owed though another tab writes that it owes one too', async () => {
+    const [here, there] = [await openTab(), await openTab()];
+    refuses = true;
+    here.secrets.oweLeaf('figure');
+    refuses = false;
+    there.secrets.oweLeaf('signed');
+    expect(here.secrets.owedLeaves()).toEqual(['signed', 'figure']);
+    here.secrets.leafShown('figure');
+    there.secrets.leafShown('signed');
+    expect(here.secrets.owedLeaves()).toEqual([]);
+  });
+});
+
 describe('a room not yet announced', () => {
+  it('is still announced when a save from before the list held it', async () => {
+    // As it was then: the room is in the file as earned, and only the Attempt says it has not been announced.
+    kept.set('ninefold-profile', JSON.stringify({ version: 3, deeds: [], finds: [], unseen: [], marks: {}, rooms: ['orrery'] }));
+    const { profile, themes } = await openTab();
+    const ladder = profile.loadLadder(true, { wins: 0, losses: 0, marks: [] });
+    profile.oweRooms(ladder, ['orrery']);
+    profile.syncLadder(ladder);
+    expect(themes.roomsIn(ladder.unseen)).toEqual(['orrery']);
+    expect(file().unseen).toEqual(['room:orrery']);
+    profile.markSeen(ladder, 'room:orrery');
+    expect(file()).toMatchObject({ rooms: ['orrery'], unseen: [] });
+  });
+
   it('waits in the profile, on the ladder or off it, until it is', async () => {
     for (const on of [true, false]) {
       kept.clear();
@@ -173,6 +213,10 @@ describe('the Workshop and the board, where parts lay over each other', () => {
     expect(px(list, 'left') + px(list, 'width')).toBeLessThan(Math.min(first - 10, rule));
   });
 
+  it('Séance on a phone: the notice hides the letters behind it and has no round ends', () => {
+    expect(rooms).toMatch(/@media \(max-width: 720px\) \{\s*\.den\[data-theme="seance"\] \.notice-line \{ border-radius: 14px; background-color: var\(--lacquer\); \}/);
+  });
+
   it('narrow rooms: no inner frame across the words, and no round ends on several rows', () => {
     const magus = rooms.match(/@media \(max-width: 1060px\) \{\s*\.den\[data-theme="automaton"\] \.notice-line[\s\S]*?\n {2}\}/)?.[0] ?? '';
     expect(magus).toContain('.ware-detail::after { content: none; }');
@@ -186,6 +230,6 @@ describe('the Workshop and the board, where parts lay over each other', () => {
 
   it('tablet: the folded record hangs under the frame, and two Omens are named on one line', () => {
     expect(plain('engraved/illumination.css')).toMatch(/@media \(min-height: 561px\) \{\s*:root\.edition-engraved \.measure-record\.folded \{ inset: min\(100%,/);
-    expect(plain('style.css')).toMatch(/\.board-omen:not\(\[hidden\]\) \{[^}]*max-width: 112%;[^}]*var\(--face\) \* 0\.046/);
+    expect(plain('style.css')).toMatch(/\.board-omen:not\(\[hidden\]\) \{[^}]*max-width: 118%;[^}]*var\(--face\) \* 0\.046/);
   });
 });

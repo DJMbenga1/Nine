@@ -115,6 +115,7 @@ export function readBook(): Book {
     const saved = JSON.parse(storage().getItem(key()) ?? 'null');
     if (saved && [saved.wins,saved.losses,saved.lastLoss].every((n: number) => Number.isSafeInteger(n) && n >= 0)
       && saved.lastLoss <= 9 && Array.isArray(saved.marks) && Array.isArray(saved.encounters)) {
+      if (!Array.isArray(saved.entered)) delete saved.entered;
       return { ...saved, marks: saved.marks.filter(validMark),
         encounters: saved.encounters.filter((line: unknown) => typeof line === 'string') };
     }
@@ -133,7 +134,7 @@ export function syncBook(book: Book): void {
     book.lastLoss = saved.lastLoss;
   }
   if (saved.ledgerSigned) book.ledgerSigned = true;
-  if (Array.isArray(saved.entered)) book.entered = [...new Set([...saved.entered, ...book.entered ?? []])].slice(-ENTERED);
+  if (saved.entered) book.entered = [...new Set([...saved.entered, ...book.entered ?? []])].slice(-ENTERED);
   if (saved.encounters.length > book.encounters.length) book.encounters = saved.encounters;
   for (const mark of saved.marks) {
     const slot = book.marks.findIndex(m => m.board === mark.board && m.round === mark.round);

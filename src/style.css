@@ -3161,7 +3161,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     translate: -50% -45%;
     width: max-content;
     /* As wide as the frame, so that two Omens keep to one line and off the board's points. */
-    max-width: 112%;
+    max-width: 118%;
     display: grid;
     gap: 2px;
     padding: 4px 15px 5px;

@@ -34,6 +34,7 @@ export function noteSecrets(...ids: string[]): boolean {
 export function resetSecrets(): void {
   known = null;
   owed = null;
+  unkept.clear();
 }
 
 /* ───────────── the leaves still owed ───────────── */
@@ -47,22 +48,26 @@ export type FoundLeaf = typeof LEAVES[number];
  * written down as soon as it is owed, apart from the Attempt, which may be put away and never finished.
  */
 let owed: Set<FoundLeaf> | null = null;
+/** Those that storage refused, which are not to be lost when another tab writes the file. */
+const unkept = new Set<FoundLeaf>();
 
 function owing(): Set<FoundLeaf> {
   if (!changedElsewhere(OWED) && owed) return owed;
   let saved: unknown = null;
   try { saved = JSON.parse(storage().getItem(OWED) ?? 'null'); } catch { /* Nothing that can be read is owed. */ }
-  return owed = new Set(LEAVES.filter((id) => Array.isArray(saved) && saved.includes(id)));
+  return owed = new Set(LEAVES.filter((id) => unkept.has(id) || (Array.isArray(saved) && saved.includes(id))));
 }
 
 function keepOwed(): void {
   try {
     keepStored(OWED, owing().size ? JSON.stringify([...owing()]) : null);
+    unkept.clear();
   } catch { /* They are still owed for as long as the game is open. */ }
 }
 
 export function oweLeaf(id: FoundLeaf): void {
   owing().add(id);
+  unkept.add(id);
   keepOwed();
 }
 
@@ -70,6 +75,7 @@ export const owedLeaves = (): FoundLeaf[] => [...owing()];
 
 /** A leaf is on the screen, so it is owed no longer. One still waiting its turn behind it is. */
 export function leafShown(id: string): void {
+  unkept.delete(id as FoundLeaf);
   if (owing().delete(id as FoundLeaf)) keepOwed();
 }
 

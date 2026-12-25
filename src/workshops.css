@@ -353,6 +353,10 @@
     box-shadow: inset 0 0 0 1px var(--gilt), 0 0 0 1px var(--lacquer);
   }
   .den[data-theme="seance"] .notice-more { border-radius: 999px; }
+  /* On a phone it is as tall as the Orrery's, and it lies over the board's letters. */
+  @media (max-width: 720px) {
+    .den[data-theme="seance"] .notice-line { border-radius: 14px; background-color: var(--lacquer); }
+  }
   .den[data-theme="seance"] .ware-detail { border-radius: 16px; }
   .den[data-theme="seance"] .till { background-color: var(--oxblood); background-image: var(--tex-velvet); box-shadow: inset 0 3px 0 var(--gilt), inset 0 5px 0 var(--lacquer), 0 -3px 0 var(--lacquer); }
   .den[data-theme="seance"] .tool { border-radius: 20px; }
