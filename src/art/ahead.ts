@@ -32,8 +32,9 @@ export function settleAhead(key: string): void {
 }
 
 /**
- * A leaf of the engraved edition drawn ahead (`plate:preparation`, `plate:settings:true` for Settings with music), whole and
- * with its ids already given, or null if it has not come yet and the page is to draw it itself.
+ * A leaf of the engraved edition drawn ahead (`plate:preparation`, or `plate:settings:true:edition` for Settings
+ * with music and an edition to choose), whole and with its ids already given, or null if it has not come yet
+ * and the page is to draw it itself.
  */
 export function leafAhead(key: string): string | null {
   return takeAhead(`plate:${key}`);
