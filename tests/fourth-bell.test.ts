@@ -147,7 +147,7 @@ describe('Reservation', () => {
   it('does not change what the Workshop draws for anyone who has not used it', () => {
     const plain = visit(12, false);
     const found = visit(12);
-    expect(openInventory(found).shop.bays).toEqual(openInventory(plain).shop.bays);
+    expect(openInventory(found).bays).toEqual(openInventory(plain).bays);
   });
 });
 

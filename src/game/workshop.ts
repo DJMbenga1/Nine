@@ -1,7 +1,9 @@
 import { pairedEngraving, canOwn, copies, enhancementsOf, repeatCut, repeatMark } from './defs';
 /*
- * Every display uses the same seeded draws. The Measure sets rarity. Owned stacks reduce
- * the relative weight of repeat offers within the chosen category and tier.
+ * Each visit, restock and bay draws from a stream of its own (`standStream`), so a seed stocks the same
+ * Workshops however the Measures between were played. The Measure sets rarity. Owned stacks reduce
+ * the relative weight of repeat offers within the chosen category and tier. A ware that cannot be
+ * offered is passed over for the next of its kind and tier, and changes nothing else (`drawOpen`).
  *
  * The case has four ordinary bays, each drawn from fixed categories (`WORKSHOP_CONFIG.bays`):
  *
@@ -24,7 +26,7 @@ import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, S
 import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { openNatures, rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
-import { nextInt, nextRng } from './rng';
+import { branch, drawOpen } from './rng';
 import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
@@ -208,23 +210,11 @@ function rollStudy(rng: Rng, rows: readonly Candidate[]): { rng: Rng; kind: Stud
   // The Study bay appears on 40% of normal shelves. Keep the ordinary/advanced ratio.
   const share = STUDY_WEIGHTS.breakthrough;
   const ordinary = STUDY_WEIGHTS.study + STUDY_WEIGHTS.advanced;
-  const kinds = (Object.keys(STUDY_WEIGHTS) as StudyKind[])
-    .filter((kind) => present.has(kind))
-    .map((kind) => ({ kind, weight: kind === 'breakthrough' ? share * ordinary : STUDY_WEIGHTS[kind] * (100 - share) }));
-  const drawn = pick(rng, kinds);
+  const drawn = drawOpen(rng, (Object.keys(STUDY_WEIGHTS) as StudyKind[]).map((kind) => {
+    const weight = kind === 'breakthrough' ? share * ordinary : STUDY_WEIGHTS[kind] * (100 - share);
+    return { kind, weight, open: present.has(kind) ? weight : 0 };
+  }));
   return { rng: drawn.rng, kind: drawn.item.kind };
-}
-
-function pick<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
-  const total = rows.reduce((sum, row) => sum + row.weight, 0);
-  const drawn = nextRng(rng);
-  let cursor = 0;
-  const at = drawn.value * total;
-  for (const row of rows) {
-    cursor += row.weight;
-    if (at < cursor) return { rng: drawn.rng, item: row };
-  }
-  return { rng: drawn.rng, item: rows[rows.length - 1] };
 }
 
 /** Rarity first, by the game's own weights, among the rarities the pool still holds. */
@@ -233,8 +223,7 @@ function rollRarity(
   rows: readonly { rarity: Rarity; weight: number }[],
   present: ReadonlySet<Rarity>,
 ): { rng: Rng; rarity: Rarity } {
-  const open = rows.filter((row) => present.has(row.rarity));
-  const drawn = pick(rng, open);
+  const drawn = drawOpen(rng, rows.map((row) => ({ ...row, open: present.has(row.rarity) ? row.weight : 0 })));
   return { rng: drawn.rng, rarity: drawn.item.rarity };
 }
 
@@ -258,36 +247,44 @@ function weightedOffers<Id extends string>(
   });
 }
 
+/** Every ware of a kind, whether or not it can be offered now. */
+const CATALOGUE: Record<Exclude<ShopWareKind, 'stock'>, readonly string[]> = {
+  relic: RELIC_IDS,
+  stone: SPECIAL_TYPES,
+  service: SERVICE_IDS,
+  engraving: ENGRAVING_IDS,
+  mastery: FORMATION_IDS,
+};
+
+/** One of `ids`, by the weights of the rows that can be offered. */
+function drawId(rng: Rng, ids: readonly string[], rows: readonly { id: string; weight?: number }[]): { rng: Rng; id: string } {
+  const open = new Map(rows.map((row) => [row.id, row.weight ?? COPY_WEIGHTS[0]]));
+  const drawn = drawOpen(rng, ids.map((id) => ({ id, weight: COPY_WEIGHTS[0], open: open.get(id) ?? 0 })));
+  return { rng: drawn.rng, id: drawn.item.id };
+}
+
+const relicsOf = (rarity: Rarity) => RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity === rarity);
+
 function drawWare(
   rng: Rng,
   kind: ShopWareKind,
   rows: Candidate[],
   state: GameState,
   stoneId: string,
-): { rng: Rng; id: string; study?: StudyKind; stone?: { stone: Stone; price: number } } {
+): { id: string; study?: StudyKind; stone?: { stone: Stone; price: number } } {
   if (kind === 'stock') {
     const stock = rollStockStone(rng, stoneId, state.round, state.pool?.natures);
-    return { rng: stock.rng, id: stock.stone.intrinsic!, stone: stock };
+    return { id: stock.stone.intrinsic!, stone: stock };
   }
-  let cursor = rng;
-  let candidates = rows;
   if (kind === 'relic') {
-    const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(rows.map(row => row.rarity!)));
-    cursor = rolled.rng;
-    candidates = rows.filter(row => row.rarity === rolled.rarity);
-  } else if (kind === 'mastery') {
-    const rolled = rollStudy(cursor, rows);
-    cursor = rolled.rng;
-    candidates = rows.filter(row => row.study === rolled.kind);
+    const rolled = rollRarity(rng, relicOfferWeights(state.round), new Set(rows.map(row => row.rarity!)));
+    return drawId(rolled.rng, relicsOf(rolled.rarity), weightedOffers(state, kind, rows));
   }
-  // Keep the retired affinity draw's place in the seed, as rollStockStone does.
-  cursor = nextRng(cursor).rng;
-  if (kind === 'relic' || kind === 'stone' || kind === 'engraving') {
-    const chosen = pick(cursor, weightedOffers(state, kind, candidates));
-    return { rng: chosen.rng, id: chosen.item.id };
+  if (kind === 'mastery') {
+    const rolled = rollStudy(rng, rows);
+    return { id: drawId(rolled.rng, CATALOGUE.mastery, rows.filter(row => row.study === rolled.kind)).id, study: rolled.kind };
   }
-  const chosen = nextInt(cursor, candidates.length);
-  return { rng: chosen.rng, ...candidates[chosen.value] };
+  return drawId(rng, CATALOGUE[kind], kind === 'service' ? rows : weightedOffers(state, kind, rows));
 }
 
 /* ───────────── the case ───────────── */
@@ -354,6 +351,15 @@ function caseFace(shop: Shop): string {
     .join(' ');
 }
 
+/** Salts for the Workshop's streams, branched from the Attempt's own. */
+const STAND_STREAM = 0x57a2d;
+const BONUS_STREAM = 0xb0a5e;
+
+/** The stream of one stand: which Workshop it is, and how many restocks came before it. */
+export function standStream(state: Pick<GameState, 'rng' | 'round'>, restocks: number): Rng {
+  return branch(state.rng, STAND_STREAM, state.round, restocks);
+}
+
 /** A restock draws again, a few times at most, rather than lay out the very case it replaces. */
 const REDRAWS = 4;
 
@@ -361,12 +367,12 @@ const REDRAWS = 4;
  * Fill the case's four bays. `previous` is the shop being restocked, or null for a fresh visit;
  * its visit, its cull and the Omen's relics carry over untouched.
  */
-export function rollBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng; shop: Shop } {
+export function rollBays(state: GameState, rng: Rng, previous: Shop | null): Shop {
   let rolled = fillBays(state, rng, previous);
   if (!previous) return rolled;
   const before = caseFace(previous);
-  for (let tries = 1; tries < REDRAWS && caseFace(rolled.shop) === before; tries++) {
-    rolled = fillBays(state, rolled.rng, previous);
+  for (let tries = 1; tries < REDRAWS && caseFace(rolled) === before; tries++) {
+    rolled = fillBays(state, branch(rng, WORKSHOP_CONFIG.bays.length + tries), previous);
   }
   return rolled;
 }
@@ -374,7 +380,7 @@ export function rollBays(state: GameState, rng: Rng, previous: Shop | null): { r
 /** From Degree X the stand holds one relic at most. One reserved, or from an Omen, stands apart. */
 const RELIC_BAY_FULL = 'relic-bay-full';
 
-function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng; shop: Shop } {
+function fillBays(state: GameState, rng: Rng, previous: Shop | null): Shop {
   const visit = previous ? { ...visitOf(previous), served: [...visitOf(previous).served] } : freshVisit();
   const bonus = (previous?.bonus ?? []).map((offer) => ({ ...offer }));
   const cull = previous?.services[0]?.id === 'cull'
@@ -385,7 +391,6 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
   const bays: ShopBay[] = [];
   const taken = new Set<string>();
   const bonusIds = bonus.map((offer) => offer.id);
-  let cursor = rng;
 
   // A ware set apart, for this visit or the next, never stands on the stand a second time.
   const apart = previous?.laid ? wareAt(previous, previous.laid.kind, previous.laid.offer) : null;
@@ -394,12 +399,12 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
   }
 
   for (const [index, bay] of WORKSHOP_CONFIG.bays.entries()) {
-    const usable = bay.kinds.filter((entry) => pool(state, entry.kind, visit, taken, bonusIds).length > 0);
+    const kinds = bay.kinds.map((entry) => ({ ...entry, open: pool(state, entry.kind, visit, taken, bonusIds).length > 0 ? entry.weight : 0 }));
+    let cursor = branch(rng, index);
     let kind: ShopWareKind;
     let standIn = false;
-    if (usable.length === 1) kind = usable[0].kind;
-    else if (usable.length > 1) {
-      const chosen = pick(cursor, usable);
+    if (kinds.some((entry) => entry.open)) {
+      const chosen = drawOpen(cursor, kinds);
       cursor = chosen.rng;
       kind = chosen.item.kind;
     } else {
@@ -410,7 +415,6 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     }
     const rows = pool(state, kind, visit, taken, bonusIds);
     const drawn = drawWare(cursor, kind, rows, state, `offer-${index}`);
-    cursor = drawn.rng;
     taken.add(`${kind}:${drawn.id}`);
     if (kind === 'relic' && (state.degree ?? 0) >= 10) taken.add(RELIC_BAY_FULL);
     let offer: number;
@@ -423,47 +427,42 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): { rng: Rng
     bays.push({ kind, offer, how: 'ordinary', ...(standIn ? { standIn: true } : {}) });
   }
   const shop: Shop = { ...lists, bays, bonus, visit };
-  return { rng: cursor, shop: apart ? layOut(shop, apart) : shop };
+  return apart ? layOut(shop, apart) : shop;
 }
 
 /**
  * Omen and Appraiser relics use the same rarity and copy weights as ordinary offers.
  * Draw them once when the visit opens, excluding relics already in the case.
  */
-export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): { rng: Rng; bonus: ShopRelicOffer[] } {
-  let cursor = rng;
+export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): ShopRelicOffer[] {
   const bonus: ShopRelicOffer[] = [];
   let eligible = RELIC_IDS.filter((id) => eligibleRelic(state, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
-    const rolled = rollRarity(cursor, relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
-    const within = eligible.filter((id) => RELIC_DEFS[id].rarity === rolled.rarity);
-    const chosen = pick(rolled.rng, weightedOffers(state, 'relic', within.map(id => ({ id }))));
-    cursor = chosen.rng;
-    const id = chosen.item.id;
+    const rolled = rollRarity(branch(rng, slot), relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
+    const id = drawId(rolled.rng, relicsOf(rolled.rarity), weightedOffers(state, 'relic', eligible.map(id => ({ id })))).id as RelicId;
     bonus.push({ id, sold: false });
     eligible = eligible.filter((entry) => entry !== id);
   }
-  return { rng: cursor, bonus };
+  return bonus;
 }
 
 /**
  * A new visit's case: the four bays, then whatever an Omen earned, then The Appraiser's relic. Every
  * slot is drawn alike, so marking the Appraiser's (the last) changes no draw.
  */
-export function openInventory(state: GameState): { rng: Rng; shop: Shop } {
-  const rolled = rollBays(state, state.rng, null);
+export function openInventory(state: GameState): Shop {
+  let shop = rollBays(state, standStream(state, 0), null);
   const held = state.reservation?.held;
-  if (held && stillSells(state, held)) rolled.shop = layOut(rolled.shop, held);
-  // Keep the scripted blue refill for the Mason’s lesson independent of catalogue size.
+  if (held && stillSells(state, held)) shop = layOut(shop, held);
+  // Keep the scripted blue refill for the Mason’s lesson independent of the draw.
   if (state.lesson?.gift === 'master-mason' && state.round === 2 && eligibleRelic(state, 'the-blue-hour') &&
-      !rolled.shop.relics.some(offer => offer.id === 'the-blue-hour')) {
-    const slot = rolled.shop.relics.find(offer => RELIC_DEFS[offer.id].rarity === 'legendary');
-    if (slot) slot.id = 'the-blue-hour';
+      !shop.relics.some(offer => offer.id === 'the-blue-hour')) {
+    if (shop.relics[0]) shop.relics[0].id = 'the-blue-hour';
   }
   const earned = Math.max(0, state.challenge.extraRelics);
-  const extra = rollBonus(state, rolled.rng, earned + copies(state.relics, 'appraiser'), rolled.shop);
-  const bonus = extra.bonus.map((offer, slot) => (slot < earned ? offer : { ...offer, appraiser: true as const }));
-  return { rng: extra.rng, shop: { ...rolled.shop, bonus } };
+  const extra = rollBonus(state, branch(state.rng, BONUS_STREAM, state.round), earned + copies(state.relics, 'appraiser'), shop);
+  const bonus = extra.map((offer, slot) => (slot < earned ? offer : { ...offer, appraiser: true as const }));
+  return { ...shop, bonus };
 }
 
 /* ───────────── the developer's report ───────────── */

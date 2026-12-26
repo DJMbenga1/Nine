@@ -6,7 +6,7 @@ import type { GameState, RelicId } from './game/types';
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
 // Use the real draw and scoring rules so every action, including a detour, remains legal.
 export function firstLesson(): GameState {
-  const game = grantRelic(createRun(210, { keepsakes: false }), 'first-principles');
+  const game = grantRelic(createRun(1189122, { keepsakes: false }), 'first-principles');
   return { ...setSchedule(game, ['empty-hand']), startingRelic: 'first-principles', lesson: {} };
 }
 

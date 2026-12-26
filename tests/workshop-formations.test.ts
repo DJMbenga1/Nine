@@ -6,10 +6,10 @@ import { asOrdinary } from './helpers';
 
 function displays(state: GameState) {
   const opening = openInventory(state);
-  const free = restockShop({ ...state, ...opening, phase: 'shop' });
+  const free = restockShop({ ...state, shop: opening, phase: 'shop' });
   const paid = restockShop(free.state);
   if (!free.ok || !paid.ok) throw Error('Both restocks should be available');
-  return [opening, free.state, paid.state].map(({ rng, shop }) => ({ rng, shop }));
+  return [opening, free.state.shop!, paid.state.shop!];
 }
 
 describe('the same Workshop draw on every display', () => {
@@ -35,8 +35,8 @@ describe('the same Workshop draw on every display', () => {
       const rng = { state: Math.imul(seed, 2654435761) >>> 0 };
       const actual = displays({ ...focused, rng });
       expect(actual).toEqual(displays({ ...plain, rng }));
-      for (const { shop } of actual) {
-        for (const offer of shop!.mastery) if (offer.type === 'breakthrough') breakthroughs.add(offer.id);
+      for (const shop of actual) {
+        for (const offer of shop.mastery) if (offer.type === 'breakthrough') breakthroughs.add(offer.id);
       }
     }
     expect(breakthroughs).toEqual(new Set(['double', 'restoration']));
@@ -50,14 +50,13 @@ describe('the same Workshop draw on every display', () => {
     const state = { ...base, round: 7, mastery: { ...base.mastery, double: 5 },
       affinity: { banked: { double: 100 }, pending: {} } };
     // A distinct previous case with no purchases, bonus reservations or identical-case redraws.
-    const previous = { ...openInventory(state).shop, bays: [] };
+    const previous = { ...openInventory(state), bays: [] };
     for (let seed = 1; seed <= 100; seed++) {
       const rng = { state: seed * 7919 };
       const first = rollBays(state, rng, null);
       for (const restocks of [0, 1, 4]) {
         const next = rollBays(state, rng, { ...previous, visit: { ...previous.visit!, restocks } });
-        expect(next.rng).toEqual(first.rng);
-        expect({ ...next.shop, visit: first.shop.visit }).toEqual(first.shop);
+        expect({ ...next, visit: first.visit }).toEqual(first);
       }
     }
   });

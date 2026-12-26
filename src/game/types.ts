@@ -1,3 +1,5 @@
+import type { SecretOmen } from './ash';
+
 export type OrdinaryColor = 'red' | 'blue' | 'green';
 export type Color = OrdinaryColor | 'prismatic';
 
@@ -640,7 +642,7 @@ export interface ChallengeState {
   /** Degree XVIII: the Omen that falls on the Ninth beside the scheduled one. */
   second?: OmenId;
   /** One of the three uncounted Omens, asked to the Ninth when the Attempt began. */
-  invited?: OmenId;
+  invited?: SecretOmen;
   /** The Measure in play, or the one just kept while the Workshop is open. */
   measure: MeasureChallenge;
   /** The original challenge for restarting the current Measure, before any marks have changed. */

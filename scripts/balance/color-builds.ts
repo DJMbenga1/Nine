@@ -2,7 +2,7 @@
 import { BOARD_IDS, boardOf } from '../../src/game/boards';
 import { createRun, grantEngraving, leaveShop, moveStone, placeStone, reverseStones, setHoldRound, setTarget } from '../../src/game/game';
 import { asOrdinary, stone } from '../../tests/helpers';
-import { rollBays } from '../../src/game/workshop';
+import { rollBays, standStream } from '../../src/game/workshop';
 import { playGreedy, setRecorder } from './bots';
 import type { EngravingId, GameState, OrdinaryColor, RelicId, StoneType } from '../../src/game/types';
 
@@ -96,12 +96,13 @@ function exposure(color: OrdinaryColor) {
     const hits = [0, 0, 0, 0, 0];
     let first = 0, either = 0, exclusive = 0;
     for (let i = 1; i <= visits; i++) {
-      const a = rollBays(state, { state: Math.imul(i, 2654435761) >>> 0 }, null);
-      const b = rollBays(state, a.rng, a.shop);
+      const visit = { ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } };
+      const a = rollBays(visit, standStream(visit, 0), null);
+      const b = rollBays(visit, standStream(visit, 1), a);
       const seen = new Set<string>();
-      for (const shop of [a.shop, b.shop]) {
+      for (const shop of [a, b]) {
         for (const offer of [...shop.relics, ...shop.engravings]) seen.add(offer.id);
-        if (shop === a.shop && items.some(id => seen.has(id))) first++;
+        if (shop === a && items.some(id => seen.has(id))) first++;
       }
       if (items.some(id => seen.has(id))) either++;
       if (items.some(id => id !== wax && seen.has(id))) exclusive++;

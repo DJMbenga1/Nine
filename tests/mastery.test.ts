@@ -655,7 +655,7 @@ describe('the study bay', () => {
       const count: Record<StudyKind, number> = { study: 0, advanced: 0, breakthrough: 0 };
       // About a thousand offers each: rolling the whole Workshop is slow on a shared CI machine.
       for (let seed = 1; seed <= 2500; seed++) {
-        for (const offer of rollBays(state, { state: seed * 2654435761 >>> 0 }, null).shop.mastery) {
+        for (const offer of rollBays(state, { state: seed * 2654435761 >>> 0 }, null).mastery) {
           count[offer.type ?? 'study'] += 1;
           if (offer.type === 'breakthrough') expect(offer.id).toBe('restoration');
         }

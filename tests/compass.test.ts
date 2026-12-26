@@ -27,7 +27,7 @@ describe('The Compass', () => {
     expect(RELIC_DEFS[id].rarity).toBe('uncommon');
     expect(relicPrice(id)).toBe(7);
     expect(canOwn([id], id)).toBe(false);
-    const shop = setTarget(createRun(572, { keepsakes: false, challenges: false }), 0);
+    const shop = setTarget(createRun(78, { keepsakes: false, challenges: false }), 0);
     expect(shop.shop!.relics[0].id).toBe(id);
     const bought = buyRelic({ ...shop, money: 7 }, 0);
     expect(bought.state.money).toBe(0);

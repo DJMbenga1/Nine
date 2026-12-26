@@ -1,5 +1,5 @@
 import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
-import { nextInt, nextRng, shuffle } from './rng';
+import { drawOpen, nextInt, nextRng, shuffle } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
 
 export interface IntrinsicDef {
@@ -229,17 +229,21 @@ export function openNatures(rarity: Rarity, open?: readonly IntrinsicId[]): read
   return open ? TYPE_WEIGHTS[rarity].filter(({ id }) => open.includes(id)) : TYPE_WEIGHTS[rarity];
 }
 
+/** Every nature of one rarity, those still locked shut to the draw. */
+function natureRows(rarity: Rarity, open?: readonly IntrinsicId[]) {
+  return TYPE_WEIGHTS[rarity].map((row) => ({ ...row, open: !open || open.includes(row.id) ? row.weight : 0 }));
+}
+
 /** A starting stone's nature, rolled at the rarities of the balance in play (out of 1000 in the default). */
 export function rollIntrinsic(rng: Rng, open?: readonly IntrinsicId[]): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
-  const rarity = weighted(rng, BALANCE.startingNatures);
-  const picked = weighted(rarity.rng, openNatures(rarity.item.rarity, open));
+  const rarity = drawOpen(rng, BALANCE.startingNatures);
+  const picked = drawOpen(rarity.rng, natureRows(rarity.item.rarity, open));
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }
 
 export function rollStockStone(rng: Rng, id: string, round = 1, open?: readonly IntrinsicId[]): { rng: Rng; stone: Stone; price: number } {
-  const rarity = weighted(rng, stockOfferWeights(round));
-  // Advance past the retired affinity roll so the next hand (including the First Lesson) keeps its seed.
-  const picked = weighted(nextRng(rarity.rng).rng, openNatures(rarity.item.rarity, open));
+  const rarity = drawOpen(rng, stockOfferWeights(round));
+  const picked = drawOpen(rarity.rng, natureRows(rarity.item.rarity, open));
   const color = rollShopColor(picked.rng);
   return {
     rng: color.rng,
@@ -260,17 +264,6 @@ function rollShopColor(rng: Rng): { rng: Rng; color: Color } {
   if (band.value < SHOP_PRISMATIC_PERCENT) return { rng: band.rng, color: 'prismatic' };
   const color = nextInt(band.rng, ORDINARY.length);
   return { rng: color.rng, color: ORDINARY[color.value] };
-}
-
-function weighted<T extends { weight: number }>(rng: Rng, rows: readonly T[]): { rng: Rng; item: T } {
-  const total = rows.reduce((sum, row) => sum + row.weight, 0);
-  const drawn = nextRng(rng);
-  let cursor = 0;
-  for (const row of rows) {
-    cursor += row.weight;
-    if (drawn.value * total < cursor) return { rng: drawn.rng, item: row };
-  }
-  return { rng: drawn.rng, item: rows[rows.length - 1] };
 }
 
 /**

@@ -56,7 +56,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 - **Practice is kept.** Studies and relic grants keep the practice already earned toward the next level.
 - **What the bay offers.** The fourth bay normally offers a Study 40% of the time. If at least one formation can take its next Breakthrough, a Study offer has a fixed 20% chance to be a Breakthrough (8% per ordinary display). This applies on opening and every restock. Standard and Advanced divide the remaining share in a 65 to 25 ratio. With no formation ready they divide the entire Study share.
 - **Which formation.** Each eligible formation has the same chance. Mastery and prior tiers determine eligibility for a Breakthrough. Completions, near misses and previous offers never raise the odds.
-- **Seeded.** Every roll comes from the run's seed. The same seed and the same choices give the same case.
+- **Seeded.** Every roll comes from the run's seed. The same seed gives the same case at the same Workshop and restock, passing over only what cannot be offered. See the [seed audit](seed-audit-2026-12-26.md).
 
 ## Breakthroughs
 

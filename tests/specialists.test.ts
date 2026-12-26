@@ -6,17 +6,17 @@ import type { Role } from '../scripts/balance/solver/specialists';
 
 describe('matched specialists', () => {
   const fixtures: Record<Role, number> = {
-    general: 3,
-    restoration: 1,
-    linked: 1,
-    exchange: 1,
-    small: 3,
-    relics: 1,
-    monochrome: 7,
-    fallback: 1,
-    reflection: 1,
-    bridge: 1,
-    spectrum: 5,
+    general: 2,
+    restoration: 2,
+    linked: 2,
+    exchange: 11,
+    small: 1,
+    relics: 2,
+    monochrome: 3,
+    fallback: 12,
+    reflection: 8,
+    bridge: 6,
+    spectrum: 8,
   };
 
   it.each(roles)('replays a legal win with no doubles for %s', (role) => {
@@ -43,16 +43,16 @@ describe('matched specialists', () => {
   });
 
   it('blocks a double before committing it and independently rejects the same replay', () => {
-    // From the archived first Measure on seed 1. The fourth placement closes two lines.
+    // Seed 1's first Measure. The fourth placement closes two lines.
     const path = new Path(start({ seed: 1, ...fixed }), true);
     for (const [hand, point] of [
       [1, 7],
-      [0, 23],
-      [0, 31],
+      [1, 23],
+      [2, 31],
     ])
       expect(path.take(['place', hand, point])).toBe(true);
     const before = path.state;
-    const close = { move: ['place', 1, 15] as ['place', number, number] };
+    const close = { move: ['place', 3, 15] as ['place', number, number] };
     const result = apply(before, close);
     expect(result.ok).toBe(true);
     expect(result.score?.double).toBe(true);
@@ -66,9 +66,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(9, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(9, 2, fixed, 'exchange');
+    expect(solve(6, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(6, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(9, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(6, 8, fixed, 'exchange')).toEqual(second);
   });
 });

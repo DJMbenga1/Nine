@@ -39,7 +39,7 @@ describe('Playtest 8 Workshop', () => {
     const state = createRun(1, { board: 'ascetic', keepsakes: false });
     expect(state.money).toBe(6);
     const shop = setTarget(state, 0).shop!;
-    const all = [...shop.relics, ...rollBonus(state, state.rng, RELIC_IDS.length, shop).bonus];
+    const all = [...shop.relics, ...rollBonus(state, state.rng, RELIC_IDS.length, shop)];
     // Neither the Spindle nor an empty Cabinet can be used here, and the Shopkeeper's three come with his lamp.
     expect(all.some(o => o.id === 'philosophers-cabinet')).toBe(false);
     expect(all).toHaveLength(RELIC_IDS.length - 2 - HIS_RELICS.length);

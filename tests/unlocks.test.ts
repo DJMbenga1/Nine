@@ -136,7 +136,7 @@ describe('an Attempt’s pool', () => {
       for (let seed = 1; seed <= 400; seed++) {
         const run = createRun(seed, { pool, keepsakes: false });
         for (const stone of [...run.bag, ...run.hand]) dealt.add(stone.intrinsic);
-        for (const offer of openInventory(setTarget(run, 0)).shop!.stock) dealt.add(offer.stone.intrinsic);
+        for (const offer of openInventory(setTarget(run, 0)).stock) dealt.add(offer.stone.intrinsic);
       }
       expect(dealt).toContain('geode');
       expect(dealt).toContain('chimera');
@@ -150,7 +150,7 @@ describe('an Attempt’s pool', () => {
       expect(drawKeepsake(seed, full)).toBe(drawKeepsake(seed));
       const plain = setTarget(createRun(seed), 0);
       expect(plain.pool).toBeUndefined();
-      expect(openInventory({ ...plain, pool: full }).shop).toEqual(openInventory(plain).shop);
+      expect(openInventory({ ...plain, pool: full })).toEqual(openInventory(plain));
     }
   });
 

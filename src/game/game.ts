@@ -52,10 +52,10 @@ import { INK_STROKES, emptyInstrument, formationsScored, inkDue, roundInstrument
 import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } from './affinity';
 import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic, unmask } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
-import { nextInt, shuffle } from './rng';
+import { branch, deal, drawOpen, nextInt, shuffle } from './rng';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
+import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -217,6 +217,15 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   return beginRound({ ...granted, reserved });
 }
 
+/**
+ * Salts for the deals and gifts. `GameState.rng` stays where the opening bag left it, and each of these
+ * branches from it by the Measure, so nothing done in one Measure or Workshop moves the next one's.
+ */
+const DEAL_STREAM = 0xdea1;
+const PHOENIX_STREAM = 0xf0e1c;
+const GIFT_STREAM = 0x61f7;
+const PRISM_STREAM = 0x9215a;
+
 /** Salt for the keepsake award’s own stream: the seed alone decides it. */
 const KEEPSAKE_STREAM = 0x4b33e;
 
@@ -246,9 +255,9 @@ export function drawKeepsake(seed: number, open?: Pool): RelicId {
   const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
   const rarity = roll.value < 65 ? 'uncommon' : roll.value < 95 ? 'rare' : 'legendary';
   const quiet = BALANCE.quietKeepsakes ?? [];
-  const pool = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id)
-    && (!open || open.relics.includes(id)));
-  return pool[nextInt(roll.rng, pool.length).value];
+  const rows = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id))
+    .map(id => ({ id, weight: 1, open: Number(!open || open.relics.includes(id)) }));
+  return drawOpen(roll.rng, rows).item.id;
 }
 
 /* ───────────── the Measure's challenge ───────────── */
@@ -1447,7 +1456,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
 
 /**
  * The end of an action's draw. The Phoenix rises the first time in a Measure that the bag is empty
- * while the discard pile holds a stone: the pile is shuffled on the Attempt's seeded stream and
+ * while the discard pile holds a stone: the pile is shuffled on a seeded stream of its own and
  * becomes the bag, each stone keeping its identity and gaining +5 base value for good. A hand the
  * action's own draw left short, finding the bag empty (The Sacrificial Altar's), then draws from it
  * as usual: back to the `held` stones it had before the action, never past its size.
@@ -1458,14 +1467,12 @@ function afterDraw(state: GameState, held: number): { state: GameState; phoenix?
   if (used >= copies(activeRelics(state), 'the-phoenix')) return { state };
   const amount = DISCARD_VALUES.phoenix;
   const grown = state.discard.map((stone) => ({ ...stone, baseValue: stone.baseValue + amount }));
-  const shuffled = shuffle(state.rng, grown);
   const hand = state.hand.slice();
-  const bag = shuffled.items.slice();
+  const bag = deal(branch(state.rng, PHOENIX_STREAM, state.round, used), grown);
   while (hand.length < Math.min(held, handSize(state)) && bag.length > 0) hand.push(bag.shift() as Stone);
   return {
     state: {
       ...state,
-      rng: shuffled.rng,
       hand,
       bag,
       discard: [],
@@ -1572,11 +1579,11 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
  */
 function gift(state: GameState, rarity: 'common' | 'rare'): GameState {
   const displayed = [...(state.shop?.relics ?? []), ...(state.shop?.bonus ?? [])].map(o => o.id);
-  const choices = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity && !state.relics.includes(id) &&
-    !displayed.includes(id) && eligibleRelic(state, id));
-  if (!choices.length) return state;
-  const draw = nextInt(state.rng, choices.length);
-  return grantRelic({ ...state, rng: draw.rng }, choices[draw.value]);
+  const rows = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity).map(id => ({
+    id, weight: 1, open: Number(!state.relics.includes(id) && !displayed.includes(id) && eligibleRelic(state, id)),
+  }));
+  if (!rows.some(row => row.open)) return state;
+  return grantRelic(state, drawOpen(branch(state.rng, GIFT_STREAM, state.round), rows).item.id);
 }
 
 export function buyRelic(state: GameState, offerIndex: number, bonus = false): ActionResult {
@@ -1782,14 +1789,14 @@ export function restockShop(state: GameState): ActionResult {
   const { cost, favorUses } = restockQuote(state.shop, state.relics, state.boardId, state.degree);
   if (state.money < cost) return fail(state, 'funds');
   const paid: GameState = { ...state, money: state.money - cost };
-  const rolled = rollBays(paid, paid.rng, state.shop);
   const prior = visitOf(state.shop).restocks;
-  const visit = { ...visitOf(rolled.shop), restocks: prior + 1 };
+  const shop = rollBays(paid, standStream(paid, prior + 1), state.shop);
+  const visit = { ...visitOf(shop), restocks: prior + 1 };
   if (favorUses !== undefined) {
     visit.favorUses = favorUses;
     visit.favorUsed = true;
   }
-  return { ok: true, state: { ...paid, rng: rolled.rng, shop: { ...rolled.shop, visit } } };
+  return { ok: true, state: { ...paid, shop: { ...shop, visit } } };
 }
 
 export function leaveShop(state: GameState): GameState {
@@ -1851,7 +1858,7 @@ export function restartRound(state: GameState): GameState {
       roundKnowledge: 0,
     },
   };
-  return beginRound(restored, state.memory.dividend);
+  return beginRound(restored, state.memory.dividend, state.ritesSpentUses);
 }
 
 export function setHoldRound(state: GameState, hold: boolean): GameState {
@@ -2238,8 +2245,7 @@ export function meagreHand(hand: readonly Stone[], pool: readonly Stone[]): bool
 function redrawOpening(seed: number, order: readonly Stone[], kept: readonly string[], hold: number): Stone[] {
   if (!meagreHand(order.slice(0, hold), order)) return [...order];
   const fixed = order.filter((stone) => kept.includes(stone.id));
-  const again = shuffle(streamOf(seed >>> 0, OPENING_STREAM), order.filter((stone) => !kept.includes(stone.id)));
-  return [...fixed, ...again.items];
+  return [...fixed, ...deal(streamOf(seed >>> 0, OPENING_STREAM), order.filter((stone) => !kept.includes(stone.id)))];
 }
 
 function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): OrdinaryColor | undefined {
@@ -2248,7 +2254,7 @@ function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): 
   return counts.filter(row => row.n).sort((a, b) => a.n - b.n)[0]?.color;
 }
 
-function beginRound(state: GameState, dividend = dividendActions(state)): GameState {
+function beginRound(state: GameState, dividend = dividendActions(state), again = 0): GameState {
   if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
   state = disguise(state);
   const geometry = boardNow(state);
@@ -2259,17 +2265,16 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const prepared = state.challenge.upcoming?.round === state.round
     ? state.challenge.upcoming
     : challengeFor(state, state.round);
-  const mixed = shuffle(state.rng, pool);
+  // Last Rites begins the Measure again with a deal of its own.
+  const mixed = deal(branch(state.rng, DEAL_STREAM, state.round, again), pool);
   // A stone set aside in the Workshop opens the Measure in hand.
   const faithful = jasperIds(pool, suppressionFor(prepared));
   const kept = [...new Set([...(state.reserved ?? []), ...(state.anchored ?? []), ...faithful])].filter((id) => pool.some((stone) => stone.id === id));
   // Preserve seeded order unless spaces are claimed in priority order: purchase, Anchor, Jasper.
   const priority = state.anchored?.length || faithful.length
     ? kept.map(id => pool.find(s => s.id === id)!)
-    : mixed.items.filter(stone => kept.includes(stone.id));
-  const shuffled = kept.length
-    ? { rng: mixed.rng, items: [...priority, ...mixed.items.filter(stone => !kept.includes(stone.id))] }
-    : mixed;
+    : mixed.filter(stone => kept.includes(stone.id));
+  const order = kept.length ? [...priority, ...mixed.filter(stone => !kept.includes(stone.id))] : mixed;
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,
@@ -2285,8 +2290,8 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
   const { capacity, hold } = handLimits(state.relics, rules);
   const dealt = state.round === 1 && !state.endless && BALANCE.openingRedraw
-    ? redrawOpening(state.seed, shuffled.items, kept, hold)
-    : shuffled.items;
+    ? redrawOpening(state.seed, order, kept, hold)
+    : order;
   const plainActions = relics.includes('common-man') ? copies(relics, 'common-man') * Math.floor(everything.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
   const carry = state.phase === 'shop'
     ? (state.relics.includes('offering') && state.shop?.visit?.served.includes('cull') ? 3 * copies(state.relics, 'offering') : 0)
@@ -2320,7 +2325,6 @@ function beginRound(state: GameState, dividend = dividendActions(state)): GameSt
     anchored: [],
     target: publish(toBig(targetExact)),
     targetExact,
-    rng: shuffled.rng,
     bag: dealt.slice(hold),
     hand: dealt.slice(0, hold),
     discard: [],
@@ -3483,7 +3487,6 @@ function commit(
   const completedMills = standingLines(query);
   let next: GameState = {
     ...state,
-    rng: settled.rng,
     board,
     hand,
     bag,
@@ -4360,12 +4363,12 @@ function prepareWorkshopOmens(state: GameState): ChallengeState {
 
 function openShop(state: GameState): GameState {
   state = { ...state, challenge: prepareWorkshopOmens(state) };
-  const rolled = openInventory(state);
+  const shop = openInventory(state);
   const challenge = { ...state.challenge, upcoming: challengeFor(state, state.round + 1) };
   const held = state.reservation?.held;
   // A relic found elsewhere in the meantime cannot be sold, so its reservation is given back.
   const reservation = held && { used: stillSells(state, held) };
-  return { ...state, rng: rolled.rng, shop: rolled.shop, phase: 'shop', challenge, ...(reservation ? { reservation } : {}) };
+  return { ...state, shop, phase: 'shop', challenge, ...(reservation ? { reservation } : {}) };
 }
 
 function mintStone(state: GameState): { state: GameState; id: string } {
@@ -4625,13 +4628,12 @@ function settleInstrument(
   score: ActionScore,
   motion: Motion,
   hand: readonly Stone[],
-): { rng: Rng; instrument: GameState['instrument']; actions: number; refunded: boolean } {
+): { instrument: GameState['instrument']; actions: number; refunded: boolean } {
   const instrument: GameState['instrument'] = {
     ...state.instrument,
     wilds: [...state.instrument.wilds],
     known: [...state.instrument.known],
   };
-  let rng = state.rng;
   let actions = state.actions - 1;
   let refunded = false;
   const rules = suppressionOfState(state);
@@ -4641,7 +4643,7 @@ function settleInstrument(
     instrument.wilds = instrument.wilds.filter((id) => id !== motion.stoneId);
   }
   // The Closed Eye: the instrument neither helps nor learns. What it already knows is kept.
-  if (mode === 'closed') return { rng, instrument, actions, refunded };
+  if (mode === 'closed') return { instrument, actions, refunded };
   // A chalk mark is nobody's placement: it is not in the hand, so it is neither written down nor counted.
   const placed = motion.kind === 'place' ? state.hand.find((stone) => stone.id === motion.stoneId) : undefined;
   if (placed && motion.to != null && writesDown(state)) {
@@ -4663,9 +4665,8 @@ function settleInstrument(
     // The Veil of Isis is read on the hand after the action, so a stone just drawn counts too.
     const veil = relics.includes('colorblind') ? state.memory.wildColor : undefined;
     const veiled = veil ? hand.filter((stone) => stone.color === veil).map((stone) => stone.id) : [];
-    const granted = grantWilds(rng, hand, instrument.wilds, score.mills.length, !rules.inscriptions, [...brushed, ...veiled]);
-    rng = granted.rng;
-    instrument.wilds = granted.wilds;
+    const stream = branch(state.rng, PRISM_STREAM, state.round, state.memory.actionNumber ?? 0);
+    instrument.wilds = grantWilds(stream, hand, instrument.wilds, score.mills.length, !rules.inscriptions, [...brushed, ...veiled]);
   }
   if (state.instrumentId === 'reckoner' && score.mills.length > 0) {
     const learned = 5;
@@ -4676,7 +4677,7 @@ function settleInstrument(
       instrument.roundKnowledge += learned;
     }
   }
-  return { rng, instrument, actions, refunded };
+  return { instrument, actions, refunded };
 }
 
 /**
@@ -4693,7 +4694,7 @@ function grantWilds(rng: Rng, hand: readonly Stone[], wilds: readonly string[], 
     current = drawn.rng;
     held.push(eligible[drawn.value].id);
   }
-  return { rng: current, wilds: held };
+  return held;
 }
 
 function inscribe(stone: Stone, type: StoneType): Stone {

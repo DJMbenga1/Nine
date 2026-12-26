@@ -147,6 +147,7 @@ import {
   type ForecastStep,
   answeringRelics,
   openingReserved,
+  type RunOptions,
 } from './game/game';
 import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
@@ -536,8 +537,8 @@ const view = createView(app, {
       session.choice = { board: game.boardId, instrument: game.instrumentId };
       session.pendingSeed = game.seed;
       selectedDegree = game.degree ?? 0;
-      // The same seed only deals the same wares from the same pool.
-      startRun(lesson ? firstLesson() : undefined, { pool: game.pool });
+      // The same seed is only the same Attempt from the same pool, with the same guest at the Ninth.
+      startRun(lesson ? firstLesson() : undefined, { pool: game.pool, invited: game.challenge.invited });
       window.scrollTo(0, 0);
     } } : undefined, () => giveFind(ladder, 'relics:shopkeepers-ledger'),
     done ? undefined : { markup: drawerTablet(), look: () => showTablet((kind, step) => sound.toy(kind, step), enterSchool) });
@@ -1801,12 +1802,12 @@ function newRun(seed?: number) {
   paint();
 }
 
-function startRun(lesson?: GameState, { pool }: Pick<GameState, 'pool'> = { pool: withHis(opened(ladder)?.pool) }) {
+function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool' | 'invited'> = { pool: withHis(opened(ladder)?.pool), invited: tenthFinds().invited ?? undefined }) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
-    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), ...(tenthFinds().invited ? { invited: tenthFinds().invited! } : {}) });
+    : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), invited });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();

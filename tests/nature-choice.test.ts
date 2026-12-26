@@ -78,11 +78,11 @@ describe('choosing a stone for a relic', () => {
     const run = (seed: number, relic: RelicId) => ({
       ...createRun(seed, { keepsakes: false, challenges: false }), money: 50, pendingNatures: [], relics: [relic],
     });
-    const cabinet = setTarget(run(83, 'cabinet'), 0);
+    const cabinet = setTarget(run(19, 'cabinet'), 0);
     const bought = buyRelic({ ...cabinet, shop: { ...cabinet.shop!, relics: [{ id: 'first-principles', sold: false }] } }, 0).state;
     expect(bought.money).toBe(cabinet.money - relicPrice('first-principles'));
     expect(pendingNature(bought)?.relic).toBe('fools-gold');
-    const smuggler = setTarget({ ...run(4, 'smuggler'), round: 3 }, 0);
+    const smuggler = setTarget({ ...run(36, 'smuggler'), round: 3 }, 0);
     expect(smuggler.phase).toBe('shop');
     expect(pendingNature(smuggler)?.relic).toBe('kings-decree');
     const chosen = natureTargets(smuggler, 'kings-decree').at(-1)!;

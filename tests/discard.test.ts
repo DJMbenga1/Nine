@@ -414,7 +414,8 @@ describe('The Phoenix', () => {
     const one = ok(discardStone(make(), 0));
     const two = ok(discardStone(make(), 0));
     expect(ids(one.state.bag)).toEqual(ids(two.state.bag));
-    expect(one.state.rng).not.toEqual(make().rng);
+    // On a stream of its own: the Attempt's stays where it was, so later deals and Workshops do too.
+    expect(one.state.rng).toEqual(make().rng);
   });
 
   it('is silent under The Hollow', () => {

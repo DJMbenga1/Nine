@@ -44,7 +44,7 @@ describe('The Mint', () => {
     const first = placeStone(s, 0, 1).state;
     expect(first.money).toBe(s.money + 2);
     expect(first.memory.relicsSpent).toContain('the-mint');
-    const second = placeStone(first, 0, 9);
+    const second = placeStone(first, first.hand.findIndex(s => s.color === 'blue'), 9);
     expect(second.score?.mills[0].color).toBe('blue');
     expect(second.state.money).toBe(first.money);
     expect(second.state.memory.mint).toEqual(['red']);

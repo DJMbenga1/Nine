@@ -21,7 +21,7 @@ describe('Workshop rarity by Measure', () => {
       const tiers = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
       const prices = { common: 3, uncommon: 5, rare: 8, legendary: 12 };
       for (let i = 1; i <= 1000; i++) {
-        const { shop } = rollBays({ ...base, round }, { state: Math.imul(i, 2654435761) >>> 0 }, null);
+        const shop = rollBays({ ...base, round }, { state: Math.imul(i, 2654435761) >>> 0 }, null);
         const { stone, price } = shop.stock[0];
         const rarity = stone.rarity!;
         tiers[rarity]++;

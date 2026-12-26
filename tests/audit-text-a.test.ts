@@ -32,8 +32,8 @@ function visit(seed: number, relics: RelicId[] = []): GameState {
 
 /** The visit opened again, as an Omen that earned `earned` relics would leave it. */
 function reopened(state: GameState, earned: number): GameState {
-  const rolled = openInventory({ ...state, challenge: { ...state.challenge, extraRelics: earned } });
-  return { ...state, rng: rolled.rng, shop: rolled.shop };
+  const shop = openInventory({ ...state, challenge: { ...state.challenge, extraRelics: earned } });
+  return { ...state, shop };
 }
 
 describe('K130: the Codex counts the discard relics', () => {
@@ -57,7 +57,7 @@ describe('K131: the Codex promises a service beside the cull only now and then',
   it('matches the case: the cull every visit, another service at some visits and not at others', () => {
     const others = new Set<number>();
     for (let seed = 1; seed <= 60; seed++) {
-      const shop = openInventory(createRun(seed)).shop;
+      const shop = openInventory(createRun(seed));
       expect(shop.services[0].id).toBe('cull');
       others.add(shop.services.length - 1);
     }
@@ -95,15 +95,13 @@ describe('K132: The Appraiser\'s relic is not credited to an Omen', () => {
   it('draws the same relics in the same order as before the mark, and the restock and the purchase keep working', () => {
     const opening = visit(13, ['appraiser']);
     const state = { ...opening, challenge: { ...opening.challenge, extraRelics: 1 } };
-    const bays = rollBays(state, state.rng, null);
-    const plain = rollBonus(state, bays.rng, 2, bays.shop);
-    const opened = openInventory(state);
-    expect(opened.shop.bonus?.map((offer) => offer.id)).toEqual(plain.bonus.map((offer) => offer.id));
-    expect(opened.rng).toEqual(plain.rng);
+    const unmarked = openInventory({ ...state, relics: [], challenge: { ...state.challenge, extraRelics: 2 } });
+    const shop = openInventory(state);
+    expect(shop.bonus?.map((offer) => offer.id)).toEqual(unmarked.bonus?.map((offer) => offer.id));
 
-    let game: GameState = { ...state, rng: opened.rng, shop: opened.shop, money: 99 };
+    let game: GameState = { ...state, shop, money: 99 };
     game = restockShop(game).state;
-    expect(game.shop?.bonus).toEqual(opened.shop.bonus);
+    expect(game.shop?.bonus).toEqual(shop.bonus);
     const id = game.shop!.bonus![1].id;
     const bought = buyRelic(game, 1, true);
     expect(bought.ok).toBe(true);

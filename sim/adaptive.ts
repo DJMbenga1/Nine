@@ -12,10 +12,10 @@ const base = createRun(11, { keepsakes: false });
 
 function samples(state: GameState) {
   const first = openInventory(state);
-  const free = restockShop({ ...state, phase: 'shop', ...first });
+  const free = restockShop({ ...state, phase: 'shop', shop: first });
   const paid = restockShop(free.state);
   if (!free.ok || !paid.ok) throw Error('Cannot restock');
-  return [first, free.state, paid.state].map(({ shop, rng }) => ({ shop: shop!, rng }));
+  return [first, free.state.shop!, paid.state.shop!];
 }
 
 function tiers(): Record<Rarity, number> {
@@ -40,7 +40,7 @@ for (const round of [1, 5, 9]) {
     if (JSON.stringify(plain) !== JSON.stringify(focused)) {
       throw Error(`Offer changed with play history for Measure ${round}, draw ${i}`);
     }
-    plain.forEach(({ shop }, index) => {
+    plain.forEach((shop, index) => {
       for (const offer of shop.relics) stages[index].relic[RELIC_DEFS[offer.id].rarity]++;
       for (const offer of shop.stock) stages[index].stock[offer.stone.rarity!]++;
     });

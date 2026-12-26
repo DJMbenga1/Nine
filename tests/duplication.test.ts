@@ -30,7 +30,7 @@ describe('the Workshop across playtests', () => {
   it.each(['playtest-8', 'playtest-9', 'playtest-10'])('%s preserves rarity rolls and enforces its own pool', preset => {
     useBalance(preset);
     const state = visit(['hourglass', 'secret-passage']);
-    const offers = rollBonus(state, state.rng, RELIC_IDS.length, { ...state.shop!, relics: [] }).bonus.map(o => o.id);
+    const offers = rollBonus(state, state.rng, RELIC_IDS.length, { ...state.shop!, relics: [] }).map(o => o.id);
     expect(new Set(offers).size).toBe(offers.length);
     expect(offers.includes('hourglass')).toBe(preset !== 'playtest-8');
     expect(offers.includes('secret-passage')).toBe(false);

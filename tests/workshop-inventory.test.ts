@@ -41,8 +41,8 @@ function visit(seed: number, patch: Partial<GameState> = {}): GameState {
 /** A visit as a Greater Omen leaves it: the case, and one relic of the Omen's own. */
 function omenVisit(seed: number, patch: Partial<GameState> = {}): GameState {
   const opened = visit(seed, patch);
-  const rolled = openInventory({ ...opened, challenge: { ...opened.challenge, extraRelics: 1 } });
-  return { ...opened, rng: rolled.rng, shop: rolled.shop };
+  const shop = openInventory({ ...opened, challenge: { ...opened.challenge, extraRelics: 1 } });
+  return { ...opened, shop };
 }
 
 function face(shop: Shop): string[] {
@@ -53,7 +53,7 @@ function face(shop: Shop): string[] {
 function draws(state: GameState, rolls: number, kind: ShopWareKind): string[] {
   const out: string[] = [];
   for (let seed = 1; seed <= rolls; seed++) {
-    const { shop } = rollBays(state, { state: seed * 7919 }, null);
+    const shop = rollBays(state, { state: seed * 7919 }, null);
     for (const bay of baysOf(shop)) if (bay.kind === kind) out.push(wareId(shop, bay.kind, bay.offer)!);
   }
   return out;
@@ -154,7 +154,7 @@ describe('the curio case', () => {
     const state = visit(4);
     const relics = RELIC_IDS.filter(id => !['vault', 'smuggler', 'the-living-board'].includes(id));
     const last = { ...state, relics, round: 8, challenge: { ...state.challenge, extraRelics: 1 } };
-    const { shop } = openInventory(last);
+    const shop = openInventory(last);
     expect(shop.relics).toEqual([]);
     expect(shop.bonus).toEqual([]);
     expect(baysOf(shop)).toHaveLength(4);
@@ -202,7 +202,7 @@ describe('the curio case', () => {
     const engraved = { ...base, engravings: base.engravings.map(() => [...ENGRAVING_IDS]) };
     expect(draws(engraved, 80, 'engraving')).toHaveLength(0);
     for (let seed = 1; seed <= 80; seed++) {
-      const fourth = baysOf(rollBays(engraved, { state: seed * 7919 }, null).shop)[3];
+      const fourth = baysOf(rollBays(engraved, { state: seed * 7919 }, null))[3];
       expect(['mastery', 'relic']).toContain(fourth.kind);
     }
   });
@@ -431,7 +431,7 @@ describe('duplicate offer weights', () => {
     function tally(state: GameState) {
       const hits = [0, 0, 0, 0];
       for (let i = 1; i <= 1500; i++) {
-        const { shop } = openInventory({ ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } });
+        const shop = openInventory({ ...state, rng: { state: Math.imul(i, 2654435761) >>> 0 } });
         if (shop.relics[0].id === 'opening-move') hits[0]++;
         if (shop.bonus?.[0].id === 'opening-move') hits[1]++;
         if (shop.stones[0]?.type === 'mercury') hits[2]++;
@@ -463,7 +463,7 @@ describe('the practitioner’s leanings', () => {
       const relics: Rarity[] = [];
       const stones: Rarity[] = [];
       for (let seed = 1; seed <= 300; seed++) {
-        const { shop } = rollBays(state, { state: seed * 104729 }, null);
+        const shop = rollBays(state, { state: seed * 104729 }, null);
         relics.push(...shop.relics.map((offer) => RELIC_DEFS[offer.id].rarity));
         stones.push(...shop.stock.map((offer) => offer.stone.rarity!));
       }

@@ -20,15 +20,15 @@ function offers(s: GameState) {
   const match = (shop: NonNullable<GameState['shop']>) =>
     [...shop.relics, ...shop.engravings].some(x => families[color].includes(x.id));
   const a = s.shop!;
-  const b = rollBays(s, s.rng, a).shop;
+  const b = restockShop({ ...s, money: 999 }).state.shop!;
   // More independent rerolls of the same visit, without changing purchases or live RNG.
   let matches = 0, normal = 0;
   const qualified = high * 2 >= bag.length && counts.filter(x => x === high).length === 1 && (s.memory.colorsScored?.[color] ?? 0) >= 2;
   const control = { ...s, memory: { ...s.memory, colorsScored: {} } };
   for (let k = 1; k <= 16; k++) {
     const rng = { state: (s.rng.state + Math.imul(2654435761,k)) >>> 0 };
-    if (match(rollBays(s, rng, a).shop)) matches++;
-    if (qualified && match(rollBays(control, rng, a).shop)) normal++;
+    if (match(rollBays(s, rng, a))) matches++;
+    if (qualified && match(rollBays(control, rng, a))) normal++;
   }
   return { matches, normal, qualified, color, high, size: bag.length, tied: counts.filter(x => x === high).length > 1,
     first: match(a), reroll: match(b), stock: a.stock.map(x => x.stone.intrinsic) };

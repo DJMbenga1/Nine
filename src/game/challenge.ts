@@ -2,7 +2,9 @@ import { figureLines } from './ash';
 import { boardOf, type BoardGeometry } from './boards';
 import { ORDINARY_COLORS, alternationColor, effectiveColor, isWildStone } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
-import { nextInt, nextRng, shuffle } from './rng';
+import { nextInt, nextRng, shuffle, streamOf } from './rng';
+
+export { streamOf };
 import { linksStanding } from './scoring';
 import type {
   ActionScore,
@@ -226,14 +228,6 @@ export const STREAM = {
   endless: 0x7b135,
   chance: 0x2e6b7,
 } as const;
-
-export function streamOf(seed: number, salt: number, round = 0): Rng {
-  let h = (seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
-  h = (h + Math.imul(round + 1, 0xc2b2ae35)) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f) >>> 0;
-  return { state: (h ^ (h >>> 16)) >>> 0 };
-}
 
 /* ───────────── where Omens fall ───────────── */
 
