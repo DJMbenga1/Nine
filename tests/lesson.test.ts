@@ -1,7 +1,7 @@
 import { studyFormation } from '../src/game/lessonSteps';
 import { describe, expect, it } from 'vitest';
 import { buyRelic, buyService, createRun, discardStone, leaveShop, moveStone, moveTargets, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
-import { firstLesson, lessonHint, lessonOffers, acceptGift } from '../src/lesson';
+import { firstLesson, lessonHint, lessonOffers, acceptGift, workshopStep, inscribeLessonStone, engraveLessonPoint } from '../src/lesson';
 import { renderStrike } from '../src/resonators';
 
 function firstShop() {
@@ -56,6 +56,57 @@ describe('The First Lesson', () => {
     expect(lessonHint(normal)).toBeNull();
     expect(placeStone(normal, 3, 3).ok).toBe(true);
     expect(discardStone(normal, 0).ok).toBe(true);
+  });
+
+  it('saves each free cut once and leaves the purse and Workshop stock alone', () => {
+    const shop = firstShop();
+    expect(workshopStep(shop)).toBe('stone');
+    expect(workshopStep({ ...shop, lesson: undefined })).toBeNull();
+    expect(workshopStep({ ...shop, lesson: { workshopSeen: true } })).toBeNull();
+    expect(inscribeLessonStone(shop, shop.bag.find(s => s.color !== 'blue')!.id)).toBe(shop);
+    expect(engraveLessonPoint(shop, 0)).toBe(shop);
+    const blue = shop.bag.find(s => s.color === 'blue')!;
+    const cut = inscribeLessonStone(shop, blue.id);
+    expect(cut.bag.find(s => s.id === blue.id)?.type).toBe('ruby');
+    expect(blue.type).toBe('ordinary');
+    const resumed = JSON.parse(JSON.stringify(cut)) as typeof cut;
+    expect(workshopStep(resumed)).toBe('point');
+    expect(inscribeLessonStone(resumed, blue.id)).toBe(resumed);
+    expect(engraveLessonPoint(resumed, 5)).toBe(resumed);
+    const marked = engraveLessonPoint(resumed, 0);
+    expect(workshopStep(marked)).toBe('recap');
+    expect(engraveLessonPoint(marked, 1)).toBe(marked);
+    expect(marked.engravings[0]).toEqual(['gilded']);
+    expect(shop.engravings[0]).toEqual([]);
+    expect(marked.money).toBe(shop.money);
+    expect(marked.shop).toEqual(shop.shop);
+    expect(marked.lesson?.studied).toBe('simple');
+  });
+
+  it('lets Growth and Coffer score on different stones in the guided Double Mill', () => {
+    const shop = firstShop();
+    const blue = shop.bag.find(s => s.id === 's05')!;
+    const cut = engraveLessonPoint(inscribeLessonStone(shop, blue.id), 1);
+    const ready = { ...cut, lesson: { ...cut.lesson, workshopSeen: true } };
+    expect(workshopStep(ready)).toBeNull();
+    let game = studyFormation(leaveShop(acceptGift(ready, 'twin-crown')));
+    expect(game.hand[0].id).toBe(blue.id);
+    expect(lessonHint(game)?.text).toContain('top middle');
+    for (const pos of [0, 1, 3, 4, 2]) {
+      const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos);
+      expect(result.ok).toBe(true);
+      if (pos === 2) {
+        expect(result.score?.double).toBe(true);
+        expect(result.score?.rubyGains).toContainEqual(expect.objectContaining({ stoneId: blue.id, amount: 10 }));
+        expect(result.score?.money).toContainEqual(expect.objectContaining({
+          source: 'Coffer', position: 1, amount: 2, stoneId: game.board[1]!.id,
+        }));
+        expect(game.board[1]!.id).not.toBe(blue.id);
+      }
+      game = result.state;
+    }
+    expect(game.engravings[1]).toEqual(['gilded']);
+    expect(game.bag.find(s => s.id === blue.id)?.baseValue).toBe(blue.baseValue + 10);
   });
 
   it('keeps the corner last even when a cull puts the fifth blue stone deeper in the bag', () => {

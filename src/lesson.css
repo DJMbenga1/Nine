@@ -182,6 +182,64 @@
   .lesson-wares p { margin: 0; }
   .lesson-wares strong { display: block; color: var(--red); font: 1.08em var(--display); }
 
+  .lesson-workshop .gift-back:disabled { opacity: .5; cursor: default; }
+  .sample-stones {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .35em;
+    margin-top: .65em;
+  }
+  .sample-stone, .sample-board button {
+    appearance: none;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    border: 1px solid;
+    padding: .25em;
+  }
+  .sample-stone { display: grid; justify-items: center; align-content: start; gap: .12em; }
+  .sample-stone svg { display: block; width: min(100%, 4.2em); height: auto; }
+  .sample-stone span { font-size: .92em; line-height: 1.08; overflow-wrap: anywhere; }
+  .sample-stone[aria-pressed="true"] {
+    color: var(--red);
+    border-color: currentColor;
+    box-shadow: inset 0 0 0 2px var(--red);
+    background: #c3943433;
+  }
+  .sample-board {
+    position: relative;
+    width: min(94%, 16em, max(206px, 40dvh));
+    aspect-ratio: 1;
+    margin: .7em auto;
+  }
+  .sample-board .mini-face { display: block; width: 100%; height: 100%; }
+  .sample-board > :is(i, button) {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .sample-board > i { width: 4.5%; background: var(--ink); }
+  .sample-board button {
+    width: max(38px, 15%);
+    padding: 1.2%;
+    background: var(--paper);
+    color: var(--red);
+    border: 4px double;
+  }
+  .sample-board button svg { display: block; width: 100%; height: auto; visibility: hidden; }
+  .sample-board button[aria-pressed="true"] { background: var(--red); border-color: var(--ink); color: var(--paper); }
+  .sample-board button[aria-pressed="true"] svg { visibility: visible; }
+  .lesson-workshop button[aria-pressed]:is(:hover, :focus-visible) { outline: 2px dashed var(--red); outline-offset: 2px; }
+  .lesson-workshop .sample-result { display: flex; align-items: center; justify-content: center; gap: .45em; }
+  .sample-result svg { flex: 0 0 2.6em; width: 2.6em; height: auto; }
+  @media (max-width: 440px) {
+    .sample-stones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sample-stone svg { width: 3em; }
+    .sample-stone span { font-size: .85em; }
+  }
+
   /* Align with the engraved laboratory plate. Leave the keeper and his note visible. */
   @media (min-width:880px) and (min-aspect-ratio:5/4) and (min-height:540px) {
     :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-sheet {
