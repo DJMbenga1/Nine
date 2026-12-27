@@ -40,7 +40,7 @@ function writeJson(file, value) {
 }
 
 /** `root` is the web build inside the app. `directory` is where updates are kept. */
-function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) {
+function createUpdates({ root, directory, fetch, site = SITE, enabled = true, timeoutMs = 30000 }) {
   const files = path.join(directory, 'files');
   const readyFile = path.join(directory, 'ready.json');
   const stateFile = path.join(directory, 'state.json');
@@ -108,16 +108,25 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) 
   }
 
   async function get(name, query) {
-    const response = await fetch(`${site}${name}?${query}`, { cache: 'no-store' });
-    if (!response.ok) throw Error(`${name}: ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
+    // Keep a stalled connection or body from blocking every later check.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(`${site}${name}?${query}`, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw Error(`${name}: ${response.status}`);
+      return Buffer.from(await response.arrayBuffer());
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** Drop files that neither the open version nor the one just fetched uses. */
   function tidy(...manifests) {
     const wanted = new Set(manifests.filter(Boolean).flatMap(manifest =>
       Object.entries(manifest.files).map(([name, hash]) => stored(name, hash))));
-    for (const file of fs.readdirSync(files)) if (!wanted.has(file)) fs.rmSync(path.join(files, file), { force: true });
+    for (const file of fs.readdirSync(files, { withFileTypes: true })) {
+      if (file.isFile() && !wanted.has(file.name)) fs.rmSync(path.join(files, file.name), { force: true });
+    }
   }
 
   async function look() {
@@ -141,7 +150,10 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) 
       fs.renameSync(file + '.tmp', file);
     }
     writeJson(readyFile, manifest);
-    tidy(manifest, active);
+    // The download is already committed. A locked obsolete file is no
+    // reason to hide Restart to Update or mark this check as failed.
+    try { tidy(manifest, active); }
+    catch (error) { console.warn('Could not remove old update files:', error.message); }
     return 'ready';
   }
 

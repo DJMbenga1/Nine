@@ -204,6 +204,9 @@ function replaceAttempt(message: string): boolean {
   const next = new AttemptSlot();
   const saved = next.open();
   if (saved && !window.confirm(message)) return false;
+  if (!saved && next.hasCheckpoint() && !window.confirm(
+    'This saved Attempt cannot be read by this version of Ninefold. Replace it anyway?'
+  )) return false;
   if (saved?.playlog.newRooms) oweRooms(ladder, saved.playlog.newRooms);
   slot = next;
   warnedSave = false;
@@ -1452,7 +1455,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  if (!isRelease() && (event.key === '`' || event.code === 'Backquote')) {
+  if (!isRelease() && !event.repeat && (event.key === '`' || event.code === 'Backquote')) {
     event.preventDefault();
     session.debug = !session.debug;
     writeFlag('ninefold-debug', session.debug);
@@ -5336,12 +5339,13 @@ function hurry() {
 
 function prefer(change: Partial<Settings>) {
   session.settings = { ...session.settings, ...change };
-  saveSettings(change);
+  return saveSettings(change);
 }
 
 function setTempo(tempo: Tempo) {
-  prefer({ tempo });
-  try { storage().removeItem('ninefold-fast'); } catch { /* private mode */ }
+  if (prefer({ tempo })) {
+    try { storage().removeItem('ninefold-fast'); } catch { /* private mode */ }
+  }
   paint();
 }
 

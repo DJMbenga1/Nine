@@ -112,9 +112,13 @@ function validMark(m: Mark): boolean {
     && Array.isArray(m.lines) && m.lines.every(line => typeof line === 'string') && Array.isArray(m.relics) && m.relics.every(id => typeof id === 'string');
 }
 
-export function readBook(): Book {
+// An inaccessible ledger must be distinguished from an empty one before
+// writing. Private windows can still use an in-memory book.
+function storedBook(): Book | null {
+  let raw: string | null;
+  try { raw = storage().getItem(key()); } catch { return null; }
   try {
-    const saved = JSON.parse(storage().getItem(key()) ?? 'null');
+    const saved = JSON.parse(raw ?? 'null');
     if (saved && [saved.wins,saved.losses,saved.lastLoss].every((n: number) => Number.isSafeInteger(n) && n >= 0)
       && saved.lastLoss <= 9 && Array.isArray(saved.marks) && Array.isArray(saved.encounters)) {
       for (const list of ['entered', 'beyond']) {
@@ -124,15 +128,20 @@ export function readBook(): Book {
       return { ...saved, marks: saved.marks.filter(validMark),
         encounters: saved.encounters.filter((line: unknown) => typeof line === 'string') };
     }
-  } catch { /* A fresh ledger still works in a private window. */ }
+  } catch { /* Ignore malformed data. */ }
   return emptyBook();
+}
+
+export function readBook(): Book {
+  return storedBook() ?? emptyBook();
 }
 /**
  * Take up what another tab has written since: a stale count would open the same page of the drawer again. The
  * counts go together, as a win puts the losses back to nothing.
  */
-export function syncBook(book: Book): void {
-  const saved = readBook();
+export function syncBook(book: Book): boolean {
+  const saved = storedBook();
+  if (!saved) return false;
   const newer = saved.wins > book.wins || (saved.wins === book.wins && saved.losses > book.losses);
   if (newer) {
     book.wins = saved.wins;
@@ -155,6 +164,7 @@ export function syncBook(book: Book): void {
     if (slot < 0) book.marks.push(mark);
     else if (toBig(mark.total) > toBig(book.marks[slot].total)) book.marks[slot] = mark;
   }
+  return true;
 }
 let kept: Book | null = null;
 /** The ledger in use. Anything else is read or written through this, so it holds what another tab has entered. */
@@ -166,7 +176,7 @@ export function keptBook(): Book {
   return kept;
 }
 export function saveBook(book: Book): boolean {
-  syncBook(book);
+  if (!syncBook(book)) return false;
   try { keepStored(key(), JSON.stringify(book)); return true; } catch { return false; }
 }
 

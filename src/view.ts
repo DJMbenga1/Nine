@@ -2359,7 +2359,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    */
   window.addEventListener('keydown', (event) => {
     if (document.querySelector('dialog[open]')) return;
-    if (!atDen || !model?.shop || model.screen !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || event.isComposing || !atDen || !model?.shop || model.screen !== 'play' ||
+        event.ctrlKey || event.metaKey || event.altKey) return;
     if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     if (model.bagOpen || model.caseOpen || model.ledgerOpen || model.sheetOpen || model.picking || model.curating || model.challenge.inspect || model.menu || model.leaving || model.restocking) return;
     if (event.key === 'Escape') {
@@ -2369,7 +2370,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       event.preventDefault();
       return;
     }
-    if (event.repeat) return;
+    // The open rules cover the stand. In particular B must not buy a hidden ware.
+    if (rulesOpen || event.repeat) return;
     const cards = [...root.querySelectorAll<HTMLElement>('#den-wares .ware')];
     const choose = (card: HTMLElement | undefined) => {
       if (!card) return;

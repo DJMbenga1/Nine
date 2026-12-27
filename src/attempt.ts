@@ -5,6 +5,8 @@ import { isOrdinaryColor } from './game/color';
 import { INTRINSIC_IDS } from './game/intrinsic';
 import { wareAt } from './game/workshop';
 import { OMEN_DEFS } from './game/omens';
+import { AFFLICTION_DEFS, SEAL_DEFS } from './game/challenge';
+import { isSecretOmen } from './game/ash';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
   ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, RELIC_IDS, SERVICE_IDS, SAVED_STONE_TYPES,
@@ -13,7 +15,7 @@ import { isInstrumentAvailable } from './game/instruments';
 import { relicNatureGift } from './game/relics';
 import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, MeasureChallenge, Pool, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
-import { totalOf, type Reckoned } from './reckoning';
+import { totalOf, type Beat, type Reckoned } from './reckoning';
 
 export interface Attempt {
   game: GameState;
@@ -56,6 +58,12 @@ export class AttemptSlot {
       this.expected = undefined;
       return null;
     }
+  }
+
+  // A newer version or a damaged checkpoint may be unreadable but still
+  // contain someone's game. Ask before replacing even those checkpoints.
+  hasCheckpoint(): boolean {
+    return this.expected != null;
   }
 
   changed(): boolean {
@@ -166,15 +174,16 @@ function validStone(stone: Stone): boolean {
 }
 
 function validReservation({ reservation, phase, shop }: GameState): boolean {
+  if (phase === 'shop' && shop?.laid && (!reservation?.used || reservation.held ||
+      !wareAt(shop, shop.laid.kind, shop.laid.offer))) return false;
   if (reservation === undefined) return true;
   if (typeof reservation?.used !== 'boolean') return false;
-  if (phase === 'shop' && shop?.laid && !wareAt(shop, shop.laid.kind, shop.laid.offer)) return false;
   const held = reservation.held;
   if (!held) return true;
   // The same checks as a ware on the stand: a shop holding nothing else.
   const lists: Shop = { stock: [], relics: [], stones: [], services: [], engravings: [], mastery: [] };
   const list = { stock: lists.stock, relic: lists.relics, stone: lists.stones, service: lists.services, engraving: lists.engravings, mastery: lists.mastery }[held.kind] as unknown[] | undefined;
-  if (!list || !held.offer) return false;
+  if (!reservation.used || !Array.isArray(list) || !held.offer || held.offer.sold || held.offer.reserved) return false;
   list.push(held.offer);
   return validShop(lists);
 }
@@ -193,7 +202,9 @@ function validShop(shop: Shop | null): boolean {
     && shop.mastery.every(item => FORMATION_IDS.includes(item.id)
       && (item.type === undefined || ['study', 'advanced', 'breakthrough'].includes(item.type)))
     && (!shop.visit || (Array.isArray(shop.visit.served) && shop.visit.served.every(id => SERVICE_IDS.includes(id))
-      && Number.isSafeInteger(shop.visit.restocks) && shop.visit.restocks >= 0))
+      && Number.isSafeInteger(shop.visit.restocks) && shop.visit.restocks >= 0
+      && (shop.visit.favorUses === undefined || (Number.isSafeInteger(shop.visit.favorUses)
+        && shop.visit.favorUses >= 0 && shop.visit.favorUses <= shop.visit.restocks))))
     && (!shop.bays || shop.bays.every(({ kind, offer }) =>
       Object.hasOwn(wares, kind) && Number.isInteger(offer) && !!wares[kind][offer]));
 }
@@ -206,6 +217,38 @@ function validPool(pool: Pool): boolean {
     && (pool.natures === undefined || (Array.isArray(pool.natures) && pool.natures.every(id => INTRINSIC_IDS.includes(id))));
 }
 
+// A beat can still add up correctly while missing the detail needed to
+// draw it. Never let one broken receipt close the whole book.
+function validBeat(beat: Beat, size: number): boolean {
+  if (!Array.isArray(beat.relics) || !beat.relics.every(id => RELIC_IDS.includes(id))) return false;
+  switch (beat.kind) {
+    case 'mill':
+      return typeof beat.raw === 'bigint' && FORMATION_IDS.includes(beat.formation)
+        && [beat.flats, beat.multipliers, beat.penalties, beat.touches].every(Array.isArray)
+        && beat.touches.every(t => typeof t.amount === 'bigint' && Number.isInteger(t.position)
+          && t.position >= 0 && t.position < size && Array.isArray(t.notes));
+    case 'instrument':
+    case 'formation': return Array.isArray(beat.mills);
+    case 'resonance': return Array.isArray(beat.path) && typeof beat.road === 'bigint';
+    case 'growth': return Array.isArray(beat.stones) && beat.stones.every(s => Array.isArray(s.sources));
+    case 'mastery': return Array.isArray(beat.practice) && Array.isArray(beat.granted);
+    case 'money': return Array.isArray(beat.gains);
+    case 'fate': return [beat.spent, beat.absorbed, beat.shattered, beat.spared, beat.returned].every(Array.isArray);
+    case 'silent': return Array.isArray(beat.lines);
+    case 'seals':
+    case 'geodes': return Array.isArray(beat.opened);
+    case 'cracked':
+    case 'vanished': return Array.isArray(beat.positions);
+    case 'auspice': return Array.isArray(beat.boons);
+    case 'phoenix': return Array.isArray(beat.returned);
+    case 'painted': return !!beat.dye;
+    case 'bonus': return beat.page === undefined || Array.isArray(beat.page);
+    case 'aftershock': case 'action': case 'free': case 'brushed':
+    case 'circlet': case 'compass': case 'equilibrium': return true;
+    default: return false;
+  }
+}
+
 // A damaged receipt should cost only its replay, even if the other record
 // is needed to restore the previous high score after Last Rites.
 export function validRecord(record: Reckoned, points: number): boolean {
@@ -213,10 +256,8 @@ export function validRecord(record: Reckoned, points: number): boolean {
     return !!record?.motion && !!record.mastery && [record.before, record.after, record.total].every(exact)
       && Array.isArray(record.board) && record.board.length === points
       && record.board.every(stone => stone === null || validStone(stone))
-      && Array.isArray(record.beats) && record.beats.every(beat =>
-        Array.isArray(beat.relics) && beat.relics.every(id => RELIC_IDS.includes(id))
-        && (beat.kind !== 'mill' || (typeof beat.raw === 'bigint' && Array.isArray(beat.touches)
-          && beat.touches.every(touch => typeof touch.amount === 'bigint'))))
+      && (record.turns === undefined || validRings({ boardId: 'firmament', turns: record.turns }))
+      && Array.isArray(record.beats) && record.beats.every(beat => validBeat(beat, points))
       && totalOf(record.beats) === BigInt(record.total);
   } catch {
     return false;
@@ -251,12 +292,21 @@ function validScribe({ board, instrument, strip }: GameState): boolean {
 // The Workshop paints the upcoming Measure on load. Last Rites can bring back
 // the opening one, so they must be as readable as the Measure on the table.
 function validMeasure(measure: MeasureChallenge, board: GameState['boardId']): boolean {
+  const geometry = boardOf(board);
+  const point = (pos: number) => Number.isInteger(pos) && pos >= 0 && pos < geometry.points.length;
   return [measure.omens, measure.afflictions, measure.sealed, measure.severed, measure.dormant,
     measure.bound, measure.insulated, measure.fracture, measure.seals, measure.unstable, measure.stained,
     measure.locked, measure.discord, measure.alternating, measure.cracked, measure.vanished].every(Array.isArray)
     && measure.omens.every(id => Object.hasOwn(OMEN_DEFS, id))
+    && measure.afflictions.every(id => Object.hasOwn(AFFLICTION_DEFS, id))
+    && [measure.sealed, measure.dormant, measure.bound, measure.insulated, measure.fracture,
+      measure.unstable, measure.alternating, measure.cracked, measure.vanished].every(list => list.every(point))
+    && [measure.discord, measure.severed].every(list => list.every(edge =>
+      Array.isArray(edge) && edge.length === 2 && edge.every(point) && edge[0] !== edge[1]))
+    && [measure.stained, measure.locked].every(list => list.every(mark => point(mark.pos) && isOrdinaryColor(mark.color)))
+    && measure.seals.every(seal => point(seal.pos) && Object.hasOwn(SEAL_DEFS, seal.kind))
     && (measure.figure === undefined || (Array.isArray(measure.figure) && measure.figure.length === 4
-      && measure.figure.every(line => Number.isInteger(line) && !!boardOf(board).mills[line])));
+      && measure.figure.every(line => Number.isInteger(line) && !!geometry.mills[line])));
 }
 
 export function loadAttempt(): Attempt | null {
@@ -282,6 +332,7 @@ function decodeAttempt(text: string | null): Attempt | null {
       || ![game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
       || (playlog.newRooms !== undefined && !Array.isArray(playlog.newRooms))
       || (playlog.finds !== undefined && (!Number.isInteger(playlog.finds) || playlog.finds < 0))
+      || (game.challenge.invited !== undefined && !isSecretOmen(game.challenge.invited))
       || (game.challenge.second !== undefined && !Object.hasOwn(OMEN_DEFS, game.challenge.second))
       || !game.challenge.schedule.every(id => id === null || Object.hasOwn(OMEN_DEFS, id))
       || !Object.values(game.challenge.endlessSchedule ?? {}).every(ids =>
@@ -305,10 +356,15 @@ function decodeAttempt(text: string | null): Attempt | null {
     const ids = stones.filter(stone => !stone.spectral).map(stone => stone.id);
     if (new Set(ids).size !== ids.length) return null;
     // Missing optional playtest notes must not break the next purchase or the closing record.
+    playlog.measures = playlog.measures.filter(entry => Number.isSafeInteger(entry?.round) && entry.round > 0);
     for (const entry of playlog.measures) {
       if (!Array.isArray(entry.bought)) entry.bought = [];
       if (!Array.isArray(entry.fired)) entry.fired = [];
+      if (entry.omens !== undefined && (!Array.isArray(entry.omens) ||
+        !entry.omens.every(id => Object.hasOwn(OMEN_DEFS, id)))) delete entry.omens;
     }
+    if (playlog.remarkedPairs !== undefined && !Array.isArray(playlog.remarkedPairs)) delete playlog.remarkedPairs;
+    if (playlog.keeperLine && typeof playlog.keeperLine.text !== 'string') delete playlog.keeperLine;
     if (data.version < 3) migratePractice(game, 'linked', 4);
     if (data.version < 4) {
       migratePractice(game, 'spectrum', 3);

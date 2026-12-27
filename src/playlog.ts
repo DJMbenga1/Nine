@@ -117,8 +117,8 @@ export function observe(log: Playlog, state: GameState | null): void {
   if (last && log.phase === 'shop' && state.phase === 'shop') {
     // What the rules count as paid for wares, which money earned in the same step can hide from the
     // purse (The Ransom's $7 for a cull), and any other fall in money: a restock's fee is not a purchase.
-    const price = Math.max(0, paid - log.paid);
-    last.spent += price + Math.max(0, log.money - state.money - price);
+    const price = Math.max(0, paid - (log.paid ?? 0));
+    last.spent = (last.spent ?? 0) + Math.max(price, (log.money ?? state.money) - state.money);
   }
   log.money = state.money;
   log.paid = paid;
@@ -131,7 +131,7 @@ export function wareLabel(state: GameState, kind: 'relic' | 'bonus' | 'stone' | 
   if (!shop) return kind;
   if (kind === 'relic') return RELIC_DEFS[shop.relics[offer]?.id]?.name ?? 'a relic';
   if (kind === 'bonus') {
-    const from = shop.bonus?.[offer]?.appraiser ? `${RELIC_DEFS.appraiser.name}'s` : 'the Omen\'s';
+    const from = shop.bonus?.[offer]?.lamplit ? 'Lamplight' : shop.bonus?.[offer]?.appraiser ? `${RELIC_DEFS.appraiser.name}'s` : 'the Omen\'s';
     return `${RELIC_DEFS[shop.bonus?.[offer]?.id as RelicId]?.name ?? 'a relic'} (${from})`;
   }
   if (kind === 'stone') return `${STONE_DEFS[shop.stones[offer]?.type]?.name ?? 'an'} inscription`;
