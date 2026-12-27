@@ -777,12 +777,12 @@
     :root.edition-engraved .den[data-theme="lab"] .detail-kind > * + *::before { content: " · "; }
     :root.edition-engraved .den[data-theme="lab"] .detail-kind svg { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .detail-name {
-      font: 500 calc(11 * var(--pu)) / 1.05 var(--f-goth);
+      font: 500 calc(11 * var(--pu) * var(--ware-fit, 1)) / 1.05 var(--f-goth);
       letter-spacing: 0;
       text-transform: none;
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-rule {
-      font: 400 max(14px, 6.25 * var(--pu)) / 1.18 var(--f-gar);
+      font: 400 calc(max(14px, 6.25 * var(--pu)) * var(--ware-fit, 1)) / 1.18 var(--f-gar);
     }
     :root.edition-engraved .den[data-theme="lab"] .detail-words :is(b, strong) { font-weight: 600; }
     :root.edition-engraved .den[data-theme="lab"] .detail-buy::before {
@@ -886,16 +886,16 @@
       row-gap: 0;
     }
     :root.edition-engraved .den[data-theme="lab"] .study-card .study-head {
-      font: 400 calc(5.6 * var(--pu)) / 1.2 var(--f-sc);
+      font: 400 calc(5.6 * var(--pu) * var(--ware-fit, 1)) / 1.2 var(--f-sc);
       letter-spacing: .02em;
     }
     :root.edition-engraved .den[data-theme="lab"] .study-card .study-gain {
-      font: 600 calc(7.2 * var(--pu)) / 1.25 var(--f-bod);
+      font: 600 calc(7.2 * var(--pu) * var(--ware-fit, 1)) / 1.25 var(--f-bod);
     }
     :root.edition-engraved .den[data-theme="lab"] .study-card .study-line { grid-column: 1 / -1; }
     :root.edition-engraved .den[data-theme="lab"] .detail-rule:has(.study-card) { line-height: 1.14; }
     :root.edition-engraved .den[data-theme="lab"] .detail-words:has(.study-card) .detail-name {
-      font-size: calc(8 * var(--pu));
+      font-size: calc(8 * var(--pu) * var(--ware-fit, 1));
     }
 
     /* The study leaf and the eclipsed sun carry their own figures. */

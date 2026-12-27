@@ -2317,7 +2317,19 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     panel.classList.toggle('more-below', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 4 && /auto|scroll/.test(getComputedStyle(panel).overflowY));
   function fitPanels(): void {
     if (typeof ResizeObserver === 'undefined') return;
-    panelFit ??= new ResizeObserver(() => denPanels().forEach(markMore));
+    if (!panelFit) {
+      panelFit = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+          if (target instanceof HTMLElement && target.matches('.detail-words')) fitWareText(target);
+        }
+        denPanels().forEach(markMore);
+      });
+      // The first selection may have been measured before the book fonts arrived.
+      if (ENGRAVED) document.fonts?.addEventListener('loadingdone', () => {
+        const words = root.querySelector<HTMLElement>('#ware-detail .detail-words');
+        if (words) fitWareText(words);
+      });
+    }
     panelFit.disconnect();
     for (const panel of denPanels()) for (const el of [panel, ...panel.children]) panelFit.observe(el);
   }
@@ -7918,6 +7930,24 @@ function whyWords(model: Model, facts: WareFacts): string {
   if (why === 'not ready') return 'Raise this formation’s mastery to unlock the next Breakthrough.';
   if (why === 'too few') return `You need at least ${MIN_BAG} stones after a cull.`;
   return why;
+}
+
+/** Keep the largest type that fits the engraved plate, including bonuses and extra relic text. */
+function fitWareText(words: HTMLElement): void {
+  if (!ENGRAVED || !words.closest('.den[data-theme="lab"]') || !window.matchMedia(TABLE_SHEET).matches) return;
+  words.style.removeProperty('--ware-fit');
+  const fits = () => words.scrollHeight <= words.clientHeight && words.scrollWidth <= words.clientWidth;
+  if (!words.clientHeight || fits()) return;
+
+  // Search whole percentages. Keep scrolling as a fallback for unusually large system fonts.
+  let low = 50, high = 100;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    words.style.setProperty('--ware-fit', String(mid / 100));
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  words.style.setProperty('--ware-fit', String(low / 100));
 }
 
 /**
