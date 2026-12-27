@@ -1,6 +1,6 @@
 import { studyFormation } from '../src/game/lessonSteps';
 import { describe, expect, it } from 'vitest';
-import { buyRelic, buyService, buyStone, createRun, discardStone, leaveShop, moveStone, moveTargets, openingReserved, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
+import { buyRelic, buyService, buyStone, createRun, discardStone, grantRelic, leaveShop, moveStone, moveTargets, openingReserved, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
 import { firstLesson, lessonEffects, lessonHint, lessonOffers, acceptGift, workshopStep, inscribeLessonStone, engraveLessonPoint } from '../src/lesson';
 import { renderStrike } from '../src/resonators';
 import { reckon } from '../src/reckoning';
@@ -108,7 +108,7 @@ describe('The First Lesson', () => {
     expect(placementTargets(placed, wrong)).toEqual([0, 1, 3]);
   });
 
-  it('reports only the two Workshop marks across every combination of stone and point', () => {
+  it('reports the gift and both Workshop marks across every combination of stone and point', () => {
     const shop = firstShop();
     for (const stone of shop.bag.filter(s => s.color === 'blue')) {
       for (const point of [0, 1, 2, 3, 4]) {
@@ -122,6 +122,9 @@ describe('The First Lesson', () => {
           if (pos === 2) {
             const pearl = stone.intrinsic === 'ruby' ? 10 : 0;
             expect(effects).toEqual({
+              relic: { id: 'twin-crown', lines: result.score!.mills.map(m => ({
+                millId: m.millId, before: m.total / 4, factor: 4, after: m.total,
+              })) },
               growth: { point: 0, before: 10, after: 20 + pearl, amount: 10, other: pearl ? [{ label: 'Pearl', amount: pearl }] : [] },
               coffer: { point, amount: 2 },
             });
@@ -134,6 +137,40 @@ describe('The First Lesson', () => {
     }
   });
 
+  it.each([
+    ['twin-crown', 4], ['opening-move', 3],
+  ] as const)('isolates %s from the other ×3 on the two lines and saves the result', (gift, factor) => {
+    const shop = engraveLessonPoint(inscribeLessonStone(firstShop(), 's09'), 0);
+    let game = studyFormation(leaveShop(acceptGift(shop, gift)));
+    for (const pos of [1, 0, 3, 4]) {
+      game = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos).state;
+    }
+    const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), 2);
+    const beats = reckon(result);
+    const effects = lessonEffects(game, result, beats);
+    expect(JSON.parse(JSON.stringify(effects)).relic).toEqual({ id: gift, lines: [
+      { millId: 0, before: 255, factor, after: 255 * factor },
+      { millId: 1, before: 285, factor, after: 285 * factor },
+    ] });
+    // A gift in a save is not evidence that it fired.
+    const other = { ...game, lesson: { ...game.lesson, gift: 'master-mason' as const } };
+    expect(lessonEffects(other, result, beats)?.relic).toBeUndefined();
+    expect(lessonEffects(other, result, beats)?.coffer).toEqual({ point: 0, amount: 2 });
+  });
+
+  it.each([
+    ['ancient-foundation', 60], ['mortar', 80], ['the-unremarkable', 40],
+  ] as const)('counts only %s when it replaces a gift already owned', (gift, amount) => {
+    let shop = engraveLessonPoint(inscribeLessonStone(firstShop(), 's09'), 0);
+    for (const id of lessonOffers(shop)) shop = grantRelic(shop, id);
+    let game = studyFormation(leaveShop(acceptGift(shop, gift)));
+    for (const pos of [1, 0, 3, 4]) {
+      game = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos).state;
+    }
+    const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), 2);
+    expect(lessonEffects(game, result, reckon(result))?.relic).toEqual({ id: gift, amount });
+  });
+
   it('separates Growth from a Pearl and the Mason when the Double Mill leaves the board in play', () => {
     const shop = engraveLessonPoint(inscribeLessonStone(firstShop(), 's09'), 2);
     let game = studyFormation(leaveShop(acceptGift(shop, 'master-mason')));
@@ -143,6 +180,9 @@ describe('The First Lesson', () => {
     const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), 2);
     expect(result.state.phase).toBe('playing');
     expect(lessonEffects(game, result, reckon(result))).toEqual({
+      relic: { id: 'master-mason', stones: [
+        { point: 1, amount: 5, after: 35 }, { point: 3, amount: 5, after: 15 },
+      ] },
       growth: { point: 1, before: 10, after: 35, amount: 10, other: [
         { label: 'Pearl', amount: 10 }, { label: "The Mason's Mark", amount: 5 },
       ] },

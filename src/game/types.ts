@@ -1155,6 +1155,10 @@ export interface Pool {
 export interface LessonEffects {
   growth?: { point: number; before: number; after: number; amount: number; other: { label: string; amount: number }[] };
   coffer?: { point: number; amount: number };
+  relic?:
+    | { id: 'twin-crown' | 'opening-move'; lines: { millId: number; before: number; factor: number; after: number }[] }
+    | { id: 'master-mason'; stones: { point: number; amount: number; after: number }[] }
+    | { id: 'ancient-foundation' | 'mortar' | 'the-unremarkable'; amount: number };
 }
 
 export interface GameState {

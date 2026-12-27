@@ -2219,7 +2219,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateRecord(next: Model) {
     const host = root.querySelector('#measure-record') as HTMLElement | null;
     if (!host) return;
-    // Hold the scored board in view until the two Workshop marks have been read.
+    // Hold the scored board in view until the player has read the Workshop recap.
     const record = next.lesson?.showingEffects ? null : next.record;
     const key = record ? `${record.measure.round}:${record.measure.endless}:${record.folded}:${record.onward}:${record.purse}:${next.boardId}` : '';
     // Keep focus on the same button as the guard lifts, including after a fold.

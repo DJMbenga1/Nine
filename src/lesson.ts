@@ -7,8 +7,9 @@ import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from
 import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { natureName } from './game/intrinsic';
 import { lessonStep } from './game/lessonSteps';
-import type { ActionResult, GameState, LessonEffects, RelicId } from './game/types';
-import type { Beat } from './reckoning';
+import { fullPoints } from './game/points';
+import type { ActionResult, ActionScore, GameState, LessonEffects, RelicId } from './game/types';
+import type { Beat, Growth } from './reckoning';
 
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
 export function firstLesson(): GameState {
@@ -130,27 +131,76 @@ function showLessonDialog(dialog: HTMLDialogElement, done?: () => void) {
   dialog.showModal();
 }
 
-/** Read only the sample marks' entries. The same stone may also be a Pearl,
- * and the purse may include Gold, interest and a whole Measure's reward. */
+function giftEffect(id: RelicId, score: ActionScore, growth: readonly Growth[]): LessonEffects['relic'] {
+  if (!score.relics.includes(id)) return;
+  if (id === 'twin-crown' || id === 'opening-move') {
+    // Measure II has no Omen penalties. Remove just this factor from the
+    // finished lines so every other multiplier stays in both scores.
+    const lines = score.mills.flatMap(mill => {
+      const hit = mill.multipliers.find(m => m.relic === id);
+      return hit ? [{ millId: mill.millId, before: mill.total / hit.factor, factor: hit.factor, after: mill.total }] : [];
+    });
+    if (lines.length) return { id, lines };
+  } else if (id === 'master-mason') {
+    const stones = growth.flatMap(stone => {
+      const hit = stone.sources.find(s => s.label === RELIC_DEFS[id].name);
+      return hit && stone.position != null ? [{ point: stone.position, amount: hit.amount, after: stone.after }] : [];
+    });
+    if (stones.length) return { id, stones: stones.sort((a, b) => a.point - b.point) };
+  } else if (id === 'ancient-foundation' || id === 'mortar' || id === 'the-unremarkable') {
+    // These can replace an offer the player already owns. They add points
+    // before multipliers, either to a stone or directly to its line.
+    const adds = score.mills.flatMap(mill => [...mill.flats, ...mill.parts.flatMap(part => part.relicAdds ?? [])]);
+    const amount = adds.reduce((sum, add) => sum + (add.relic === id ? add.amount : 0), 0);
+    if (amount) return { id, amount };
+  }
+}
+
+/** Read the chosen relic and marks from this scoring action. The same stone
+ * may also be a Pearl, and the purse may include a whole Measure's reward. */
 export function lessonEffects(prior: GameState, { score }: ActionResult, beats: readonly Beat[]): LessonEffects | undefined {
-  const sample = prior.lesson?.workshop;
-  if (!sample || prior.round !== 2 || prior.roundMills || !score?.double) return;
+  if (!prior.lesson || prior.round !== 2 || prior.roundMills || !score?.double) return;
+  const { gift, workshop: sample } = prior.lesson;
   const effects: LessonEffects = {};
-  const grown = beats.find(b => b.kind === 'growth')?.stones.find(s => s.stoneId === sample.stone);
+  const growth = beats.find(b => b.kind === 'growth')?.stones ?? [];
+  if (gift) effects.relic = giftEffect(gift, score, growth);
+  const grown = growth.find(s => s.stoneId === sample?.stone);
   const inscription = grown?.sources.find(s => s.label === STONE_DEFS.ruby.name);
   if (grown && grown.position != null && inscription) {
     const other = grown.sources.filter(s => s !== inscription);
     effects.growth = { point: grown.position, before: grown.before, after: grown.after, amount: inscription.amount, other };
   }
-  if (sample.point != null) {
+  if (sample?.point != null) {
     const paid = score.money.filter(g => g.source === ENGRAVING_DEFS.gilded.name && g.position === sample.point);
     const amount = paid.reduce((n, g) => n + g.amount, 0);
     if (amount > 0) effects.coffer = { point: sample.point, amount };
   }
-  return effects.growth || effects.coffer ? effects : undefined;
+  return effects.relic || effects.growth || effects.coffer ? effects : undefined;
 }
 
-export function showLessonEffects({ growth, coffer }: LessonEffects, done: () => void) {
+function giftRecap(relic: NonNullable<LessonEffects['relic']>) {
+  const def = RELIC_DEFS[relic.id];
+  let text: string;
+  if ('lines' in relic) {
+    const reason = relic.id === 'twin-crown' ? 'Your relic multiplied both lines because you closed them together.'
+      : 'Your relic multiplied both lines on your first score this Measure.';
+    const extra = relic.lines.reduce((sum, line) => sum + line.after - line.before, 0);
+    const lines = relic.lines.map(line =>
+      `<span>${line.millId === 0 ? 'Top' : 'Right'} ${fullPoints(line.before)} × ${fullPoints(line.factor)} = <b>${fullPoints(line.after)}</b></span>`);
+    text = `<strong>${def.name} · +${fullPoints(extra)} points</strong>${reason}
+      <span class="lesson-tally">${lines.join('')}</span>`;
+  } else if ('stones' in relic) {
+    const stones = relic.stones.map(s =>
+      `<span>${cofferPoints[s.point]} <b>+${fullPoints(s.amount)}</b> (now ${fullPoints(s.after)})</span>`);
+    text = `<strong>${def.name} · Relic</strong>Each line’s middle stone gained permanent base value.
+      <span class="lesson-tally">${stones.join('')}</span>`;
+  } else {
+    text = `<strong>${def.name} · +${fullPoints(relic.amount)} before multipliers</strong>${def.effect}`;
+  }
+  return `<div class="lesson-relic">${relicMedallion(relic.id)}<p>${text}</p></div>`;
+}
+
+export function showLessonEffects({ growth, coffer, relic }: LessonEffects, done: () => void) {
   const dialog = document.createElement('dialog');
   dialog.className = 'lesson-sheet lesson-effects';
   dialog.setAttribute('aria-labelledby', 'lesson-effects-title');
@@ -160,9 +210,10 @@ export function showLessonEffects({ growth, coffer }: LessonEffects, done: () =>
     <div class="lesson-pages" tabindex="0" autofocus>
       <h2 id="lesson-effects-title">Your Double Mill</h2>
       <div class="lesson-wares" id="lesson-effects-detail">
+        ${relic ? giftRecap(relic) : ''}
         ${growth ? `<div>${punchDie('ruby')}<p><strong>Growth · +${growth.amount} base value</strong>
           Your stone at the ${cofferPoints[growth.point]} grew from <b>${growth.before} to ${growth.after}</b>.
-          It keeps its new value wherever it moves.<span class="lesson-extra"></span></p></div>` : ''}
+          It keeps that value when it moves.<span class="lesson-extra"></span></p></div>` : ''}
         ${coffer ? `<div>${stencilPlate('gilded')}<p><strong>Coffer · +$${coffer.amount}</strong>
           The ${cofferPoints[coffer.point]} point paid <b>$${coffer.amount}</b> into your purse. Any stone that scores there can earn it again.</p></div>` : ''}
       </div>
@@ -170,7 +221,7 @@ export function showLessonEffects({ growth, coffer }: LessonEffects, done: () =>
     <button type="button" class="key gift-back"><span>Continue</span></button>`;
   if (growth?.other.length) {
     dialog.querySelector('.lesson-extra')!.textContent =
-      'Also on this stone · ' + growth.other.map(s => `${s.label} +${s.amount}`).join(' · ');
+      'That includes ' + growth.other.map(s => `${s.label} +${s.amount}`).join(' and ') + '.';
   }
   dialog.querySelector('button')!.onclick = () => dialog.close();
   showLessonDialog(dialog, done);

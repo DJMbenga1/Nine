@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { debug, idle } = require('./press/screens.cjs');
 
-async function check(browser) {
+async function check(browser, gift) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   page.setDefaultNavigationTimeout(120000);
   const errors = [];
@@ -146,7 +146,7 @@ async function check(browser) {
   await act('record-onward');
   assert.equal(await guide.count(), 0);
   await act('leave');
-  await page.locator('.gift-ware').first().click();
+  await page.locator('.gift-ware').filter({ hasText: gift }).click();
   await page.locator('.lesson-key').waitFor();
   assert.match(await page.locator('#lesson-note').innerText(), /Double Mill/);
   assert.equal(await rings.count(), 0);
@@ -195,7 +195,7 @@ async function check(browser) {
   await effects.waitFor();
   assert.equal(await page.locator('.kept-sheet:visible').count(), 0);
   if (engraved) {
-    // Leaving mid-explanation keeps both amounts and the following record.
+    // Leaving mid-explanation keeps the gift, both marks and the following record.
     await page.reload();
     await page.waitForFunction(() => window.__ninefold);
     await debug(page, false);
@@ -203,11 +203,23 @@ async function check(browser) {
     await effects.waitFor();
   }
   assert.match(await effects.innerText(), /Growth · \+10 base value/);
-  assert.match(await effects.innerText(), /top middle grew from 10 to 30/);
+  const recap = effects.locator('.lesson-relic');
+  const mason = gift === "The Mason's Mark";
+  assert.ok((await recap.innerText()).includes(gift));
+  const tally = await recap.locator('.lesson-tally > span').allTextContents();
+  if (mason) {
+    assert.deepEqual(tally, ['top middle +5 (now 35)', 'middle right +5 (now 15)']);
+  } else {
+    const crown = gift === 'Twin Crown';
+    assert.match(await recap.innerText(), crown ? /\+1,620 points/ : /\+1,080 points/);
+    assert.deepEqual(tally, crown ? ['Top 255 × 4 = 1,020', 'Right 285 × 4 = 1,140']
+      : ['Top 255 × 3 = 765', 'Right 285 × 3 = 855']);
+  }
+  assert.match(await effects.innerText(), mason ? /top middle grew from 10 to 35/ : /top middle grew from 10 to 30/);
   assert.match(await effects.innerText(), /Pearl/);
   assert.match(await effects.innerText(), /Coffer · \+\$2/);
   assert.match(await effects.innerText(), /top left point/);
-  for (const [width, height] of [[320, 568], [844, 390], [1366, 768]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
     await resize(width, height);
     const key = await box('.lesson-effects button');
     assert.ok(key.y >= 0 && key.y + key.height <= height);
@@ -235,10 +247,13 @@ async function check(browser) {
   assert.deepEqual(await state(), start);
   assert.match(await page.locator('#lesson-note').innerText(), /Simple Mill/);
   assert.deepEqual(errors, []);
-  console.log('Formation gates, guided moves, Workshop, gift and lesson retry passed.');
+  await page.close();
+  console.log('Formation gates, guided moves, Workshop, ' + gift + ' and lesson retry passed.');
 }
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try { await check(browser); } finally { await browser.close(); }
+  try {
+    for (const gift of ['Twin Crown', 'The First Ember', "The Mason's Mark"]) await check(browser, gift);
+  } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
