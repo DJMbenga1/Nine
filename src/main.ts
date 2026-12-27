@@ -178,7 +178,7 @@ import { forget } from './copies';
 import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } from './firstGame';
 import { bestMark, loadDegrees, keepNinth, saveDegrees, syncDegrees } from './degrees';
 import { validDegree } from './game/degrees';
-import { grantFound, loadAttempt, resumable, saveAttempt } from './attempt';
+import { AttemptSlot, grantFound, loadAttempt, resumable } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves } from './secrets';
 import { showLeaves } from './secretView';
 import { FINDS_PER_ATTEMPT, deedsIn } from './game/unlocks';
@@ -196,6 +196,18 @@ if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
 let checkpoint: GameState | null = null;
+let slot = new AttemptSlot();
+let warnedSave = false;
+
+function replaceAttempt(message: string): boolean {
+  const next = new AttemptSlot();
+  const saved = next.open();
+  if (saved && !window.confirm(message)) return false;
+  if (saved?.playlog.newRooms) oweRooms(ladder, saved.playlog.newRooms);
+  slot = next;
+  warnedSave = false;
+  return true;
+}
 // Playback animates links one by one. A mid-animation save needs the settled chain.
 let pendingChain: Chain | null = null;
 /** Notes on each Measure, copied from the closing record of a playtest (one chosen with ?balance=, or with debugging on). */
@@ -478,7 +490,9 @@ const view = createView(app, {
     else sound.page();
   },
   continueAttempt() {
-    const saved = loadAttempt();
+    slot = new AttemptSlot();
+    warnedSave = false;
+    const saved = slot.open();
     if (!saved) return toStudy();
     endAttempt();
     const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
@@ -498,6 +512,7 @@ const view = createView(app, {
     session.greeting = null;
     session.relicMode = null;
     playlog = log;
+    playlog.attempt ??= `${Date.now().toString(36)}-${game.seed.toString(36)}`;
     if (log.newRooms) oweRooms(ladder, log.newRooms);
     delete log.newRooms;
     playlogCopied = 'ready';
@@ -506,6 +521,7 @@ const view = createView(app, {
   },
   saveAndQuit() {
     if (!session.game || session.animating || !resumable(session.game)) return;
+    if (slot.changed() && !replaceAttempt('Another tab changed the save. Replace it with this Attempt?')) return;
     if (storeRun(session.game)) toStudy();
     else window.alert('Could not save this Attempt. Check your browser storage and try again.');
   },
@@ -532,6 +548,7 @@ const view = createView(app, {
     const done = game && (session.screen === 'defeat' || session.screen === 'victory');
     sound.page();
     showBook(keptBook(), bookSaved, done ? { game, log: playlog, retry() {
+      if (!replaceAttempt('Replace your saved Attempt with this retry?')) return;
       const lesson = playlog.lesson || game.lesson;
       endAttempt();
       session.choice = { board: game.boardId, instrument: game.instrumentId };
@@ -553,7 +570,7 @@ const view = createView(app, {
     preparations(game, next.round, next.omens, c.rules);
   },
   firstLesson() {
-    if (loadAttempt() && !window.confirm('Replace your saved Attempt with The First Lesson?')) return;
+    if (!replaceAttempt('Replace your saved Attempt with The First Lesson?')) return;
     endAttempt();
     writeFlag('ninefold-opened', true);
     session.choice = { board: 'classic', instrument: 'astrolabe' };
@@ -562,7 +579,7 @@ const view = createView(app, {
     window.scrollTo(0, 0);
   },
   beginRun() {
-    if (loadAttempt() && !window.confirm('Replace your saved Attempt with a new one?')) return;
+    if (!replaceAttempt('Replace your saved Attempt with a new one?')) return;
     startRun();
   },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
@@ -638,7 +655,7 @@ const view = createView(app, {
   },
   menu: setMenu,
   abandon() {
-    if (saveAttempt(null) || !loadAttempt()) toStudy();
+    if (slot.abandon()) toStudy();
     else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
   },
   toggleMute,
@@ -1232,6 +1249,7 @@ const view = createView(app, {
   endless() {
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
+    recordedEnding = false;
     noteBeyond();
     // The next closing record has later Measures in its notes, not yet copied.
     playlogRecord++;
@@ -1879,16 +1897,16 @@ function catchUp() {
 /** Save progress as it happens. Capture the rewards once, before the victory screens redraw. */
 function noteEarned(game: GameState) {
   let entered = true;
-  if (!recordedEnding && !game.endless && (game.phase === 'victory' || game.phase === 'defeat')) {
+  if (!recordedEnding && (game.phase === 'victory' || game.phase === 'defeat')) {
     recordedEnding = true;
     retryProfile();
     catchUp();
     const book = keptBook();
     entered = closeBook(book, game, playlog.attempt);
     bookSaved = saveBook(book);
-    if (entered) noteRack(game);
+    if (entered && !game.endless) noteRack(game);
     // Another tab has ended this same Attempt, and it has had its share.
-    else playlog.finds = FINDS_PER_ATTEMPT;
+    if (!entered) playlog.finds = FINDS_PER_ATTEMPT;
   }
   noteProgress(game);
   const fresh = noteRooms(earnedRooms, { overcome: game.challenge.overcome, round: game.round, phase: game.phase, degree: game.degree });
@@ -1922,7 +1940,7 @@ function closingScreen(game: GameState | null): 'play' | 'cutscene' {
 /** Lay out the medals. What the ladder opened counts as shown from here, and so do the rooms: a loss Beyond the Ninth has its own. */
 function showRewards() {
   session.screen = 'rewards';
-  for (const deed of [...ladder.unseen]) markSeen(ladder, deed);
+  markSeen(ladder, ...ladder.unseen);
   // Laying them out writes the profile again, and takes along what storage refused at the win.
   if (unsavedDegree) unsavedDegree = !saveDegrees(degreeBook);
   sound.cloth();
@@ -3638,7 +3656,7 @@ function storeRun(game: GameState): boolean {
   const bestChain = Math.max(session.bestChain, chain);
   const bestActions = session.bestReckoning ? [session.bestReckoning] : [];
   if (session.bestBeforeMeasure && session.bestBeforeMeasure !== session.bestReckoning) bestActions.push(session.bestBeforeMeasure);
-  return saveAttempt({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions, lastAction: session.reckoning ?? undefined });
+  return slot.save({ game, playlog, chain, chainHeld, bestChain, actionCount, purchases, bestActions, lastAction: session.reckoning ?? undefined });
 }
 
 function paintLesson() {
@@ -3688,7 +3706,15 @@ function paint() {
   const next = present();
   // Rules return a new state on each move or purchase. Ignore redraws of the same state.
   if (session.game && session.game !== checkpoint) {
-    if (storeRun(session.game)) checkpoint = session.game;
+    if (storeRun(session.game)) {
+      checkpoint = session.game;
+      warnedSave = false;
+    } else if (!warnedSave && resumable(session.game)) {
+      warnedSave = true;
+      window.alert(slot.changed()
+        ? 'Another tab changed the save. This Attempt will not autosave. Use Save and Quit to keep this version instead.'
+        : 'This Attempt could not be saved. Check your storage and use Save and Quit before closing the game.');
+    }
   }
   view.paint(next);
   paintLesson();

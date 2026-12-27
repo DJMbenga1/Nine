@@ -28,6 +28,22 @@ const ended = (phase: 'victory' | 'defeat') => ({ phase, round: 9, endless: fals
 beforeEach(() => { kept.clear(); refuses = false; });
 
 describe('a write that storage refused', () => {
+  it('stores a whole set of medals in one write, preserving anything another tab just earned', async () => {
+    const { profile } = await openTab();
+    const ladder = profile.loadLadder(true, { wins: 0, losses: 0, marks: [] });
+    profile.giveFind(ladder, 'relics:sundial');
+    profile.giveFind(ladder, 'relics:the-pontifex');
+    const other = await openTab();
+    other.profile.saveProfile({ rooms: ['orrery'], unseen: ['room:orrery'] });
+    const write = vi.spyOn(localStorage, 'setItem');
+    try {
+      profile.markSeen(ladder, ...ladder.unseen);
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(file().unseen).toEqual(['room:orrery']);
+      expect(ladder.unseen.size).toBe(0);
+    } finally { write.mockRestore(); }
+  });
+
   it('is made good by the next, whatever it was for', async () => {
     const { profile, themes, degrees, secrets } = await openTab();
     const ladder = profile.loadLadder(true, { wins: 0, losses: 0, marks: [] });
@@ -148,6 +164,20 @@ describe('two tabs at the end of an Attempt', () => {
     expect(kinds([])).toEqual(['page', 'mastery', 'degree']);
     const plain = finale.finaleFor(game, 12, ['orrery'], false);
     expect(finale.stillUnseen(plain, new Set()).prizes.map(({ kind }) => kind)).toEqual(['beyond']);
+  });
+
+  it('can credit a remaining find Beyond the Ninth once, without counting another result', async () => {
+    const { book } = await openTab();
+    const original = book.keptBook();
+    expect(book.closeBook(original, ended('victory'), 'a')).toBe(true);
+    book.saveBook(original);
+    const other = await openTab();
+    const beyond = { ...ended('defeat'), endless: true, round: 12 };
+    const copy = other.book.keptBook();
+    expect(other.book.closeBook(copy, beyond, 'a')).toBe(true);
+    other.book.saveBook(copy);
+    expect(book.closeBook(book.keptBook(), beyond, 'a')).toBe(false);
+    expect(book.keptBook()).toMatchObject({ wins: 1, losses: 0, beyond: ['a'] });
   });
 
   it('enters an Attempt continued in both in the ledger once', async () => {

@@ -165,7 +165,6 @@ function engravingRefusal(state: GameState, id: EngravingId, stones: Stone[]): s
 
 /** The pool for one kind, before rarity: everything that could legally be bought and used now. */
 function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set<string>, bonus: readonly RelicId[]): Candidate[] {
-  const stones = collection(state);
   const free = (id: string) => !taken.has(`${kind}:${id}`);
   if (kind === 'stock') {
     return (Object.keys(TYPE_WEIGHTS) as Rarity[]).flatMap(rarity =>
@@ -178,17 +177,20 @@ function pool(state: GameState, kind: ShopWareKind, visit: ShopVisit, taken: Set
       .map((id) => ({ id, rarity: RELIC_DEFS[id].rarity }));
   }
   if (kind === 'stone') {
+    const stones = collection(state);
     // Single-use inscriptions need a stone that does not already carry them.
     return SPECIAL_TYPES
       .filter((type) => inPool(state, 'inscriptions', type) && free(type) && stones.some((stone) => repeatCut(type) || !hasEnhancement(stone, type)))
       .map((type) => ({ id: type }));
   }
   if (kind === 'service') {
+    const stones = collection(state);
     return SERVICE_IDS
       .filter((id) => id !== 'cull' && free(id) && !visit.served.includes(id) && serviceUsable(state, stones, id))
       .map((id) => ({ id }));
   }
   if (kind === 'engraving') {
+    const stones = collection(state);
     // Single-use engravings need a point that does not already carry them.
     return ENGRAVING_IDS
       .filter((id) => inPool(state, 'engravings', id) && free(id) && !engravingRefusal(state, id, stones))
@@ -399,7 +401,18 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): Shop {
   }
 
   for (const [index, bay] of WORKSHOP_CONFIG.bays.entries()) {
-    const kinds = bay.kinds.map((entry) => ({ ...entry, open: pool(state, entry.kind, visit, taken, bonusIds).length > 0 ? entry.weight : 0 }));
+    // A bay needs both the availability and the contents of its chosen pool.
+    // Reuse that scan until a ware is taken and the exclusions change.
+    const choices = new Map<ShopWareKind, Candidate[]>();
+    const candidates = (kind: ShopWareKind) => {
+      let rows = choices.get(kind);
+      if (!rows) {
+        rows = pool(state, kind, visit, taken, bonusIds);
+        choices.set(kind, rows);
+      }
+      return rows;
+    };
+    const kinds = bay.kinds.map((entry) => ({ ...entry, open: candidates(entry.kind).length ? entry.weight : 0 }));
     let cursor = branch(rng, index);
     let kind: ShopWareKind;
     let standIn = false;
@@ -408,12 +421,12 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): Shop {
       cursor = chosen.rng;
       kind = chosen.item.kind;
     } else {
-      const spare = bay.fallback.find((entry) => pool(state, entry, visit, taken, bonusIds).length > 0);
+      const spare = bay.fallback.find((entry) => candidates(entry).length > 0);
       if (!spare) continue;
       kind = spare;
       standIn = true;
     }
-    const rows = pool(state, kind, visit, taken, bonusIds);
+    const rows = candidates(kind);
     const drawn = drawWare(cursor, kind, rows, state, `offer-${index}`);
     taken.add(`${kind}:${drawn.id}`);
     if (kind === 'relic' && (state.degree ?? 0) >= 10) taken.add(RELIC_BAY_FULL);
@@ -435,6 +448,7 @@ function fillBays(state: GameState, rng: Rng, previous: Shop | null): Shop {
  * Draw them once when the visit opens, excluding relics already in the case.
  */
 export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop): ShopRelicOffer[] {
+  if (count <= 0) return [];
   const bonus: ShopRelicOffer[] = [];
   let eligible = RELIC_IDS.filter((id) => eligibleRelic(state, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
@@ -491,9 +505,14 @@ export function inventoryReport(state: GameState): InventoryReport {
   const visit = visitOf(shop);
   const bonusIds = (shop?.bonus ?? []).map((offer) => offer.id);
   const pools = {} as Record<ShopWareKind, Candidate[]>;
+  const taken = new Set<string>();
+  const laid = shop?.laid && wareAt(shop, shop.laid.kind, shop.laid.offer);
+  for (const ware of [laid, state.reservation?.held]) {
+    if (ware) taken.add(`${ware.kind}:${offerId(ware)}`);
+  }
   const kinds: ShopWareKind[] = ['stock', 'relic', 'stone', 'service', 'engraving', 'mastery'];
   for (const kind of kinds) {
-    const rows = pool(state, kind, visit, new Set(), bonusIds);
+    const rows = pool(state, kind, visit, taken, bonusIds);
     pools[kind] = kind === 'relic' || kind === 'stone' || kind === 'engraving'
       ? weightedOffers(state, kind, rows)
       : rows.map(row => row.study ? { ...row, id: row.study + ' ' + row.id } : row);

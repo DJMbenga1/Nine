@@ -98,6 +98,8 @@ export interface Book {
   wins: number; losses: number; lastLoss: number; marks: Mark[]; encounters: string[];
   /** The last few Attempts entered (Playlog.attempt). */
   entered?: string[];
+  /** Defeats Beyond the Ninth can award remaining finds, but never another loss. */
+  beyond?: string[];
 }
 const ENTERED = 9;
 const key = () => 'ninefold-keeper-v1-' + balanceSlot(balanceId, DEFAULT_BALANCE);
@@ -115,7 +117,10 @@ export function readBook(): Book {
     const saved = JSON.parse(storage().getItem(key()) ?? 'null');
     if (saved && [saved.wins,saved.losses,saved.lastLoss].every((n: number) => Number.isSafeInteger(n) && n >= 0)
       && saved.lastLoss <= 9 && Array.isArray(saved.marks) && Array.isArray(saved.encounters)) {
-      if (!Array.isArray(saved.entered)) delete saved.entered;
+      for (const list of ['entered', 'beyond']) {
+        if (!Array.isArray(saved[list])) delete saved[list];
+        else saved[list] = saved[list].filter((id: unknown) => typeof id === 'string').slice(-ENTERED);
+      }
       return { ...saved, marks: saved.marks.filter(validMark),
         encounters: saved.encounters.filter((line: unknown) => typeof line === 'string') };
     }
@@ -128,13 +133,22 @@ export function readBook(): Book {
  */
 export function syncBook(book: Book): void {
   const saved = readBook();
-  if (saved.wins > book.wins || (saved.wins === book.wins && saved.losses > book.losses)) {
+  const newer = saved.wins > book.wins || (saved.wins === book.wins && saved.losses > book.losses);
+  if (newer) {
     book.wins = saved.wins;
     book.losses = saved.losses;
     book.lastLoss = saved.lastLoss;
   }
   if (saved.ledgerSigned) book.ledgerSigned = true;
-  if (saved.entered) book.entered = [...new Set([...saved.entered, ...book.entered ?? []])].slice(-ENTERED);
+  for (const list of ['entered', 'beyond'] as const) {
+    const recent = saved[list];
+    if (!recent) continue;
+    // A tab's older entries must not evict the very game that just ended
+    // in the other tab. Put whichever list has the newer tail last.
+    const here = book[list] ?? [];
+    const localLast = !newer && here.length && !recent.includes(here[here.length - 1]);
+    book[list] = [...new Set(localLast ? [...recent, ...here] : [...here, ...recent])].slice(-ENTERED);
+  }
   if (saved.encounters.length > book.encounters.length) book.encounters = saved.encounters;
   for (const mark of saved.marks) {
     const slot = book.marks.findIndex(m => m.board === mark.board && m.round === mark.round);
@@ -158,11 +172,12 @@ export function saveBook(book: Book): boolean {
 
 /** Enter how an Attempt ended. False if it is in the ledger already: one continued in two tabs counts as it ended first. */
 export function closeBook(book: Book, game: GameState, attempt?: string): boolean {
-  if (game.endless) return true;
   if (attempt) {
-    if (book.entered?.includes(attempt)) return false;
-    book.entered = [...book.entered ?? [], attempt].slice(-ENTERED);
+    const list = game.endless ? 'beyond' : 'entered';
+    if (book[list]?.includes(attempt)) return false;
+    book[list] = [...book[list] ?? [], attempt].slice(-ENTERED);
   }
+  if (game.endless) return true;
   if (game.phase === 'victory') {
     book.wins++;
     book.losses = book.lastLoss = 0;

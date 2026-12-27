@@ -86,6 +86,36 @@ test('an update fetches only what changed and opens on the next launch', async t
   assert.equal(await next.check(), 'current');
 });
 
+test('a stale publication cannot replace a newer staged download', async t => {
+  const { site, version, launch } = setup(t);
+  const app = launch();
+  site.live = version(4, { 'index.html': 'four' });
+  assert.equal(await app.check(), 'ready');
+  site.live = version(3, { 'index.html': 'three' });
+  site.asked = [];
+  assert.equal(await app.check(), 'ready');
+  assert.deepEqual(site.asked, ['update.json']);
+  const next = launch();
+  assert.equal(next.choose().built, 4);
+  assert.equal(text(next, 'index.html'), 'four');
+  assert.equal(await next.check(), 'current');
+});
+
+test('a failed status write cannot prevent fallback or close a working update', async t => {
+  const { site, version, directory, launch } = setup(t);
+  site.live = version(2, { 'index.html': 'two' });
+  await launch().check();
+  const app = launch();
+  assert.equal(app.choose().built, 2);
+  mkdirSync(path.join(directory, 'state.json.tmp'));
+  const warn = t.mock.method(console, 'warn', () => {});
+  app.confirm();
+  assert.equal(text(app, 'index.html'), 'two');
+  app.reject();
+  assert.equal(text(app, 'index.html'), 'one');
+  assert.equal(warn.mock.callCount(), 2);
+});
+
 test('a mismatched, missing or damaged file is never opened', async t => {
   const { site, version, directory, launch } = setup(t);
   site.live = version(2, { 'index.html': 'two' });

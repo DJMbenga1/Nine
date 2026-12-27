@@ -1,9 +1,10 @@
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
+import { AttemptSlot, loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
 import { chooseCopy, chooseNature, createRun, grantRelic, pendingNature, setTarget, debugLayout, discardStone, endRound, leaveShop, placeStone, restartRound } from '../src/game/game';
 import { reckon, totalOf } from '../src/reckoning';
-import { createPlaylog } from '../src/playlog';
+import { createPlaylog, observe } from '../src/playlog';
+import { changedElsewhere } from '../src/storage';
 
 function attempt(): Attempt {
   const game = placeStone(createRun(42), 0, 0).state;
@@ -30,6 +31,55 @@ describe('saved Attempt', () => {
     });
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('checks the Workshop preview, the opening and future Omens before offering Continue', () => {
+    const run = attempt();
+    run.game = setTarget(run.game, 0);
+    const shop = run.game.shop!;
+    expect(saveAttempt(run)).toBe(true);
+    expect(loadAttempt()).not.toBeNull();
+    const { challenge } = run.game;
+    for (const field of ['opening', 'upcoming'] as const) {
+      const original = challenge[field];
+      saveAttempt({ ...run, game: { ...run.game, challenge: { ...challenge, [field]: { ...original, locked: null } } } });
+      expect(loadAttempt()).toBeNull();
+    }
+    shop.visit!.restocks = -1;
+    saveAttempt(run);
+    expect(loadAttempt()).toBeNull();
+    shop.visit!.restocks = 0;
+    challenge.schedule[1] = 'unknown' as never;
+    saveAttempt(run);
+    expect(loadAttempt()).toBeNull();
+  });
+
+  it('keeps the game when the previous Measure lost its list of purchases', () => {
+    const run = attempt();
+    observe(run.playlog, run.game);
+    run.game = setTarget(run.game, 0);
+    observe(run.playlog, run.game);
+    Reflect.deleteProperty(run.playlog.measures[0], 'bought');
+    saveAttempt(run);
+    expect(loadAttempt()?.playlog.measures[0].bought).toEqual([]);
+  });
+
+  it('keeps a cached store through a read failure and recognizes a recovered save', () => {
+    const key = 'test-checkpoint';
+    storage.set(key, 'before');
+    expect(changedElsewhere(key)).toBe(true);
+    const slot = new AttemptSlot();
+    saveAttempt(attempt());
+    const read = vi.spyOn(localStorage, 'getItem');
+    read.mockImplementationOnce(() => { throw Error('unavailable'); });
+    expect(changedElsewhere(key)).toBe(false);
+    read.mockImplementationOnce(() => { throw Error('unavailable'); });
+    expect(slot.open()).toBeNull();
+    expect(slot.changed()).toBe(true);
+    expect(slot.save(null)).toBe(false);
+    expect(loadAttempt()).not.toBeNull();
+    storage.delete(key);
+    expect(changedElsewhere(key)).toBe(true);
+  });
 
   it('remembers Workshop rooms already earned in this Attempt for the victory recap', () => {
     const run = attempt();
@@ -312,6 +362,66 @@ describe('saved Attempt', () => {
       storage.set(key, JSON.stringify(data));
       expect(loadAttempt()).toEqual({ ...run, bestActions: [record] });
     }
+  });
+
+  it('keeps the newer tab’s checkpoint on autosave, Abandon and a stale ending', () => {
+    const first = new AttemptSlot();
+    const other = new AttemptSlot();
+    expect(first.open()).toBeNull();
+    const run = attempt();
+    expect(first.save(run)).toBe(true);
+    expect(other.open()).toEqual(run);
+    const later = { ...run, game: placeStone(run.game, 0, 1).state, actionCount: 2 };
+    expect(other.save(later)).toBe(true);
+    expect(loadAttempt()).toEqual(later);
+    expect(first.changed()).toBe(true);
+    expect(first.save(run)).toBe(false);
+    expect(first.save(null)).toBe(false);
+    expect(first.abandon()).toBe(true);
+    expect(first.save({ ...run, game: { ...run.game, phase: 'defeat' } })).toBe(false);
+    expect(loadAttempt()).toEqual(later);
+    expect(other.save(null)).toBe(true);
+    expect(first.save(run)).toBe(false);
+    expect(loadAttempt()).toBeNull();
+    expect(first.open()).toBeNull();
+    expect(first.save(run)).toBe(true);
+  });
+
+  it('can retry a refused write, but never overwrites a save it could not read', () => {
+    const tab = new AttemptSlot();
+    const run = attempt();
+    const actual = localStorage;
+    saveAttempt(run);
+    vi.stubGlobal('localStorage', undefined);
+    expect(tab.open()).toBeNull();
+    expect(tab.abandon()).toBe(true);
+    vi.stubGlobal('localStorage', actual);
+    expect(tab.save(null)).toBe(false);
+    expect(tab.open()).toEqual(run);
+    vi.stubGlobal('localStorage', undefined);
+    expect(tab.save({ ...run, purchases: 1 })).toBe(false);
+    expect(tab.abandon()).toBe(false);
+    vi.stubGlobal('localStorage', actual);
+    expect(tab.save({ ...run, purchases: 1 })).toBe(true);
+    expect(loadAttempt()?.purchases).toBe(1);
+  });
+
+  it('keeps playing after a record score even if its replay exceeds the quota', () => {
+    const tab = new AttemptSlot();
+    tab.open();
+    const { result, record } = simpleMill();
+    const run = { ...attempt(), game: result.state };
+    const actual = localStorage;
+    vi.stubGlobal('localStorage', { ...actual, setItem(key: string, text: string) {
+      if (text.includes('"beats"')) throw Error('quota');
+      actual.setItem(key, text);
+    } });
+    expect(tab.save({ ...run, bestActions: [record], lastAction: record })).toBe(true);
+    expect(loadAttempt()).toEqual(run);
+    expect(tab.changed()).toBe(false);
+    vi.stubGlobal('localStorage', actual);
+    expect(tab.save({ ...run, bestActions: [record], lastAction: record })).toBe(true);
+    expect(loadAttempt()?.lastAction).toEqual(record);
   });
 
   it('clears abandoned and finished runs', () => {

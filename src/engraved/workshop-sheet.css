@@ -942,6 +942,9 @@
       letter-spacing: calc(0.4 * var(--pu));
       color: var(--print);
     }
+    /* Release the caption’s width altogether for seven or more digits.
+       A hidden caption would still extend the purse over Restock. */
+    :root.edition-engraved .den[data-theme="lab"] .den-purse[data-large-sum] p span { display: none; }
     /* The slip after a purchase: a note in the same paper as his speech. */
     :root.edition-engraved .den[data-theme="lab"] .sale-slip {
       padding: calc(2.6 * var(--pu)) calc(7 * var(--pu)) calc(2.8 * var(--pu));

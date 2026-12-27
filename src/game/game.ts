@@ -209,6 +209,7 @@ export function createRun(seed: number, options: RunOptions = {}): GameState {
   };
   if (options.keepsakes === false || degree >= 16) return beginRound(state);
   const startingRelic = drawKeepsake(normalized, options.pool);
+  if (!startingRelic) return beginRound(state);
   const granted = grantRelic({ ...state, startingRelic }, startingRelic);
   // Put the stone transformed by the relic into the first hand. Keep the bag's RNG stream intact.
   const reserved = granted.bag.filter((stone, i) =>
@@ -251,13 +252,18 @@ export const KEEPSAKES: readonly RelicId[] = [
   'the-inverted-world', 'the-great-transmutation', 'the-pelican',
 ];
 
-export function drawKeepsake(seed: number, open?: Pool): RelicId {
+export function drawKeepsake(seed: number): RelicId;
+export function drawKeepsake(seed: number, open?: Pool): RelicId | undefined;
+export function drawKeepsake(seed: number, open?: Pool): RelicId | undefined {
   const roll = nextInt(streamOf(seed >>> 0, KEEPSAKE_STREAM), 100);
   const rarity = roll.value < 65 ? 'uncommon' : roll.value < 95 ? 'rare' : 'legendary';
   const quiet = BALANCE.quietKeepsakes ?? [];
   const rows = KEEPSAKES.filter(id => RELIC_DEFS[id].rarity === rarity && !quiet.includes(id))
     .map(id => ({ id, weight: 1, open: Number(!open || open.relics.includes(id)) }));
-  return drawOpen(roll.rng, rows).item.id;
+  if (rows.some(row => row.open)) return drawOpen(roll.rng, rows).item.id;
+  // A restricted cabinet can lack a whole tier or even every keepsake.
+  const others = KEEPSAKES.filter(id => !quiet.includes(id) && (!open || open.relics.includes(id)));
+  return others.length ? others[nextInt(roll.rng, others.length).value] : undefined;
 }
 
 /* ───────────── the Measure's challenge ───────────── */
@@ -4518,7 +4524,7 @@ function scoreQuery(
     placedStoneId: action === 'place' ? actorId : null,
     engravings: state.engravings,
     mastery: state.mastery,
-    breakthroughs: progressOf(state).breakthroughs,
+    breakthroughs: formationLevels(state.progress?.breakthroughs, 0),
     spectrumAwarded: state.spectrumAwarded,
     spectrumMills: state.spectrumMills,
     reflectionAwarded: state.reflectionAwarded,

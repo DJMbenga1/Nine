@@ -11,7 +11,7 @@ import {
 } from './game/defs';
 import { isInstrumentAvailable } from './game/instruments';
 import { relicNatureGift } from './game/relics';
-import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, Pool, RelicId, Shop, Stone } from './game/types';
+import type { FormationId, FormationProgress, GameState, InkMark, IntrinsicId, MeasureChallenge, Pool, RelicId, Shop, Stone } from './game/types';
 import type { Playlog } from './playlog';
 import { totalOf, type Reckoned } from './reckoning';
 
@@ -40,7 +40,59 @@ export function resumable(game: GameState) {
   return game.phase === 'playing' || game.phase === 'shop';
 }
 
+/**
+ * A running game owns the exact checkpoint it opened or last wrote. Looking at
+ * Continue on the title page must never give a stale game permission to replace
+ * a newer checkpoint. A failed write leaves the previous checkpoint in force.
+ */
+export class AttemptSlot {
+  private expected: string | null | undefined;
+
+  open(): Attempt | null {
+    try {
+      this.expected = storage().getItem(key());
+      return decodeAttempt(this.expected);
+    } catch {
+      this.expected = undefined;
+      return null;
+    }
+  }
+
+  changed(): boolean {
+    try {
+      return storage().getItem(key()) !== (this.expected ?? null);
+    } catch {
+      return false;
+    }
+  }
+
+  /** A game that never made a checkpoint can still be left with storage disabled. */
+  abandon(): boolean {
+    return this.expected == null || this.changed() || this.save(null);
+  }
+
+  save(attempt: Attempt | null): boolean {
+    return writeAttempt(attempt, text => {
+      // A failed read on opening cannot establish that the slot is empty.
+      const current = storage().getItem(key());
+      if (current !== (this.expected ?? null)) return false;
+      if (text === null) storage().removeItem(key());
+      else if (text !== current) storage().setItem(key(), text);
+      this.expected = text;
+      return true;
+    });
+  }
+}
+
 export function saveAttempt(attempt: Attempt | null): boolean {
+  return writeAttempt(attempt, text => {
+    if (text === null) storage().removeItem(key());
+    else storage().setItem(key(), text);
+    return true;
+  });
+}
+
+function writeAttempt(attempt: Attempt | null, write: (text: string | null) => boolean): boolean {
   try {
     if (attempt && resumable(attempt.game)) {
       // Reckoning beats contain exact bigint amounts. Keep ordinary numbers and strings unchanged.
@@ -48,15 +100,18 @@ export function saveAttempt(attempt: Attempt | null): boolean {
       const saved = attempt.lastAction && attempt.lastAction === attempt.bestActions?.[0]
         ? { ...attempt, lastAction: 'best' } : attempt;
       const data = JSON.stringify({ version: SAVE_VERSION, attempt: saved }, writePoints);
-      storage().setItem(key(), data);
-    } else {
-      storage().removeItem(key());
+      return write(data);
     }
-    return true;
+    return write(null);
   } catch {
     // If an extra receipt exceeds the storage quota, keep the playable save.
-    if (attempt?.lastAction && attempt.lastAction !== attempt.bestActions?.[0]) {
-      return saveAttempt({ ...attempt, lastAction: undefined });
+    if (!attempt || !resumable(attempt.game)) return false;
+    if (attempt.lastAction && attempt.lastAction !== attempt.bestActions?.[0]) {
+      return writeAttempt({ ...attempt, lastAction: undefined }, write);
+    }
+    if (attempt.bestActions?.length) {
+      // A record score often is the last action. Drop replays before losing a whole turn.
+      return writeAttempt({ ...attempt, lastAction: undefined, bestActions: undefined }, write);
     }
     return false;
   }
@@ -129,14 +184,16 @@ function validShop(shop: Shop | null): boolean {
   const wares = { stock: shop.stock, stone: shop.stones, relic: shop.relics, service: shop.services,
     engraving: shop.engravings, mastery: shop.mastery };
   return Object.values(wares).every(Array.isArray)
-    && shop.stock.every(item => validStone(item.stone) && Number.isInteger(item.price))
+    && shop.stock.every(item => validStone(item.stone) && Number.isSafeInteger(item.price) && item.price >= 0)
     && shop.stones.every(item => SAVED_STONE_TYPES.includes(item.type))
     && shop.relics.every(item => RELIC_IDS.includes(item.id))
     && (!shop.bonus || shop.bonus.every(item => RELIC_IDS.includes(item.id)))
     && shop.services.every(item => SERVICE_IDS.includes(item.id))
     && shop.engravings.every(item => Object.hasOwn(ENGRAVING_DEFS, item.id))
-    && shop.mastery.every(item => FORMATION_IDS.includes(item.id))
-    && (!shop.visit || Array.isArray(shop.visit.served))
+    && shop.mastery.every(item => FORMATION_IDS.includes(item.id)
+      && (item.type === undefined || ['study', 'advanced', 'breakthrough'].includes(item.type)))
+    && (!shop.visit || (Array.isArray(shop.visit.served) && shop.visit.served.every(id => SERVICE_IDS.includes(id))
+      && Number.isSafeInteger(shop.visit.restocks) && shop.visit.restocks >= 0))
     && (!shop.bays || shop.bays.every(({ kind, offer }) =>
       Object.hasOwn(wares, kind) && Number.isInteger(offer) && !!wares[kind][offer]));
 }
@@ -187,12 +244,28 @@ function validScribe({ board, instrument, strip }: GameState): boolean {
   return marks(instrument.ink) && marks(instrument.written)
     && (instrument.strokes === undefined || Number.isInteger(instrument.strokes))
     && (strip === undefined || (Array.isArray(strip.marks) && marks(strip.marks) && Array.isArray(strip.chosen)
-      && strip.chosen.length <= 3 && strip.chosen.every(i => !!strip.marks[i])));
+      && strip.chosen.length <= 3 && new Set(strip.chosen).size === strip.chosen.length
+      && strip.chosen.every(i => Number.isInteger(i) && !!strip.marks[i])));
+}
+
+// The Workshop paints the upcoming Measure on load. Last Rites can bring back
+// the opening one, so they must be as readable as the Measure on the table.
+function validMeasure(measure: MeasureChallenge, board: GameState['boardId']): boolean {
+  return [measure.omens, measure.afflictions, measure.sealed, measure.severed, measure.dormant,
+    measure.bound, measure.insulated, measure.fracture, measure.seals, measure.unstable, measure.stained,
+    measure.locked, measure.discord, measure.alternating, measure.cracked, measure.vanished].every(Array.isArray)
+    && measure.omens.every(id => Object.hasOwn(OMEN_DEFS, id))
+    && (measure.figure === undefined || (Array.isArray(measure.figure) && measure.figure.length === 4
+      && measure.figure.every(line => Number.isInteger(line) && !!boardOf(board).mills[line])));
 }
 
 export function loadAttempt(): Attempt | null {
+  try { return decodeAttempt(storage().getItem(key())); } catch { return null; }
+}
+
+function decodeAttempt(text: string | null): Attempt | null {
   try {
-    const data = JSON.parse(storage().getItem(key()) ?? 'null', readPoints);
+    const data = JSON.parse(text ?? 'null', readPoints);
     if (!Number.isInteger(data?.version) || data.version < 1 || data.version > SAVE_VERSION) return null;
     if (data.version === 1) migrateFormations(data.attempt);
     const saved: Attempt = data.attempt;
@@ -206,16 +279,16 @@ export function loadAttempt(): Attempt | null {
       || typeof saved.chainHeld !== 'boolean' || !Array.isArray(game.challenge.schedule)
       || !measure || !game.memory || !game.instrument || !game.mastery
       || ![game.actions, game.money, game.nextStoneId].every(Number.isInteger)
-      || ![measure.omens, measure.afflictions, measure.sealed, measure.severed, measure.dormant,
-        measure.bound, measure.insulated, measure.fracture, measure.seals, measure.unstable, measure.stained,
-        measure.locked, measure.discord, measure.alternating, measure.cracked, measure.vanished,
-        game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
+      || ![game.challenge.revealed, game.challenge.overcome, game.memory.tenure].every(Array.isArray)
       || (playlog.newRooms !== undefined && !Array.isArray(playlog.newRooms))
-      || (playlog.finds !== undefined && !Number.isInteger(playlog.finds))
+      || (playlog.finds !== undefined && (!Number.isInteger(playlog.finds) || playlog.finds < 0))
       || (game.challenge.second !== undefined && !Object.hasOwn(OMEN_DEFS, game.challenge.second))
-      || !measure.omens.every(id => Object.hasOwn(OMEN_DEFS, id))
-      || (measure.figure !== undefined && !(Array.isArray(measure.figure) && measure.figure.length === 4
-        && measure.figure.every(line => !!boardOf(game.boardId).mills[line])))
+      || !game.challenge.schedule.every(id => id === null || Object.hasOwn(OMEN_DEFS, id))
+      || !Object.values(game.challenge.endlessSchedule ?? {}).every(ids =>
+        Array.isArray(ids) && ids.every(id => Object.hasOwn(OMEN_DEFS, id)))
+      || !validMeasure(measure, game.boardId)
+      || (game.challenge.opening != null && !validMeasure(game.challenge.opening, game.boardId))
+      || (game.challenge.upcoming != null && !validMeasure(game.challenge.upcoming, game.boardId))
       || ![game.scoreExact, game.targetExact, game.runExact].every(exact)
       || ![game.board, game.hand, game.bag, game.ashes, game.discard, game.engravings, game.relics,
         game.completedMills, game.scoredLines, playlog.measures].every(Array.isArray)
@@ -231,6 +304,11 @@ export function loadAttempt(): Attempt | null {
     if (!stones.every(validStone)) return null;
     const ids = stones.filter(stone => !stone.spectral).map(stone => stone.id);
     if (new Set(ids).size !== ids.length) return null;
+    // Missing optional playtest notes must not break the next purchase or the closing record.
+    for (const entry of playlog.measures) {
+      if (!Array.isArray(entry.bought)) entry.bought = [];
+      if (!Array.isArray(entry.fired)) entry.fired = [];
+    }
     if (data.version < 3) migratePractice(game, 'linked', 4);
     if (data.version < 4) {
       migratePractice(game, 'spectrum', 3);

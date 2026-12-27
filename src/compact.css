@@ -198,7 +198,7 @@
     #world .den .stand { margin: 0 8px; gap: 7px; padding: 0 3px; flex: 1 0 auto; }
     #world .den .stand .notice-line { padding: 3px 8px; min-height: 0; row-gap: 3px; }
     #world .den .notice-line b { font-size: 17px; line-height: 1.05; }
-    #world .den .notice-head i { font-size: 13px; }
+    #world .den .notice-head i { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
     #world .den .notice-summary { min-height: 0; }
     #world .den .wares { --art: clamp(50px, 9dvh, 84px); gap: 9px; }
     #world .den .wares .ware { min-height: 0; padding: 0; }
@@ -257,7 +257,8 @@
       position: absolute;
       top: 42px;
       left: 100px;
-      max-height: 42px;
+      max-height: 39px;
+      transform: none;
       overflow: auto;
       pointer-events: auto;
       max-width: calc(100% - 120px);
@@ -272,9 +273,44 @@
     #world .den .till .den-purse svg { height: 34px; }
   }
 
+  /* Keep the slip in the space beside the Shopkeeper, clear of Rules and the
+     first row of offers. A longer line can be scrolled without moving the stand. */
+  @media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
+    :root:not(.edition-engraved) #world .den .speech, #world .den.staged .speech {
+      max-width: min(41vw, 360px);
+      width: fit-content;
+      line-height: 1.06;
+      font-size: 18px;
+      padding: 7px 14px;
+      max-height: calc(.9 * var(--trader-h) - 20px);
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+  }
+  @media (min-width: 660px) and (max-width: 879px) and (min-height: 561px),
+         (min-width: 880px) and (max-width: 1060px) and (min-height: 561px) and (aspect-ratio < 5/4) {
+    #world .den { --trader-h: 144px; --room: 166px; }
+    #world .den .trader { margin-left: max(8vw, calc(50% - 230px)); }
+    #world .den .speech {
+      right: max(4vw, calc(50% - 260px));
+      max-width: min(57vw, 398px);
+      max-height: 108px;
+      overflow-y: auto;
+      pointer-events: auto;
+      font-size: 18px;
+      padding: 7px 14px;
+    }
+  }
+
   @media (max-width: 659px) {
     #world .den .trader { --trader-h: 110px; width: 92px; margin: 0 0 0 6vw; }
-    #world .den .speech { max-width: 60%; width: auto; font-size: 18px; padding: 6px; }
+    #world .den .speech {
+      max-width: 60%; width: auto; font-size: 17px; line-height: 1.04; padding: 6px 10px;
+      max-height: 102px; overflow-y: auto; pointer-events: auto;
+    }
+    @supports (top: anchor(--trader top)) {
+      #world .den .speech { top: calc(anchor(--trader top) + 4px); }
+    }
     /* A lamp, or a stone in hand, makes the row too wide for a phone. */
     #world .den .den-tools { flex-wrap: wrap; justify-content: center; gap: 4px; }
     #world .den .den-tools .tool { padding: 3px clamp(4px, 1.5vw, 8px); font-size: 14px; gap: 3px; min-height: 36px; }

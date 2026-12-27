@@ -68,7 +68,7 @@ describe('after the Ninth', () => {
 
   it('forgets the rooms once their medals are laid out, so a loss Beyond the Ninth does not show them again', () => {
     const laid = main.slice(main.indexOf('function showRewards()'), main.indexOf('function advanceFinale()'));
-    expect(laid).toContain('for (const deed of [...ladder.unseen]) markSeen(ladder, deed);');
+    expect(laid).toContain('markSeen(ladder, ...ladder.unseen);');
     expect(main).toContain('ladderFinale([...ladder.unseen], roomsIn(ladder.unseen))');
   });
 

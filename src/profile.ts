@@ -49,8 +49,13 @@ function parsed(key: string): unknown {
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
-const findsOf = (value: unknown): FindKey[] => FINDS.map(find => find.key).filter(key => strings(value).includes(key));
-const deedsOf = (value: unknown): Deed[] => DEEDS.filter(id => strings(value).includes(id));
+const findKeys = FINDS.map(find => find.key);
+function knownKeys<T extends string>(keys: readonly T[], value: unknown): T[] {
+  const saved = new Set(strings(value));
+  return keys.filter(key => saved.has(key));
+}
+const findsOf = (value: unknown) => knownKeys(findKeys, value);
+const deedsOf = (value: unknown) => knownKeys(DEEDS, value);
 const isRoom = (id: string): id is RoomKey => id.startsWith('room:');
 export const roomKey = (room: string): RoomKey => `room:${room}`;
 const union = <T>(a: readonly T[], b: readonly T[]): T[] => [...new Set([...a, ...b])];
@@ -276,8 +281,10 @@ export function oweRooms(ladder: Ladder, rooms: readonly string[]): void {
   } catch { /* They stay with this window. */ }
 }
 
-export function markSeen(ladder: Ladder, id: Unseen): void {
-  if (ladder.unseen.delete(id)) keepLadder(ladder, [id]);
+/** All the medals laid out together take one write, including the mark that they were seen. */
+export function markSeen(ladder: Ladder, ...ids: Unseen[]): void {
+  const shown = ids.filter(id => ladder.unseen.delete(id));
+  if (shown.length) keepLadder(ladder, shown);
 }
 
 /** What is open, or undefined when everything is. */

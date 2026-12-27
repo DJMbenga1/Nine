@@ -1,0 +1,69 @@
+// Run against Vite with Playwright and Chromium. Both editions share one browser profile.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const base = process.env.NINEFOLD_URL || 'http://localhost:5173/';
+const act = (page, name) => page.locator(`[data-act="${name}"]:visible`).first().evaluate(el => el.click());
+const saved = page => page.evaluate(() => {
+  const key = Object.keys(localStorage).find(name => name.startsWith('ninefold-attempt-'));
+  return key && JSON.parse(localStorage.getItem(key)).attempt;
+});
+
+async function check(browser) {
+  const context = await browser.newContext();
+  const errors = [];
+  const dialogs = [];
+  let replace = false;
+  async function open(edition) {
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      if (replace) await dialog.accept();
+      else await dialog.dismiss();
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem('ninefold-opened', '1');
+      localStorage.setItem('ninefold-settings', JSON.stringify({ still: true, music: 0, effects: 0, tempo: 'immediate' }));
+    });
+    await page.goto(new URL(edition + '.html?debug=1', base).href);
+    await page.waitForFunction(() => window.__ninefold);
+    return page;
+  }
+
+  const first = await open('engraved');
+  await act(first, 'new-run');
+  await act(first, 'begin-chosen');
+  await act(first, 'begin-run');
+  const second = await open('painted');
+  await act(second, 'continue-attempt');
+  const edit = (page, amount) => page.evaluate(money => {
+    window.__ninefold.adopt(game => ({ ...game, money }));
+  }, amount);
+  await edit(first, 123);
+  await edit(second, 456);
+  assert.equal((await saved(second)).game.money, 123);
+  assert.equal(dialogs.length, 1);
+  assert.match(dialogs[0], /autosave/);
+  await second.keyboard.press('Escape');
+  await act(second, 'save-quit');
+  assert.match(dialogs[1], /Replace/);
+  assert.equal((await saved(second)).game.money, 123);
+  replace = true;
+  await act(second, 'save-quit');
+  assert.equal((await saved(first)).game.money, 456);
+  await first.keyboard.press('Escape');
+  await act(first, 'menu-leave');
+  await act(first, 'menu-leave-confirm');
+  assert.equal((await saved(first)).game.money, 456);
+  await act(first, 'continue-attempt');
+  assert.equal(await first.evaluate(() => window.__ninefold.game().money), 456);
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log('Both editions protected newer saves, confirmed replacement and resumed the chosen game.');
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try { await check(browser); } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

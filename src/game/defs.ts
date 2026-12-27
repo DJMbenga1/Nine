@@ -1132,7 +1132,9 @@ export function nextBreakthrough(tier: number): BreakthroughDef | null {
 }
 
 export function emptyFormationLevels(level: number): FormationLevels {
-  return Object.fromEntries(FORMATION_IDS.map((id) => [id, level])) as FormationLevels;
+  const levels = {} as FormationLevels;
+  for (const id of FORMATION_IDS) levels[id] = level;
+  return levels;
 }
 
 /**

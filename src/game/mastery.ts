@@ -75,7 +75,8 @@ export function practiceNeeded(id: FormationId): number {
 
 /** The breakthrough tier a formation holds: 0 to 3. */
 export function breakthroughTier(state: Pick<GameState, 'progress' | 'mastery'>, id: FormationId): number {
-  return Math.max(0, Math.min(BREAKTHROUGHS.length, progressOf(state).breakthroughs[id]));
+  const tier = state.progress?.breakthroughs?.[id];
+  return Number.isFinite(tier) ? Math.max(0, Math.min(BREAKTHROUGHS.length, tier!)) : 0;
 }
 
 /** Normal bonus per line or award for both the Workshop card and receipt.
@@ -102,8 +103,8 @@ export function breakthroughFactors(state: Pick<GameState, 'progress' | 'mastery
 export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>, id: FormationId): BreakthroughDef | null {
   const next = nextBreakthrough(breakthroughTier(state, id));
   if (!next) return null;
-  const level = formationLevels(state.mastery, 1)[id];
-  return level >= next.level ? next : null;
+  const level = state.mastery?.[id];
+  return (Number.isFinite(level) ? level : 1) >= next.level ? next : null;
 }
 
 /** The formations an action completed, with the practice each earns. See the module's note. */

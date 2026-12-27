@@ -8028,7 +8028,7 @@ function tillMarkup(model: Model): string {
   // The Magus counts your purse on a row of drums.
   const drums = String(Math.max(0, model.money)).padStart(3, '0').split('').map((digit) => `<b>${digit}</b>`).join('');
   return `<div class="till">
-      <div class="den-purse${model.money >= 1000 ? ' wide' : ''}" id="den-purse">${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
+      <div class="den-purse${model.money >= 1000 ? ' wide' : ''}" id="den-purse" ${model.money >= 1_000_000 ? 'data-large-sum' : ''}>${coinStack(model.money, 11)}<p><b>$${model.money}</b><span>in your purse</span></p><span class="purse-drums" aria-hidden="true"><i>Purse</i>${drums}</span></div>
       ${model.fires ? nineLamp(model.fires) : ''}
       <div class="till-keys">
         ${restockMarkup(model)}

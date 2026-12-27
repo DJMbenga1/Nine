@@ -234,15 +234,27 @@ function natureRows(rarity: Rarity, open?: readonly IntrinsicId[]) {
   return TYPE_WEIGHTS[rarity].map((row) => ({ ...row, open: !open || open.includes(row.id) ? row.weight : 0 }));
 }
 
+// Older or restricted pools may have no stone of the rolled rarity. Reuse
+// the same roll among open tiers, keeping the color and subsequent draws fixed.
+function natureTier<T extends { rarity: Rarity; weight: number }>(rng: Rng, rows: readonly T[], open?: readonly IntrinsicId[]) {
+  const first = drawOpen(rng, rows);
+  if (!open || openNatures(first.item.rarity, open).length) return first;
+  return drawOpen(rng, rows.map(row => ({
+    ...row, open: openNatures(row.rarity, open).length ? row.weight : 0,
+  })));
+}
+
 /** A starting stone's nature, rolled at the rarities of the balance in play (out of 1000 in the default). */
 export function rollIntrinsic(rng: Rng, open?: readonly IntrinsicId[]): { rng: Rng; intrinsic: IntrinsicId; rarity: Rarity } {
-  const rarity = drawOpen(rng, BALANCE.startingNatures);
+  if (open?.length === 0) open = ['stone'];
+  const rarity = natureTier(rng, BALANCE.startingNatures, open);
   const picked = drawOpen(rarity.rng, natureRows(rarity.item.rarity, open));
   return { rng: picked.rng, rarity: rarity.item.rarity, intrinsic: picked.item.id };
 }
 
 export function rollStockStone(rng: Rng, id: string, round = 1, open?: readonly IntrinsicId[]): { rng: Rng; stone: Stone; price: number } {
-  const rarity = drawOpen(rng, stockOfferWeights(round));
+  if (open?.length === 0) open = ['stone'];
+  const rarity = natureTier(rng, stockOfferWeights(round), open);
   const picked = drawOpen(rarity.rng, natureRows(rarity.item.rarity, open));
   const color = rollShopColor(picked.rng);
   return {

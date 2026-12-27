@@ -72,8 +72,16 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) 
   }
 
   function reject() {
-    if (active) writeJson(stateFile, { rejected: active.built });
+    const failed = active;
     active = null;
+    if (failed) recordLaunch({ rejected: failed.built });
+  }
+
+  // Failure to write bookkeeping must not prevent the bundled game from
+  // opening or close a version which has already drawn successfully.
+  function recordLaunch(state) {
+    try { writeJson(stateFile, state); }
+    catch (error) { console.warn('Could not save update status:', error.message); }
   }
 
   /** Choose the version to open. Call it only while no page is open. */
@@ -96,7 +104,7 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) 
 
   /** The game started: this version is good. */
   function confirm() {
-    if (active) writeJson(stateFile, {});
+    if (active) recordLaunch({});
   }
 
   async function get(name, query) {
@@ -116,10 +124,12 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true }) 
     if (!shipped) return 'current';
     const manifest = JSON.parse((await get(MANIFEST, Date.now())).toString('utf8'));
     if (!validManifest(manifest)) throw Error('Unreadable update');
-    if (manifest.built <= Math.max(shipped.built, active?.built ?? 0)) return 'current';
-    if (readJson(stateFile)?.rejected === manifest.built) return 'current';
+    const running = active?.built ?? shipped.built;
+    // A stale Pages response must never downgrade a newer, verified download.
+    const waiting = ready();
+    if (waiting && waiting.built > running && waiting.built >= manifest.built) return 'ready';
+    if (manifest.built <= running || readJson(stateFile)?.rejected === manifest.built) return 'current';
     if (manifest.shell > SHELL) return 'app';
-    if (ready()?.built === manifest.built) return 'ready';
     fs.mkdirSync(files, { recursive: true });
     for (const [name, hash] of Object.entries(manifest.files)) {
       const file = locate(manifest, name);

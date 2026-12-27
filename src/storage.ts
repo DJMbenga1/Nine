@@ -26,8 +26,9 @@ const seen = new Map<string, string | null>();
  */
 export function changedElsewhere(key: string): boolean {
   if (seen.has(key) && typeof window !== 'undefined' && window.ninefoldStorage) return false;
-  let text: string | null = null;
-  try { text = storage().getItem(key); } catch { /* Nothing can be read, so what is in memory stands. */ }
+  let text: string | null;
+  // A failed read is not evidence of deletion. Keep the cached copy and retry next time.
+  try { text = storage().getItem(key); } catch { return false; }
   if (seen.has(key) && seen.get(key) === text) return false;
   seen.set(key, text);
   return true;
