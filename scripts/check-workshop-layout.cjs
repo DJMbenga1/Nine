@@ -34,6 +34,19 @@ async function check(browser, edition) {
   await page.locator('.den .notice-more').waitFor();
   await page.evaluate(() => document.fonts.ready);
 
+  // The rules can cover the selected purchase. Shortcuts must stay on the
+  // page being read, including after moving focus with the keyboard.
+  const rules = page.locator('.den .notice-more');
+  await rules.evaluate(button => button.click());
+  assert.equal(await rules.getAttribute('aria-expanded'), 'true');
+  const purchase = page.locator('#ware-detail .ware-buy[data-act="buy-ware"]');
+  await purchase.evaluate(button => button.addEventListener('click', () => { window.boughtBehindRules = true; }));
+  await page.keyboard.press('b');
+  assert.equal(await page.evaluate(() => !!window.boughtBehindRules), false);
+  assert.equal(await rules.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await rules.getAttribute('aria-expanded'), 'false');
+
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(250); // allow the responsive Workshop to remount

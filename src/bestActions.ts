@@ -16,6 +16,9 @@ export interface BestAction extends Reckoned {
 const KEY = 'ninefold-best-actions-v1';
 export const BEST_KEPT = 9;
 let best: BestAction[] | null = null;
+// Entries storage refused belong to this tab. Re-read the rest of the
+// table when another tab writes, keeping just these extra entries.
+let pending: BestAction[] = [];
 
 const more = (one: BestAction, two: BestAction) => {
   const by = BigInt(two.total) - BigInt(one.total);
@@ -31,26 +34,46 @@ function valid(record: BestAction): boolean {
   }
 }
 
+function refresh(): boolean {
+  let text: string | null;
+  try { text = storage().getItem(KEY); } catch { return false; }
+  let saved: unknown;
+  try { saved = JSON.parse(text ?? 'null', readPoints); } catch { saved = []; }
+  const records = Array.isArray(saved) ? saved.filter(valid) : [];
+  best = [...records, ...pending].sort(more).slice(0, BEST_KEPT);
+  pending = pending.filter(entry => best!.includes(entry));
+  return true;
+}
+
 export function bestActions(): readonly BestAction[] {
-  if (!changedElsewhere(KEY) && best) return best;
-  best = [];
-  try {
-    const saved = JSON.parse(storage().getItem(KEY) ?? 'null', readPoints);
-    if (Array.isArray(saved)) best = saved.filter(valid).sort(more).slice(0, BEST_KEPT);
-  } catch { /* Without storage they last while the game is open. */ }
-  return best;
+  if (changedElsewhere(KEY) || !best) refresh();
+  return best ?? pending;
 }
 
 /** Keep an action if it is among the nine best. True when it was kept. */
 export function noteAction(record: Reckoned, boardId: BoardId): boolean {
-  const kept = bestActions();
   if (BigInt(record.total) <= 0n) return false;
-  if (kept.length >= BEST_KEPT && BigInt(record.total) <= BigInt(kept[kept.length - 1].total)) return false;
-  best = [...kept, { ...record, boardId }].sort(more).slice(0, BEST_KEPT);
-  try {
-    keepStored(KEY, JSON.stringify(best, writePoints));
-  } catch { /* As above. */ }
-  return true;
+  const kept = bestActions();
+  const qualifies = (list: readonly BestAction[]) => list.length < BEST_KEPT ||
+    BigInt(record.total) > BigInt(list[list.length - 1].total);
+  if (!pending.length && !qualifies(kept)) return false;
+
+  // Never overwrite a table we couldn't read, even if writes still work.
+  const readable = refresh();
+  const current = best ?? pending;
+  const added = qualifies(current);
+  if (added) {
+    const entry = { ...record, boardId };
+    best = [...current, entry].sort(more).slice(0, BEST_KEPT);
+    pending = [...pending, entry].filter(item => best!.includes(item));
+  }
+  if (readable && pending.length) {
+    try {
+      keepStored(KEY, JSON.stringify(best, writePoints));
+      pending = [];
+    } catch { /* Retry alongside a later result. */ }
+  }
+  return added;
 }
 
 /** For tests: read storage again. */

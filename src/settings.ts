@@ -47,9 +47,9 @@ function oldTempo(): Tempo {
 
 const unit = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);
 
-export function loadSettings(): Settings {
+function decodeSettings(text: string | null): Settings {
   try {
-    const raw = JSON.parse(storage().getItem(KEY) ?? '{}') as Partial<Settings>;
+    const raw = JSON.parse(text ?? '{}') as Partial<Settings>;
     return {
       music: unit(raw.music, DEFAULT_SETTINGS.music),
       effects: unit(raw.effects, DEFAULT_SETTINGS.effects),
@@ -63,12 +63,22 @@ export function loadSettings(): Settings {
   }
 }
 
-/** Only what was changed is written, so a choice made in another tab stands. */
-export function saveSettings(change: Partial<Settings>): void {
+export function loadSettings(): Settings {
+  try { return decodeSettings(storage().getItem(KEY)); }
+  catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+/** Only merge a change after reading the current preferences successfully.
+ * A failed read must never turn unrelated preferences back to defaults. */
+export function saveSettings(change: Partial<Settings>): boolean {
   try {
-    storage().setItem(KEY, JSON.stringify({ ...loadSettings(), ...change }));
+    const store = storage();
+    const current = decodeSettings(store.getItem(KEY));
+    store.setItem(KEY, JSON.stringify({ ...current, ...change }));
+    return true;
   } catch {
-    // Private windows may refuse storage; the choice still holds for this visit.
+    // Private windows may refuse storage. The choice still holds for this visit.
+    return false;
   }
 }
 
