@@ -58,7 +58,7 @@ function setup(t) {
   };
   const directory = path.join(dir, 'updates');
   return { site, version, directory,
-    launch: () => createUpdates({ root, directory, fetch, site: 'https://test/' }),
+    launch: (options = {}) => createUpdates({ root, directory, fetch, site: 'https://test/', ...options }),
     steam: () => createUpdates({ root, directory, fetch, site: 'https://test/', enabled: false }) };
 }
 const text = (updates, name) => readFileSync(updates.file(name), 'utf8');
@@ -84,6 +84,38 @@ test('an update fetches only what changed and opens on the next launch', async t
   // An older publication never replaces a newer one.
   site.live = version(1, { 'index.html': 'one' });
   assert.equal(await next.check(), 'current');
+});
+
+test('a stalled body times out once and the next check can recover', async t => {
+  const { launch, version } = setup(t);
+  const next = version(2, { 'index.html': 'two' });
+  let calls = 0;
+  const app = launch({ timeoutMs: 80, fetch: async (url, { signal }) => {
+    calls++;
+    if (calls === 1) return {
+      ok: true,
+      arrayBuffer: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('aborted')))),
+    };
+    return new Response(url.includes('update.json') ? JSON.stringify(next.manifest) : 'two');
+  } });
+  const stalled = app.check();
+  assert.equal(stalled, app.check());
+  await assert.rejects(stalled, /aborted/);
+  assert.equal(calls, 1);
+  assert.equal(await app.check(), 'ready');
+  assert.equal(app.choose().built, 2);
+  assert.equal(text(app, 'index.html'), 'two');
+});
+
+test('unrelated folders do not spoil an update after verification', async t => {
+  const { launch, site, version, directory } = setup(t);
+  const keep = path.join(directory, 'files', 'other');
+  mkdirSync(keep, { recursive: true });
+  writeFileSync(path.join(keep, 'note'), 'keep');
+  site.live = version(2, { 'index.html': 'two' });
+  assert.equal(await launch().check(), 'ready');
+  assert.equal(readFileSync(path.join(keep, 'note'), 'utf8'), 'keep');
+  assert.equal(launch().choose().built, 2);
 });
 
 test('a stale publication cannot replace a newer staged download', async t => {

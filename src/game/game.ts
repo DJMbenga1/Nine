@@ -1593,7 +1593,7 @@ export function buyEngraving(state: GameState, offerIndex: number, pos: number, 
  * case and stay through restocks.
  */
 function gift(state: GameState, rarity: 'common' | 'rare'): GameState {
-  const displayed = [...(state.shop?.relics ?? []), ...(state.shop?.bonus ?? [])].map(o => o.id);
+  const displayed = workshopRelics(state);
   const rows = RELIC_IDS.filter(id => RELIC_DEFS[id].rarity === rarity).map(id => ({
     id, weight: 1, open: Number(!state.relics.includes(id) && !displayed.includes(id) && eligibleRelic(state, id)),
   }));
@@ -1674,7 +1674,8 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
 
   const shop = cloneShop(state.shop);
   shop.services[offerIndex] = { ...offer, sold: true };
-  shop.visit = { ...visitOf(shop), served: [...visitOf(shop).served, offer.id] };
+  const visit = visitOf(state.shop);
+  shop.visit = { ...visit, served: [...visit.served, offer.id] };
   const freeCull = offer.id === 'cull' && state.relics.includes('devils-contract');
   const paid = pay(state, freeCull ? 0 : PRICES[offer.id], !freeCull);
   const affinity = invest(state.affinity, wareTags(state.shop, 'service', offerIndex));
@@ -1753,6 +1754,7 @@ export function buyMastery(state: GameState, offerIndex: number): ActionResult {
 /** Whether Reservation can be used on a ware as things stand. The cull is on the counter every visit. */
 export function canReserve(state: Pick<GameState, 'phase' | 'shop' | 'reservation'>, kind: ShopWareKind | 'bonus', offer: number): boolean {
   if (state.phase !== 'shop' || !state.shop || !state.reservation || state.reservation.used) return false;
+  if (!Number.isInteger(offer) || offer < 0) return false;
   const item = kind === 'bonus' ? state.shop.bonus?.[offer] : wareAt(state.shop, kind, offer)?.offer;
   return !!item && !item.sold && !(kind === 'service' && (item as { id: ServiceId }).id === 'cull');
 }
@@ -1779,10 +1781,20 @@ export function reserveWare(state: GameState, kind: ShopWareKind | 'bonus', offe
   return { ok: true, state: { ...state, shop, reservation: { used: true, held } } };
 }
 
+/** A restock removes a reserved card from the stand, but the Shopkeeper
+ * still has it put aside. Neither the Lamp nor the Cabinet may draw it again.
+ * Outside the Workshop a gift can still release a reservation as usual. */
+function workshopRelics(state: GameState): RelicId[] {
+  const held = state.reservation?.held;
+  const displayed = [...(state.shop?.relics ?? []), ...(state.shop?.bonus ?? [])].map(o => o.id);
+  if (state.phase === 'shop' && held?.kind === 'relic') displayed.push((held.offer as ShopRelicOffer).id);
+  return displayed;
+}
+
 /** His relics that the lamp would find in this Workshop: not owned, not on the stand, and still of use. */
 export function lamplit(state: GameState): RelicId[] {
   if (state.phase !== 'shop' || !state.shop || !state.lamplight || state.lamplight.used) return [];
-  const shown = [...state.shop.relics, ...(state.shop.bonus ?? [])].map(({ id }) => id);
+  const shown = workshopRelics(state);
   return HIS_RELICS.filter(id => !state.relics.includes(id) && !shown.includes(id) && eligibleRelic(state, id));
 }
 
@@ -1971,10 +1983,10 @@ function giveNature(state: GameState, gift: NatureGift): GameState {
 
 /** Recheck after each choice. Several relics can arrive at once and share the same pool. */
 export function pendingNature(state: GameState): NatureGift | undefined {
-  const gift = state.pendingNatures?.[0];
-  if (!gift) return;
-  const count = Math.min(gift.count, natureTargets(state, gift.relic).length);
-  if (count) return { ...gift, count };
+  for (const gift of state.pendingNatures ?? []) {
+    const count = Math.min(gift.count, natureTargets(state, gift.relic).length);
+    if (count) return { ...gift, count };
+  }
 }
 
 export function chooseNature(state: GameState, ids: readonly string[]): GameState {
@@ -1983,7 +1995,9 @@ export function chooseNature(state: GameState, ids: readonly string[]): GameStat
   const chosen = natureTargets(state, gift.relic).filter(stone => ids.includes(stone.id));
   if (chosen.length !== gift.count) return state;
   const next = transformStones(state, gift.nature, chosen);
-  next.pendingNatures = remainingGifts(next, state.pendingNatures!.slice(1));
+  // An older save can have an exhausted gift before the one just claimed.
+  const waiting = remainingGifts(state, state.pendingNatures!);
+  next.pendingNatures = remainingGifts(next, waiting.slice(1));
   return next;
 }
 

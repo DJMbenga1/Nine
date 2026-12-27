@@ -87,7 +87,15 @@ export function freshVisit(): ShopVisit {
 }
 
 export function visitOf(shop: Shop | null | undefined): ShopVisit {
-  return shop?.visit ?? freshVisit();
+  if (shop?.visit) return shop.visit;
+  const visit = freshVisit();
+  // Before visits were saved, only the sold cards recorded these limits.
+  // Carry them forward before restocking discards those cards.
+  if (shop) {
+    visit.studied = shop.mastery.some(item => item.sold && !item.reserved);
+    visit.served = shop.services.filter(item => item.sold && !item.reserved).map(item => item.id);
+  }
+  return visit;
 }
 
 /** Each Butcher splits the original value independently, with the remainder in bag order. */
@@ -307,6 +315,7 @@ export function wareId(shop: Shop, kind: ShopWareKind, offer: number): string | 
 /** The ware at a place in the shop, with a copy of its offer. */
 export function wareAt(shop: Shop, kind: ShopWareKind, offer: number): ReservedWare | null {
   const lists = { stock: shop.stock, relic: shop.relics, stone: shop.stones, service: shop.services, engraving: shop.engravings, mastery: shop.mastery };
+  if (!Object.hasOwn(lists, kind) || !Number.isInteger(offer) || offer < 0) return null;
   const item = lists[kind][offer];
   return item ? { kind, offer: { ...item } } : null;
 }

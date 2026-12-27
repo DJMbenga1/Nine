@@ -58,6 +58,22 @@ async function check(browser) {
   assert.equal((await saved(first)).game.money, 456);
   await act(first, 'continue-attempt');
   assert.equal(await first.evaluate(() => window.__ninefold.game().money), 456);
+  // An older tab may be unable to decode a save from a newer release.
+  // Choosing New Run and then cancelling must preserve the entire file.
+  await first.keyboard.press('Escape');
+  await act(first, 'save-quit');
+  const future = await first.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.startsWith('ninefold-attempt-'));
+    const text = JSON.stringify({ version: 999, attempt: { future: true } });
+    localStorage.setItem(key, text);
+    return { key, text };
+  });
+  replace = false;
+  await act(first, 'new-run');
+  await act(first, 'begin-chosen');
+  await act(first, 'begin-run');
+  assert.match(dialogs.at(-1), /cannot be read/);
+  assert.equal(await first.evaluate(key => localStorage.getItem(key), future.key), future.text);
   assert.deepEqual(errors, []);
   await context.close();
   console.log('Both editions protected newer saves, confirmed replacement and resumed the chosen game.');
