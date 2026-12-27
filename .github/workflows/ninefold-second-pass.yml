@@ -1,0 +1,57 @@
+name: Ninefold second pass
+on:
+  push:
+    branches: [codex/ninefold-second-pass-checks]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, browser, rules]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.suite == 'game'
+        run: |
+          node --test desktop/check.test.cjs
+          npm --prefix concepts/the-first-game test
+          npx vitest run
+          npm run build
+      - if: matrix.suite == 'rules'
+        run: |
+          for check in discards interactions formation-effects sequences; do
+            node_modules/.bin/vite-node scripts/check-$check.ts
+          done
+          node_modules/.bin/vite-node scripts/check-sequences.ts --stacked
+          node_modules/.bin/vite-node scripts/check-sequences.ts --mixed
+      - if: matrix.suite == 'browser'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit --ignore-scripts playwright@1.57.0
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          export NINEFOLD_URL=http://127.0.0.1:5173/
+          export NINEFOLD_ACTIONS=12
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q playwright==1.57.0
+          node_modules/.bin/vite --host 127.0.0.1 --strictPort > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 8 --retry-connrefused -fsS "$NINEFOLD_URL" -o /dev/null
+          failed=0
+          for test in scripts/check-*.cjs; do
+            echo "Running $test"
+            timeout 300 node "$test" || failed=1
+          done
+          NINEFOLD_URL=http://127.0.0.1:5173/painted.html node scripts/check-table-ui.cjs || failed=1
+          "$RUNNER_TEMP/py/bin/python" scripts/check-interruptions.py || failed=1
+          exit "$failed"
