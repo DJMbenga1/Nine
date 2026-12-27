@@ -148,6 +148,15 @@ describe("K122: a stone's tip and the Trickster", () => {
     } as unknown as Model;
   };
 
+  it('keeps the point number at the top of inspection with or without a stone', () => {
+    const model = tableModel({});
+    model.board[1] = { ...plain('ghost'), spectral: true };
+    model.board[2] = { ...plain('chalk'), chalk: true };
+    for (const [pos, numeral] of ['I', 'II', 'III', 'IV'].entries()) {
+      expect(positionTip(model, pos)).toMatch(new RegExp(`^<b>Point ${numeral}</b>`));
+    }
+  });
+
   it('shows when an Omen silences ghost inscriptions unless Sanctuary protects them', () => {
     const model = tableModel({});
     model.board[1] = { ...plain('ghost'), spectral: true, ghostActions: 1, type: 'golden' };
