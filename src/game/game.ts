@@ -53,6 +53,7 @@ import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } f
 import { GEODE, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic, unmask } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { branch, deal, drawOpen, nextInt, shuffle } from './rng';
+import { lessonAllowsDiscard, lessonPlacements, lessonStep } from './lessonSteps';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
 import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
@@ -561,10 +562,12 @@ function springBlocked(state: GameState, stone: Stone, pos: number) {
   return state.memory.springBlocks?.some(block => block.id === stone.id && block.pos === pos);
 }
 
-/** Why the stone in hand may not be placed at `pos` by the color rules, or null. */
-export function placeBlock(state: GameState, handIndex: number, pos: number): EntryBlock | { kind: 'spring'; text: string } | null {
+/** Why the stone in hand may not be placed at `pos`, or null. */
+export function placeBlock(state: GameState, handIndex: number, pos: number): EntryBlock | { kind: 'spring' | 'lesson'; text: string } | null {
   const stone = state.hand[handIndex];
   if (!stone) return null;
+  const marked = lessonPlacements(state, handIndex);
+  if (marked && !marked.includes(pos)) return { kind: 'lesson', text: 'Follow the lesson and place blue stones on the rings.' };
   if (springBlocked(state, stone, pos)) return { kind: 'spring', text: 'The Spring · take another action before returning here.' };
   return entryBlock(entryContext(state), arrival(state, stone, pos), pos);
 }
@@ -643,9 +646,10 @@ export function placementTargets(state: GameState, handIndex?: number): number[]
   const stone = handIndex == null ? null : state.hand[handIndex];
   if (handIndex != null && !stone) return [];
   const ctx = stone ? entryContext(state) : null;
+  const marked = lessonPlacements(state, handIndex);
   const open: number[] = [];
   for (let i = 0; i < state.board.length; i++) {
-    if (state.board[i] || closed.has(i)) continue;
+    if (state.board[i] || closed.has(i) || (marked && !marked.includes(i))) continue;
     if (stone && ctx && (springBlocked(state, stone, i) || entryBlock(ctx, arrival(state, stone, i), i))) continue;
     open.push(i);
   }
@@ -869,7 +873,9 @@ export function previewVanishing(state: GameState, step: ForecastStep, score: Ac
 }
 
 export function moveTargets(state: GameState, from: number): number[] {
-  return moveReach(state, from).filter((pos) => !moveEntryBlock(state, from, pos));
+  const step = lessonStep(state);
+  if (step && (step.kind !== 'move' || step.from !== from)) return [];
+  return moveReach(state, from).filter(pos => (!step || pos === step.to) && !moveEntryBlock(state, from, pos));
 }
 
 /**
@@ -1052,6 +1058,8 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
 
 export function moveStone(state: GameState, from: number, to: number): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
+  const step = lessonStep(state);
+  if (step && (step.kind !== 'move' || step.from !== from || step.to !== to)) return fail(state, 'lesson');
   const free = freeSlide(state, from, to);
   if (state.actions <= 0 && !free) return fail(state, 'no-actions');
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= state.board.length || to < 0 || to >= state.board.length) {
@@ -1107,7 +1115,7 @@ export interface DiscardOptions {
  */
 export function peekReplacements(state: GameState): Stone[] {
   if (state.phase !== 'playing' || state.actions <= 0 || state.bag.length < 2) return [];
-  return curatorPair(state);
+  return lessonAllowsDiscard(state) ? curatorPair(state) : [];
 }
 
 function curatorPair(state: GameState): Stone[] {
@@ -1180,6 +1188,7 @@ function resolveDiscard(state: GameState, handIndex: number, options: DiscardOpt
   // 1. Legality.
   if (state.phase !== 'playing') return fail(state, 'not-playing');
   if (state.actions <= 0) return fail(state, 'no-actions');
+  if (!lessonAllowsDiscard(state)) return fail(state, 'lesson');
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (state.bag.length === 0) return fail(state, 'bag-empty');
   const pick = options.pick ?? 0;
@@ -1196,7 +1205,7 @@ function coversPocketColors(stones: readonly Stone[]): boolean {
 
 export function pocketsReady(state: GameState): boolean {
   return state.phase === 'playing' && state.actions > 0 && state.bag.length >= 3 &&
-    relicReady(state, 'three-pockets') && coversPocketColors(state.hand);
+    !lessonStep(state) && relicReady(state, 'three-pockets') && coversPocketColors(state.hand);
 }
 
 /** Each selected slot discards in order. All three share one step, including its final verdict. */

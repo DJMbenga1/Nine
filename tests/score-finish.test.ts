@@ -1,3 +1,4 @@
+import { studyFormation } from '../src/game/lessonSteps';
 import { describe, expect, it } from 'vitest';
 import { placeStone } from '../src/game/game';
 import { reckoningMarkup } from '../src/view';
@@ -5,7 +6,7 @@ import { firstLesson } from '../src/lesson';
 import { gather, pointsOf, reckon, stoneSteps, totalOf, winReceipt, type Beat } from '../src/reckoning';
 
 function onyxLine(cuts = 2) {
-  let game = firstLesson();
+  let game = studyFormation(firstLesson());
   game.hand[1] = { ...game.hand[1], type: 'onyx', enhancements: Array(cuts).fill('unstable'), baseValue: 266 };
   game = placeStone(game, 0, 0).state;
   game = placeStone(game, 1, 1).state;

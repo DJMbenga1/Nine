@@ -1,3 +1,4 @@
+import { studyFormation } from '../src/game/lessonSteps';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRun, endRound, leaveShop, placeStone, restockShop } from '../src/game/game';
 import { OMEN_DEFS } from '../src/game/omens';
@@ -18,7 +19,7 @@ function visit(round: number) {
 }
 
 function action() {
-  let game = firstLesson();
+  let game = studyFormation(firstLesson());
   for (let i = 0; i < 2; i++) game = placeStone(game, i, i).state;
   const result = placeStone(game, 2, 2);
   const record: Reckoned = {

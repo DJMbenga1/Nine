@@ -1,3 +1,4 @@
+import { studyFormation } from '../src/game/lessonSteps';
 import { firstLesson, lessonHint } from '../src/lesson';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttemptSlot, loadAttempt, saveAttempt, type Attempt } from '../src/attempt';
@@ -144,7 +145,7 @@ describe('saved Attempt', () => {
   });
 
   it('resumes a lesson from the actual board without resetting the hand', () => {
-    const game = placeStone(firstLesson(), 0, 0).state;
+    const game = placeStone(studyFormation(firstLesson()), 0, 0).state;
     expect(saveAttempt({ ...attempt(), game })).toBe(true);
     const resumed = loadAttempt()!.game;
     expect(resumed.hand).toEqual(game.hand);

@@ -10,7 +10,9 @@ A solitaire of mills. Ninefold is an ancient practice of arranging stones on a b
 
 On the opening page, choose **The First Lesson** for a guided Attempt or **Skip lesson** to prepare your own board. To play the lesson again, open the Codex and choose **First lesson** under Contents. Starting another Attempt replaces the current save after confirmation.
 
-The lesson uses the Classic board and Astrolabe. Make a blue mill along the top edge and slide its middle stone inward and back. When you leave the first Workshop, choose one free relic. Try closing two lines with a single stone in II, then face The Empty Hand in III. The same Attempt continues through IV and beyond, with your purchases, gift and scores intact. The marked moves are suggestions.
+The lesson uses the Classic board and Astrolabe. Open the **Ledger** to see your goal in Measures I and II. Follow the rings to make a blue **Simple Mill**, then slide its middle stone inward and back for a **Restoration**. The first Workshop explains how relics, inscriptions and engravings work. Choose one free relic when you leave.
+
+In II, fill the marked points and save the corner for a **Double Mill**. Only the indicated moves are available during these steps. After the Double Mill you can play freely. Face The Empty Hand in III, then continue the same Attempt with your purchases, gift and scores intact. If you lose during the lesson, choose **Play lesson again** to restart at Measure I.
 
 ## Keyboard controls and repeat attempts
 

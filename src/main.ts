@@ -5,7 +5,8 @@ import './keeper.css';
 import './ledgerPage.css';
 import { keptBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
-import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift } from './lesson';
+import { lessonStep, studyFormation } from './game/lessonSteps';
+import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
 import { noteStars, skyFinds } from './constellation';
@@ -831,6 +832,10 @@ const view = createView(app, {
   },
   toggleLedger() {
     if (session.animating || !browsing() || introShowing()) return;
+    if (session.game && playing() && lessonStep(session.game)?.kind === 'ledger') {
+      session.game = studyFormation(session.game);
+      clearSelection();
+    }
     session.ledgerOpen = !session.ledgerOpen;
     session.bagOpen = false;
     session.caseOpen = false;
@@ -854,6 +859,7 @@ const view = createView(app, {
   relic(relic, arg) {
     const game = session.game;
     if (!game || session.animating) return;
+    if (lessonStep(game)) return;
     if (relic === 'scribe') {
       const next = circlePlacement(game, Number(arg));
       if (next === game || next.strip!.chosen.length === game.strip!.chosen.length) return;
@@ -3661,6 +3667,15 @@ function storeRun(game: GameState): boolean {
 
 function paintLesson() {
   const g = session.game;
+  if (g?.lesson && !g.lesson.workshopSeen && g.round === 1 && g.phase === 'shop' &&
+      session.screen === 'play' && !session.animating && !session.record && !session.menu &&
+      !document.querySelector('dialog[open]')) {
+    workshopLesson(() => {
+      if (session.game !== g) return;
+      session.game = { ...g, lesson: { ...g.lesson, workshopSeen: true } };
+      paint();
+    });
+  }
   const hint = g?.lesson && playing() ? lessonHint(g, session.selectedHand) : null;
   let note = document.querySelector<HTMLElement>('#lesson-note');
   if (!hint && !note) return;
@@ -3672,7 +3687,21 @@ function paintLesson() {
   }
   note.hidden = !hint && !(g?.lesson && g.phase === 'playing' && session.animating);
   note.style.visibility = hint ? 'visible' : 'hidden';
-  if (hint && note.textContent !== hint.text) note.textContent = hint.text;
+  const book = document.querySelector<HTMLButtonElement>('.book-key');
+  book?.classList.toggle('lesson-key', !!hint?.openLedger);
+  if (hint && note.dataset.hint !== hint.text) {
+    note.dataset.hint = hint.text;
+    note.textContent = hint.text;
+    // On a phone the table's Ledger key can be a screen below the lesson.
+    if (hint.openLedger && book) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = 'Open the Ledger';
+      open.setAttribute('aria-haspopup', 'dialog');
+      open.onclick = () => book.click();
+      note.append(' ', open);
+    }
+  }
   // Use the non-interactive cue layer so seals and stones can't cover the lesson.
   const cues = document.querySelector('.face .point-cues');
   cues?.querySelectorAll('.lesson-point').forEach(ring => ring.remove());
@@ -4033,6 +4062,7 @@ function present(): Model {
   const hand = session.snap?.hand ?? kept?.hand ?? game?.hand ?? [];
   const phase = game?.phase ?? 'none';
   const playingNow = !!game && phase === 'playing' && !session.animating;
+  const step = game && lessonStep(game);
   const legal = legalTargets(game, playingNow);
   const blocked = blockedTargets(game, playingNow);
   const preview = previewOf(game, playingNow, legal);
@@ -4042,6 +4072,7 @@ function present(): Model {
   return {
     screen: session.screen,
     finale,
+    lesson: game?.lesson ? { goal: step ? game.lesson.studied : undefined } : undefined,
     parting: game && phase === 'defeat' ? parting(keptBook(), game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,
@@ -4200,7 +4231,7 @@ function present(): Model {
     recordable: !kept && canReviewBoard(game),
     challengeDump: challengeDump(game),
     metOmens: session.screen === 'codex' ? [...metOmens()] : [],
-    tray: playingNow && !kept ? relicTray(game, session.relicMode, session.selectedHand) : null,
+    tray: playingNow && !kept && !step ? relicTray(game, session.relicMode, session.selectedHand) : null,
     denTray: game?.phase === 'shop' && !kept ? denTray(game, session.sigilFrom, session.sigilOpen) : null,
     inversion: playingNow && session.relicMode?.kind === 'wheel' ? (() => {
       const preview = previewWheel(game, session.relicMode.turn);

@@ -1,10 +1,11 @@
+import { punchDie, stencilPlate } from './art/bench';
+import { lessonStep } from './game/lessonSteps';
 import { relicMedallion } from './art/sigils';
-import { createRun, grantRelic, moveTargets, placementTargets, setSchedule } from './game/game';
+import { createRun, grantRelic, setSchedule } from './game/game';
 import { RELIC_DEFS } from './game/defs';
 import type { GameState, RelicId } from './game/types';
 
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
-// Use the real draw and scoring rules so every action, including a detour, remains legal.
 export function firstLesson(): GameState {
   const game = grantRelic(createRun(1189122, { keepsakes: false }), 'first-principles');
   return { ...setSchedule(game, ['empty-hand']), startingRelic: 'first-principles', lesson: {} };
@@ -18,13 +19,14 @@ export function lessonOffers(game: GameState): RelicId[] {
 
 export function acceptGift(game: GameState, id: RelicId): GameState {
   if (!lessonOffers(game).includes(id)) return game;
-  return { ...grantRelic(game, id), lesson: { gift: id } };
+  return { ...grantRelic(game, id), lesson: { ...game.lesson, gift: id } };
 }
 
 interface LessonHint {
   text: string;
   points?: number[];
   chooseBlue?: boolean;
+  openLedger?: boolean;
 }
 
 export function lessonHint(g: GameState, selectedHand: number | null = null): LessonHint | null {
@@ -33,58 +35,77 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
     if (g.roundMills || !g.bag.length || g.memory.discards?.length) return null;
     return { text: 'The Empty Hand leaves three slots. To draw a replacement, select a stone and press Discard. It costs one action.' };
   }
-  function placeBlue(text: string, points: number[]): LessonHint {
-    if (selectedHand === null) return { text, points, chooseBlue: true };
-    if (g.hand[selectedHand]?.color !== 'blue')
-      return { text: 'Choose a blue stone for this mill. You can also try your own pattern.', chooseBlue: true };
-    return { text, points };
+  const step = lessonStep(g);
+  if (!step) {
+    if (g.round === 2 && g.roundDoubles && g.roundMills === 2)
+      return { text: 'Double Mill! Play freely now. Restore a line to score again and reach the target.' };
+    return null;
   }
-  if (g.round === 2) {
-    if (g.roundMills) return null;
-    // The upper right corner completes two lines. Withdraw this suggestion if the player
-    // starts another pattern, changes the bag or cannot put a blue stone there.
-    const arms = [0, 1, 3, 4];
-    const missing = arms.filter(p => !g.board[p]);
-    const points = missing.length ? missing : [2];
-    const blue = g.hand.findIndex(s => s.color === 'blue');
-    if (!g.board[2] && blue >= 0 &&
-        [...g.hand, ...g.bag].filter(s => s.color === 'blue').length >= missing.length + 1 &&
-        arms.every(p => !g.board[p] || g.board[p]?.color === 'blue') &&
-        points.every(p => placementTargets(g, blue).includes(p))) {
-      if (missing.length) return placeBlue('Set blue stones on the marked points. Leave the corner open for a Double Mill.', points);
-      const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
-        : g.lesson.gift === 'opening-move' ? 'The First Ember triples both lines.'
-        : g.lesson.gift === 'master-mason' ? 'The Mason’s Mark raises both middle stones by 5.'
-        : 'One stone closes both lines.';
-      return placeBlue('Fill the corner with blue. ' + effect, points);
-    }
-    return { text: 'Try a Double Mill. Leave two lines one stone short at the same point, then fill it.' };
+  if (step.kind === 'ledger') {
+    return { openLedger: true, text: step.formation === 'simple'
+      ? 'Formations are scoring patterns. Start with a Simple Mill.'
+      : 'Find the Double Mill. One stone will score two lines.' };
   }
-  const row = [0, 1, 2];
-  const empty = row.filter(p => !g.board[p]);
-  if (!g.roundMills) {
-    if (row.every(p => !g.board[p] || g.board[p]?.color === 'blue') &&
-        g.hand.filter(s => s.color === 'blue').length >= empty.length && empty.length)
-      return placeBlue(selectedHand !== null
-        ? 'Choose a ringed point on the top edge.'
-        : empty.length === 3 ? 'Choose a blue stone from your hand. Three in a row make a mill.'
-        : empty.length === 2 ? 'Choose another blue stone for the top edge.'
-        : 'One more blue stone will form the mill.', empty);
-    return { text: 'Three stones of one color on a straight line make a mill. You may slide along a groove, too.' };
+  if (step.kind === 'discard')
+    return { text: 'You need another blue stone. Select a stone and press Discard to draw a replacement.' };
+  if (step.kind === 'move') {
+    return { points: [step.from, step.to], text: step.from === 1
+      ? 'Slide the middle blue stone inward to the ring. Breaking a mill costs no points.'
+      : 'Slide it back to score the line again. This formation is a Restoration.' };
   }
-  const ends = g.board[0]?.color === 'blue' && g.board[2]?.color === 'blue';
-  if (g.roundMills > 1 && ends && g.board[1]?.color === 'blue')
-    return { text: 'A Restoration. Try it once more, or find another line to reach the target.' };
-  if (ends && g.board[1]?.color === 'blue' && !g.board[9] && moveTargets(g, 1).includes(9))
-    return { text: 'Slide the middle stone inward. Breaking a mill costs no points.', points: [1, 9] };
-  if (ends && !g.board[1] && g.board[9]?.color === 'blue' && moveTargets(g, 9).includes(1))
-    return { text: 'Slide it back. A mill made again scores again. We call that a Restoration.', points: [9, 1] };
-  return { text: 'Slide a stone out of a mill and back for a Restoration. Keep scoring until you reach the target.' };
+
+  const points = step.points;
+  const chooseBlue = selectedHand == null || g.hand[selectedHand]?.color !== 'blue';
+  if (selectedHand != null && chooseBlue)
+    return { text: 'Choose a blue stone for the marked line.', points, chooseBlue };
+  if (g.round === 1) {
+    const text = !chooseBlue ? 'Place the blue stone on a ringed point along the top edge.'
+      : points.length === 3 ? 'Choose a blue stone. Three of one color in a straight line make a mill.'
+      : points.length === 2 ? 'Choose another blue stone for the top edge.'
+      : 'One more blue stone will complete your Simple Mill.';
+    return { text, points, chooseBlue };
+  }
+  if (!points.includes(2))
+    return { text: 'Place blue stones on the rings. Save the top right corner for the Double Mill.', points, chooseBlue };
+  const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
+    : g.lesson.gift === 'opening-move' ? 'The First Ember triples both lines.'
+    : g.lesson.gift === 'master-mason' ? 'The Mason’s Mark raises both middle stones by 5.'
+    : 'One stone closes both lines.';
+  return { text: 'Fill the corner with blue. ' + effect, points, chooseBlue };
+}
+
+function showLessonDialog(dialog: HTMLDialogElement, done?: () => void) {
+  dialog.onkeydown = e => e.stopPropagation();
+  dialog.onkeyup = e => e.stopPropagation();
+  dialog.onclose = () => { dialog.remove(); done?.(); };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+export function workshopLesson(done: () => void) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lesson-sheet lesson-workshop';
+  dialog.setAttribute('aria-labelledby', 'workshop-lesson-title');
+  dialog.innerHTML = `
+    <div class="gift-head"><span>The First Lesson</span><i>Before Measure II</i></div>
+    <div class="lesson-pages" tabindex="0" autofocus>
+      <h2 id="workshop-lesson-title">The Workshop</h2>
+      <p>Spend coins between Measures or save them for later. The wares change each visit.</p>
+      <div class="lesson-wares">
+        <div>${relicMedallion('first-principles')}<p><strong>Relic</strong> A tool you keep on your rack. The Compasses added 30 points to your Simple Mill.</p></div>
+        <div>${punchDie('ruby')}<p><strong>Inscription</strong> A mark that travels with one stone. Growth adds 10 to that stone’s value each time it scores.</p></div>
+        <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> A mark that stays on a board point. Coffer pays you $2 whenever a stone scores there.</p></div>
+      </div>
+      <p>Buy stones for your bag or use services to change them. Practice or study a formation to raise its bonus. Choose one free relic when you leave.</p>
+    </div>
+    <button type="button" class="key gift-back"><span>Browse the Workshop</span></button>`;
+  dialog.querySelector('button')!.onclick = () => dialog.close();
+  showLessonDialog(dialog, done);
 }
 
 export function giftDialog(game: GameState, choose: (id: RelicId) => void) {
   const dialog = document.createElement('dialog');
-  dialog.className = 'lesson-gift';
+  dialog.className = 'lesson-sheet lesson-gift';
   dialog.setAttribute('aria-labelledby', 'gift-title');
   dialog.setAttribute('aria-describedby', 'gift-invitation');
   dialog.innerHTML = `
@@ -111,9 +132,5 @@ export function giftDialog(game: GameState, choose: (id: RelicId) => void) {
   back.innerHTML = '<span>Back to the Workshop</span>';
   back.onclick = () => dialog.close();
   dialog.append(back);
-  dialog.onkeydown = e => e.stopPropagation();
-  dialog.onkeyup = e => e.stopPropagation();
-  dialog.onclose = () => dialog.remove();
-  document.body.append(dialog);
-  dialog.showModal();
+  showLessonDialog(dialog);
 }

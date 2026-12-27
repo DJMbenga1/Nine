@@ -16,7 +16,17 @@
     font-size: clamp(14px,1.25vw,19px);
     pointer-events: none;
   }
-  /* The double rule distinguishes a suggestion from a dashed legal move,
+  #lesson-note button {
+    pointer-events: auto;
+    border: none;
+    background: var(--rubric, var(--oxblood));
+    color: var(--leaf, var(--bone));
+    font: inherit;
+    padding: .18em .65em;
+    cursor: pointer;
+  }
+  #lesson-note button:is(:hover, :focus-visible) { text-decoration: underline; }
+  /* The double rule distinguishes a lesson point from a dashed legal move,
      including after selection and on top of a stone about to slide. */
   .point-cues .lesson-point {
     position: absolute;
@@ -27,6 +37,14 @@
     border-radius: 50%;
     box-shadow: 0 0 0 1px #ffedc3, inset 0 0 0 1px #ffedc3;
   }
+  #app .instrument .book-key.lesson-key,
+  #app .gatefold .entry.lesson-goal {
+    outline: 3px double var(--rubric, var(--oxblood));
+    outline-offset: 3px;
+    background-color: #cb913420;
+  }
+  #app .gatefold .lesson-goal .entry-name,
+  #app .gatefold .lesson-goal .rule strong { color: var(--rubric, var(--oxblood)); }
   #hand .card.lesson-choice .name {
     background: #213e61;
     color: #fff2d6;
@@ -63,7 +81,7 @@
 
 /* Three objects from the same shelf as the Workshop stock, on a single ruled leaf. */
 @supports (--engraved: 1) {
-  dialog.lesson-gift {
+  dialog.lesson-sheet {
     --ink: var(--umber);
     --red: var(--oxblood);
     --paper: var(--bone);
@@ -82,8 +100,8 @@
     margin: auto;
     overscroll-behavior: contain;
   }
-  .lesson-gift::backdrop { background: var(--shade); }
-  .lesson-gift .gift-head {
+  .lesson-sheet::backdrop { background: var(--shade); }
+  .lesson-sheet .gift-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -92,8 +110,8 @@
     letter-spacing: .045em;
     border-bottom: .17em double;
   }
-  .lesson-gift .gift-head i { font: italic .88em var(--flavor); letter-spacing: 0; }
-  .lesson-gift h2 { margin: .32em 0 .1em; font: 600 2.28em/1.04 var(--ornate); }
+  .lesson-sheet .gift-head i { font: italic .88em var(--flavor); letter-spacing: 0; }
+  .lesson-sheet h2 { margin: .32em 0 .1em; font: 600 2.28em/1.04 var(--ornate); }
   #gift-invitation { margin: 0 0 .55em; font: 400 1.32em/1.1 var(--hand); }
   .gift-wares {
     display: grid;
@@ -102,7 +120,7 @@
     padding: .6em 0;
     margin-bottom: 1em;
   }
-  .lesson-gift .gift-ware {
+  .lesson-sheet .gift-ware {
     appearance: none;
     display: grid;
     grid-template-rows: 7em 1fr auto;
@@ -130,11 +148,11 @@
     margin-top: .45em;
   }
   .gift-take::before, .gift-take::after { content: "◆"; font-size: .55em; vertical-align: middle; margin: 0 .7em; }
-  .lesson-gift .gift-ware:is(:hover,:focus-visible) { background-color: #b38a3e22; }
+  .lesson-sheet .gift-ware:is(:hover,:focus-visible) { background-color: #b38a3e22; }
   .gift-ware:is(:hover,:focus-visible) .gift-take { background: var(--red); color: var(--paper); }
   .gift-ware:focus-visible { outline: 2px dashed var(--red); outline-offset: -3px; }
-  .lesson-gift .gift-back { font: 1em var(--display); padding: .4em 1.65em; min-height: 0; }
-  :root.edition-engraved dialog.lesson-gift {
+  .lesson-sheet .gift-back { font: 1em var(--display); padding: .4em 1.65em; min-height: 0; }
+  :root.edition-engraved dialog.lesson-sheet {
     --ink: var(--print);
     --red: var(--rubric);
     --paper: var(--leaf);
@@ -143,12 +161,30 @@
     border-image: var(--eg-moulding) var(--eg-moulding-cut);
     box-shadow: none;
   }
-  .edition-engraved .lesson-gift h2 { font: 400 2em/1.12 var(--flavor); }
-  .edition-engraved .lesson-gift::backdrop { background: #33241033; }
+  .edition-engraved .lesson-sheet h2 { font: 400 2em/1.12 var(--flavor); }
+  .edition-engraved .lesson-sheet::backdrop { background: #33241033; }
+
+  .lesson-workshop[open] { display: flex; flex-direction: column; align-items: stretch; }
+  .lesson-workshop .gift-back { align-self: center; flex: none; }
+  .lesson-pages { overflow-y: auto; margin-bottom: .4em; overscroll-behavior: contain; }
+  .lesson-pages:focus { outline: none; }
+  .lesson-workshop p { margin: .65em 0; line-height: 1.25; }
+  .lesson-wares { border-block: 1px solid; text-align: left; }
+  .lesson-wares > div {
+    display: grid;
+    grid-template-columns: 3.6em 1fr;
+    gap: 1em;
+    align-items: center;
+    padding: .45em 0;
+  }
+  .lesson-wares > div + div { border-top: 1px solid; }
+  .lesson-wares svg { display: block; width: 100%; height: auto; }
+  .lesson-wares p { margin: 0; }
+  .lesson-wares strong { display: block; color: var(--red); font: 1.08em var(--display); }
 
   /* Align with the engraved laboratory plate. Leave the keeper and his note visible. */
   @media (min-width:880px) and (min-aspect-ratio:5/4) and (min-height:540px) {
-    :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-gift {
+    :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-sheet {
       --unit: calc(6.4 * var(--pu));
       width: calc(276 * var(--pu));
       left: calc(50% - 52 * var(--pu));
@@ -157,17 +193,18 @@
     }
   }
   @media (min-width: 960px) and (min-height: 540px) {
-    :root[data-edition="painted"] dialog.lesson-gift {
+    :root[data-edition="painted"] dialog.lesson-sheet {
       left: 25vw;
       width: min(69vw, 42em);
     }
   }
   @media (max-width:760px) {
-    dialog.lesson-gift { --unit: 16px; padding: 1.1em; }
-    .lesson-gift .gift-head { font-size: .88em; }
-    .lesson-gift h2 { font-size: 1.7em; }
+    dialog.lesson-sheet { --unit: 16px; padding: 1.1em; }
+    .lesson-sheet .gift-head { font-size: .88em; }
+    .lesson-sheet h2 { font-size: 1.7em; }
+    .lesson-wares > div { grid-template-columns: 2.6em 1fr; gap: .65em; }
     .gift-wares { grid-template-columns: 1fr; padding: 0; }
-    .lesson-gift .gift-ware {
+    .lesson-sheet .gift-ware {
       grid-template-columns: 4.8em 1fr;
       grid-template-rows: auto auto;
       padding: .7em 0;
@@ -178,5 +215,12 @@
     .gift-ware + .gift-ware { border-left: none; border-top: 1px solid; }
     .gift-art { grid-row: span 2; height: 4.8em; align-self: center; }
     .gift-take { font-size: .88em; margin: 0; }
+  }
+  @media (max-height: 620px) {
+    dialog.lesson-workshop { --unit: 15px; padding: .85em 1em; }
+    .lesson-workshop p { margin: .35em 0; line-height: 1.16; }
+    .lesson-wares p { margin: 0; }
+    .lesson-wares > div { padding-block: .32em; }
+    .lesson-workshop .gift-back { padding-inline: .8em; }
   }
 }

@@ -207,6 +207,7 @@ export interface Model {
   figure?: Figure;
   /** The Afterimage: what is written on each line. */
   afterimage?: Readonly<Record<number, string>>;
+  lesson?: { goal?: 'simple' | 'double' };
   parting?: string;
   finale?: Finale;
   degrees?: DegreeDisplay;
@@ -2177,7 +2178,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     trayLeft = false;
     (root.querySelector('#bag-count') as HTMLElement).textContent = String(next.bagCount);
     const discard = root.querySelector('#discard') as HTMLButtonElement;
-    discard.disabled = next.animating || next.phase !== 'playing' || next.selectedHand == null || next.bagCount === 0;
+    discard.disabled = !next.discardSlip;
     updateDiscard(next, discard);
     if (ENGRAVED) updateTableFoot(next, !discard.disabled);
     const bag = root.querySelector('#bag-btn') as HTMLButtonElement;
@@ -4204,7 +4205,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     if (next.bagOpen) return page('tray-mode', bagMarkup(next));
-    if (next.ledgerOpen && !next.picking) return page('book-mode', ledgerMarkup(next));
+    if (next.ledgerOpen && !next.picking) {
+      page('book-mode', ledgerMarkup(next));
+      const goal = overlay.querySelector<HTMLElement>('.lesson-goal');
+      if (goal) {
+        goal.focus({ preventScroll: true });
+        goal.scrollIntoView({ block: 'center' });
+      }
+      return;
+    }
     if (next.picking?.kind === 'nature') {
       const { focused } = next.picking;
       const scroll = overlay.querySelector('.felt-grid')?.scrollTop ?? 0;
@@ -6793,7 +6802,7 @@ function endMarkup(model: Model): string {
   const lines = stats.victory ? VICTORY.lines : DEFEAT.lines;
   const keys = stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
-    : `${keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
+    : `${model.lesson ? keyButton('first-lesson', 'Play lesson again', 'gilt') : keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
   // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
   const pictures: [CodexArtId, CodexArtId] = stats.victory ? ['closing-fires', 'closing-lamp'] : [bellFinds().open ? 'closing-bell-free' : 'closing-bell', 'closing-candle'];
   const first = stats.victory ? codexArt(pictures[0], 'cert-picture cert-left')
@@ -7358,7 +7367,7 @@ const LEDGER_RULES: Record<FormationId, string> = {
 };
 
 /** The printed bonus precedes breakthroughs, which apply to the entire line or board formation. */
-export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: Model['boardAwards'], dichroscope = false): string {
+export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: Model['boardAwards'], dichroscope = false, goal?: string): string {
   const worth = ledgerBonus(id, now);
   const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
     : id === 'reflection' ? 'per pair' : id === 'spectrum' ? 'per set' : 'per mill';
@@ -7384,10 +7393,10 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
     </p>
     <p class="practice-line">Practice&nbsp;<b>${now.practice}/${now.need}</b>${now.suppressed ? '' : `<span><b>${amount(gain)}</b> per level</span>`}</p>
     ${note}
-    <p class="rule">${rule}</p>`;
+    <p class="rule">${goal ?? rule}</p>`;
 }
 
-function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean): string {
+function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean, goal?: string): string {
   const rule = dichroscope
     ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
     : FORMATION_DEFS[id].requirement;
@@ -7400,7 +7409,7 @@ function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dich
   return `<p class="worth"><b class="bonus">${printed}${id === 'double' ? '<small> a line</small>' : board ? '<small> award</small>' : ''}</b>${factor > 1 ? `<b class="factor">×${factor}</b>` : ''}${now.suppressed && owned !== printed ? `<s class="owned">${owned}${now.factor > 1 ? ` ×${now.factor}` : ''}</s>` : ''}</p>
       <p class="count">${now.completions ? `scored <b>${now.completions}</b> ${now.completions === 1 ? 'time' : 'times'}` : '<em>not yet scored</em>'}</p>
       ${note ? `<p class="omen-note">${note}</p>` : ''}
-      <p class="rule">${rule}</p>`;
+      <p class="rule">${goal ?? rule}</p>`;
 }
 
 /**
@@ -7413,13 +7422,17 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
   const dichroscope = id === 'reflection' && model.relics.includes('the-dichroscope') && !relicsQuiet(model);
-  return `<article class="entry${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
+  const goal = model.lesson?.goal !== id ? undefined : id === 'simple'
+    ? '<strong>Your goal</strong> · Line up three blue stones on the top edge. The Compasses add 30 points.'
+    : '<strong>Your goal</strong> · Close two lines at the top right. Score the corner once and the bonus twice.';
+  return `<article ${goal ? 'tabindex="-1" ' : ''}class="entry${goal ? ' lesson-goal' : ''}${foremost ? ' foremost' : ''}${now.suppressed ? ' suppressed' : ''}" style="--tilt:${((index * 7) % 5 - 2) * 0.5}deg">
     <div class="sketch-box">${ENGRAVED ? egLedgerSketch(id, index) : formationSketch(id, index)}${sealRow(id, now.tier, index * 3)}${skyFinds().stars.includes(id) ? starMark(id) : ''}</div>
     <div class="entry-text">
       <h3><span class="entry-name">${def.name}</span>${levelMark(id, now.level, now.practice, now.need, index)}</h3>
       ${foremost ? '<p class="foremost-note">most developed</p>' : ''}
-      ${ENGRAVED ? engravedLedgerDetails(id, now, model.boardAwards, dichroscope)
-        : paintedLedgerDetails(model, id, now, dichroscope)}
+      ${ENGRAVED ? engravedLedgerDetails(id, now, model.boardAwards, dichroscope, goal)
+        : paintedLedgerDetails(model, id, now, dichroscope, goal)}
+      ${goal && !ENGRAVED ? keyButton('close-ledger', 'Back to the board') : ''}
     </div>
   </article>`;
 }

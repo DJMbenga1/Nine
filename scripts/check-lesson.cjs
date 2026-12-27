@@ -5,7 +5,12 @@ const { debug, idle } = require('./press/screens.cjs');
 
 async function check(browser) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  page.setDefaultNavigationTimeout(120000);
   const errors = [];
+  const state = () => page.evaluate(() => {
+    const g = window.__ninefold.game();
+    return [g.round, g.actions, g.board.filter(Boolean).length];
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => localStorage.setItem('ninefold-settings',
     JSON.stringify({ music: 0, effects: 0, still: true, tempo: 'brisk' })));
@@ -31,17 +36,30 @@ async function check(browser) {
   await act('first-lesson');
   await act('begin-run');
   await page.locator('#reveal').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('#lesson-note').innerText(), /Simple Mill/);
+  const start = await state();
+  await page.keyboard.press('1');
+  await seat(0).click();
+  assert.deepEqual(await state(), start);
+  assert.equal(await rings.count(), 0);
+  await act('ledger');
+  assert.equal(await page.locator('.lesson-goal .entry-name').innerText(), 'Simple Mill');
+  await act('close-ledger');
   assert.equal(await rings.count(), 3);
   await page.keyboard.press('4');
-  assert.equal(await rings.count(), 0);
+  await seat(0).click();
+  assert.deepEqual(await state(), start);
   await page.keyboard.press('1');
+  assert.ok(await page.locator('#discard').isDisabled());
+  await page.keyboard.press('d');
   assert.equal(await rings.count(), 3);
-  // Reselecting the lesson stone returns to a marked point, even when
-  // the cursor is already over another legal destination.
+  // Reselecting a stone brings the keyboard cursor back to a ring.
   const focusedPoint = () => page.locator('.seat:focus').getAttribute('data-pos');
   assert.equal(await focusedPoint(), '0');
   await page.keyboard.press('ArrowDown');
   assert.notEqual(await focusedPoint(), '0');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await state(), start);
   await page.keyboard.press('1');
   assert.equal(await focusedPoint(), '0');
   await resize(844, 390);
@@ -56,6 +74,8 @@ async function check(browser) {
     assert.ok(hand.y + hand.height <= 1100);
   }
   await resize(1366, 768);
+  await seat(7).click();
+  assert.deepEqual(await state(), start);
   for (const pos of [0, 1, 2]) {
     if (pos) await page.locator('.lesson-choice').first().click();
     await seat(pos).click();
@@ -77,6 +97,14 @@ async function check(browser) {
   }
   await resize(390, 844);
   await act('record-onward');
+  const guide = page.locator('.lesson-workshop');
+  await guide.waitFor();
+  assert.deepEqual(await guide.locator('strong').allTextContents(), ['Relic', 'Inscription', 'Engraving']);
+  assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await resize(320, 568);
+  const browse = await box('.lesson-workshop button');
+  assert.ok(browse.y >= 0 && browse.y + browse.height <= 568);
+  await guide.locator('button').click();
   await page.locator('.ware-gain b:visible').first().waitFor();
   for (const [width, height] of [[320, 568], [768, 1024], [844, 390]]) {
     await resize(width, height);
@@ -87,9 +115,12 @@ async function check(browser) {
   }
   await act('record-open');
   await act('record-onward');
+  assert.equal(await guide.count(), 0);
   await act('leave');
   await page.locator('.gift-ware').first().click();
-  await page.waitForFunction(() => document.querySelectorAll('.lesson-point').length === 4);
+  await page.locator('.lesson-key').waitFor();
+  assert.match(await page.locator('#lesson-note').innerText(), /Double Mill/);
+  assert.equal(await rings.count(), 0);
   assert.equal(await page.evaluate(() => window.__ninefold.game().round), 2);
   if (engraved) {
     await resize(320, 568);
@@ -103,8 +134,43 @@ async function check(browser) {
     await act('continue-attempt');
     await page.waitForFunction(() => window.__ninefold.game()?.round === 2);
   }
+  await resize(390, 844);
+  await page.locator('#lesson-note button').click();
+  assert.equal(await page.locator('.lesson-goal .entry-name').innerText(), 'Double Mill');
+  const goal = await box('.lesson-goal');
+  assert.ok(goal.y >= 0 && goal.y + goal.height <= 844);
+  await page.keyboard.press('Escape');
+  assert.equal(await rings.count(), 4);
+  await resize(1366, 768);
+  const second = await state();
+  await page.locator('.lesson-choice').first().dragTo(seat(2));
+  assert.deepEqual(await state(), second);
+  for (const pos of [0, 1, 3, 4, 2]) {
+    await page.locator('.lesson-choice').first().click();
+    await seat(pos).click();
+    await idle(page);
+  }
+  assert.equal(await page.evaluate(() => window.__ninefold.game().roundDoubles), 1);
+  await act('record-onward');
+  assert.equal(await guide.count(), 0);
+  await act('leave');
+  await act('omen-begin');
+  // Use the last action on an empty board to lose the third Measure.
+  await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, actions: 1 })));
+  await page.locator('#hand .card').first().click();
+  await seat(0).click();
+  await idle(page);
+  await page.locator('.cutscene, .end-screen, .rewards').first().waitFor();
+  for (let i = 0; i < 3 && await page.locator('[data-act="advance-finale"]').count(); i++) {
+    await act('advance-finale');
+  }
+  await page.getByRole('button', { name: /play lesson again/i }).click();
+  await act('begin-run');
+  await page.locator('.lesson-key').waitFor();
+  assert.deepEqual(await state(), start);
+  assert.match(await page.locator('#lesson-note').innerText(), /Simple Mill/);
   assert.deepEqual(errors, []);
-  console.log('Lesson, record, Workshop and gift passed.');
+  console.log('Formation gates, guided moves, Workshop, gift and lesson retry passed.');
 }
 
 (async () => {
