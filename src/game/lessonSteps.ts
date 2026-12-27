@@ -2,7 +2,7 @@ import type { GameState } from './types';
 
 export type LessonStep =
   | { kind: 'ledger'; formation: 'simple' | 'double' }
-  | { kind: 'place'; points: number[] }
+  | { kind: 'place'; points: number[]; stone?: string }
   | { kind: 'move'; from: number; to: number }
   | { kind: 'discard' };
 
@@ -28,9 +28,17 @@ export function lessonStep(g: GameState): LessonStep | null {
   const needed = open.length + Number(formation === 'double');
   if (!needed || [...g.hand, ...g.bag].filter(s => s.color === 'blue').length < needed) return null;
   if (g.lesson.studied !== formation) return { kind: 'ledger', formation };
+  // Ask for the very stone the player marked, even if another has Growth too.
+  // In older saves it may still be in the bag. Keep the last point for it.
+  const marked = formation === 'double' ? g.lesson.workshop?.stone : undefined;
+  const points = open.length ? open : [2];
+  if (marked && g.hand.some(s => s.id === marked && s.color === 'blue'))
+    return { kind: 'place', points, stone: marked };
+  if (marked && !open.length && g.bag.some(s => s.id === marked && s.color === 'blue'))
+    return { kind: 'discard' };
   // A purchase or a cull can change the opening hand and the next draws.
   if (!g.hand.some(s => s.color === 'blue')) return { kind: 'discard' };
-  return { kind: 'place', points: open.length ? open : [2] };
+  return { kind: 'place', points };
 }
 
 export function studyFormation(g: GameState): GameState {
@@ -42,6 +50,7 @@ export function lessonPlacements(g: GameState, hand?: number): number[] | null {
   const step = lessonStep(g);
   if (!step) return null;
   if (step.kind !== 'place' || (hand != null && g.hand[hand]?.color !== 'blue')) return [];
+  if (step.stone && hand != null && g.hand[hand]?.id !== step.stone) return [];
   return step.points;
 }
 

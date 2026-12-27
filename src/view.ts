@@ -207,7 +207,7 @@ export interface Model {
   figure?: Figure;
   /** The Afterimage: what is written on each line. */
   afterimage?: Readonly<Record<number, string>>;
-  lesson?: { goal?: 'simple' | 'double' };
+  lesson?: { goal?: 'simple' | 'double'; reservedStone?: string; showingEffects?: boolean };
   parting?: string;
   finale?: Finale;
   degrees?: DegreeDisplay;
@@ -2219,7 +2219,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateRecord(next: Model) {
     const host = root.querySelector('#measure-record') as HTMLElement | null;
     if (!host) return;
-    const record = next.record;
+    // Hold the scored board in view until the two Workshop marks have been read.
+    const record = next.lesson?.showingEffects ? null : next.record;
     const key = record ? `${record.measure.round}:${record.measure.endless}:${record.folded}:${record.onward}:${record.purse}:${next.boardId}` : '';
     // Keep focus on the same button as the guard lifts, including after a fold.
     const readiness = () => {
@@ -8498,12 +8499,13 @@ export function servicePickMarkup(model: Model): string {
   const count = model.stones.length;
   if (id !== 'carve' && !stone) {
     const verb = { dye: 'dye', polish: 'polish', replicate: 'copy', cull: 'remove' }[id];
+    const reserved = id === 'cull' || id === 'dye' ? model.lesson?.reservedStone : undefined;
     const note = id === 'cull' ? `You have ${count} stones. Your bag needs at least ${MIN_BAG}.`
       : id === 'replicate' ? 'The copy has the same color, base value, nature and inscriptions.'
       : def.effect;
     return `<div class="tray service-tray" ${dialog}>
-      ${header(`Choose a stone to ${verb}`, note)}
-      ${serviceStones(model.stones, 'service-stone')}
+      ${header(`Choose a stone to ${verb}`, reserved ? note + ' Your Growth stone is set aside for the Double Mill.' : note)}
+      ${serviceStones(model.stones.filter(s => s.id !== reserved), 'service-stone')}
       <div class="tray-actions">${cancel}</div>
     </div>`;
   }

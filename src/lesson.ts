@@ -4,10 +4,11 @@ import { engravingMark, relicMedallion } from './art/sigils';
 import { stoneSvg } from './art/stones';
 import { boardOf } from './game/board';
 import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from './game/game';
-import { RELIC_DEFS } from './game/defs';
+import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { natureName } from './game/intrinsic';
 import { lessonStep } from './game/lessonSteps';
-import type { GameState, RelicId } from './game/types';
+import type { ActionResult, GameState, LessonEffects, RelicId } from './game/types';
+import type { Beat } from './reckoning';
 
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
 export function firstLesson(): GameState {
@@ -58,6 +59,7 @@ interface LessonHint {
   text: string;
   points?: number[];
   chooseBlue?: boolean;
+  growthIndex?: number;
   openLedger?: boolean;
 }
 
@@ -78,8 +80,11 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
       ? 'Formations are scoring patterns. Start with a Simple Mill.'
       : 'Find the Double Mill. One stone will score two lines.' };
   }
-  if (step.kind === 'discard')
+  if (step.kind === 'discard') {
+    if (g.bag.some(s => s.id === g.lesson?.workshop?.stone))
+      return { text: 'Your Growth stone is still in the bag. Discard a stone to draw again.' };
     return { text: 'You need another blue stone. Select a stone and press Discard to draw a replacement.' };
+  }
   if (step.kind === 'move') {
     return { points: [step.from, step.to], text: step.from === 1
       ? 'Slide the middle blue stone inward to the ring. Breaking a mill costs no points.'
@@ -87,6 +92,13 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
   }
 
   const points = step.points;
+  if (step.stone) {
+    const growthIndex = g.hand.findIndex(s => s.id === step.stone);
+    const selected = selectedHand === growthIndex;
+    const text = selected ? 'Place your Growth stone on a ring. It will grow when the Double Mill scores.'
+      : `Choose the Growth stone you inscribed in the Workshop. It’s in slot ${growthIndex + 1}.`;
+    return { text, points, growthIndex, chooseBlue: !selected };
+  }
   const chooseBlue = selectedHand == null || g.hand[selectedHand]?.color !== 'blue';
   if (selectedHand != null && chooseBlue)
     return { text: 'Choose a blue stone for the marked line.', points, chooseBlue };
@@ -99,8 +111,8 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
   }
   if (!points.includes(2)) {
     const sample = g.lesson.workshop;
-    if (sample && sample.point != null && points.length === 4 && g.hand.some(s => s.id === sample.stone))
-      return { text: `Place blue stones on the rings. Growth travels with your stone. Coffer stays at the ${cofferPoints[sample.point]}.`, points, chooseBlue };
+    if (sample && sample.point != null && points.length === 3 && g.board.some(s => s?.id === sample.stone))
+      return { text: `Growth is in place. Coffer is at the ${cofferPoints[sample.point]}. Fill the rings with blue.`, points, chooseBlue };
     return { text: 'Place blue stones on the rings. Save the top right corner for the Double Mill.', points, chooseBlue };
   }
   const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
@@ -116,6 +128,52 @@ function showLessonDialog(dialog: HTMLDialogElement, done?: () => void) {
   dialog.onclose = () => { dialog.remove(); done?.(); };
   document.body.append(dialog);
   dialog.showModal();
+}
+
+/** Read only the sample marks' entries. The same stone may also be a Pearl,
+ * and the purse may include Gold, interest and a whole Measure's reward. */
+export function lessonEffects(prior: GameState, { score }: ActionResult, beats: readonly Beat[]): LessonEffects | undefined {
+  const sample = prior.lesson?.workshop;
+  if (!sample || prior.round !== 2 || prior.roundMills || !score?.double) return;
+  const effects: LessonEffects = {};
+  const grown = beats.find(b => b.kind === 'growth')?.stones.find(s => s.stoneId === sample.stone);
+  const inscription = grown?.sources.find(s => s.label === STONE_DEFS.ruby.name);
+  if (grown && grown.position != null && inscription) {
+    const other = grown.sources.filter(s => s !== inscription);
+    effects.growth = { point: grown.position, before: grown.before, after: grown.after, amount: inscription.amount, other };
+  }
+  if (sample.point != null) {
+    const paid = score.money.filter(g => g.source === ENGRAVING_DEFS.gilded.name && g.position === sample.point);
+    const amount = paid.reduce((n, g) => n + g.amount, 0);
+    if (amount > 0) effects.coffer = { point: sample.point, amount };
+  }
+  return effects.growth || effects.coffer ? effects : undefined;
+}
+
+export function showLessonEffects({ growth, coffer }: LessonEffects, done: () => void) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lesson-sheet lesson-effects';
+  dialog.setAttribute('aria-labelledby', 'lesson-effects-title');
+  dialog.setAttribute('aria-describedby', 'lesson-effects-detail');
+  dialog.innerHTML = `
+    <div class="gift-head"><span>The First Lesson</span><i>Measure II</i></div>
+    <div class="lesson-pages" tabindex="0" autofocus>
+      <h2 id="lesson-effects-title">Your Double Mill</h2>
+      <div class="lesson-wares" id="lesson-effects-detail">
+        ${growth ? `<div>${punchDie('ruby')}<p><strong>Growth · +${growth.amount} base value</strong>
+          Your stone at the ${cofferPoints[growth.point]} grew from <b>${growth.before} to ${growth.after}</b>.
+          It keeps its new value wherever it moves.<span class="lesson-extra"></span></p></div>` : ''}
+        ${coffer ? `<div>${stencilPlate('gilded')}<p><strong>Coffer · +$${coffer.amount}</strong>
+          The ${cofferPoints[coffer.point]} point paid <b>$${coffer.amount}</b> into your purse. Any stone that scores there can earn it again.</p></div>` : ''}
+      </div>
+    </div>
+    <button type="button" class="key gift-back"><span>Continue</span></button>`;
+  if (growth?.other.length) {
+    dialog.querySelector('.lesson-extra')!.textContent =
+      'Also on this stone · ' + growth.other.map(s => `${s.label} +${s.amount}`).join(' · ');
+  }
+  dialog.querySelector('button')!.onclick = () => dialog.close();
+  showLessonDialog(dialog, done);
 }
 
 /** Each sheet selects a real target, then confirms the cut. The next paint

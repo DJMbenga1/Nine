@@ -1,8 +1,9 @@
 import { studyFormation } from '../src/game/lessonSteps';
 import { describe, expect, it } from 'vitest';
-import { buyRelic, buyService, createRun, discardStone, leaveShop, moveStone, moveTargets, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
-import { firstLesson, lessonHint, lessonOffers, acceptGift, workshopStep, inscribeLessonStone, engraveLessonPoint } from '../src/lesson';
+import { buyRelic, buyService, buyStone, createRun, discardStone, leaveShop, moveStone, moveTargets, openingReserved, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
+import { firstLesson, lessonEffects, lessonHint, lessonOffers, acceptGift, workshopStep, inscribeLessonStone, engraveLessonPoint } from '../src/lesson';
 import { renderStrike } from '../src/resonators';
+import { reckon } from '../src/reckoning';
 
 function firstShop() {
   let game = studyFormation(firstLesson());
@@ -83,6 +84,73 @@ describe('The First Lesson', () => {
     expect(marked.lesson?.studied).toBe('simple');
   });
 
+  it('protects the exact inscribed stone even if a second Growth is bought', () => {
+    const shop = engraveLessonPoint(inscribeLessonStone(firstShop(), 's09'), 2);
+    const cull = shop.shop!.services.findIndex(s => s.id === 'cull');
+    expect(buyService(shop, cull, 's09', null).ok).toBe(false);
+    expect(buyService(shop, cull, 's06', null).ok).toBe(true);
+    const other = buyStone(shop, shop.shop!.stones.findIndex(s => s.type === 'ruby'), 's06');
+    expect(other.ok).toBe(true);
+    expect(openingReserved(other.state).map(s => s.id)).toEqual(['s09', 's06']);
+    const game = studyFormation(leaveShop(acceptGift(other.state, 'twin-crown')));
+    const marked = game.hand.findIndex(s => s.id === 's09');
+    const wrong = game.hand.findIndex(s => s.id === 's06');
+    expect(marked).toBeGreaterThanOrEqual(0);
+    expect(wrong).toBeGreaterThanOrEqual(0);
+    expect(lessonHint(game, wrong)?.growthIndex).toBe(marked);
+    expect(previewPlace(game, wrong, 1)).toBeNull();
+    expect(placementTargets(game, wrong)).toEqual([]);
+    expect(placeStone(game, wrong, 1).state).toBe(game);
+    expect(discardStone(game, marked).ok).toBe(false);
+    expect(placementTargets(game, marked)).toEqual([0, 1, 3, 4]);
+    const placed = placeStone(game, marked, 4).state;
+    expect(placed.board[4]?.id).toBe('s09');
+    expect(placementTargets(placed, wrong)).toEqual([0, 1, 3]);
+  });
+
+  it('reports only the two Workshop marks across every combination of stone and point', () => {
+    const shop = firstShop();
+    for (const stone of shop.bag.filter(s => s.color === 'blue')) {
+      for (const point of [0, 1, 2, 3, 4]) {
+        const marked = engraveLessonPoint(inscribeLessonStone(shop, stone.id), point);
+        let game = studyFormation(leaveShop(acceptGift(marked, 'twin-crown')));
+        for (const pos of [0, 1, 3, 4, 2]) {
+          const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos);
+          expect(result.ok).toBe(true);
+          const beats = reckon(result);
+          const effects = lessonEffects(game, result, beats);
+          if (pos === 2) {
+            const pearl = stone.intrinsic === 'ruby' ? 10 : 0;
+            expect(effects).toEqual({
+              growth: { point: 0, before: 10, after: 20 + pearl, amount: 10, other: pearl ? [{ label: 'Pearl', amount: pearl }] : [] },
+              coffer: { point, amount: 2 },
+            });
+            expect(lessonEffects({ ...game, roundMills: 2 }, result, beats)).toBeUndefined();
+            expect(lessonEffects({ ...game, lesson: undefined }, result, beats)).toBeUndefined();
+          } else expect(effects).toBeUndefined();
+          game = result.state;
+        }
+      }
+    }
+  });
+
+  it('separates Growth from a Pearl and the Mason when the Double Mill leaves the board in play', () => {
+    const shop = engraveLessonPoint(inscribeLessonStone(firstShop(), 's09'), 2);
+    let game = studyFormation(leaveShop(acceptGift(shop, 'master-mason')));
+    for (const pos of [1, 0, 3, 4]) {
+      game = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos).state;
+    }
+    const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), 2);
+    expect(result.state.phase).toBe('playing');
+    expect(lessonEffects(game, result, reckon(result))).toEqual({
+      growth: { point: 1, before: 10, after: 35, amount: 10, other: [
+        { label: 'Pearl', amount: 10 }, { label: "The Mason's Mark", amount: 5 },
+      ] },
+      coffer: { point: 2, amount: 2 },
+    });
+    expect(moveTargets(result.state, 1)).toContain(9);
+  });
+
   it('lets Growth and Coffer score on different stones in the guided Double Mill', () => {
     const shop = firstShop();
     const blue = shop.bag.find(s => s.id === 's05')!;
@@ -91,8 +159,9 @@ describe('The First Lesson', () => {
     expect(workshopStep(ready)).toBeNull();
     let game = studyFormation(leaveShop(acceptGift(ready, 'twin-crown')));
     expect(game.hand[0].id).toBe(blue.id);
-    expect(lessonHint(game)?.text).toContain('top middle');
+    expect(lessonHint(game)?.text).toContain('Growth');
     for (const pos of [0, 1, 3, 4, 2]) {
+      if (pos === 1) expect(lessonHint(game)?.text).toContain('top middle');
       const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos);
       expect(result.ok).toBe(true);
       if (pos === 2) {

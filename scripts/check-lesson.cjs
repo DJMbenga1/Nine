@@ -174,18 +174,50 @@ async function check(browser) {
   assert.ok(goal.y >= 0 && goal.y + goal.height <= 844);
   await page.keyboard.press('Escape');
   assert.equal(await rings.count(), 4);
+  assert.match(await page.locator('#lesson-note').innerText(), /Growth/);
+  assert.equal(await page.locator('.lesson-choice').count(), 1);
+  assert.equal(await page.locator('.lesson-growth').getAttribute('data-index'), '0');
   await resize(1366, 768);
   const second = await state();
+  await page.keyboard.press('2');
+  await seat(0).click();
+  assert.deepEqual(await state(), second);
   await page.locator('.lesson-choice').first().dragTo(seat(2));
   assert.deepEqual(await state(), second);
-  for (const pos of [0, 1, 3, 4, 2]) {
+  for (const pos of [1, 0, 3, 4, 2]) {
     await page.locator('.lesson-choice').first().click();
     await seat(pos).click();
     await idle(page);
+    if (pos === 1) assert.equal(await page.evaluate(() => window.__ninefold.game().board[1].id), markedId);
   }
   assert.equal(await page.evaluate(() => window.__ninefold.game().roundDoubles), 1);
+  const effects = page.locator('.lesson-effects');
+  await effects.waitFor();
+  assert.equal(await page.locator('.kept-sheet:visible').count(), 0);
+  if (engraved) {
+    // Leaving mid-explanation keeps both amounts and the following record.
+    await page.reload();
+    await page.waitForFunction(() => window.__ninefold);
+    await debug(page, false);
+    await act('continue-attempt');
+    await effects.waitFor();
+  }
+  assert.match(await effects.innerText(), /Growth · \+10 base value/);
+  assert.match(await effects.innerText(), /top middle grew from 10 to 30/);
+  assert.match(await effects.innerText(), /Pearl/);
+  assert.match(await effects.innerText(), /Coffer · \+\$2/);
+  assert.match(await effects.innerText(), /top left point/);
+  for (const [width, height] of [[320, 568], [844, 390], [1366, 768]]) {
+    await resize(width, height);
+    const key = await box('.lesson-effects button');
+    assert.ok(key.y >= 0 && key.y + key.height <= height);
+    assert.ok(await effects.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  }
+  await effects.getByRole('button', { name: 'Continue' }).click();
+  await effects.waitFor({ state: 'detached' });
   await act('record-onward');
   assert.equal(await guide.count(), 0);
+  assert.equal(await effects.count(), 0);
   await act('leave');
   await act('omen-begin');
   // Use the last action on an empty board to lose the third Measure.

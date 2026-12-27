@@ -1151,6 +1151,12 @@ export interface Pool {
   natures?: readonly IntrinsicId[];
 }
 
+/** The first Double Mill's actual gains, kept until the player reads them. */
+export interface LessonEffects {
+  growth?: { point: number; before: number; after: number; amount: number; other: { label: string; amount: number }[] };
+  coffer?: { point: number; amount: number };
+}
+
 export interface GameState {
   /** What was open when the Attempt began. Absent when everything is. */
   pool?: Pool;
@@ -1160,6 +1166,7 @@ export interface GameState {
     studied?: 'simple' | 'double';
     workshop?: { stone: string; point?: number };
     workshopSeen?: boolean;
+    effects?: LessonEffects;
   };
   degree?: number;
   /** Missing until the Shopkeeper offers the service. */

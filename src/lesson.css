@@ -50,6 +50,10 @@
     color: #fff2d6;
     border-color: #213e61;
   }
+  #hand .card.lesson-growth {
+    outline: 4px double var(--rubric, var(--oxblood));
+    outline-offset: -3px;
+  }
   @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
     #lesson-note {
       position: relative;
@@ -164,8 +168,12 @@
   .edition-engraved .lesson-sheet h2 { font: 400 2em/1.12 var(--flavor); }
   .edition-engraved .lesson-sheet::backdrop { background: #33241033; }
 
-  .lesson-workshop[open] { display: flex; flex-direction: column; align-items: stretch; }
-  .lesson-workshop .gift-back { align-self: center; flex: none; }
+  :is(.lesson-workshop, .lesson-effects)[open] { display: flex; flex-direction: column; align-items: stretch; }
+  :is(.lesson-workshop, .lesson-effects) .gift-back { align-self: center; flex: none; }
+  .lesson-effects .lesson-wares { margin-block: .65em; }
+  .lesson-effects .lesson-wares > div { padding-block: .85em; line-height: 1.3; }
+  .lesson-effects .lesson-wares strong { margin-bottom: .2em; }
+  .lesson-extra:not(:empty) { display: block; margin-top: .3em; font-style: italic; }
   .lesson-pages { overflow-y: auto; margin-bottom: .4em; overscroll-behavior: contain; }
   .lesson-pages:focus { outline: none; }
   .lesson-workshop p { margin: .65em 0; line-height: 1.25; }
@@ -242,7 +250,7 @@
 
   /* Align with the engraved laboratory plate. Leave the keeper and his note visible. */
   @media (min-width:880px) and (min-aspect-ratio:5/4) and (min-height:540px) {
-    :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-sheet {
+    :root.edition-engraved:has(.den[data-theme="lab"]) dialog.lesson-sheet:not(.lesson-effects) {
       --unit: calc(6.4 * var(--pu));
       width: calc(276 * var(--pu));
       left: calc(50% - 52 * var(--pu));
@@ -251,7 +259,7 @@
     }
   }
   @media (min-width: 960px) and (min-height: 540px) {
-    :root[data-edition="painted"] dialog.lesson-sheet {
+    :root[data-edition="painted"] dialog.lesson-sheet:not(.lesson-effects) {
       left: 25vw;
       width: min(69vw, 42em);
     }

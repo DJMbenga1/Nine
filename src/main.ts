@@ -6,7 +6,7 @@ import './ledgerPage.css';
 import { keptBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { lessonStep, studyFormation } from './game/lessonSteps';
-import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson, workshopStep } from './lesson';
+import { firstLesson, lessonEffects, showLessonEffects, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson, workshopStep } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
 import { noteStars, skyFinds } from './constellation';
@@ -520,6 +520,7 @@ const view = createView(app, {
     if (log.newRooms) oweRooms(ladder, log.newRooms);
     delete log.newRooms;
     playlogCopied = 'ready';
+    if (game.lesson?.effects) openRecord();
     paint();
     window.scrollTo(0, 0);
   },
@@ -2098,6 +2099,9 @@ async function playAction(result: ActionResult) {
   // The first frame autosaves the resolved game, even if the player quits during playback.
   let marked = false;
   const beats = reckon(result);
+  // Save the explanation with the action, including when playback is skipped.
+  const effects = prior?.lesson && lessonEffects(prior, result, beats);
+  if (effects) session.game = { ...result.state, lesson: { ...result.state.lesson, effects } };
   const links = beats.filter((beat) => beat.kind === 'mill' || beat.kind === 'formation' || beat.kind === 'resonance').length;
   const step = stepChain({ length: session.chain, held: session.chainHeld }, links, CRESCENDO_HOLDS);
   pendingChain = result.replayed ? NO_CHAIN : step.chain;
@@ -3671,6 +3675,15 @@ function storeRun(game: GameState): boolean {
 
 function paintLesson() {
   const g = session.game;
+  if (g?.lesson?.effects && !session.animating && !session.menu &&
+      (session.screen === 'play' || session.screen === 'cutscene') &&
+      !document.querySelector('dialog[open], .lesson-effects')) {
+    showLessonEffects(g.lesson.effects, () => {
+      if (session.game !== g) return;
+      session.game = { ...g, lesson: { ...g.lesson, effects: undefined } };
+      paint();
+    });
+  }
   if (g && workshopStep(g) && session.screen === 'play' && !session.animating &&
       !session.record && !session.menu && !document.querySelector('dialog[open], .lesson-workshop')) {
     workshopLesson(g, next => {
@@ -3725,8 +3738,13 @@ function paintLesson() {
       cues.append(ring);
     }
   }
-  for (const card of document.querySelectorAll<HTMLElement>('#hand .card'))
-    card.classList.toggle('lesson-choice', !!hint?.chooseBlue && g?.hand[Number(card.dataset.index)]?.color === 'blue');
+  for (const card of document.querySelectorAll<HTMLElement>('#hand .card')) {
+    const index = Number(card.dataset.index);
+    const growth = hint?.growthIndex === index;
+    card.classList.toggle('lesson-growth', growth);
+    card.classList.toggle('lesson-choice', !!hint?.chooseBlue &&
+      (hint.growthIndex != null ? growth : g?.hand[index]?.color === 'blue'));
+  }
   if (!g?.lesson) note.remove();
 }
 
@@ -4080,7 +4098,11 @@ function present(): Model {
   return {
     screen: session.screen,
     finale,
-    lesson: game?.lesson ? { goal: step ? game.lesson.studied : undefined } : undefined,
+    lesson: game?.lesson ? {
+      goal: step ? game.lesson.studied : undefined,
+      reservedStone: game.round === 1 ? game.lesson.workshop?.stone : undefined,
+      showingEffects: !!game.lesson.effects,
+    } : undefined,
     parting: game && phase === 'defeat' ? parting(keptBook(), game) : undefined,
     degrees: {
       book: degreeBook, level: game ? game.degree ?? 0 : selectedDegree,

@@ -567,7 +567,11 @@ export function placeBlock(state: GameState, handIndex: number, pos: number): En
   const stone = state.hand[handIndex];
   if (!stone) return null;
   const marked = lessonPlacements(state, handIndex);
-  if (marked && !marked.includes(pos)) return { kind: 'lesson', text: 'Follow the lesson and place blue stones on the rings.' };
+  if (marked && !marked.includes(pos)) {
+    const step = lessonStep(state);
+    return { kind: 'lesson', text: step?.kind === 'place' && step.stone
+      ? 'Place your Growth stone on a ring first.' : 'Follow the lesson and place blue stones on the rings.' };
+  }
   if (springBlocked(state, stone, pos)) return { kind: 'spring', text: 'The Spring · take another action before returning here.' };
   return entryBlock(entryContext(state), arrival(state, stone, pos), pos);
 }
@@ -1666,6 +1670,8 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
   if (state.money < price) return fail(state, 'funds');
   const target = stoneId ? allStones(state).find((stone) => stone.id === stoneId) ?? null : null;
   if (offer.id !== 'carve' && !target) return fail(state, 'bad-hand');
+  if (state.round === 1 && target && target.id === state.lesson?.workshop?.stone &&
+      (offer.id === 'cull' || offer.id === 'dye')) return fail(state, 'lesson');
   if (offer.id === 'cull' && allStones(state).length <= MIN_BAG) return fail(state, 'bag-minimum');
   if ((offer.id === 'dye' || offer.id === 'carve') && color === 'prismatic') return fail(state, 'bad-hand');
   if (offer.id === 'dye' && (!color || color === target?.color)) return fail(state, 'same-color');
@@ -1826,6 +1832,13 @@ export function restockShop(state: GameState): ActionResult {
   return { ok: true, state: { ...paid, shop: { ...shop, visit } } };
 }
 
+/** A later purchase can reserve a second stone alongside the lesson's first pick. */
+function workshopReservations(state: GameState): string[] {
+  const marked = state.round === 1 ? state.lesson?.workshop?.stone : undefined;
+  const ids = state.reserved ?? [];
+  return marked && !ids.includes(marked) ? [marked, ...ids] : ids;
+}
+
 export function leaveShop(state: GameState): GameState {
   if (state.phase !== 'shop' || pendingNature(state)) return state;
   if (!state.memory.purchased) state = grow(state, 'miser', 20);
@@ -1837,6 +1850,7 @@ export function leaveShop(state: GameState): GameState {
   // beginRound sets the target, once the Measure's Omens are known.
   return beginRound({
     ...state,
+    reserved: workshopReservations(state),
     round,
     endless: state.endless || round > 9,
   });
@@ -2461,7 +2475,7 @@ function jasperIds(pool: readonly Stone[], rules: ReturnType<typeof suppressionF
  * set aside, and opens in hand again if the choice is changed.
  */
 export function openingReserved(state: GameState): Stone[] {
-  const reserved = [...(state.reserved ?? []), ...(state.anchored ?? [])];
+  const reserved = [...workshopReservations(state), ...(state.anchored ?? [])];
   const everything = allStones(state);
   if (!reserved.length && !everything.some(s => hasEnhancement(s, 'jasper'))) return [];
   const round = state.round + 1;
