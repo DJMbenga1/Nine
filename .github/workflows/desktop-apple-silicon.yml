@@ -24,7 +24,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
-    runs-on: macos-15
+    # The older macOS 15 queue has repeatedly expired before a Mac was assigned.
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +46,7 @@ jobs:
       - run: node desktop/package.mjs darwin arm64
       - name: Launch and verify game, saves and updates
         run: |
+          test "$(uname -m)" = arm64
           app=desktop/out/Ninefold-darwin-arm64/Ninefold.app
           codesign --verify --deep --strict "$app"
           node desktop/smoke.mjs "$app/Contents/MacOS/Ninefold"
