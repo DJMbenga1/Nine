@@ -28,6 +28,9 @@
   /* On a phone the title fills the line, so it begins under the plate number. */
   @media (max-width: 559px) {
     :root.edition-engraved .cabinet-head { padding-top: 14px; }
+    :root.edition-engraved .cabinet .menu .key:not(.gilt)::before,
+    :root.edition-engraved .cabinet .menu .key:not(.gilt)::after { content: none; }
+    :root.edition-engraved .cabinet .drawer-note { text-wrap: pretty; }
   }
 
   @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
@@ -139,7 +142,7 @@
       filter: none;
     }
     :root.edition-engraved .cabinet .slot b {
-      font: 400 calc(5.5 * var(--pu)) / calc(6 * var(--pu)) var(--f-sc);
+      font: 400 calc(6 * var(--pu)) / calc(6.2 * var(--pu)) var(--f-sc);
       letter-spacing: calc(0.3 * var(--pu));
       white-space: nowrap;
       color: var(--print);
@@ -178,7 +181,8 @@
       border: 0;
     }
     :root.edition-engraved .drawer-note {
-      font: 400 calc(5.4 * var(--pu)) / calc(7 * var(--pu)) var(--f-gar);
+      font: 400 calc(5.8 * var(--pu)) / calc(7 * var(--pu)) var(--f-gar);
+      text-wrap: pretty;
       text-align: center;
       color: var(--print);
       text-shadow: none;
@@ -189,7 +193,7 @@
       letter-spacing: calc(0.3 * var(--pu));
       color: var(--print);
     }
-    :root.edition-engraved .drawer-note.looking { color: var(--print); }
+    :root.edition-engraved .drawer-note.looking b { color: var(--rubric); }
 
     /* ───────────── the keys ───────────── */
 

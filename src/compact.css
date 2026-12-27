@@ -276,22 +276,29 @@
     #world .den .trader { --trader-h: 110px; width: 92px; margin: 0 0 0 6vw; }
     #world .den .speech { max-width: 60%; width: auto; font-size: 18px; padding: 6px; }
     /* A lamp, or a stone in hand, makes the row too wide for a phone. */
-    #world .den .den-tools { flex-wrap: wrap; justify-content: center; }
-    #world .den .den-tools .tool { padding: 3px 6px; font-size: 13px; }
+    #world .den .den-tools { flex-wrap: wrap; justify-content: center; gap: 4px; }
+    #world .den .den-tools .tool { padding: 3px clamp(4px, 1.5vw, 8px); font-size: 14px; gap: 3px; min-height: 36px; }
+    #world .den .den-tools .tool b { font-size: 15px; }
+    @media (max-width: 374px) {
+      #world .den .den-tools .tool { padding-inline: 3px; font-size: 13px; }
+      #world .den .den-tools .cull-tool .object { display: none; }
+    }
     #world .den .notice-line { flex-wrap: wrap; justify-content: center; }
-    #world .den .notice-summary { flex-basis: 100%; justify-content: center; }
+    #world .den .notice-summary { flex-basis: 100%; justify-content: center; padding-inline: 6px; gap: 6px; }
+    #world .den .notice-head :is(b, i) { white-space: normal; text-wrap: balance; }
     #world .den .stand-foot.with-bonus, #world .den .stand-foot .ware-detail { grid-template-columns: 1fr; }
     #world .den .detail-words { max-height: 140px; }
-    #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; }
+    #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; gap: 10px; }
     #world .den .ware-detail .detail-buy:has(.ware-reserve.last) { flex-wrap: wrap; }
     #world .den .ware-detail .detail-buy .ware-reserve.last { order: 1; flex: 1 0 100%; min-height: 32px; }
     #world .den .ware-detail .ware-reserve.last span { display: inline; font-size: inherit; }
     #world .den .ware-buy { flex: 1; }
+    #world .den .detail-buy .ware-buy { min-height: 42px; padding-inline: 14px; }
     #world .den .den-purse { flex: none; }
     #world .den .den-purse svg, #world .den .den-purse p span { display: none; }
     /* The keys go under the purse only where the two do not fit side by side. */
     #world .den .till .till-keys { flex: 1 1 auto; flex-wrap: nowrap; gap: 6px; }
-    #world .den .till .key { font-size: 14px; padding: 6px; }
+    #world .den .till .key { font-size: 14px; padding: 6px; min-height: 42px; }
     #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
@@ -301,6 +308,7 @@
     #world .den .wares .ware-gain { min-width: 0; grid-template-columns: minmax(0, 1fr); }
     #world .den .wares .ware-gain b { white-space: normal; font-size: 15px; }
     #world .den .wares .ware-gain i { font-size: 11px; letter-spacing: 0; }
+    #world .den .ware-buy::before, #world .den .ware-buy::after,
     #world .den .till .key::before, #world .den .till .key::after,
     #world .instrument .flank-keys .key::before, #world .instrument .flank-keys .key::after,
     #world .instrument .drawer .key::before, #world .instrument .drawer .key::after { content: none; }

@@ -355,6 +355,10 @@
     }
     :root.edition-engraved .instrument .odometer > span i,
     :root.edition-engraved .instrument .odometer > span span { font: inherit; color: inherit; letter-spacing: 0; }
+    :root.edition-engraved .instrument .odometer > span #target {
+      font: 500 min(calc(8.6 * var(--pu)), calc(55 * var(--pu) / var(--digits, 4))) / 0 var(--f-bod);
+      color: var(--rubric);
+    }
     /* The last gain and the Degree flank the title (x 190–290).
        Both are controls, even while the Seal is in progress. */
     :root.edition-engraved .instrument .odometer .reckon-slip {
@@ -490,11 +494,11 @@
       top: calc(17.81 * var(--pu));
       translate: -50% 0;
       margin: 0;
-      font: 400 calc(4.4 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: calc(0.4 * var(--pu));
+      font: 400 calc(5.5 * var(--pu)) / 0 var(--f-sc);
+      letter-spacing: calc(0.35 * var(--pu));
       text-transform: none;
       white-space: nowrap;
-      color: var(--print);
+      color: var(--hand-ink);
     }
     :root.edition-engraved .instrument .measure-disc #round {
       position: absolute;
@@ -509,109 +513,60 @@
     }
     /* A long numeral is set smaller (--len, its width in Xs, from the view), to stay within the ring. */
     :root.edition-engraved .instrument .measure-disc.beyond #round { padding: 0; background: none; font-size: min(calc(15 * var(--pu)), calc(40 * var(--pu) / var(--len, 1))); }
-    /* The Omens' ports: a query pencilled in each, the sign itself told under the hand. */
-    :root.edition-engraved .instrument .disc-signs {
-      position: absolute;
-      inset: calc(-4.38 * var(--pu));
-    }
-    :root.edition-engraved .instrument .disc-sign {
-      width: calc(4.6 * var(--pu));
-      height: calc(4.6 * var(--pu));
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: none;
-      box-shadow: none;
-    }
-    :root.edition-engraved .instrument .disc-sign svg { display: none; }
-    :root.edition-engraved .instrument .disc-sign::after {
-      content: "?";
-      position: absolute;
-      left: 50%;
-      top: calc(2.3 * var(--pu) + 1.7 * var(--pu) - 1.242 * var(--pu));
-      translate: -50% 0;
-      font: 400 calc(4.6 * var(--pu)) / 0 var(--f-fell);
-      color: var(--print);
-    }
-    :root.edition-engraved .instrument .disc-sign.tier-final::after { color: var(--rubric); }
-    :root.edition-engraved .instrument .disc-sign.revealed::after { content: "!"; }
-
-    /* The Affliction (or the Omen): a black slip, printed in reverse. */
+    /* Keep the marks in a separate column, clear of a long Omen or a changing count. */
     :root.edition-engraved .instrument .challenge-plate {
       position: absolute;
-      left: calc(24 * var(--pu));
-      top: calc(124 * var(--pu));
-      width: calc(86 * var(--pu));
-      height: calc(17 * var(--pu));
+      left: calc(20 * var(--pu));
+      top: calc(123 * var(--pu));
+      width: calc(94 * var(--pu));
+      height: calc(19 * var(--pu));
       max-width: none;
       margin: 0;
-      padding: 0;
+      padding: 0 calc(2 * var(--pu));
+      display: grid;
+      grid-template-columns: calc(17 * var(--pu)) minmax(0, 1fr);
+      align-items: center;
+      gap: 0;
       clip-path: none;
-      rotate: 0deg;
       transform: none;
-      border: 0;
-      background: var(--print);
-      box-shadow: none;
-      color: var(--mark);
-    }
-    :root.edition-engraved .instrument .challenge-plate .plate-sign {
-      position: absolute;
-      left: calc(4 * var(--pu));
-      top: calc(4.5 * var(--pu));
-      width: calc(8 * var(--pu));
     }
     :root.edition-engraved .instrument .challenge-plate[hidden] { display: none; }
+    :root.edition-engraved .instrument .challenge-plate .plate-sign {
+      width: calc(12 * var(--pu));
+      justify-self: center;
+    }
     :root.edition-engraved .instrument .challenge-plate .plate-icons {
-      position: absolute;
-      left: calc(3.6 * var(--pu));
-      top: calc(6.2 * var(--pu));
-      height: calc(4.8 * var(--pu));
       display: flex;
-      gap: calc(0.6 * var(--pu));
-      margin: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0;
     }
     :root.edition-engraved .instrument .challenge-plate .plate-icons svg {
-      width: calc(4.8 * var(--pu));
-      height: calc(4.8 * var(--pu));
+      width: calc(8 * var(--pu));
+      height: calc(8 * var(--pu));
       margin: 0;
     }
-    :root.edition-engraved .instrument .challenge-plate .plate-text { position: static; display: block; margin: 0; }
-    :root.edition-engraved .instrument .challenge-plate .plate-text b {
-      position: absolute;
-      left: calc(47 * var(--pu));
-      top: calc(5.94 * var(--pu));
-      translate: -50% 0;
-      font: 400 calc(5.4 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: 0;
-      white-space: nowrap;
-      color: var(--mark);
-    }
-    :root.edition-engraved .instrument .challenge-plate .plate-text i,
-    :root.edition-engraved .instrument .challenge-plate .plate-text .plate-turn {
-      position: absolute;
-      left: calc(47 * var(--pu));
-      top: calc(12.92 * var(--pu));
-      translate: -50% 0;
-      font: normal 400 calc(4 * var(--pu)) / 0 var(--f-sc);
-      letter-spacing: calc(0.3 * var(--pu));
-      text-transform: lowercase;
-      white-space: nowrap;
-      color: var(--mark);
-    }
-
-    :root.edition-engraved .instrument .challenge-plate.paired .plate-text b {
-      top: calc(1.8 * var(--pu));
-      width: calc(67 * var(--pu));
-      font-size: calc(4.2 * var(--pu));
-      line-height: 1;
+    :root.edition-engraved .instrument .challenge-plate .plate-text {
+      border-left: 1px solid var(--plate-edge);
+      padding-left: calc(2 * var(--pu));
+      gap: calc(.5 * var(--pu));
       text-align: center;
       text-wrap: balance;
-      white-space: normal;
+    }
+    :root.edition-engraved .instrument .challenge-plate .plate-text b {
+      font: 400 calc(6.5 * var(--pu)) / 1 var(--f-sc);
+      letter-spacing: 0;
+    }
+    :root.edition-engraved .instrument .challenge-plate .plate-text i {
+      font: italic 400 calc(5.8 * var(--pu)) / 1 var(--f-fell);
+      letter-spacing: 0;
+      color: #f0cf8c;
+    }
+    :root.edition-engraved .instrument .challenge-plate.paired .plate-text b {
+      font-size: calc(5.1 * var(--pu));
     }
     :root.edition-engraved .instrument .challenge-plate.paired .plate-text i {
-      top: calc(13.5 * var(--pu));
-      font-size: calc(3.4 * var(--pu));
-      letter-spacing: calc(0.15 * var(--pu));
+      font-size: calc(5 * var(--pu));
     }
 
     /* ───────────── Fig. 3: the actions, beads in a tray ───────────── */
@@ -631,6 +586,7 @@
       color: var(--print);
       text-shadow: none;
     }
+    :root.edition-engraved .instrument .pegboard > .label b.low { color: var(--rubric); }
     :root.edition-engraved .instrument .pegs {
       position: absolute;
       left: calc(28.25 * var(--pu));
@@ -1110,7 +1066,7 @@
       border-image-repeat: stretch;
       background: none;
       box-shadow: none;
-      font: 400 max(11px, 5.6 * var(--pu)) / calc(11.62 * var(--pu)) var(--f-sc);
+      font: 400 max(11px, 6 * var(--pu)) / calc(11.62 * var(--pu)) var(--f-sc);
       letter-spacing: .025em;
       text-transform: none;
       text-align: center;
@@ -1136,7 +1092,7 @@
     :root.edition-engraved .instrument :is(#discard, #pile-key, .flank-keys .key)::before { left: calc(3.42 * var(--pu)); right: auto; }
     :root.edition-engraved .instrument :is(#discard, #pile-key, .flank-keys .key)::after { right: calc(3.42 * var(--pu)); left: auto; }
 
-    :root.edition-engraved .instrument #discard { left: calc(386 * var(--pu)); top: calc(154 * var(--pu)); width: calc(54 * var(--pu)); font-size: max(11px, 5.6 * var(--pu)); line-height: calc(11.7 * var(--pu)); }
+    :root.edition-engraved .instrument #discard { left: calc(386 * var(--pu)); top: calc(154 * var(--pu)); width: calc(54 * var(--pu)); font-size: max(11px, 6 * var(--pu)); line-height: calc(11.7 * var(--pu)); }
     :root.edition-engraved .instrument .drawer:has(#pile-key:not([hidden])) #discard { left: calc(368 * var(--pu)); width: calc(44 * var(--pu)); }
     :root.edition-engraved .instrument #pile-key { left: calc(416 * var(--pu)); top: calc(154 * var(--pu)); width: calc(42 * var(--pu)); font-size: calc(5 * var(--pu)); }
     :root.edition-engraved .instrument #pile-key::before,

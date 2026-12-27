@@ -157,19 +157,47 @@
   :root.edition-engraved .measure-dial .m-mark.now .m-fill { fill: var(--pigment-red); fill-opacity: 0.85; }
   :root.edition-engraved .table[data-omen] .measure-dial .m-mark.now .m-socket { stroke: var(--rubric); stroke-width: 0.9; }
   :root.edition-engraved .measure-disc .label { color: var(--print); }
+  @container (max-width: 56px) {
+    :root.edition-engraved .measure-disc .label { display: none; }
+    :root.edition-engraved .measure-disc:not(.beyond) #round { font-size: 27cqi; }
+  }
   :root.edition-engraved .measure-disc b {
     font-family: var(--display);
     color: var(--print);
     text-shadow: none;
   }
   :root.edition-engraved .measure-disc.beyond b { background-color: var(--leaf); color: var(--hand-ink); }
-  :root.edition-engraved .disc-sign {
-    background: var(--leaf);
-    border: 1px solid var(--print);
-    box-shadow: none;
+  /* The ports on this engraving sit 21 units from the centre of a 48-unit dial.
+     Print a single mark in each Omen socket, even on the small table. */
+  :root.edition-engraved .disc-port { --port-y: 35.15625%; }
+  :root.edition-engraved .disc-port::before {
+    width: max(45%, min(16px, 22cqi));
+    border: max(1px, 1.5cqi) solid var(--rubric);
+    box-shadow: 0 0 0 1px var(--leaf);
   }
-  :root.edition-engraved .disc-sign:not(.revealed) { border-style: dashed; border-color: var(--hand-ink); }
-  :root.edition-engraved .disc-sign.now { box-shadow: 0 0 0 2px var(--leaf), 0 0 0 3px var(--rubric); }
+  :root.edition-engraved .disc-centre:focus-visible::before { border-color: var(--rubric); }
+  :root.edition-engraved .disc-sign {
+    display: grid;
+    place-items: center;
+    width: max(34%, min(12px, 21cqi));
+    padding: 0;
+    border: 1px solid var(--print);
+    background: var(--leaf);
+    box-shadow: none;
+    color: var(--print);
+    font: 400 max(10px, 12cqi)/1 'IM Fell English', serif;
+  }
+  :root.edition-engraved .disc-sign svg { display: none; }
+  :root.edition-engraved .disc-sign::after { content: "?"; }
+  :root.edition-engraved .disc-sign.tier-final { color: var(--rubric); }
+  :root.edition-engraved .disc-sign.revealed {
+    background: var(--rubric);
+    color: var(--leaf);
+  }
+  :root.edition-engraved .disc-sign.revealed::after { content: "!"; }
+  :root.edition-engraved .disc-sign.kept { background: var(--print); }
+  :root.edition-engraved .disc-sign.kept::after { content: ""; }
+  :root.edition-engraved .disc-sign.now { outline: 1px solid var(--rubric); outline-offset: 1px; }
 
   /* The Affliction: a black slip, printed in reverse. */
   :root.edition-engraved .challenge-plate {
@@ -184,6 +212,21 @@
   :root.edition-engraved .challenge-plate .plate-text b { font-family: var(--label); font-size: 14px; letter-spacing: 0.06em; color: var(--mark); }
   :root.edition-engraved .challenge-plate .plate-text i,
   :root.edition-engraved .challenge-plate .plate-text .plate-turn { color: var(--mark); }
+  @media (max-width: 659px), (max-width: 1060px) and (max-height: 560px) {
+    :root.edition-engraved .challenge-plate .plate-icons {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0;
+    }
+    :root.edition-engraved .challenge-plate .plate-icons svg { margin: 0; }
+    :root.edition-engraved .challenge-plate .plate-text {
+      border-left: 1px solid var(--plate-edge);
+      padding-left: 5px;
+      text-wrap: balance;
+    }
+    :root.edition-engraved .challenge-plate .plate-text b { letter-spacing: .015em; }
+    :root.edition-engraved .challenge-plate .plate-text i { font-size: 13px; color: #f0cf8c; }
+  }
   :root.edition-engraved .challenge-plate svg [stroke]:not([stroke="none"]) { stroke: var(--mark); }
   /* The marks are printed in reverse too, as the prototype's two rings are: paper lines on the black,
      their tinctures left out (a dark hatch would sink into the slip). The press sets its inks inline,

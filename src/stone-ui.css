@@ -47,6 +47,16 @@
   }
   #hand .cut-label { color: #ffe09a; }
   .edition-engraved #hand .cut-label { color: var(--rubric); }
+  .edition-engraved #hand .card .name {
+    border-width: 0;
+    background: none;
+    color: var(--hand-ink);
+  }
+  .edition-engraved #hand .card.selected .name {
+    color: var(--rubric);
+    text-decoration: underline;
+    text-underline-offset: .1em;
+  }
   #hand .cuts-quiet .cut-label { color: inherit; opacity: .65; }
   #hand .card .base-value {
     display: grid;
@@ -148,9 +158,10 @@
     .edition-engraved #hand .card { padding: 0 0 calc(.55 * var(--pu)); }
     .edition-engraved #hand .card .name {
       min-width: min(95%, calc(18 * var(--pu)));
-      font-size: clamp(9px, min(15cqw, 4.15 * var(--pu)), 14px);
-      line-height: 1.1;
+      font-size: clamp(9px, min(15cqw, 5 * var(--pu)), 15px);
+      line-height: 1.08;
     }
+    .edition-engraved #hand .card .name:has(.stone-kind) { font-size: clamp(9px, 9.8cqw, 14px); }
     .edition-engraved #hand .card .base-value { font-size: clamp(9px, calc(4.3 * var(--pu)), 14px); }
     .edition-engraved #hand .card.wild > .stone-art { top: 0; }
     .edition-engraved #hand .card .wild-flag { margin-bottom: -1px; }

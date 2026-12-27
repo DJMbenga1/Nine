@@ -803,7 +803,7 @@ const DEN_PANELS = '.stand, .den-bonus, .den-relics, .ware-detail, .detail-words
 const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
-  root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" hidden></div>`;
+  root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" role="tooltip" hidden></div>`;
   const screen = root.querySelector('#screen') as HTMLElement;
   const pause = root.querySelector('#pause') as HTMLElement;
   const debug = root.querySelector('#debug') as HTMLElement;
@@ -1336,6 +1336,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const rect = host.getBoundingClientRect();
     showTip(host, rect.left + rect.width / 2, rect.bottom - 8, false, true);
     tipBy = 'focus';
+    if (!tip.hidden && host.dataset.tip === 'measure') {
+      inspected = host;
+      host.setAttribute('aria-describedby', tip.id);
+    }
   }
   // The table moves focus after every move. Keep the score and legal destinations
   // clear until the player asks to inspect the focused stone or point.
@@ -1349,6 +1353,26 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       cursor.dataset.ring = String(point.ring);
     }
     if (target.matches?.(':focus-visible') && !target.closest('#hand, .face')) describeFocus(target);
+  });
+  // One tab stop for the wheel. Keep the arrow keys local to it, as in the hand.
+  root.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.tip !== 'measure' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    const wheel = target.closest('.measure-disc')!;
+    const ports = [...wheel.querySelectorAll<HTMLElement>('.disc-port')];
+    const centre = wheel.querySelector<HTMLElement>('.disc-centre')!;
+    // During the first nine, a click in the centre starts at the matching mark.
+    // Beyond the Ninth, include the live Measure even when it has no mark.
+    if (!ports.some(port => port.dataset.round === centre.dataset.round)) ports.unshift(centre);
+    const at = ports.findIndex(port => port.dataset.round === target.dataset.round);
+    const next = ports[(at + step + ports.length) % ports.length];
+    event.preventDefault();
+    event.stopPropagation();
+    for (const port of ports) port.tabIndex = port === next ? 0 : -1;
+    next.focus();
   });
   root.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'i' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -1682,17 +1706,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (!atDen) return;
     lookX = event.clientX;
     lookY = event.clientY;
-    if (ENGRAVED && event.pointerType !== 'touch' && !prefersStill()) {
-      const mount = (event.target as Element)?.closest?.('.ware:not(.sold,.dealing) .ware-mount');
-      const light = mount?.querySelector<HTMLElement>('.ware-reflection');
-      if (mount && light) {
-        const rect = mount.getBoundingClientRect();
-        if (rect.width && rect.height) {
-          light.style.setProperty('--glint-x', (lookX - rect.left) + 'px');
-          light.style.setProperty('--glint-y', (lookY - rect.top) + 'px');
-        }
-      }
-    }
     if (lookFrame || performance.now() < gazeUntil) return;
     lookFrame = requestAnimationFrame(() => {
       lookFrame = 0;
@@ -2479,7 +2492,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         denRestocks = restocks;
         if (again) standKey(host, again)?.focus({ preventScroll: shown });
       }
-      // While he fills it again, the cards are taken off the stand and he bends to the shelves behind.
+      // While he fills it again, the cards leave the stand. Only his eyes and pointing arm follow them.
       const shelf = host.querySelector('.wares');
       if (ENGRAVED && next.restocking && shelf && !shelf.classList.contains('stowing') && !prefersStill()) {
         const costly = [...host.querySelectorAll<HTMLElement>('.ware:not(.sold)')].find(item => Number(item.dataset.price?.slice(1)) >= 8);
@@ -4644,10 +4657,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const live = challenge.measure;
     const signs = root.querySelector('#disc-signs') as HTMLElement | null;
     if (signs) {
-      const key = `${socketKey(challenge.sockets)}:${next.beyond}`;
+      const inspectCurrent = !!live && live.kind !== 'clear';
+      const key = `${socketKey(challenge.sockets)}:${next.beyond}:${next.round}:${inspectCurrent}`;
       if (key !== socketStamp) {
         socketStamp = key;
-        signs.innerHTML = discSigns(challenge.sockets, next.beyond);
+        signs.innerHTML = discSigns(challenge.sockets, next.beyond, next.round, inspectCurrent);
       }
     }
     const plate = root.querySelector('#challenge-plate') as HTMLButtonElement | null;
@@ -4758,10 +4772,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function showTip(host: HTMLElement, x: number, y: number, touch = false, inspect = false) {
     // Placing a stone creates a fresh pointer target right under the cursor.
     if (model?.animating && !host.closest('#overlay')) return;
+    // The wide record dims the whole table. Its margins should not raise a tip
+    // over the receipt until the player folds it to study the board.
+    if (model?.record && !model.record.folded && ENGRAVED && window.matchMedia(TABLE_SHEET).matches
+        && host.closest('.instrument') && !host.closest('#measure-record')) return;
     if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
     const stone = host.dataset.tip === 'stone' || host.dataset.tip === 'position';
     tip.classList.toggle('stone-tip', stone);
+    const measure = host.dataset.tip === 'measure';
+    tip.classList.toggle('measure-tip', measure);
     tip.classList.toggle('plain-point', host.matches('.face .seat') && tip.childElementCount === 2 && !touch && !inspect);
     tip.classList.toggle('many-cuts', stone && !!tip.querySelector('.cut-list > :nth-child(5)'));
     tip.classList.toggle('touch-tip', touch);
@@ -4770,7 +4790,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tipFrame = null;
     previewBottom = 0;
     tip.style.removeProperty('width');
-    if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
+    if (measure && ENGRAVED && window.matchMedia(TABLE_SHEET).matches) {
+      tipFrame = host.closest('.instrument')!.querySelector('.frame')!.getBoundingClientRect();
+      tip.style.width = Math.min(270, tipFrame.left - 24) + 'px';
+    } else if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
       const frame = host.closest('.frame')!.getBoundingClientRect();
       if (frame.left >= 260) {
         tip.style.width = Math.min(326, frame.left - 28) + 'px';
@@ -4781,11 +4804,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     tip.hidden = false;
     tip.scrollTop = 0;
-    tip.classList.toggle('scrollable', stone && tip.scrollHeight > tip.clientHeight);
+    tip.classList.remove('scrollable');
+    if ((stone || measure) && tip.scrollHeight > tip.clientHeight) tip.classList.add('scrollable');
     // Measure once per new tip; following the pointer afterwards only moves it.
     tipW = tip.offsetWidth;
     tipH = tip.offsetHeight;
-    const anchor = host.closest('#hand') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"], #relics .medal') ? host : null);
+    const anchor = host.closest('#hand, .measure-disc') ?? (host.matches('.face .seat, .face .piece, .pick[data-tip="stone"], #relics .medal') ? host : null);
     tipPoint = anchor?.getBoundingClientRect() ?? null;
     placeTip(x, y);
   }
@@ -4793,7 +4817,17 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function placeTip(x: number, y: number) {
     let left = x + 16;
     let top = y + 20;
-    if (tipPoint && tipFrame) {
+    if (tipPoint && tip.classList.contains('measure-tip')) {
+      // A fixed edge lets the eye stay on the figures while moving around the dial.
+      left = (tipPoint.left + tipPoint.right - tipW) / 2;
+      top = tipPoint.bottom + 10;
+      // On the full sheet keep the playable points clear by using the left column.
+      if (tipFrame) left = Math.min(left, tipFrame.left - tipW - 12);
+      if (!tipFrame && tipPoint.right + tipW + 20 <= innerWidth) {
+        left = tipPoint.right + 12;
+        top = tipPoint.top;
+      } else if (top + tipH + 8 > innerHeight && tipPoint.top >= tipH + 18) top = tipPoint.top - tipH - 10;
+    } else if (tipPoint && tipFrame) {
       // Short inspections fit below a single line. A longer inscription or
       // two-line preview leaves the other margin free for the tip.
       const right = previewBottom > 0 && previewBottom + 8 + tipH > tipFrame.bottom;
@@ -5315,8 +5349,32 @@ function readNumber(selector: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+/** Read only the visible challenge and the revealed sockets. No forecasting the hidden draw. */
+function measureTip(round: number, model: Model): string {
+  const { measure, sockets, pale, rules } = model.challenge;
+  const socket = sockets.find(entry => entry.round === round);
+  const title = `Measure ${roman(round)}`;
+  const current = round === model.round;
+  const kept = round <= model.roundsKept || (current && !!model.record);
+  const record = current ? model.record?.measure : null;
+  const start = openingTarget(round, model.degrees?.level);
+  const target = current ? record?.target ?? model.targetExact
+    : socket?.omens?.length ? figureOpening({ omens: socket.omens }, start) : start;
+  const score = current ? formatPoints(record?.score ?? model.scoreExact) : '';
+  const left = record?.actionsLeft ?? model.actions;
+  const figures = current
+    ? `${score} of ${formatPoints(target)} · ${left} action${left === 1 ? '' : 's'} left`
+    : `Opening target ${formatPoints(target)}`;
+  const info = `<p class="measure-figures">${figures}</p>`;
+  if (socket) return socketTip(socket, pale, rules) + info;
+  const status = kept ? 'complete' : current ? 'in play' : round === model.round + 1 ? 'next' : 'ahead';
+  const note = current && measure ? `<p>${measureHeading(measure)}</p>` : '';
+  return `<b>${title} · ${status}</b>${note}${info}`;
+}
+
 export function tipHtml(host: HTMLElement, model: Model | null): string {
   const measure = model?.challenge.measure ?? null;
+  if (host.dataset.tip === 'measure' && model) return measureTip(Number(host.dataset.round), model);
   if (host.dataset.tip === 'omen' && model) {
     const round = Number(host.dataset.round);
     const socket = model.challenge.sockets.find((entry) => entry.round === round)
@@ -6285,25 +6343,25 @@ function settingsControls(model: Model): string {
       <button type="button" class="toggle${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}" aria-labelledby="${act}-label ${act}-state"><span id="${act}-state">${on ? onText : offText}</span></button>
       <p class="setting-note">${note}</p>
     </div>`;
-  return `${model.musicSupplied ? slider('music', 'Music', 'The study, the table, an Omen, the Workshop and a lost Attempt each have their own piece.') : `<div class="setting">
+  return `${model.musicSupplied ? slider('music', 'Music', 'Music in the study, at the table and in the Workshop.') : `<div class="setting">
       <span class="setting-label">Music</span>
       <p class="setting-note">No accompaniment was supplied with this copy. What you hear is the stones, the strings and the room.</p>
     </div>`}
     ${slider('effects', 'Sound effects', 'Stones, strings, the bag, the Workshop.')}
-    ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Silences music and effects together.')}
+    ${toggle('set-mute', 'Sound', !model.muted, 'On', 'Off', 'Switch music and effects on or off together.')}
     <div class="setting">
       <span class="setting-label" id="tempo-label">Tempo</span>
       <div class="tempo-choice" role="radiogroup" aria-labelledby="tempo-label">${TEMPOS.map((tempo) => `<button type="button" class="toggle${model.tempo === tempo ? ' on' : ''}" role="radio" aria-checked="${model.tempo === tempo}" data-act="set-tempo" data-tempo="${tempo}"><span>${TEMPO_NAMES[tempo]}</span></button>`).join('')}</div>
       <p class="setting-note">Space, Enter or a tap on the table finishes scoring.</p>
     </div>
     ${toggle('set-quick', 'Quick attempts', model.settings.quickAttempts, 'On', 'Off', 'Skip repeat openings and shorten Workshop transitions.')}
-    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Stills the candle, the dust and every ornamental movement. Your system setting is always respected.')}
+    ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Steadies the candle and stills the room. Your system’s reduced motion setting also applies.')}
     ${workshopSetting(model)}`;
 }
 
 /**
  * Which room the Workshop is set out in: the laboratory, and each room earned since, by what it survived.
- * A room not yet earned is shown, closed, with what earns it.
+ * Keep the closed rooms anonymous until they are earned.
  */
 function workshopSetting(model: Model): string {
   const rooms = model.workshops.map(({ id, earned }) => {
@@ -6316,7 +6374,7 @@ function workshopSetting(model: Model): string {
   return `<div class="setting workshop-setting">
       <span class="setting-label" id="workshop-label">Workshop</span>
       <div class="room-choices" role="radiogroup" aria-labelledby="workshop-label">${rooms}</div>
-      <p class="setting-note">The same Shopkeeper and the same wares, set out in another room. Each room is earned once, in any Attempt, and is yours from then on.</p>
+      <p class="setting-note">The Shopkeeper takes his wares with him. A room you earn stays open for every Attempt.</p>
     </div>`;
 }
 
@@ -7823,7 +7881,7 @@ function wareCard(facts: WareFacts, index: number, picked: boolean, small = fals
   const motion = ENGRAVED ? ` data-motion-id="${facts.motionId}"${facts.motionVariant ? ` data-motion-variant="${facts.motionVariant}"` : ''}` : '';
   return `<article class="${classes}" role="listitem"${motion} data-kind="${facts.kind}" data-offer="${facts.offer}"${slip}${reveal ? ` data-rarity="${reveal}"` : ''} style="--i:${index}">
       <button type="button" class="ware-pick" data-act="pick-ware" data-kind="${facts.kind}" data-offer="${facts.offer}" aria-pressed="${picked}" aria-label="${label}">
-        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) + '<span class="ware-reflection" aria-hidden="true"></span>' : ''}</span>
+        <span class="ware-mount"><span class="object" aria-hidden="true">${facts.art}</span>${ENGRAVED ? dealPrint(reveal) + shelfBookmark(facts.rarity) : ''}</span>
         <span class="ware-label">
           <span class="ware-lot${note ? ' annotated' : ''}" aria-hidden="true">${note || `No. ${facts.lot ?? lotNumber(facts)}`}</span>
           <span class="ware-name">${facts.name}</span>

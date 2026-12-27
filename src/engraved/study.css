@@ -166,6 +166,15 @@
     :root.edition-engraved #app .study-menu .plate:first-child {
       --menu-ink: var(--leaf);
       background: var(--rubric);
+      box-shadow: inset 0 0 0 2px var(--rubric), inset 0 0 0 3px var(--pigment-gold);
+    }
+    :root.edition-engraved #app .study-menu:not(:has([data-act="continue-attempt"])) .plate:first-child::before {
+      content: "";
+      position: absolute;
+      left: 7%;
+      width: 13%;
+      aspect-ratio: 22/8;
+      background: var(--eg-fist) center / contain no-repeat;
     }
     :root.edition-engraved #app .study-menu:not(:has([data-act="continue-attempt"])) .plate:first-child {
       grid-column: 1 / -1;
@@ -175,7 +184,7 @@
       outline-offset: -4px;
     }
     :root.edition-engraved #app .study-menu .plate .plate-name {
-      font: 400 clamp(13px, 1.63cqw, 19px)/1 'IM Fell English SC', serif;
+      font: 400 clamp(14px, 1.82cqw, 20px)/1 'IM Fell English SC', serif;
       letter-spacing: .025em;
       white-space: normal;
     }

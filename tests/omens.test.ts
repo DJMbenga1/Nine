@@ -1,4 +1,4 @@
-import { endingLine, pointFeedback } from '../src/view';
+import { endingLine, pointFeedback, tipHtml, type Model } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { BOARD_IDS, boardOf } from '../src/game/board';
@@ -266,6 +266,49 @@ describe('the Measure\'s marks on the table', () => {
     ], false);
     expect(disc.match(/omen-sign unknown/g)).toHaveLength(2);
     expect(disc).toMatch(/disc-sign tier-lesser revealed kept/);
+  });
+
+  it('gives every Measure a tip and limits inspection to the live challenge and revealed Omens ahead', () => {
+    const past = { round: 3, tier: 'lesser' as const, omens: ['fading' as const], kept: true, now: false };
+    const disc = discSigns([
+      past,
+      { round: 6, tier: 'greater', omens: ['fixed-form'], kept: false, now: false },
+      { round: 9, tier: 'final', omens: null, kept: false, now: false },
+    ], false, 5, true);
+    const ports = disc.match(/<\w+ class="disc-port"[^>]+>/g)!;
+    expect(ports).toHaveLength(9);
+    ports.forEach((port, i) => {
+      expect(port).toContain(`data-tip="measure" data-round="${i + 1}"`);
+      expect(port.includes('data-act="inspect"')).toBe(i === 4 || i === 5);
+    });
+    expect(socketTip(past, null)).not.toMatch(/inspect|open for details/i);
+  });
+
+  it('keeps one tab stop as the live Measure reaches and leaves an Omen beyond IX', () => {
+    const next = { round: 12, tier: 'lesser' as const, omens: null, kept: false, now: false };
+    for (const round of [10, 11, 12]) {
+      const disc = discSigns([next], true, round);
+      expect(disc.match(/tabindex="0"/g)).toHaveLength(1);
+      expect(disc).toContain(`data-round="${round}" tabindex="0"`);
+      expect(disc).toMatch(/class="disc-port"[^>]*data-round="12"/);
+    }
+  });
+
+  it('reads the live and recorded totals and only adjusts a future target once its Omen is revealed', () => {
+    const tip = (round: number, omens: OmenId[] | null = null, recorded = false) => tipHtml(
+      { dataset: { tip: 'measure', round: String(round) } } as unknown as HTMLElement,
+      {
+        round: 1, actions: 1, scoreExact: '45', targetExact: '125',
+        record: recorded ? { measure: { score: '139', target: '125', actionsLeft: 0 } } : null,
+        challenge: { sockets: [{ round: 3, tier: 'lesser', omens, kept: false, now: false }] },
+      } as unknown as Model,
+    );
+    expect(tip(1)).toContain('45 of 125 · 1 action left');
+    expect(tip(1, null, true)).toContain('139 of 125 · 0 actions left');
+    expect(tip(2)).toContain('Opening target 300');
+    expect(tip(3)).toContain('Opening target 650');
+    expect(tip(3)).not.toContain('The Unfinished Figure');
+    expect(tip(3, ['unfinished-figure'])).toContain('Opening target 975');
   });
 
   it('shows the unknown sign and tip if a revealed slot has no scheduled Omen', () => {

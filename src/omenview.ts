@@ -438,21 +438,32 @@ function engravedOmenPage(measure: MeasureChallenge, target: string, familiar: b
 
 /* ───────────── the Measure disc and the plate beside it ───────────── */
 
-/** Where each of the first nine sockets sits on the disc, in percent. */
-export function socketAt(round: number): { x: number; y: number } {
-  const i = (round - 1) % 9;
-  const a = ((-90 + i * 40) * Math.PI) / 180;
-  return { x: 50 + Math.cos(a) * 37, y: 50 + Math.sin(a) * 37 };
-}
-
-export function discSigns(sockets: readonly OmenSocket[], beyond: boolean): string {
-  return sockets.map((socket) => {
-    const at = beyond ? { x: 50, y: 13 } : socketAt(socket.round);
-    const omen = socket.omens?.[0];
-    const art = omen ? omenSign(omen, 'omen-sign') : unknownSign('omen-sign unknown');
-    const cls = `disc-sign tier-${socket.tier}${omen ? ' revealed' : ''}${socket.kept ? ' kept' : ''}${socket.now ? ' now' : ''}`;
-    return `<button type="button" class="${cls}" data-act="inspect" data-round="${socket.round}" data-tip="omen" style="left:${at.x.toFixed(1)}%;top:${at.y.toFixed(1)}%" aria-label="Omen of Measure ${socket.round}">${art}</button>`;
-  }).join('');
+/** Divide the rim into nine equal targets. The printed dots alone are too small to aim at.
+ * Beyond the Ninth the top socket belongs to the next Omen, and the centre to the live Measure. */
+export function discSigns(sockets: readonly OmenSocket[], beyond: boolean, current = 1, inspectCurrent = false): string {
+  const focusCentre = beyond && sockets[0]?.round !== current;
+  const port = (round: number, index: number | null, socket?: OmenSocket) => {
+    const omen = socket?.omens?.[0];
+    const inspect = (round === current && inspectCurrent) || !!(omen && !socket?.kept);
+    const tag = inspect ? 'button' : 'span';
+    const attrs = inspect ? 'type="button" data-act="inspect"' : 'role="img"';
+    const centre = index === null;
+    const tab = round === current && centre === focusCentre;
+    const angle = centre ? '' : ` style="--angle:${index * 40}deg"`;
+    const name = `Measure ${roman(round)}${socket ? ', ' + TIER_NAMES[socket.tier] : ''}`;
+    let sign = '';
+    if (socket) {
+      const art = omen ? omenSign(omen, 'omen-sign') : unknownSign('omen-sign unknown');
+      const cls = `disc-sign tier-${socket.tier}${omen ? ' revealed' : ''}${socket.kept ? ' kept' : ''}${socket.now ? ' now' : ''}`;
+      sign = `<span class="${cls}" aria-hidden="true">${art}</span>`;
+    }
+    return `<${tag} class="${centre ? 'disc-centre' : 'disc-port'}" ${attrs} data-tip="measure" data-round="${round}" tabindex="${tab ? 0 : -1}" aria-label="${name}"${angle}>${sign}</${tag}>`;
+  };
+  const rim = Array.from({ length: 9 }, (_, i) => {
+    const socket = beyond ? (i === 0 ? sockets[0] : undefined) : sockets.find(entry => entry.round === i + 1);
+    return port(socket?.round ?? i + 1, i, socket);
+  });
+  return port(current, null) + rim.join('');
 }
 
 export function socketKey(sockets: readonly OmenSocket[]): string {
@@ -491,7 +502,7 @@ export function socketTip(socket: OmenSocket, pale: IntrinsicId | null, ctx: Rul
   }
   const rules = socket.omens.map((id) => `<p><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, pale, ctx)}</p>`).join('');
   const state = socket.kept ? ' · overcome' : socket.now ? ' · now' : '';
-  return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${socket.omens.length > 1 ? 's' : ''}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p><p class="meta">Click to inspect.</p>`;
+  return `<div class="meta">Measure ${roman(socket.round)} · ${tier}${socket.omens.length > 1 ? 's' : ''}${state}</div>${rules}<p class="flavor">${OMEN_DEFS[socket.omens[0]].observation}</p>${socket.kept ? '' : '<p class="meta">Open for details.</p>'}`;
 }
 
 // Board Omens already describe their own marks in the rule.

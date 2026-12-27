@@ -14,7 +14,7 @@
  *
  * A scale is the page's own range input with its track taken away: its pointer rides the scale printed
  * on the leaf. A choice is a slip ruled once; the one chosen is laid with a clean leaf, ruled twice and
- * lettered in red, as plate V marks the chosen cell. A room not yet earned is ruled in dashes.
+ * lettered in red, as plate V marks the chosen cell. A fine dotted rule stands in for a room still closed.
  *
  * A window too narrow or too tall for the leaf to be read shows Settings as the page lays it out, with
  * what is chosen marked the same way.
@@ -54,6 +54,17 @@
   :root.edition-engraved .settings input:focus-visible {
     outline: 1.5px dashed var(--print);
     outline-offset: 3px;
+  }
+  /* Leave the same space for the double rule when the choice changes. */
+  @media (max-width: 560px) {
+    :root.edition-engraved .settings .toggle,
+    :root.edition-engraved .settings .room-choice { border-width: 1px; }
+    :root.edition-engraved .settings .room-choice.closed {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+    }
   }
   /* A volume is a scale here too: a double rule, and a pointer cut to a point riding it. */
   :root.edition-engraved .settings input[type="range"] {
@@ -231,7 +242,7 @@
       right: 0;
       top: calc(25.72 * var(--pu));
       margin: 0;
-      font: italic 400 calc(4.8 * var(--pu)) / calc(6.2 * var(--pu)) var(--f-gar);
+      font: italic 400 calc(5.2 * var(--pu)) / calc(6.2 * var(--pu)) var(--f-gar);
       text-align: left;
       color: var(--print);
     }
@@ -425,13 +436,22 @@
       letter-spacing: 0;
       color: var(--print);
     }
-    /* Not yet earned: ruled in dashes, not to be chosen. */
+    /* A fine rule on either side of the hidden name, in line with its key. */
     :root.edition-engraved .page.single.settings .setting .room-choice.closed {
+      grid-template-columns: 1fr auto 1fr;
       background: none;
       box-shadow: none;
-      outline: calc(0.4 * var(--pu)) dashed var(--print);
-      outline-offset: calc(-0.4 * var(--pu));
+      color: var(--hand-ink);
       cursor: default;
+    }
+    :root.edition-engraved .page.single.settings .setting .room-choice.closed::before,
+    :root.edition-engraved .page.single.settings .setting .room-choice.closed::after {
+      content: "";
+      border-top: 1px dotted var(--plate-edge);
+    }
+    :root.edition-engraved .page.single.settings .room-choice.closed b {
+      font: calc(6.8 * var(--pu))/1 var(--f-fell);
+      letter-spacing: .18em;
     }
 
     /* ───────────── the edition, in the corner ───────────── */
@@ -525,7 +545,7 @@
       gap: calc(5 * var(--pu));
     }
     :root.edition-engraved .overlay .page.single.pause-page.settings > .menu.extras { left: calc(236 * var(--pu)); width: calc(92 * var(--pu)); }
-    :root.edition-engraved .page.single.settings > .menu.extras .key { flex: 0 1 auto; width: auto; }
+    :root.edition-engraved .page.single.settings > .menu.extras .key { flex: 0 1 auto; width: auto; padding-inline: calc(6 * var(--pu)); }
     :root.edition-engraved .page.single.settings > .menu .key {
       position: relative;
       flex: 1 1 auto;

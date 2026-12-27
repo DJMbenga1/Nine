@@ -1,4 +1,5 @@
 import { rand } from '../rough';
+import { egCodexFist } from './plates/codex';
 import { dots, n2, smooth, stipple, toneLines } from '../ink';
 import { LEAF, MARK, PRINT } from './kit';
 
@@ -173,6 +174,7 @@ let cached: Record<string, string> | null = null;
 /** The frames as CSS custom properties, by name. */
 export function engravedFrames(): Record<string, string> {
   cached ??= {
+    '--eg-fist': egCodexFist(),
     '--eg-slip': url(slipSvg(false)),
     '--eg-slip-lit': url(slipSvg(true)),
     '--eg-moulding': url(mouldingSvg()),
