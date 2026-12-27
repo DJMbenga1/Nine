@@ -5570,7 +5570,7 @@ export function positionTip(model: Model, pos: number): string {
     ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos), !stone.borrowed && hammerReady(model)) + silence
       + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
-    : `<b>Point ${roman(pos + 1)}</b><div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
+    : `<div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
   const target = stone && status ? `<div class="meta">${status}</div>` : '';
   const reflection = !stone ? model.reflections.find((entry) => entry.pos === pos) : undefined;
   const glass = reflection
@@ -5611,7 +5611,7 @@ export function positionTip(model: Model, pos: number): string {
     related.push(`The Aqueduct · Point ${roman((pos === a ? b : a) + 1)}${blocked ? ' · inactive' : ''}`);
   }
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
-  return `${head}${target}${ring}${due}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
+  return `<b>Point ${roman(pos + 1)}</b>${head}${target}${ring}${due}${pairs}${swap}${moon}${glass}${markBlock}${favor}${challenge}`;
 }
 
 /**
