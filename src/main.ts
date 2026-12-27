@@ -6,7 +6,7 @@ import './ledgerPage.css';
 import { keptBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { lessonStep, studyFormation } from './game/lessonSteps';
-import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson } from './lesson';
+import { firstLesson, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson, workshopStep } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
 import { noteStars, skyFinds } from './constellation';
@@ -1194,6 +1194,7 @@ const view = createView(app, {
   leave: function leave() {
     const game = session.game;
     if (!game || game.phase !== 'shop' || !browsing() || session.animating || session.record) return;
+    if (workshopStep(game)) return;
     if (lessonOffers(game).length) {
       if (!document.querySelector('.lesson-gift[open]')) giftDialog(game, id => {
         if (session.game !== game) return;
@@ -3667,12 +3668,16 @@ function storeRun(game: GameState): boolean {
 
 function paintLesson() {
   const g = session.game;
-  if (g?.lesson && !g.lesson.workshopSeen && g.round === 1 && g.phase === 'shop' &&
-      session.screen === 'play' && !session.animating && !session.record && !session.menu &&
-      !document.querySelector('dialog[open]')) {
-    workshopLesson(() => {
+  if (g && workshopStep(g) && session.screen === 'play' && !session.animating &&
+      !session.record && !session.menu && !document.querySelector('dialog[open], .lesson-workshop')) {
+    workshopLesson(g, next => {
       if (session.game !== g) return;
-      session.game = { ...g, lesson: { ...g.lesson, workshopSeen: true } };
+      const point = next.lesson?.workshop?.point;
+      if (point != null && g.lesson?.workshop?.point == null) {
+        session.freshMark = point;
+        sound.engrave();
+      } else sound.page();
+      session.game = next;
       paint();
     });
   }

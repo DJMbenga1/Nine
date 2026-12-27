@@ -98,13 +98,42 @@ async function check(browser) {
   await resize(390, 844);
   await act('record-onward');
   const guide = page.locator('.lesson-workshop');
-  await guide.waitFor();
-  assert.deepEqual(await guide.locator('strong').allTextContents(), ['Relic', 'Inscription', 'Engraving']);
-  assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  const confirm = guide.locator('.gift-back');
+  const purse = () => page.evaluate(() => window.__ninefold.game().money);
+  await guide.locator('.sample-stone').first().waitFor();
+  const coins = await purse();
   await resize(320, 568);
-  const browse = await box('.lesson-workshop button');
-  assert.ok(browse.y >= 0 && browse.y + browse.height <= 568);
-  await guide.locator('button').click();
+  const checkSheet = async () => {
+    assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const key = await confirm.boundingBox();
+    assert.ok(key.y >= 0 && key.y + key.height <= 568);
+  };
+  await checkSheet();
+  assert.ok(await confirm.isDisabled());
+  await page.keyboard.press('Escape');
+  assert.ok(await guide.isVisible());
+  await guide.locator('.sample-stone').first().click();
+  assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);
+  await confirm.click();
+  const board = guide.locator('.sample-board');
+  await board.waitFor();
+  assert.equal(await board.locator('button').count(), 5);
+  await checkSheet();
+  assert.ok(await confirm.isDisabled());
+  const markedId = await page.evaluate(() => {
+    const g = window.__ninefold.game();
+    return g.bag.find(s => s.type === 'ruby').id;
+  });
+  await board.locator('[value="2"]').click();
+  await board.locator('[value="0"]').press('Enter');
+  assert.equal(await board.locator('[aria-pressed="true"]').getAttribute('value'), '0');
+  await confirm.click();
+  await guide.getByText('Browse the Workshop').waitFor();
+  assert.deepEqual(await guide.locator('strong').allTextContents(), ['Inscription', 'Engraving', 'Relic']);
+  assert.match(await guide.innerText(), /top left/);
+  await checkSheet();
+  assert.equal(await purse(), coins);
+  await confirm.click();
   await page.locator('.ware-gain b:visible').first().waitFor();
   for (const [width, height] of [[320, 568], [768, 1024], [844, 390]]) {
     await resize(width, height);
@@ -134,6 +163,10 @@ async function check(browser) {
     await act('continue-attempt');
     await page.waitForFunction(() => window.__ninefold.game()?.round === 2);
   }
+  assert.deepEqual(await page.evaluate(() => {
+    const g = window.__ninefold.game();
+    return [g.hand[0].id, g.hand[0].type, g.engravings[0], g.engravings[2]];
+  }), [markedId, 'ruby', ['gilded'], []]);
   await resize(390, 844);
   await page.locator('#lesson-note button').click();
   assert.equal(await page.locator('.lesson-goal .entry-name').innerText(), 'Double Mill');

@@ -1155,7 +1155,12 @@ export interface GameState {
   /** What was open when the Attempt began. Absent when everything is. */
   pool?: Pool;
   ledger?: LedgerEntry[];
-  lesson?: { gift?: RelicId; studied?: 'simple' | 'double'; workshopSeen?: boolean };
+  lesson?: {
+    gift?: RelicId;
+    studied?: 'simple' | 'double';
+    workshop?: { stone: string; point?: number };
+    workshopSeen?: boolean;
+  };
   degree?: number;
   /** Missing until the Shopkeeper offers the service. */
   reservation?: Reservation;

@@ -1,8 +1,12 @@
 import { punchDie, stencilPlate } from './art/bench';
-import { lessonStep } from './game/lessonSteps';
-import { relicMedallion } from './art/sigils';
-import { createRun, grantRelic, setSchedule } from './game/game';
+import { miniFace } from './art/face';
+import { engravingMark, relicMedallion } from './art/sigils';
+import { stoneSvg } from './art/stones';
+import { boardOf } from './game/board';
+import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from './game/game';
 import { RELIC_DEFS } from './game/defs';
+import { natureName } from './game/intrinsic';
+import { lessonStep } from './game/lessonSteps';
 import type { GameState, RelicId } from './game/types';
 
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
@@ -20,6 +24,34 @@ export function lessonOffers(game: GameState): RelicId[] {
 export function acceptGift(game: GameState, id: RelicId): GameState {
   if (!lessonOffers(game).includes(id)) return game;
   return { ...grantRelic(game, id), lesson: { ...game.lesson, gift: id } };
+}
+
+// Free samples use the same permanent marks as paid wares. Keep the first
+// visit's stock and coins intact, and checkpoint each cut before the next one.
+const cofferPoints = ['top left', 'top middle', 'top right', 'middle right', 'bottom right'];
+
+export function workshopStep(g: GameState) {
+  if (!g.lesson || g.lesson.workshopSeen || g.round !== 1 || g.phase !== 'shop') return null;
+  if (!g.lesson.workshop) return 'stone';
+  return g.lesson.workshop.point == null ? 'point' : 'recap';
+}
+
+export function inscribeLessonStone(g: GameState, id: string): GameState {
+  if (workshopStep(g) !== 'stone' || !g.bag.some(s => s.id === id && s.color === 'blue')) return g;
+  return {
+    ...upgradeStone(g, id, 'ruby'),
+    reserved: [id],
+    lesson: { ...g.lesson, workshop: { stone: id } },
+  };
+}
+
+export function engraveLessonPoint(g: GameState, point: number): GameState {
+  const workshop = g.lesson?.workshop;
+  if (!workshop || workshopStep(g) !== 'point' || !Number.isInteger(point) || point < 0 || point >= cofferPoints.length) return g;
+  return {
+    ...grantEngraving(g, point, 'gilded'),
+    lesson: { ...g.lesson, workshop: { ...workshop, point } },
+  };
 }
 
 interface LessonHint {
@@ -65,8 +97,12 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
       : 'One more blue stone will complete your Simple Mill.';
     return { text, points, chooseBlue };
   }
-  if (!points.includes(2))
+  if (!points.includes(2)) {
+    const sample = g.lesson.workshop;
+    if (sample && sample.point != null && points.length === 4 && g.hand.some(s => s.id === sample.stone))
+      return { text: `Place blue stones on the rings. Growth travels with your stone. Coffer stays at the ${cofferPoints[sample.point]}.`, points, chooseBlue };
     return { text: 'Place blue stones on the rings. Save the top right corner for the Double Mill.', points, chooseBlue };
+  }
   const effect = g.lesson.gift === 'twin-crown' ? 'Twin Crown multiplies both lines by four.'
     : g.lesson.gift === 'opening-move' ? 'The First Ember triples both lines.'
     : g.lesson.gift === 'master-mason' ? 'The Mason’s Mark raises both middle stones by 5.'
@@ -82,25 +118,81 @@ function showLessonDialog(dialog: HTMLDialogElement, done?: () => void) {
   dialog.showModal();
 }
 
-export function workshopLesson(done: () => void) {
+/** Each sheet selects a real target, then confirms the cut. The next paint
+ * opens the following sheet, including after resuming partway through. */
+export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
+  const step = workshopStep(g);
+  if (!step) return;
+  const sample = g.lesson?.workshop;
+  const blues = g.bag.filter(s => s.color === 'blue');
+  const marked = blues.find(s => s.id === sample?.stone);
+  const point = sample?.point;
   const dialog = document.createElement('dialog');
   dialog.className = 'lesson-sheet lesson-workshop';
   dialog.setAttribute('aria-labelledby', 'workshop-lesson-title');
-  dialog.innerHTML = `
-    <div class="gift-head"><span>The First Lesson</span><i>Before Measure II</i></div>
-    <div class="lesson-pages" tabindex="0" autofocus>
+
+  let body: string;
+  if (step === 'stone') {
+    const stones = blues.map((s, i) => `
+      <button type="button" class="sample-stone" value="${i}" aria-pressed="false"
+        aria-label="Blue ${natureName(s)} ${i + 1}, value ${s.baseValue}">
+        ${stoneSvg(s)}<span>${natureName(s)} · ${s.baseValue}</span>
+      </button>`).join('');
+    body = `
+      <h2 id="workshop-lesson-title">Inscribe a stone</h2>
+      <div class="lesson-wares"><div>${punchDie('ruby')}<p><strong>Growth · Inscription</strong>
+        Choose a blue stone from your bag. Each time it scores, its value grows by 10, wherever you put it.</p></div></div>
+      <div class="sample-stones" role="group" aria-label="Your blue stones">${stones}</div>
+      <p>The Shopkeeper will cover both marks. You keep them for this Attempt.</p>`;
+  } else if (step === 'point') {
+    const board = boardOf(g.boardId);
+    const seats = board.points.map(({ id, x, y }) => {
+      const style = `left:${x}%;top:${y}%`;
+      if (!cofferPoints[id]) return `<i style="${style}"></i>`;
+      return `<button type="button" value="${id}" style="${style}" aria-pressed="false"
+        aria-label="Engrave the ${cofferPoints[id]} point">${engravingMark('gilded')}</button>`;
+    }).join('');
+    body = `
+      <h2 id="workshop-lesson-title">Engrave the board</h2>
+      <div class="lesson-wares"><div>${stencilPlate('gilded')}<p><strong>Coffer · Engraving</strong>
+        Pick a ring on the board. You’ll use it in your Double Mill. Any stone that scores there earns you $2.</p></div></div>
+      <div class="sample-board board-${board.id}" role="group" aria-label="Double Mill points">${miniFace(board)}${seats}</div>
+      <p class="sample-result">${marked ? stoneSvg(marked) : ''} Growth is on your stone. Coffer will stay on the board.</p>`;
+  } else {
+    if (point == null) return;
+    body = `
       <h2 id="workshop-lesson-title">The Workshop</h2>
-      <p>Spend coins between Measures or save them for later. The wares change each visit.</p>
       <div class="lesson-wares">
+        <div>${marked ? stoneSvg(marked) : punchDie('ruby')}<p><strong>Inscription</strong> Growth travels with your blue stone. It gains 10 in value each time it scores.</p></div>
+        <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> Coffer stays at the ${cofferPoints[point]}. It pays $2 even when a different stone scores there.</p></div>
         <div>${relicMedallion('first-principles')}<p><strong>Relic</strong> A tool you keep on your rack. The Compasses added 30 points to your Simple Mill.</p></div>
-        <div>${punchDie('ruby')}<p><strong>Inscription</strong> A mark that travels with one stone. Growth adds 10 to that stone’s value each time it scores.</p></div>
-        <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> A mark that stays on a board point. Coffer pays you $2 whenever a stone scores there.</p></div>
       </div>
-      <p>Buy stones for your bag or use services to change them. Practice or study a formation to raise its bonus. Choose one free relic when you leave.</p>
-    </div>
-    <button type="button" class="key gift-back"><span>Browse the Workshop</span></button>`;
-  dialog.querySelector('button')!.onclick = () => dialog.close();
-  showLessonDialog(dialog, done);
+      <p>Buy stones for your bag, use services to change them or study a formation to raise its bonus. You can also save your coins. Choose a free relic when you leave.</p>`;
+  }
+  const label = step === 'stone' ? 'Inscribe Growth' : step === 'point' ? 'Engrave Coffer' : 'Browse the Workshop';
+  const progress = step === 'recap' ? 'Before Measure II' : step === 'stone' ? 'Workshop · 1 of 2' : 'Workshop · 2 of 2';
+  dialog.innerHTML = `
+    <div class="gift-head"><span>The First Lesson</span><i>${progress}</i></div>
+    <div class="lesson-pages" tabindex="0" autofocus>${body}</div>
+    <button type="button" class="key gift-back" ${step === 'recap' ? '' : 'disabled'}><span>${label}</span></button>`;
+  const confirm = dialog.querySelector<HTMLButtonElement>('.gift-back')!;
+  let next = g;
+  if (step === 'recap') {
+    next = { ...g, lesson: { ...g.lesson, workshopSeen: true } };
+  } else {
+    dialog.oncancel = e => e.preventDefault();
+    const choices = dialog.querySelectorAll<HTMLButtonElement>('button[aria-pressed]');
+    for (const button of choices) {
+      button.onclick = () => {
+        const index = Number(button.value);
+        next = step === 'stone' ? inscribeLessonStone(g, blues[index].id) : engraveLessonPoint(g, index);
+        for (const other of choices) other.setAttribute('aria-pressed', String(other === button));
+        confirm.disabled = next === g;
+      };
+    }
+  }
+  confirm.onclick = () => dialog.close();
+  showLessonDialog(dialog, () => apply(next));
 }
 
 export function giftDialog(game: GameState, choose: (id: RelicId) => void) {
