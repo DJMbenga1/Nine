@@ -2,16 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttemptSlot, loadAttempt, saveAttempt, writePoints, type Attempt } from '../src/attempt';
 import { bestActions, noteAction, resetBest } from '../src/bestActions';
 import {
-  chooseNature, createRun, debugLayout, holdLamp, lamplit, pendingNature, placeStone,
+  chooseNature, createRun, debugLayout, holdLamp, lamplit, leaveShop, pendingNature, placeStone,
   reserveWare, restockShop, setTarget,
 } from '../src/game/game';
+import { HIS_RELICS } from '../src/game/relics';
+import { STARTING_POOL } from '../src/game/unlocks';
 import { visitOf } from '../src/game/workshop';
+import { emptyBook, readBook, saveBook } from '../src/keeperBook';
 import { createPlaylog, observe, wareLabel } from '../src/playlog';
 import { reckon } from '../src/reckoning';
 import { loadSettings, saveSettings } from '../src/settings';
 
 function workshop() {
-  const game = setTarget(createRun(80, { reservation: true, lamplight: true, keepsakes: false }), 0);
+  const pool = { ...STARTING_POOL, relics: [...STARTING_POOL.relics, ...HIS_RELICS] };
+  const game = setTarget(createRun(80, { pool, reservation: true, lamplight: true, keepsakes: false }), 0);
   game.shop!.relics = [];
   game.shop!.bonus = [];
   game.money = 50;
@@ -57,6 +61,16 @@ it('preserves old visit limits across a restock and ignores reserved cards', () 
   expect(next.shop!.mastery).toEqual([]);
   shop.mastery[0].reserved = true;
   expect(visitOf(shop).studied).toBe(false);
+});
+
+it('grants The Offering after a cull in a Workshop from before visits were saved', () => {
+  const game = workshop();
+  game.relics.push('offering');
+  delete game.shop!.visit;
+  game.shop!.services = [{ id: 'cull', sold: false }];
+  const ordinary = leaveShop(game);
+  game.shop!.services[0].sold = true;
+  expect(leaveShop(game).actions).toBe(ordinary.actions + 3);
 });
 
 it('skips a spent nature choice without losing or repeating the next gift', () => {
@@ -135,6 +149,16 @@ describe('recovery after interrupted writes and damaged checkpoints', () => {
     expect(noteAction({ ...record, action: 3 }, 'classic')).toBe(true);
     resetBest();
     expect(bestActions().map(entry => entry.action).sort()).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the ledger intact after a read failure and merges on the next write', () => {
+    expect(saveBook({ ...emptyBook(), wins: 5 })).toBe(true);
+    const stale = { ...emptyBook(), ledgerSigned: true };
+    vi.spyOn(localStorage, 'getItem').mockImplementationOnce(() => { throw Error('unavailable'); });
+    expect(saveBook(stale)).toBe(false);
+    expect(readBook().wins).toBe(5);
+    expect(saveBook(stale)).toBe(true);
+    expect(readBook()).toMatchObject({ wins: 5, ledgerSigned: true });
   });
 
   it('does not overwrite unrelated preferences if reading settings fails', () => {

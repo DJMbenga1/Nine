@@ -71,8 +71,8 @@ async function check(browser) {
   replace = false;
   await act(first, 'new-run');
   await act(first, 'begin-chosen');
-  await act(first, 'begin-run');
   assert.match(dialogs.at(-1), /cannot be read/);
+  assert.equal(await first.locator('[data-act="begin-chosen"]:visible').count(), 1);
   assert.equal(await first.evaluate(key => localStorage.getItem(key), future.key), future.text);
   assert.deepEqual(errors, []);
   await context.close();

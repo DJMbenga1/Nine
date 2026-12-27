@@ -2323,7 +2323,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
     : order;
   const plainActions = relics.includes('common-man') ? copies(relics, 'common-man') * Math.floor(everything.filter(stone => intrinsicOf(stone) === 'stone').length / 5) : 0;
   const carry = state.phase === 'shop'
-    ? (state.relics.includes('offering') && state.shop?.visit?.served.includes('cull') ? 3 * copies(state.relics, 'offering') : 0)
+    ? (state.relics.includes('offering') && visitOf(state.shop).served.includes('cull') ? 3 * copies(state.relics, 'offering') : 0)
       + (state.relics.includes('rain-check') ? Math.min(2 * copies(state.relics, 'rain-check'), Math.max(0, state.actions)) : 0)
     : state.memory.carry ?? 0;
   const extra = (rules.relics ? 0 : carry)

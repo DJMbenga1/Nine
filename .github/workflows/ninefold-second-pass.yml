@@ -25,8 +25,9 @@ jobs:
         run: |
           node --test desktop/check.test.cjs
           npm --prefix concepts/the-first-game test
-          npx vitest run
+          npx vitest run || tests_failed=1
           npm run build
+          exit "${tests_failed:-0}"
       - if: matrix.suite == 'rules'
         run: |
           for check in discards interactions formation-effects sequences; do
@@ -41,6 +42,8 @@ jobs:
           export CHROMIUM_PATH="$(command -v google-chrome)"
           export NINEFOLD_URL=http://127.0.0.1:5173/
           export NINEFOLD_ACTIONS=12
+          ln -s "$CHROMIUM_PATH" "$RUNNER_TEMP/chromium"
+          export PATH="$RUNNER_TEMP:$PATH"
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/pip" install -q playwright==1.57.0
           node_modules/.bin/vite --host 127.0.0.1 --strictPort > "$RUNNER_TEMP/server.log" 2>&1 &
