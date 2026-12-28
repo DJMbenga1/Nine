@@ -48,7 +48,11 @@ import {
 } from './defs';
 import { collectorStone, eligibleTerms, propositionFor, terms } from './propositions';
 import { clearMeasure } from './challenge';
-import { DEPTHS, counterRate, depthBoard, initialDepth, wagerFor, type DepthId, rotate, tumble, cathedral, dark, shadowAt } from './depths';
+import {
+  DEPTHS, CLASP, COUNTER_PAYMENTS, LANTERN_THRESHOLD, STAIR_BONUS,
+  claspOpen, counterRate, payments, remainingGoal, depthBoard, initialDepth, wagerFor,
+  type DepthId, type DepthState, rotate, tumble, cathedral, dark, shadowAt,
+} from './depths';
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
 import { FLIGHT_LIMIT, HIS_RELICS, RECEIPT_RELICS, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
@@ -4284,7 +4288,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
 }
 
 export function targetReached(state: GameState): boolean {
-  if (state.depths?.id === 'altars' && state.depths.altars.some(n => n < 250)) return false;
+  if (state.depths && remainingGoal(state.depths)) return false;
   return cmpExact(state.scoreExact || state.score, goalOf(state)) >= 0;
 }
 
@@ -5157,7 +5161,7 @@ export function finishDescent(g: GameState, forfeit = false): GameState {
     ...g, phase: 'defeat', shop: null, proposition: undefined, descent: undefined,
     wager: { ...wager, outcome: 'lost', loss: {
       reason: run.phase === 'playing' ? 'conceded' : run.actions <= 0 ? 'actions' : 'stuck',
-      score: run.scoreExact, target: run.targetExact,
+      score: run.scoreExact, target: run.targetExact, missing: run.depths && remainingGoal(run.depths),
     } },
   };
 }
@@ -5247,6 +5251,20 @@ export function thorns(g: GameState) {
   return shuffle(streamOf(g.seed,0x76696e65,d.turn),empty).items;
 }
 
+// The first twelve lines are spokes. A Trinity also completes the wager,
+// but only the three individual colors count toward the extra payment.
+function scoreSpokes(d: DepthState, score: ActionScore) {
+  let bonus = 0;
+  for (const m of score.mills) {
+    if (m.millId >= 12) continue;
+    const colors = d.spokes[m.millId] ??= [];
+    if (m.color === 'trinity' || colors.includes(m.color)) continue;
+    colors.push(m.color);
+    if (colors.length === 3) bonus += 2000;
+  }
+  return bonus;
+}
+
 // An automatic shift is resolved once, even when the shift scores several new lines.
 function afterDepthAction(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean, motion?: Motion) {
   next = treasureEffects(before,next,score,clock,placed);
@@ -5269,9 +5287,16 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
   };
   switch (d.id) {
     case 'counter':
-      if (paths.some(path => counterRate(d,path) === 3)) d.rightPage = !d.rightPage;
+      // All mills use the page and clasp as they stood before this action.
+      // A double mill can make only one payment. Signing takes a later action.
+      if (claspOpen(d) && points.has(CLASP)) d.signed = true;
+      if (paths.some(path => counterRate(d,path) === 3)) {
+        d.paid = Math.min(COUNTER_PAYMENTS, payments(d) + 1);
+        d.rightPage = !d.rightPage;
+      }
       break;
     case 'chess':
+      if ((motion?.kind === 'move' || motion?.kind === 'pull') && paths.length) d.slideMill = true;
       if (motion?.kind === 'move' && motion.to != null && motion.to % 2) d.pale = motion.stoneId;
       break;
     case 'garden': {
@@ -5282,15 +5307,20 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       break;
     }
     case 'stair':
-      for (let i=0;i<paths.length;i++) bonus += (before.scoredLines.length+i)*100;
+      for (let i=0;i<paths.length;i++) bonus += (before.scoredLines.length+i)*STAIR_BONUS;
       for (const i of points) { remove(i); closed.add(i); }
       break;
     case 'lantern':
       for (const i of nearby) if (closed.delete(i)) d.lit.push(i);
+      if (!d.kindled && !d.illuminated && board.length-closed.size >= LANTERN_THRESHOLD) {
+        bonus += 250;
+        d.kindled = true;
+      }
       if (!d.illuminated && !closed.size) { bonus+=500; d.illuminated=true; }
       if (clock && turn%3===0) for (const i of d.lit.splice(0,2)) closed.add(i);
       break;
     case 'furnace':
+      if (motion?.to === 11 && board[11]) d.fed = true;
       remove(11,true);
       if (clock && turn%3===0) {
         let oldest = -1;
@@ -5314,13 +5344,7 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     case 'serpent':
       if (clock && turn === 1) d.rider = board.slice(0,12).find(Boolean)?.id;
       if (d.rider && !board.slice(0,12).some(s => s?.id === d.rider)) delete d.rider;
-      for (const m of score.mills) if (m.millId<12 && ['red','blue','green'].includes(m.color)) {
-        const colors = d.spokes[m.millId] ??= [];
-        if (!colors.includes(m.color)) {
-          colors.push(m.color);
-          if (colors.length===3) bonus += 2000;
-        }
-      }
+      bonus += scoreSpokes(d,score);
       if (clock) {
         rotate(board,0,12,1);
         if (turn%2===0) rotate(board,24,12,-1);
@@ -5350,6 +5374,7 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     const automatic = evaluateTransition({ ...query, action:'event' });
     messages.push((d.id==='hourglass' ? 'Glass turned' : 'Rings turned') + ' · +' + automatic.points);
     if (automatic.mills.length) {
+      if (d.id === 'serpent') bonus += scoreSpokes(d,automatic);
       let paid = applyScore(g,automatic);
       paid.actions += wickActions(g, automatic);
       paid = learn(paid,automatic).state;

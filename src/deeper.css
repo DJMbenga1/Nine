@@ -232,3 +232,33 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
 .dp-board .dp-spot i>svg {width:72%;height:auto;color:inherit}
 .edition-engraved .dp-board .dp-plate {color:var(--rubric);opacity:.68}
 .edition-engraved .dp-board .dp-clasp {fill:var(--brass)}
+
+/* The account is stamped on committed payments. Keep it visible after signing. */
+.dp .dp-terms {margin:14px auto 0;text-align:center;font:clamp(20px,2vw,27px)/1.05 var(--hand);transform:rotate(-1deg)}
+.dp-progress strong {display:block;font:600 18px/1.15 var(--text);margin-bottom:4px}
+.dp .dp-hand:empty {display:none}
+.dp-ledger {display:flex;justify-content:center;gap:5%;margin:14px auto 0;font:16px/1.2 var(--label);text-align:center}
+.dp-ledger span {min-width:13%;color:var(--vellum)}
+.dp-ledger i {display:grid;place-items:center;border-radius:50%;width:32px;aspect-ratio:1;margin:0 auto 3px;font:normal 16px var(--figure);border:1px dashed currentColor}
+.dp-ledger .pending {color:var(--gilt);text-decoration:underline;text-underline-offset:3px}
+.dp-ledger .pending i {border:3px double currentColor}
+.dp-ledger .settled {color:var(--gilt)}
+.dp-ledger .settled i {background:var(--gilt);color:var(--lacquer);border:3px double currentColor;transform:rotate(-10deg);font-size:20px}
+.edition-engraved .dp-ledger span {color:var(--print)}
+.edition-engraved .dp-ledger :is(.settled,.pending),.edition-engraved .dp-progress strong {color:var(--rubric)}
+.edition-engraved .dp-ledger .settled i {background:var(--rubric);color:var(--leaf)}
+.dp-board .dp-clasp {translate:var(--part) 0px}
+.dp-board .dp-gold {filter:drop-shadow(0 0 1px #ffae00)}
+@media(max-width:680px), (max-height:780px) {
+  .dp-table .dp-offer article {gap:7px}
+  .dp-ledger {margin-top:8px;font-size:14px}
+  .dp-ledger i {width:26px;font-size:14px}
+  .dp-progress strong,.dp .dp-status {font-size:16px}
+}
+
+@media(max-width:680px) {
+  /* Keep the hand beside the score on small screens. Full rules stay below it. */
+  .dp-table .dp-offer article>:is(h2,.dp-figures,.dp-progress,.dp-hand,.dp-note,#dp-forecast,.dp-actions) {order:-1}
+  .dp-table .dp-offer article {font-size:16px}
+  .dp-table .dp-offer .dp-board {max-width:41dvh}
+}

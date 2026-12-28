@@ -1188,7 +1188,7 @@ export interface GameState {
     round: number;
     id: import('./depths').DepthId;
     outcome?: 'won' | 'lost' | 'passed';
-    loss?: { reason: 'conceded' | 'actions' | 'stuck'; score: string; target: string };
+    loss?: { reason: 'conceded' | 'actions' | 'stuck'; score: string; target: string; missing?: string };
   };
   power?: { first?: Record<number,string>; placed?: boolean; turn?: boolean; fire?: boolean; echo?: boolean; gold?: boolean };
   /** What was open when the Attempt began. Absent when everything is. */

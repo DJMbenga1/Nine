@@ -869,9 +869,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         const rate = counterRate(depth, path);
         bonus = rate === 5 && already.has(millId) ? 1 : rate;
       }
-      if (depth.id === 'chess' && query.action === 'move') bonus = 3;
+      if (depth.id === 'chess' && query.action === 'move' && query.movedFrom != null && !already.has(millId)) bonus = 3;
       if (depth.id === 'altars' && color === ['red','blue','green'][Math.floor(path[0]/9)]) bonus = 2;
-      if (depth.id === 'mirror' && path.some(i => geometry.points[i].x<50) && path.some(i => geometry.points[i].x>50)) bonus = 3;
+      if (depth.id === 'mirror' && path.some(i => geometry.points[i].x<50) && path.some(i => geometry.points[i].x>50)) bonus = 2;
       if (distance) bonus = distance.get(millId) ?? 1;
       if (bonus>1) multipliers.push({label:DEPTHS[depth.id].name, factor:bonus});
     }

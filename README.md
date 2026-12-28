@@ -307,11 +307,13 @@ The rules live in `src/game/challenge.ts` (schedule, generation, validation, the
 
 From Degree V, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The offer shows the layout, target, starting actions and exclusive relic. You can still back out safely. Accepting starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic to the Workshop. **Losing or conceding ends the entire Attempt.** Return to a suspended Attempt to resume the board.
 
+Some wagers require more than the target. The Three Altars needs 200 at each altar. The Ouroboros needs one spoke across all three rings, including a spoke made by rotation. The Chessboard needs a mill completed by sliding. The wager lists these conditions before you commit, and the board tracks what remains.
+
 Look for a pencil mark on the wager slip. The Shopkeeper keeps what you uncover in his Ledger across Attempts, even after a loss. The first discovery lets you choose among the boards for that Omen. Eight hidden relics can join the regular Workshop in future Attempts at any Degree. The Ledger shows what you have earned. [The Thirteenth Receipt](docs/great-mysteries.md#the-thirteenth-receipt) covers every solution and reward.
 
 From Degree I, watch for a proposition beside the Workshop purse. A visit has a 40% chance of an offer, drawn separately from the stock. The slip spells out the payment and cost before you agree. Restocking leaves the offer alone. Once accepted, the receipt records what changed.
 
-For local playtesting, start the development server and open `/?showcase=all`. Choose any board or proposition to try with a prepared collection. These trials keep discoveries in this tab only. The illustrated catalogue at `/?showcase=relics` includes a practice Measure for each of the eight Workshop unlocks. For a shortcut to the puzzle, `/?showcase=press` opens a separate trial with all six receipts assembled. The regular game at `/` uses your normal save.
+For local playtesting, start the development server and open `/?showcase=all`. Choose any board or proposition to try with a prepared collection. These trials keep discoveries in this tab only. The illustrated catalogue at `/?showcase=relics` includes a practice Measure for each of the eight Workshop unlocks. For a shortcut to the puzzle, `/?showcase=press` opens a separate trial with all six receipts assembled. Use `/?showcase=counter` to try the thirteenth board directly. The regular game at `/` uses your normal save.
 
 ## After the Ninth
 

@@ -4,7 +4,7 @@ import type { GameState } from '../src/game/types';
 
 import { expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
-import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
+import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
@@ -45,14 +45,23 @@ it('offers wagers only after the two numbered Omens at Degree V and up',()=>{
   }
 });
 
-it.each(DEPTH_IDS)('plays a complete, independent %s table',id=>{
-  const n = DEPTH_IDS.indexOf(id)<6?3:6;
+it('offers the agreed base action counts and targets in each tier',()=>{
+  expect(ALL_DEPTH_IDS.map(id=>[id,DEPTHS[id].actions,DEPTHS[id].target])).toEqual([
+    ['hourglass',10,2600],['garden',12,2600],['mirror',9,2800],['altars',15,1200],
+    ['stair',13,850],['lantern',13,1900],['observatory',14,7500],['furnace',13,10500],
+    ['flood',15,8500],['cathedral',12,14500],['serpent',10,10500],['chess',10,13500],
+    ['counter',13,19000],
+  ]);
+});
+
+it.each(ALL_DEPTH_IDS)('plays a complete, independent %s table',id=>{
+  const n = ALL_DEPTH_IDS.indexOf(id)<6?3:6;
   const g = shop(n);
   const parent = {...g,wager:{round:n,id}};
   const original = JSON.stringify(parent);
   let run = descend(parent).descent!;
   const geo = depthBoard(id);
-  expect(geo.points.length).toBe([17,27,32,27,26,21,24,23,32,42,36,25][DEPTH_IDS.indexOf(id)]);
+  expect(geo.points.length).toBe([17,27,32,27,26,21,24,23,32,42,36,25,31][ALL_DEPTH_IDS.indexOf(id)]);
   expect(geo.millsAt.every(lines=>lines.length>0)).toBe(true);
   expect(run.actions).toBe(DEPTHS[id].actions);
   expect(run.target).toBe(DEPTHS[id].target);
@@ -111,7 +120,7 @@ it('reflects both ways across fractional coordinates and pays the silver line',(
   const a=play(table('mirror'),8);
   expect(mirrorBoard(a)[10]?.color).toBe('red');
   expect(placementTargets(a,0)).not.toContain(10);
-  expect(play(a,9).score).toBeGreaterThanOrEqual(180);
+  expect(play(a,9).score).toBe(120);
   expect(mirrorBoard(play(table('mirror'),10))[8]).toBeTruthy();
 });
 it('requires all three altars and pays disconnected Cathedral lines once linked',()=>{
@@ -205,7 +214,7 @@ it('applies bonuses for moves, low actions, earlier lines and restorations',()=>
   expect(again(echo).score-echo.score).toBe(again(again(line)).score-again(line).score);
 });
 
-it.each(DEPTH_IDS)('ends the Attempt immediately when %s runs out of actions',id=>{
+it.each(ALL_DEPTH_IDS)('ends the Attempt immediately when %s runs out of actions',id=>{
   const round=ALL_DEPTH_IDS.indexOf(id)<6?3:6;
   const parent=descend({...shop(round),wager:{round,id}});
   const board={...parent.descent!,actions:1};
@@ -214,7 +223,9 @@ it.each(DEPTH_IDS)('ends the Attempt immediately when %s runs out of actions',id
   expect(step.state.phase).toBe('defeat');
   const lost=finishDescent({...parent,descent:step.state});
   expect(lost.phase).toBe('defeat');
-  expect(lost.wager?.loss).toEqual({reason:'actions',score:step.state.scoreExact,target:board.targetExact});
+  expect(lost.wager?.loss).toEqual({reason:'actions',score:step.state.scoreExact,target:board.targetExact,
+    missing:remainingGoal(step.state.depths!)});
+  if (['altars','serpent','chess','counter'].includes(id)) expect(descentEnding(lost.wager)).toContain('Unfinished');
   expect(descentEnding(lost.wager)).toContain(DEPTHS[id].name);
   expect(lost.descent).toBeUndefined();
   expect(lost.treasures).toEqual(parent.treasures);
@@ -314,10 +325,20 @@ it('alternates the paying page, prizes the clasp and pays the new relic only on 
   expect(left.score).toBe(3*right.score);
   expect(left.depths?.rightPage).toBe(true);
   expect(play(left,3,4,5).depths?.rightPage).toBe(false);
-  expect(play(g,14,15,16).score).toBe(5*right.score);
+  expect(right.depths?.paid).toBeUndefined();
+  const early=play(g,14,15,16);
+  expect(early.score).toBe(right.score);
+  expect(early.depths?.signed).toBeFalsy();
+  expect(early.depths?.paid).toBeUndefined();
   const parent=descend({...shop(6),wager:{round:6,id:'counter'}});
-  const before=play(setTarget(g,10),0,1);
-  const won=placeStone(before,0,2);
+  const before=play(setTarget(g,10),12,13,14,16,17,18,0,6,5,11);
+  expect(before.phase).toBe('playing');
+  expect(before.depths).toMatchObject({paid:4,rightPage:false});
+  expect(before.depths?.signed).toBeFalsy();
+  const won=placeStone({...before,actions:1},0,15);
+  expect(won.state.phase).toBe('victory');
+  expect(won.state.depths?.signed).toBe(true);
+  expect(won.score!.mills.every(m=>m.multipliers.some(p=>p.label===DEPTHS.counter.name && p.factor===5))).toBe(true);
   expect(discovery(before,won)).toBe(paidKey);
   expect(finishDescent({...parent,descent:won.state}).treasures).toEqual(['counter']);
   expect(finishDescent(parent,true).phase).toBe('defeat');
@@ -340,10 +361,122 @@ it('starts propositions at Degree I independently of the Degree V wager',()=>{
 });
 
 it('pays ×5 for each new clasp line and the ordinary rate for restoring an old one',()=>{
-  const first=play(table('counter'),14,15,16);
+  const g=table('counter');
+  const first=play({...g,depths:{...g.depths!,paid:4}},14,15,16);
+  expect(first.depths?.signed).toBe(true);
+  expect(first.phase).toBe('playing');
+  expect(setTarget(first,first.score).phase).toBe('victory');
   const restored=moveStone(moveStone(first,14,8).state,8,14);
   expect(restored.ok).toBe(true);
   expect(restored.score!.mills[0].multipliers.some(p=>p.label===DEPTHS.counter.name)).toBe(false);
   const next=placeStone(restored.state,0,13);
   expect(next.score!.mills.some(m=>m.multipliers.some(p=>p.factor===5 && p.label===DEPTHS.counter.name))).toBe(true);
+});
+
+it('needs both the overall score and 200 at each altar',()=>{
+  const g=table('altars');
+  const offer=(last:number)=>({...g,depths:{...g.depths!,altars:[800,200,last]},score:1200,scoreExact:'1200'});
+  expect(setTarget(offer(199),1200).phase).toBe('playing');
+  expect(setTarget(offer(200),1200).phase).toBe('victory');
+  expect(setTarget(offer(200),1201).phase).toBe('playing');
+});
+
+it('awards 150 per earlier collapse, including simultaneous lines',()=>{
+  const g=play(table('stair'),0,1,2,3,4);
+  const next=placeStone(g,0,5);
+  expect(next.state.score-g.score).toBe(next.score!.points+150);
+  const double=placeStone(play(table('stair'),0,1,5,9),0,2);
+  expect(double.score!.mills).toHaveLength(2);
+  expect(double.state.score).toBe(double.score!.points+150);
+});
+
+it('credits both light thresholds before dusk, only once even when relit',()=>{
+  const g=play(table('lantern'),4,5);
+  // The top line of the inner square lights the three points directly above it.
+  const dawn=(closed:number[])=>placeStone({...g,depths:{...g.depths!,closed}},0,6);
+  const first=dawn([0,1,2,8,12,18,19,20]);
+  expect(first.state.score).toBe(first.score!.points+250);
+  expect(first.state.depths?.kindled).toBe(true);
+  expect(first.state.depths?.illuminated).toBeFalsy();
+  expect(first.state.depths?.closed.length).toBeGreaterThan(5);
+  const full=dawn([0,1,2]);
+  expect(full.state.score).toBe(full.score!.points+750);
+  expect(full.state.depths?.illuminated).toBe(true);
+  const repeat=placeStone({...g,depths:{...full.state.depths!,closed:[0,1,2]}},0,6);
+  expect(repeat.state.score).toBe(repeat.score!.points);
+});
+
+it('caps automatic heat until the player feeds the center',()=>{
+  const auto=play(table('furnace'),0,1,2,3,4,5,6,7,8);
+  expect(auto.depths?.consumed).toBe(3);
+  expect(depthFactor(auto.depths!)).toBe(2);
+  const fed=play(auto,11);
+  expect(depthFactor(fed.depths!)).toBe(4);
+  expect(depthFactor(play(fed,11).depths!)).toBe(5);
+  expect(depthFactor({...fed.depths!,consumed:1})).toBe(1.5);
+});
+
+it('caps even the most distant connected Cathedral lines at ×3',()=>{
+  const geo=depthBoard('cathedral');
+  const levels=cathedral(geo,geo.mills.map((_,i)=>i));
+  expect(levels.size).toBe(geo.mills.length);
+  expect(Math.max(...levels.values())).toBe(3);
+});
+
+it('requires a spoke even above target and counts direct and automatic spokes',()=>{
+  const g=setTarget(table('serpent'),1);
+  expect(play(g,12,13,14).phase).toBe('playing');
+  const direct=play(g,0,14,26);
+  expect(direct.phase).toBe('victory');
+  expect(direct.depths?.spokes[2]).toEqual(['red']);
+  const ready=play(g,0,15);
+  const auto=placeStone({...ready,actions:1},0,27);
+  expect(auto.score!.mills).toHaveLength(0);
+  expect(auto.state.phase).toBe('victory');
+  expect(auto.state.depths?.spokes[3]).toEqual(['red']);
+  const third=play({...ready,depths:{...ready.depths!,spokes:{3:['blue','green']}}},27);
+  expect(third.score-auto.state.score).toBe(2000);
+  expect(ready.depths?.spokes).toEqual({});
+});
+
+it('requires a scoring slide and only triples a new line on the Chessboard',()=>{
+  const g=table('chess');
+  expect(play(setTarget(g,1),0,6,12).phase).toBe('playing');
+  const first=moveStone(play(g,0,2,6),6,1);
+  expect(first.state.depths?.slideMill).toBe(true);
+  expect(setTarget(first.state,1).phase).toBe('victory');
+  const restored=moveStone(moveStone(first.state,1,6).state,6,1);
+  expect(first.score!.mills[0].multipliers).toContainEqual({label:DEPTHS.chess.name,factor:3});
+  expect(restored.score!.mills[0].multipliers.some(p=>p.label===DEPTHS.chess.name)).toBe(false);
+});
+
+it('counts one payment per action and never signs on payment four',()=>{
+  const g=table('counter');
+  const double=play(g,0,1,8,14,2);
+  expect(double.roundMills).toBe(2);
+  expect(double.depths).toMatchObject({paid:1,rightPage:true});
+  const near=play(g,12,13,14,3,4,5,0,6,15,9);
+  expect(near.depths?.paid).toBe(3);
+  const fourth=placeStone(near,0,16);
+  expect(fourth.score!.mills.length).toBeGreaterThan(1);
+  expect(fourth.state.depths?.paid).toBe(4);
+  expect(fourth.state.depths?.signed).toBeFalsy();
+  expect(fourth.score!.mills.flatMap(m=>m.multipliers).some(p=>p.label===DEPTHS.counter.name && p.factor===5)).toBe(false);
+});
+
+it('resumes the fourth payment and needs the signature before issuing the last receipt',()=>{
+  let saved='';
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v});
+  try {
+    const original=descend({...shop(6),wager:{round:6,id:'counter'}});
+    const run=play(setTarget(plain(original.descent!),1),12,13,14,16,17,18,0,6,5,11);
+    const game={...original,descent:run};
+    expect(saveAttempt({game,playlog:createPlaylog(),actionCount:10,chain:0,chainHeld:false,bestChain:0,purchases:0})).toBe(true);
+    const loaded=loadAttempt()!.game.descent!;
+    expect(loaded.depths?.paid).toBe(4);
+    const miss=placeStone({...loaded,actions:1},0,1);
+    expect(miss.state.phase).toBe('defeat');
+    expect(discovery(loaded,miss)).toBeUndefined();
+    expect(discovery(loaded,placeStone(loaded,0,15))).toBe(paidKey);
+  } finally {vi.unstubAllGlobals();}
 });

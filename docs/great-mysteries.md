@@ -469,7 +469,11 @@ The floor says what The Last School says, the other way round: there he makes th
 
 The first joined receipt opens a spare pocket. Before taking an action on a Deeper Measure, exchange one hand stone for the top stone in the bag. After three pairs, choose among the top three. These exchanges stay on the temporary board.
 
-After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 6,500 and 16 base actions. Score on the paying page to triple that mill and switch pages. Each line through the clasp pays fivefold the first time. Restoring the same line pays the ordinary rate. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
+After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 19,000 and 13 base actions.
+
+Make four payments in order, **left → right → left → right**. A mill on the marked page pays ×3. Each scoring action on that page stamps one payment and switches the mark, even if several mills score. The pages keep alternating after the fourth payment.
+
+The fourth stamp opens the brass clasp. Sign on a later action by scoring a mill through it. New clasp lines now pay ×5. Earlier clasp lines and restorations pay the ordinary rate. A restoration through the open clasp can still sign. Reach the target and sign in either order to win. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
 
 ### What the Workshop keeps
 

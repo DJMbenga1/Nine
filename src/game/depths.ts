@@ -3,36 +3,42 @@ import { formatPoints } from './points';
 import { nextInt, streamOf } from './rng';
 import type { GameState, Stone } from './types';
 
+export const ALTAR_TARGET = 200;
+export const STAIR_BONUS = 150;
+export const LANTERN_THRESHOLD = 16;
+export const COUNTER_PAYMENTS = 4;
+export const CLASP = 15;
+
 function table(name: string, actions: number, target: number, rule: string, relic: string, power: string) {
   return { name, actions, target, rule, relic, power };
 }
 
 export const DEPTHS = {
-  hourglass: table('The Hourglass', 12, 1200, 'Every fourth action the glass turns. Stones fall along the grooves and new mills score. Lines through the waist score ×2.',
+  hourglass: table('The Hourglass', 10, 2600, 'Every fourth action the glass turns. Stones fall along the grooves and new mills score. Lines through the waist score ×2.',
     'The Inverted Glass', 'Recover one action on your fourth and eighth actions each Measure.'),
-  garden: table('The Garden', 14, 1500, 'Two empty points grow shut each turn. Mills clear neighboring vines for +50 each. A mill through the flower clears all vines.',
+  garden: table('The Garden', 12, 2600, 'Two empty points grow shut each turn. Mills clear neighboring vines for +50 each. A mill through the flower clears all vines.',
     'The Garden Eternal', 'Each stone that scores in a direct mill gains 8 base value permanently.'),
-  mirror: table('The Mirror', 10, 1800, 'Your stones cast reflections of the same color and base. Slide the original to move both. Lines crossing the silver divide score ×3.',
+  mirror: table('The Mirror', 9, 2800, 'Your stones cast reflections of the same color and base. Slide the original to move both. Lines crossing the silver divide score ×2.',
     'The Other Hand', 'Your first placement each Measure casts a lasting copy on the opposite point if open.'),
-  altars: table('The Three Altars', 15, 1200, 'Earn at least 250 at each altar. Red scores ×2 above, blue below left and green below right. Diagonals count.',
+  altars: table('The Three Altars', 15, 1200, `To win, earn at least ${ALTAR_TARGET} points at each altar as well as the total target. Red scores ×2 above, blue below left and green below right. Diagonals count.`,
     'The Trinity of Gold', 'Your first Spectrum each Measure pays $8 and grants two actions.'),
-  stair: table('The Crumbling Stair', 13, 1000, 'Scored lines collapse together. Their stones go to discard. Each earlier collapsed line adds 100 points to the next.',
+  stair: table('The Crumbling Stair', 13, 850, `Scored lines collapse together. Their stones go to discard. Each earlier collapsed line adds ${STAIR_BONUS} points to the next.`,
     'The Fallen Step', 'Each distinct line scored this Measure adds 60 points to every later direct mill.'),
-  lantern: table('The Lantern', 16, 1400, 'Mills light neighboring points. Every third action the two oldest outer lights fade. Light the whole board for 500 points once.',
+  lantern: table('The Lantern', 13, 1900, `Mills light neighboring points. Every third action the two oldest outer lights fade. Light ${LANTERN_THRESHOLD} points for +250, then all 21 for another +500. Each bonus pays once.`,
     'The Undying Light', 'Three extra Auspices appear each Measure where space permits.'),
   observatory: table('The Observatory', 14, 7500, 'After a scoring action the outer ring moves clockwise and the middle ring counterclockwise. New mills score without another turn.',
     'The Ninth Planet', 'Once each Measure, turn a ring one step for free. New mills score.'),
-  furnace: table('The Furnace', 15, 8000, 'Every third action consumes the oldest stone. Feed the center to burn a stone immediately. The score multiplier rises through ×1.5, ×2, ×3, ×4 and ×5.',
+  furnace: table('The Furnace', 13, 10500, 'Every third action burns the oldest stone. Heat rises through ×1.5, ×2, ×3, ×4 and ×5. Feed the center once to burn a stone immediately and unlock heat above ×2.',
     'The Eternal Furnace', 'Once per Measure, burn a hand stone to double all later scoring. It returns next Measure.'),
-  flood: table('The Flood', 15, 6000, 'After actions 4, 8 and 12 the outermost remaining ring sinks with its stones. Scores rise to ×1.5, ×2 and ×4.',
+  flood: table('The Flood', 15, 8500, 'After actions 4, 8 and 12 the outermost remaining ring sinks with its stones. Scores rise to ×1.5, ×2 and ×4.',
     'The Rising Tide', 'Score ×3 while you have three or fewer actions left.'),
-  cathedral: table('The Cathedral', 16, 9000, 'Only mills connected through standing mills to the altar score. Connect waiting lines to score them together. Each step out adds ×1, up to ×5.',
+  cathedral: table('The Cathedral', 12, 14500, 'Only mills connected through standing mills to the altar score. Connect waiting lines to score them together. Each step out adds ×1, up to ×3.',
     'The High Altar', 'Resonance retains at least 100% before Omen penalties.'),
-  serpent: table('The Ouroboros', 12, 6500, 'The outer ring advances each action, the inner reverses every second action. Three consecutive stones on a ring make a line. Score one spoke in all three colors for +2,000.',
+  serpent: table('The Ouroboros', 10, 10500, 'The outer ring turns each action, the inner reverses every second action. Three in a row on a ring score. To win, also score a spoke across all three rings, by hand or by rotation. Score the same spoke in all three colors for +2,000.',
     'The Serpent’s Tail', 'Your first Restoration each Measure adds three times that line’s original direct score.'),
-  chess: table('The Chessboard', 14, 5000, 'Place only on dark points. Slide across either shade. Movement mills score ×3. Shades reverse every fifth action. Diagonals count.',
+  chess: table('The Chessboard', 10, 13500, 'Place on dark points. Slide across either shade. Shades reverse every fifth action. Diagonals count. To win, also complete a mill by sliding. A slide pays ×3 on new lines only.',
     'The Ivory King', 'Mills completed by movement score ×3.'),
-  counter: table('The Counter', 16, 6500, 'The left page pays ×3 first. Each action that scores on the paying page switches the rate to the other page. Each line through the brass clasp pays ×5 the first time.',
+  counter: table('The Counter', 13, 19000, 'Score on the marked page for ×3 and one payment per action. The mark switches pages. Pay left, right, left, right. Then sign with a mill through the brass clasp. New clasp lines now pay ×5. You need both the signature and the target to win.',
     'The Open Account', 'Every direct mill of your first scoring action each Measure pays ×4.'),
 };
 export type DepthId = keyof typeof DEPTHS;
@@ -47,7 +53,12 @@ export type DepthState = {
   consumed: number;
   altars: number[];
   spokes: Record<number, string[]>;
+  kindled?: boolean;
   illuminated?: boolean;
+  fed?: boolean;
+  slideMill?: boolean;
+  paid?: number;
+  signed?: boolean;
   exchanged?: boolean;
   rider?: string;
   pale?: string;
@@ -56,11 +67,30 @@ export type DepthState = {
   message?: string;
 };
 
+// The same unfinished condition is shown at the table and on a lost wager.
+export function remainingGoal(d: DepthState): string | undefined {
+  switch (d.id) {
+    case 'altars':
+      if (d.altars.some(n => n < ALTAR_TARGET)) return `Earn ${ALTAR_TARGET} at each altar`;
+      break;
+    case 'chess':
+      if (!d.slideMill) return 'Complete a mill by sliding';
+      break;
+    case 'serpent':
+      if (!Object.keys(d.spokes).length) return 'Score a spoke across all three rings';
+      break;
+    case 'counter':
+      if (!claspOpen(d)) return 'Finish the four payments and sign at the clasp';
+      if (!d.signed) return 'Sign with a mill through the clasp';
+      break;
+  }
+}
+
 export function descentEnding(wager: GameState['wager']): string | undefined {
   if (!wager?.loss) return;
-  const { reason, score, target } = wager.loss;
+  const { reason, score, target, missing } = wager.loss;
   const why = reason === 'conceded' ? 'You conceded' : reason === 'actions' ? 'You ran out of actions' : 'No move remained';
-  return `${DEPTHS[wager.id].name} after Omen ${wager.round === 3 ? 'III' : 'VI'}. ${why} at ${formatPoints(score)} of ${formatPoints(target)} points.`;
+  return `${DEPTHS[wager.id].name} after Omen ${wager.round === 3 ? 'III' : 'VI'}. ${why} at ${formatPoints(score)} of ${formatPoints(target)} points.` + (missing ? ` Unfinished · ${missing}.` : '');
 }
 
 export function wagerFor(g: GameState): GameState['wager'] {
@@ -151,8 +181,17 @@ export function depthBoard(id: DepthId): BoardGeometry {
   return geometry;
 }
 
+// Older suspended games stored only the paying page. A right page proves one payment.
+export function payments(d: DepthState) {
+  return d.paid ?? Number(!!d.rightPage);
+}
+
+export function claspOpen(d: DepthState) {
+  return payments(d) >= COUNTER_PAYMENTS;
+}
+
 export function counterRate(d: DepthState, line: readonly number[]) {
-  if (line.includes(15)) return 5;
+  if (line.includes(CLASP)) return claspOpen(d) ? 5 : 1;
   const right = depthBoard('counter').points[line[0]].x > 50;
   return right === !!d.rightPage ? 3 : 1;
 }
@@ -167,7 +206,7 @@ export function dark(d: DepthState, pos: number) {
 }
 
 export function depthFactor(d: DepthState) {
-  if (d.id === 'furnace') return [1,1.5,2,3,4,5][Math.min(5,d.consumed)];
+  if (d.id === 'furnace') return [1,1.5,2,3,4,5][Math.min(d.fed ? 5 : 2, d.consumed)];
   if (d.id === 'flood') return [1,1.5,2,4][Math.min(3,Math.floor(d.turn/4))];
   return 1;
 }
@@ -183,7 +222,7 @@ export function cathedral(g: BoardGeometry, formed: number[]) {
   let frontier = formed.filter(i => g.mills[i].includes(19));
   let level = 1;
   while (frontier.length) {
-    for (const i of frontier) steps.set(i, Math.min(5,level));
+    for (const i of frontier) steps.set(i, Math.min(3,level));
     const connected = new Set(frontier.flatMap(i => [...g.mills[i]]));
     frontier = formed.filter(i => !steps.has(i) && g.mills[i].some(p => connected.has(p)));
     level++;

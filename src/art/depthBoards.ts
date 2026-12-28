@@ -1,4 +1,4 @@
-import type { DepthId, DepthState } from '../game/depths';
+import { claspOpen, type DepthId, type DepthState } from '../game/depths';
 
 // Engraved into the wood below the grooves. Keep ornaments out of the playing paths.
 const pair = (d:string) => `<path d="${d}"/><path transform="translate(100 0) scale(-1 1)" d="${d}"/>`;
@@ -6,25 +6,30 @@ const four = (d:string) => pair(d)+`<g transform="translate(0 100) scale(1 -1)">
 const star = 'M6 2L7 5L10 6L7 7L6 10L5 7L2 6L5 5Z';
 const leaf = 'M3 17Q4 4 17 3Q5 15 6 6Q17 8 3 17ZM5 5Q10 1 13 2M5 5Q1 10 2 13';
 
-function account(right:boolean) {
+function account(d?:DepthState) {
+  const open=d && claspOpen(d);
+  const clasp=['M50 43H46L43 46V54L46 57H50Z','M50 43H54L57 46V54L54 57H50Z']
+    .map((path,i)=>`<path d="${path}" class="dp-clasp" style="--part:${open?(i?1.65:-1.65):0}px"/>`).join('');
   const page='M3 15Q25 9 49 16V85Q25 78 3 85Z';
   const transform='translate(100 0) scale(-1 1)';
   const rules=Array.from({length:12},(_,i)=>`<path d="M5 ${19+i*5.5}h40"/>`).join('');
   return `<g stroke-width=".55">${pair(page+'M3 16L1 18V88Q24 82 49 88V85M45 16V83M5 13Q23 7 47 14')}</g>
-    <g class="paid-page" transform="${right?transform:''}">
+    <g class="paid-page" transform="${d?.rightPage?transform:''}">
       <path d="${page}" fill="currentColor" fill-opacity=".14" stroke-width=".85"/>
       <path d="M18 12V4L22 7L26 4V12Z" fill="currentColor"/>
     </g>
     <g opacity=".42">${rules}<g transform="${transform}">${rules}</g></g>
     <path d="M50 16V85M48 18H52M48 22H52M48 78H52M48 82H52" stroke-width=".45"/>
-    <path d="M43 46L46 43H54L57 46V54L54 57H46L43 54Z" class="dp-clasp" stroke-width=".55"/>
+    <g stroke-width=".55">${clasp}</g>
+    ${open?`<path d="M50 39V61M48 41L50 38L52 41M48 59L50 62L52 59" stroke="#ffcf52" stroke-width="1.25" class="dp-gold"/>`:''}
+    ${d?.signed?`<path class="dp-signature" pathLength="1" stroke-dasharray="1" stroke-width=".62" d="M32 93Q39 87 43 89Q46 92 40 96Q42 88 48 88Q52 88 45 95L50 92Q48 97 54 91Q52 96 57 93Q61 90 57 91Q56 94 66 90M36 97Q53 94 68 95"/>`:''}
     ${four(star)}`;
 }
 
 export function boardPlate(id:DepthId, d?:DepthState) {
   const n=d?.turn??0;
   switch (id) {
-    case 'counter': return account(!!d?.rightPage);
+    case 'counter': return account(d);
     case 'hourglass': return four('M17 5H44M18 7H40M7 19C6 36 31 43 42 50M9 20C8 34 32 42 45 50M5 25Q4 36 18 42')+
       `<path transform="rotate(${n%8<4?0:180} 50 50)" d="M44 69L50 77L56 69M47 68L50 72L53 68M50 59V67" stroke-width=".7"/>`;
     case 'mirror':return four('M1 18V1H18M3 14V3H14M6 5L5 6M10 5L5 10')+

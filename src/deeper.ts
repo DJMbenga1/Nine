@@ -8,8 +8,11 @@ import { RECEIPT_RELICS } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
-import { account, discovery, halfKey, pocket, tablesFor } from './game/receipts';
-import { DEPTHS, DEPTH_IDS, ALL_DEPTH_IDS, dark, depthBoard, depthFactor, type DepthId } from './game/depths';
+import { account, discovery, halfKey, pocket, pressKey, tablesFor } from './game/receipts';
+import {
+  DEPTHS, DEPTH_IDS, ALL_DEPTH_IDS, ALTAR_TARGET, CLASP, STAIR_BONUS, LANTERN_THRESHOLD,
+  dark, depthBoard, depthFactor, claspOpen, payments, remainingGoal, type DepthId, type DepthState,
+} from './game/depths';
 import { enhancementsOf, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
 import { collectorStone, terms, TERMS, type Term } from './game/propositions';
@@ -24,7 +27,7 @@ const key = (action:string,label:string,main=false) =>
 const nameOf = (s:Stone) => [s.color, INTRINSIC_DEFS[intrinsicOf(s)].name, ...enhancementsOf(s).map(t => STONE_DEFS[t].name), 'base '+s.baseValue].join(' · ');
 const sign: Record<string,string> = { tide:'↻',lamp:'×2',seed:'+15',purse:'$3',current:'➳',confluence:'✦' };
 const seats: Partial<Record<DepthId,number[]>> = {
-  counter:[15], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
+  counter:[CLASP], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
 };
 const figures = (id:DepthId, actions=DEPTHS[id].actions) => `<div class="dp-figures"><span><b>${number(DEPTHS[id].target)}</b> Target</span><span><b>${actions}</b> Actions</span><span><b>${depthBoard(id).points.length}</b> Points</span></div>`;
 const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
@@ -53,7 +56,7 @@ function diagram(id:DepthId, g?:GameState, chosen:Picked=null, legal:number[]=[]
     const active=chosen && 'point' in chosen && chosen.point===i;
     const status = [active?'selected':'',legal.includes(i)?'legal':'',closed?'closed':'',thorn.includes(i)?'thorn':'',
       mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':''].join(' ');
-    const feature = id==='counter' ? (i===15?'brass clasp':(x<50?'left':'right')+' page') :
+    const feature = id==='counter' ? (i===CLASP?'brass clasp':(x<50?'left':'right')+' page') :
       mark>=0 ? ({hourglass:'waist',garden:'flower',cathedral:'altar',altars:'offering',furnace:'heart',mirror:'silver divide',lantern:'lamp'} as Partial<Record<DepthId,string>>)[id] : '';
     const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
     const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? seatMark(id) : thorn.includes(i)?'♧':'';
@@ -63,22 +66,44 @@ function diagram(id:DepthId, g?:GameState, chosen:Picked=null, legal:number[]=[]
   return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
 }
 
+function ledger(d:DepthState) {
+  const paid=payments(d);
+  const stamps=['Left','Right','Left','Right','Sign'].map((label,i)=>{
+    const done=i===4 ? d.signed : i<paid;
+    const current=!done && i===paid;
+    const mark=['I','II','III','IV','✦'][i];
+    return `<span class="${done?'settled':current?'pending':''}" ${current?'aria-current="step"':''}>
+      <i aria-hidden="true">${done?'✓':mark}</i>${label}</span>`;
+  }).join('');
+  return `<div class="dp-ledger" role="group" aria-label="${paid} of 4 payments · ${d.signed?'Signed':'Unsigned'}">${stamps}</div>`;
+}
+
 function status(g:GameState) {
   const d=g.depths!;
   const n=d.turn;
   switch(d.id) {
-    case 'counter':return (d.rightPage?'Right':'Left')+' page ×3 · New clasp lines ×5';
-    case 'altars':return ['Red','Blue','Green'].map((color,i)=>color+' '+d.altars[i]+'/250').join(' · ');
-    case 'furnace':return '×'+depthFactor(d)+' heat · '+(3-n%3)+' until the next burn';
+    case 'counter':return (d.rightPage?'Right':'Left')+' page ×3 · '+(claspOpen(d)?'New clasp lines ×5':payments(d)+'/4 payments · Clasp ×1');
+    case 'altars':return ['Red','Blue','Green'].map((color,i)=>color+' '+number(d.altars[i])+'/'+ALTAR_TARGET+(d.altars[i]>=ALTAR_TARGET?' ✓':'')).join(' · ');
+    case 'furnace':return '×'+depthFactor(d)+' heat · '+(d.fed?'Heart fed ✓':'Capped at ×2')+' · '+(3-n%3)+' until burn';
     case 'flood':return '×'+depthFactor(d)+' score · '+(n<12?(4-n%4)+' until the next flood':'Last ring');
     case 'hourglass':return (4-n%4)+' until the glass turns '+(n%8<4?'↓':'↑');
     case 'chess':return (5-n%5)+' until the shades reverse';
     case 'garden':return d.closed.length+' overgrown · ♧ marks the next vines';
-    case 'lantern':return (21-d.closed.length)+' lights · '+(3-n%3)+' until dusk';
-    case 'stair':return '+'+100*g.scoredLines.length+' on the next line';
+    case 'lantern':return (g.board.length-d.closed.length)+' lights · '+(d.illuminated?'Both bonuses ✓':d.kindled?'+250 ✓ · +500 at 21':'+250 at '+LANTERN_THRESHOLD)+' · '+(3-n%3)+' until dusk';
+    case 'stair':return '+'+STAIR_BONUS*g.scoredLines.length+' on the next line';
     case 'serpent':return (n%2?'Both rings turn':'Outer ring turns')+' · Best spoke '+Math.max(0,...Object.values(d.spokes).map(s=>s.length))+'/3';
     default:return g.completedMills.length+' standing mills';
   }
+}
+
+function progress(g:GameState) {
+  const d=g.depths!, goal=remainingGoal(d);
+  const done=({chess:'Slide mill',serpent:'Spoke',counter:'Signed',altars:'Three offerings'} as Partial<Record<DepthId,string>>)[d.id];
+  const objective=goal ? (g.score>=g.target ? 'Target met · ' : '')+goal : done ? '✓ '+done : '';
+  return `<div class="dp-progress" role="status">
+    ${objective?`<strong>${objective}</strong>`:''}
+    <p class="dp-status">${status(g)}</p>
+  </div>`;
 }
 
 function nextMove(g:GameState,selected:Picked,i:number) {
@@ -143,12 +168,14 @@ function proposal(g:GameState) {
 function offer(g:GameState) {
   const id=g.wager!.id, t=DEPTHS[id];
   const known=secrets();
+  const actions=rules.descend(g).descent?.actions ?? t.actions;
+  const quote=id==='counter' ? `<blockquote class="dp-terms">“Four payments. One signature. ${actions===13?'Thirteen':actions} actions.<br>Let us see what you owe me.”</blockquote>` : '';
   const choices=tablesFor(g,known).filter(other=>other!==id);
   const menu = choices.length ? `<details class="tables"><summary>Choose another table</summary>
     ${choices.map(other=>key('choose-'+other, DEPTHS[other].name+(known.has(halfKey(other))?' ✓':''))).join('')}</details>` : '';
-  return `<section class="dp-offer"><div>${diagram(id)}</div><article>
+  return `<section class="dp-offer"><div>${diagram(id)}${quote}</div><article>
     <small>${tier(id)} · One attempt</small><h2>${t.name}</h2>
-    ${menu}${figures(id,rules.descend(g).descent?.actions)}
+    ${menu}${figures(id,actions)}
     <p>${t.rule}</p>${receiptLink(id)}${prize(id)}
     <p>Win to take your Omen reward and this relic to the Workshop. Other changes here stay on this board.</p>
     <p class="dp-risk">Losing or conceding ends your entire Attempt.</p>
@@ -165,7 +192,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   const slot=selected && 'hand' in selected ? selected.hand : -1;
   const from=selected && 'point' in selected ? selected.point : -1;
   const stone=g.hand[slot] ?? g.board[from];
-  const note=stone ? nameOf(stone) : 'Choose a stone from your hand or the board.';
+  const note=stone ? nameOf(stone) : g.hand.length ? 'Choose a stone from your hand or the board.' : 'Choose a stone on the board to slide.';
   const extras:string[]=[];
   const other:string[]=[];
   const choices: (()=>ActionResult)[]=[];
@@ -222,7 +249,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     }
   }
   const controls=finished?`<h3>${won?'The table is yours':'Your Attempt is over'}</h3>${won?prize(id):''}${key('return',won?'To the Workshop':'View record',true)}`:
-    `<p class="dp-status">${status(g)}</p><div class="dp-hand">${hand}</div>
+    `<div class="dp-hand">${hand}</div>
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
      <div class="dp-actions">${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
@@ -232,9 +259,10 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       ${(g.treasures??[]).map(prize).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
-  const host=open(`<section class="dp-offer"><div>${diagram(id,g,selected,legal)}</div><article>
+  const host=open(`<section class="dp-offer"><div>${diagram(id,g,selected,legal)}${id==='counter'?ledger(d):''}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
     <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> ${g.actions===1?'action':'actions'} left</span></div>
+    ${finished?'':progress(g)}
     <p>${t.rule}</p>${receiptLink(id,fresh)}
     ${width && !finished?'<small>Spare pocket · Choose a hand stone for one free exchange.</small>':''}
     ${controls}</article></section>`,'dp-table',true);
@@ -248,7 +276,10 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const preview=nextMove(g,selected,i);
     if (!preview?.ok) return;
     const amount=preview.state.score-g.score;
-    hint.textContent='+'+number(amount)+' points · '+preview.state.actions+' actions left';
+    const next=preview.state;
+    const goal=next.depths && remainingGoal(next.depths);
+    const result=next.phase==='victory'?'Wins the wager':next.phase==='defeat'?'Ends the Attempt':next.actions+(next.actions===1?' action left':' actions left');
+    hint.textContent='+'+number(amount)+' points · '+result+(next.score>=next.target && goal?' · '+goal:'');
     const previewBoard=host.querySelector<HTMLElement>('.dp-board')!;
     previewBoard.querySelectorAll('.dp-ghost').forEach(s=>s.remove());
     if (['hourglass','observatory','serpent'].includes(id)) {
@@ -376,12 +407,13 @@ export function previewIndex() {
     <a class="try-press" href="?showcase=press">The Thirteenth Receipt · Try the puzzle with all six slips</a>
     <h3>After III · Lesser Depths</h3><nav>${boards(DEPTH_IDS.slice(0,6))}</nav>
     <h3>After VI · Greater Depths</h3><nav>${boards(DEPTH_IDS.slice(6))}</nav>
+    <a class="try-press" href="?showcase=counter">Spoiler · Try the thirteenth board</a>
     <h3>The Shopkeeper’s propositions</h3><nav class="dp-offers">${deals}</nav>
     <a class="dp-exit" href="./">Open the regular game →</a></section>`,'dp-gallery',true);
 }
 
 function relicIndex() {
-  const drawers = (ids:DepthId[])=>ids.map(id=>`<a href="?showcase=${id==='counter'?'press':id}">${prize(id)}</a>`).join('');
+  const drawers = (ids:DepthId[])=>ids.map(id=>`<a href="?showcase=${id}">${prize(id)}</a>`).join('');
   open(`<section class="dp-index dp-drawer"><small>Ninefold · Illustrated catalogue</small>
     <h2>The Shopkeeper’s Cabinet</h2><a class="try-press" href="?showcase=all">← All trials</a>
     <h3>Permanent additions to the Workshop</h3>
@@ -402,12 +434,19 @@ export function previewGame(choice:string) {
     const start=rules.leaveShop(rules.grantRelic(visit,ware));
     return rules.setTarget(rules.setActions(start,24),1200);
   }
-  if (choice==='press') noteSecrets(...DEPTH_IDS.map(halfKey));
-  const id=choice==='press'?'observatory':DEPTH_IDS.find(id=>id===choice);
+  if (choice==='press' || choice==='counter') noteSecrets(...DEPTH_IDS.map(halfKey));
+  if (choice==='counter') noteSecrets(pressKey);
+  const id=choice==='press'?'observatory':ALL_DEPTH_IDS.find(id=>id===choice);
   const term=(Object.keys(TERMS) as Term[]).find(k=>k===choice);
   if (!id && !term) { previewIndex();return; }
   const round=id && ALL_DEPTH_IDS.indexOf(id)>=6?6:3;
-  let g=rules.createRun(183,{degree:id ? 5 : 1,keepsakes:false});
+  // Each prepared deal has a winning route under the wager's actual rules.
+  const seeds:Record<DepthId,number>={
+    hourglass:184, garden:184, mirror:183, altars:183, stair:183, lantern:188,
+    observatory:198, furnace:184, flood:183, cathedral:187, serpent:187, chess:188, counter:193,
+  };
+  const seed=choice==='press'?seeds.counter:id?seeds[id]:183;
+  let g=rules.createRun(seed,{degree:id ? 5 : 1,keepsakes:false});
   for (let i=1;i<=round;i++) {
     if (i>1) g=rules.leaveShop(g);
     g=rules.setTarget({...g,score:g.target,scoreExact:g.targetExact},g.target);
@@ -478,7 +517,21 @@ function animateTurn(before:GameState, after:GameState) {
   if (d.id==='chess' && d.turn!==before.depths.turn && d.turn%5===0) {
     root.querySelectorAll('.dp-spot i').forEach(el=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],260));
   }
-  if (d.id==='counter' && d.rightPage!==before.depths.rightPage) {
-    root.querySelector('.paid-page')?.animate([{opacity:0},{opacity:1}],450);
+  if (d.id==='counter') {
+    if (d.rightPage!==before.depths.rightPage) root.querySelector('.paid-page')?.animate([{opacity:0},{opacity:1}],450);
+    if (payments(d)>payments(before.depths) || (d.signed && !before.depths.signed)) {
+      const stamp=dialog()?.querySelectorAll('.dp-ledger .settled i');
+      stamp?.item(stamp.length-1)?.animate([
+        {opacity:0,scale:'2',rotate:'-18deg'},{opacity:1,scale:'.9',offset:.7},{scale:'1'},
+      ],320);
+    }
+    if (claspOpen(d) && !claspOpen(before.depths)) {
+      for (const side of root.querySelectorAll('.dp-clasp')) {
+        side.animate([{translate:'0px 0px'},{translate:'var(--part) 0px'}],480);
+      }
+    }
+    if (d.signed && !before.depths.signed) {
+      root.querySelector('.dp-signature')?.animate([{strokeDashoffset:1},{strokeDashoffset:0}],650);
+    }
   }
 }
