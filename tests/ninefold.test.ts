@@ -433,10 +433,23 @@ describe('Reflection', () => {
     expect(result.state.reflectionPairs).toBeUndefined();
   });
 
-  it.each([9, 13])('checks the color of a single neighbor at %i on either side', pos => {
+  it.each([9, 13])('allows a lone neighbor of either color at %i beside either mill', pos => {
     const query = { previousCompleted: [0] };
-    expect(score([...pair, [pos, red('extra')]], query).mills[0].formation).toBe('simple');
+    expect(score([...pair, [pos, red('extra')]], query).mills[0].formation).toBe('reflection');
     expect(score([...pair, [pos, blue('extra')]], query).mills[0].formation).toBe('reflection');
+  });
+
+  it('scores Double Mill when the bottom center completes the side and its matching file together', () => {
+    const start = table(allRed([0, 1, 2, 4, 6, 13, 21]), ['red']);
+    const result = placeStone(start, 0, 5);
+    expect(result.score).toEqual(previewPlace(start, 0, 5));
+    expect(result.score?.mills.map(m => m.formation)).toEqual(['double', 'double']);
+    expect(result.score?.achievements).toEqual([]);
+  });
+
+  it('blocks Reflection if the older mill shares a stone with another mill of its color', () => {
+    const result = score([...pair, ...reds([9, 17])], { previousCompleted: [0, 12] });
+    expect(result.mills[0].formation).toBe('simple');
   });
 
   it('uses the resolved color of wild mills, and excludes two colorless Trinities', () => {
@@ -1084,7 +1097,7 @@ describe('a relic for each new formation', () => {
     expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 3, relic: 'the-tripod' }]);
     expect(steady.points).toBe(180 + 300);
     const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
-    expect(tripled(later, 'The Delphic Tripod')).toEqual([]);
+    expect(tripled(later, 'The Delphic Tripod')).toHaveLength(1);
     const far = score([...pair, ...reds([16, 17, 18])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
     expect(tripled(far, 'The Delphic Tripod')).toHaveLength(1);
     expect(tripled(score(apart, { relics: ['the-tripod'], reflectionAwarded: true }), 'The Delphic Tripod')).toEqual([]);

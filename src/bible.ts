@@ -252,7 +252,7 @@ function notebook(): string {
     ${FORMATION_IDS.map((id, i) => `<figure class="study">${formationSketch(id, i + 3)}<figcaption>${FORMATION_DEFS[id].name}</figcaption></figure>`).join('')}
     <figure class="study tally-study">${tallySvg(13, 4)}<figcaption>counted thirteen times</figcaption></figure>
   </div>
-  <p class="memo dark">Nine formations, in three rows: the line (Simple, Restoration, Linked), the action (Double, Exchange, Bridge) and the board (Reflection, Spectrum, Perfect Ring). The Ledger opens out to a page for each row. Reflection shows a pair of green mills a half turn apart. Any one ordinary color works. Neither mill may touch another stone of that color.</p>
+  <p class="memo dark">Nine formations, in three rows: the line (Simple, Restoration, Linked), the action (Double, Exchange, Bridge) and the board (Reflection, Spectrum, Perfect Ring). The Ledger opens out to a page for each row. Reflection shows a pair of green mills a half turn apart. Any one ordinary color works. Neither mill may share a stone with another mill of its own color.</p>
   <p class="memo dark">The ledger is a squared notebook in pencil and two inks. Stones are scribbled, not filled. Levels are circled Roman numerals; counts are tally marks. The shop's studies are torn from the same notebook.</p>`;
 }
 

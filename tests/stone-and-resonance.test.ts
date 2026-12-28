@@ -218,11 +218,12 @@ describe('resonance playback on mixed formations', () => {
     const s = line('ouroboric-echo', 'harmonic-crown', 'chromatic-bridge', 'the-long-road', 'aftershock');
     s.board.fill(null);
     for (const pos of [1, 2, 4, 5, 6, 7, 9, 17]) s.board[pos] = stone({ id: 'p' + pos });
-    // Neither adjacent stone is red, but each can support a red line.
-    s.board[7]!.color = s.board[9]!.color = 'prismatic';
+    // The blue side and file meet the red pair at wild stones.
+    s.hand[0].color = s.board[6]!.color = s.board[1]!.color = 'prismatic';
+    s.board[7]!.color = s.board[9]!.color = s.board[17]!.color = 'blue';
     s.board[1]!.baseValue = 85;
-    // Each closing line outweighs the other at the mill it touches.
-    s.board[7]!.baseValue = 200;
+    // At 110% retention each line wins the pulse two steps away.
+    s.board[7]!.baseValue = 230;
     standing(s);
     s.scoredLines = [0, ...s.completedMills];
     const result = placeStone(s, 0, 0);
@@ -230,8 +231,8 @@ describe('resonance playback on mixed formations', () => {
     const beats = reckon(result);
     const pulses = beats.filter(b => b.kind === 'resonance');
     expect(pulses.map(b => [b.sourceId, b.relics])).toEqual([
-      [3, ['chromatic-bridge', 'the-long-road']],
       [0, ['chromatic-bridge', 'ouroboric-echo', 'the-long-road']],
+      [3, ['chromatic-bridge', 'the-long-road']],
     ]);
     expect(beats.filter(b => b.kind === 'mill').flatMap(b => b.relics)).toEqual([]);
     expect(beats.find(b => b.kind === 'aftershock')).toMatchObject({ millId: 2, color: 'red' });

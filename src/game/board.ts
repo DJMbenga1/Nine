@@ -1,7 +1,7 @@
 import { BOARDS, boardOf, inversionOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
 import { wildAtPoint, winningColor } from './color';
-import type { BoardId, EngravingId, OrdinaryColor, Stone } from './types';
+import type { BoardId, EngravingId, MillColor, Stone } from './types';
 
 export type { BoardGeometry, Point };
 export { BOARDS, BOARD_IDS, HIDDEN_BOARD_IDS, RING_DIRECTION, boardOf, carryGrooves, inversionOf, placeOf, pointAt, turnedRings, isBoardAvailable, isCrooked, uncoveredLinks, withCrooked } from './boards';
@@ -57,13 +57,17 @@ export function activeBoard(board: readonly (Stone | null)[], closed?: readonly 
   return active;
 }
 
-/** Each side of a Reflection needs room from other stones of its own resolved color. */
-export function touchesColor(
-  geometry: BoardGeometry, board: readonly (Stone | null)[], mill: number, opposite: number, color: OrdinaryColor,
+/** Only a third completed mill of the same color sharing a stone blocks a side of a Reflection. */
+export function reflectionBlocked(
+  geometry: BoardGeometry, board: readonly (Stone | null)[], colors: ReadonlyMap<number, MillColor | null>,
+  a: number, b: number,
 ): boolean {
-  const line = geometry.mills[mill];
-  return line.some(pos => geometry.neighbors[pos].some(other =>
-    !line.includes(other) && !geometry.mills[opposite].includes(other) && board[other]?.color === color));
+  function linked(mill: number): boolean {
+    const color = colors.get(mill);
+    return !!color && geometry.mills[mill].some(pos => board[pos] && geometry.millsAt[pos].some(other =>
+      other !== a && other !== b && colors.get(other) === color));
+  }
+  return linked(a) || linked(b);
 }
 
 export function millsSharePosition(a: number, b: number, geometry: BoardGeometry = CLASSIC): boolean {

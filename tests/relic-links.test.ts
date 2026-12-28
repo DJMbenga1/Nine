@@ -32,10 +32,12 @@ describe('situational relics at the table', () => {
     expect(placeStone(game, 0, 0).score).toEqual(preview);
   });
 
-  it('hides Reflection links for a matching neighbor while leaving Opposition alone', () => {
+  it('hides Reflection links only while a same-color mill shares a stone', () => {
     const game = table('the-dichroscope', [0, 1, 2, 9], [4, 5, 6]);
     game.relics.push('the-opposition', 'the-tripod', 'the-silver-diptych');
-    expect(inspect(game).map(link => link.kind)).toEqual(['opposition']);
+    expect(inspect(game).map(link => link.kind)).toContain('tripod');
+    game.board[17] = stone({ id: 'b17', color: 'red' });
+    expect(inspect(game).filter(link => link.from.includes(0)).map(link => link.kind)).toEqual(['opposition']);
     const shut = editMeasure(game, m => ({ ...m, unstable: [9], steps: 3 }));
     expect(inspect(shut).map(link => link.kind)).toContain('tripod');
   });

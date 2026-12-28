@@ -1028,7 +1028,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'reflection',
     name: 'Reflection',
     shout: 'REFLECTION',
-    requirement: 'Form two opposite mills of the same ordinary color. Neither may touch another stone of its color along a groove. Score all six stones and one award per pair per Measure.',
+    requirement: 'Form two opposite mills of the same ordinary color. Neither may share a stone with another mill of its own color. Score all six stones and one award per pair per Measure.',
     base: 300,
     perLevel: 450,
     practice: 3,

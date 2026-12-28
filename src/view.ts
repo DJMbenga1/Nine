@@ -6284,7 +6284,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>You can buy one study or Breakthrough per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Without a board award, check the line formations in order. Double Mill comes first, then Restoration, Exchange, Bridge, Linked Mill and Simple Mill. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>To make an Exchange, slide a stone out of a standing mill to form a mill on a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Neither mill may touch another stone of its own color along a groove. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
+      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Neither may share a stone with another mill of its own color. A lone neighbor is fine. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
       <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
       <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it. Completing a full ring never scores a Reflection on its own sides, even if the ring has already been paid.</p>
       <div class="c-entries">${formations}</div>`)}
@@ -7383,7 +7383,7 @@ const LEDGER_RULES: Record<FormationId, string> = {
   double: 'Form two mills at once.',
   exchange: 'Move a stone out of one mill to form another.',
   bridge: 'Connect two separate mills with a third.',
-  reflection: 'Form opposite mills of the same color. Neither may touch another stone of that color.',
+  reflection: 'Form opposite mills of the same color. Neither may share a stone with another mill of its own color.',
   spectrum: 'Have a red, a blue and a green mill at once.',
   'perfect-ring': 'Complete all four sides of a ring.',
 };
@@ -7405,7 +7405,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
     note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
   }
   let rule = id === 'reflection' && dichroscope
-    ? 'Form opposite mills. Their colors can differ. Neither may touch another stone of its color.'
+    ? 'Form opposite mills. Their colors can differ. Neither may share a stone with another mill of its own color.'
     : LEDGER_RULES[id];
   if (id === 'double' && !now.forgotten) {
     rule += ` Two lines add <strong>${amount(worth * 2n)}</strong> before multipliers.`;
@@ -7420,7 +7420,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
 
 function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean, goal?: string): string {
   const rule = dichroscope
-    ? 'Opposite mills may differ in color. Neither may touch another stone of its color. Each pair scores once per Measure.'
+    ? 'Opposite mills may differ in color. Neither may share a stone with another mill of its own color. Each pair scores once per Measure.'
     : FORMATION_DEFS[id].requirement;
   const board = BOARD_FORMATIONS.includes(id);
   const worth = ledgerBonus(id, now);

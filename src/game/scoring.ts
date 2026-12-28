@@ -1,7 +1,7 @@
 import { INVENTORY_LIMIT, inventoryPower, limitGrowth, limitIncome } from './inventory';
 import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
-import { CLASSIC, activeBoard, completeMillIds, touchesColor, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
+import { CLASSIC, activeBoard, completeMillIds, reflectionBlocked, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { matchesHandColor, ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { LAMP_COUNT, RUNNING_CAP, censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature, uniqueRelics } from './defs';
@@ -1930,16 +1930,17 @@ function reflectionPairs(
 ): ReflectionPair[] {
   const pairs: ReflectionPair[] = [];
   if (formed.length < 2) return pairs;
+  const colors = new Map(formed.map(id => [id, lineColor(query, id, geometry)]));
   for (const a of formed) {
     const b = oppositeMill(geometry, a);
     if (b == null || a >= b || !formed.includes(b)) continue;
     if (accepts && !accepts(a, b)) continue;
     // Each mill must already stand in an ordinary color. The Dichroscope
     // changes only the comparison between them, never the stones or their colors.
-    const first = lineColor(query, a, geometry);
-    const second = lineColor(query, b, geometry);
+    const first = colors.get(a);
+    const second = colors.get(b);
     if (!isOrdinaryColor(first) || !isOrdinaryColor(second)) continue;
-    if (touchesColor(geometry, query.board, a, b, first) || touchesColor(geometry, query.board, b, a, second)) continue;
+    if (reflectionBlocked(geometry, query.board, colors, a, b)) continue;
     if (first === second || owns(query, 'the-dichroscope')) {
       pairs.push({ mills: [a, b], mixed: first !== second });
     }

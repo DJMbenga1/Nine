@@ -2,7 +2,7 @@
 
 ## Reflection
 
-Two distinct standing mills of the same color must coincide after a half turn about the board center. Neither mill may touch a stone of its own color outside the pair along a board connection. A different color is fine. When a matching neighbor blocks Reflection, the usual formation rules apply. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
+Two distinct standing mills of the same color must coincide after a half turn about the board center. A lone neighbor of any color is fine. If either mill shares a stone with a third mill of its own color, the usual line formations apply instead. For example, a new side sharing its middle stone with an existing red file earns Linked Mill if both are red. Completing both lines together earns Double Mill. On Classic, the north and south sides of the outer ring match. The north side of the outer ring and the south side of the middle ring do not. Wilds take the resolved color of the mill. A Trinity has no single color and a mill through the center cannot match itself.
 
 **The Dichroscope** is a unique Rare that costs $10 under the standard rules. With it, opposite mills can have different ordinary colors. For example, a red mill on the outer north side can reflect a blue mill on the outer south side. Each mill keeps its color, so a green mill can complete Spectrum on the same board. The Opposition and The Silver Diptych can each replay the older line when the second mill completes the pair.
 

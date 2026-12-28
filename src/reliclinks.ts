@@ -1,5 +1,5 @@
-import { activeBoard, oppositeMill, touchesColor, type BoardGeometry } from './game/board';
-import { isOrdinaryColor, tintBoard } from './game/color';
+import { activeBoard, oppositeMill, reflectionBlocked, type BoardGeometry } from './game/board';
+import { isOrdinaryColor } from './game/color';
 import { formatPoints, toBig } from './game/points';
 import { RELIC_DEFS } from './game/defs';
 import { reflectionPaid } from './game/scoring';
@@ -33,7 +33,7 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
     && !rules.spectrum && !rules.retriggers && !rules.once;
   const mixed = relics.includes('the-dichroscope');
   if (!opposition && !tripod && !diptych && !mixed) return links;
-  const stones = tintBoard(activeBoard(withReflections(game, game.board), [...closedNow(game)]), game.challenge.measure?.stained);
+  const stones = activeBoard(withReflections(game, game.board), [...closedNow(game)]);
   for (const { millId, color } of standing) {
     if (!isOrdinaryColor(color)) continue;
     const other = oppositeMill(board, millId);
@@ -42,8 +42,7 @@ export function inspectionLinks(game: GameState, board: BoardGeometry, standing:
     if (far && (!isOrdinaryColor(far) || other < millId)) continue;
     const pair = { from: board.mills[millId], to: board.mills[other], color };
     if (opposition && far !== color) links.push({ ...pair, kind: 'opposition' });
-    if (touchesColor(board, stones, millId, other, color)
-        || (far && touchesColor(board, stones, other, millId, far))) continue;
+    if (reflectionBlocked(board, stones, colors, millId, other)) continue;
     const available = !rules.spectrum && !reflectionPaid(game, millId, other);
     if (mixed && (tripod || available) && far !== color) links.push({ ...pair, kind: 'dichroscope' });
     if (!far || far === color || mixed) {

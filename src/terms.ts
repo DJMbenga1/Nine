@@ -166,7 +166,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Line bonus', means: 'Points added to a mill before its multipliers. A board award replaces the line formation bonus. Other bonuses, such as points from relics, can still apply.' },
       { term: 'Board formation', means: 'Perfect Ring, Spectrum or Reflection, in that order of priority. The winning pattern earns one board award in place of all line formation bonuses.' },
       { term: 'Board award', means: 'The bonus for a board formation. Its Breakthrough multiplies it once. Mill multipliers and resonance use the mill’s points without this award.' },
-      { term: 'Reflection', entryId: 'Reflection (formation)', means: 'Two opposite mills of the same ordinary color. Neither may touch another stone of its color along a groove. Each pair scores once per Measure. The Dichroscope allows different ordinary colors.' },
+      { term: 'Reflection', entryId: 'Reflection (formation)', means: 'Two opposite mills of the same ordinary color. Neither may share a stone with another mill of its own color. Each pair scores once per Measure. The Dichroscope allows different ordinary colors.' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
       { term: 'Practice', means: 'Progress toward a formation’s next mastery level. Normally the winning formation earns one practice, even if several mills score.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },

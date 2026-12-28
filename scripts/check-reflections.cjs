@@ -13,7 +13,7 @@ const table = ['harmonic-crown', ...pulseRelics];
 const cases = [
   { formation: 'reflection', passed: 'double', points: [1, 2, 4, 5, 6, 7], to: 0,
     eternal: 0, emberAt: 7, relics: ['the-silver-diptych', ...table, 'aftershock'],
-    paths: [[2, 3]], harmonica: 2, groups: [[0, 2], [3], [2]] },
+    paths: [[0, 2, 3]], harmonica: 2, groups: [[0, 2], [3], [2]] },
   // The whole Spectrum scores on line 8, so its pulse is the strong one, and crosses line 9 to reach line 4.
   { formation: 'spectrum', passed: 'double', points: [0, 1, 2, 8, 9, 10, 16, 17, 19, 20], to: 18,
     eternal: 18, emberAt: 19, relics: ['three-principles', ...table, 'aftershock'],
@@ -32,6 +32,11 @@ const cases = [
   { formation: 'double', points: [0, 2, 9, 17], to: 1 },
   { formation: 'linked', points: [0, 1, 2, 3], to: 4 },
   { formation: 'reflection', points: [0, 1, 2, 4, 6], to: 5 },
+  // A lone red neighbor on either side is fine. Finish the inward mill and the last placement matters.
+  { formation: 'reflection', points: [0, 1, 2, 4, 5, 13], to: 6, scoring: [0, 1, 2, 4, 5, 6] },
+  { formation: 'reflection', points: [0, 1, 2, 4, 5, 9], to: 6, scoring: [0, 1, 2, 4, 5, 6] },
+  { formation: 'linked', points: [0, 1, 2, 4, 5, 13, 21], to: 6, scoring: [4, 5, 6, 13, 21] },
+  { formation: 'double', points: [0, 1, 2, 4, 6, 13, 21], to: 5, scoring: [4, 5, 6, 13, 21] },
   { formation: 'bridge', points: [6, 7, 0, 22, 23, 16], to: 15 },
   { formation: 'spectrum', points: [0, 1, 2, 8, 9, 10, 16, 17], to: 18 },
   { formation: 'perfect-ring', points: [1, 2, 3, 4, 5, 6, 7], to: 0 },
@@ -54,8 +59,11 @@ async function play({ formation, passed, points, from, to, glass, ember, emberAt
   for (const [i, pos] of [...points, to].entries()) {
     const stone = pieces[i];
     stone.color = passed || formation === 'spectrum' ? ['red', 'blue', 'green'][Math.floor(pos / 8)] : 'red';
-    // A wild side stone keeps the two red mills clear of other red stones.
-    if (pos === 7 && ((formation === 'reflection' && passed) || passed === 'reflection')) stone.color = 'prismatic';
+    // Wild corners let the blue side meet the two red mills.
+    if ((formation === 'reflection' && passed) || passed === 'reflection') {
+      if (pos === 0 || pos === 6) stone.color = 'prismatic';
+      if (pos === 7) stone.color = 'blue';
+    }
     if (pos === (ember ? to : emberAt)) stone.intrinsic = 'ember';
     if (pos === eternal) stone.intrinsic = 'eternal';
   }
