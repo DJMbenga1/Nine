@@ -565,14 +565,14 @@ describe('breakthroughs', () => {
 describe('the study bay', () => {
   it('shows the owned breakthrough in the award and the change from studying', () => {
     const bonus = studyBonuses('spectrum', 3, 4, 1, false);
-    expect(bonus).toEqual({ from: 2550, to: 3450, factor: 2 });
-    expect(bonus.to - bonus.from).toBe(900);
-    expect(studyBonuses('spectrum', 3, 4, 0, false)).toEqual({ from: 1275, to: 1725, factor: 1 });
+    expect(bonus).toEqual({ from: 2550n, to: 3450n, factor: 2 });
+    expect(bonus.to - bonus.from).toBe(900n);
+    expect(studyBonuses('spectrum', 3, 4, 0, false)).toEqual({ from: 1275n, to: 1725n, factor: 1 });
   });
 
   it('counts an Advanced Study per Double Mill line, including the Corpus and the current tier once', () => {
     const bonus = studyBonuses('double', 5, 8, 2, true);
-    expect(bonus).toEqual({ from: 1650, to: 2640, factor: 3 });
+    expect(bonus).toEqual({ from: 1650n, to: 2640n, factor: 3 });
   });
 
   it('sells a Standard Study for one level at $4, keeping practice and completions', () => {

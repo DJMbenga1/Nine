@@ -438,7 +438,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => !mill.crooked).length;
-    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych') => {
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych' | 'the-sacrificial-altar') => {
       const names = formationName(mill.formation, count);
       const bonusIndex = mill.flats.findIndex(flat => !flat.relic && flat.label === names.name);
       const bonus = mill.flats[bonusIndex];
@@ -477,7 +477,7 @@ export function reckon(result: ActionResult): Beat[] {
         relics: [...relics],
       });
     };
-    for (const mill of score.mills) readMill(mill);
+    for (const mill of score.mills) readMill(mill, score.altarReplay ? 'the-sacrificial-altar' : undefined);
 
     for (const award of score.achievements) {
       beats.push({

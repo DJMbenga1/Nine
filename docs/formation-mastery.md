@@ -74,6 +74,9 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | The Turnstile | The first Exchange each Measure returns two actions per copy. |
 | The Abutments | Forming separate groups of standing mills grants two actions per copy once per Measure. |
 | The Dichroscope | Opposite mills of different ordinary colors can form a Reflection. Each keeps its color. Each distinct opposite pair can score once per Measure. |
+| The Ninth Bell | On the final action, multiply each direct line by four after its formation bonus and breakthrough. Separate board awards keep their own multipliers. If the final action scores nothing, earlier scores stay unchanged. |
+| The Smaragdine Tablet | Only newly completed lines can earn a board award. When one wins, it replaces the direct formation on every line scored by the turn, including lines that stood before it. |
+| The Sacrificial Altar | Replay the standing line with its stones and applicable line bonuses. It earns no practice, sends no resonance and cannot trigger Restoration. Inscriptions remember the replay. |
 | The Silver Diptych | Each copy scores the older of the two mills again when Reflection scores. The replay earns no practice. |
 | The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
