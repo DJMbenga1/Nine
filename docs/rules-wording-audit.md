@@ -1,6 +1,6 @@
 # Ninefold rules wording audit
 
-The scoring rules reviewed here are those on [main after PR #20](https://github.com/DJMbenga1/Nine/commit/db2a1d5dafcb8e3e3f0d79d13c9990660ceec9b6). This follow-up changes explanations, labels and tests. Point values, multiplier timing and progression stay the same.
+The scoring rules reviewed here are those on [main after PR #20](https://github.com/DJMbenga1/Nine/commit/db2a1d5dafcb8e3e3f0d79d13c9990660ceec9b6). This follow-up changes explanations and labels while preserving saved Codex notes. Point values, multiplier timing and progression stay the same.
 
 ## How to read a score
 
@@ -32,6 +32,8 @@ The six line formations are Simple Mill, Linked Mill, Double Mill, Restoration, 
 The [language checks](../tests/language.test.ts) scan the rule definitions and the glossary. The catalog includes 253 relic definitions, nine formations, seven boards, seven devices, 15 natures, 21 inscriptions, 32 engravings, six Auspices, five services, 32 Omens, 12 Afflictions and eight Seals. These are definition counts, including older content that can appear in saves. The checks also cover Degrees, unlocks, achievements, room descriptions, Keeper advice, contextual Omen rules and instructions in both Codex editions.
 
 An additional one-time comparison found matching text for all 83 glossary entries and all nine formation requirements in both Codex editions. The vocabulary checks also passed for 759 rendered relic descriptions (one, two and four copies of each relic) and 672 contextual Omen descriptions (32 Omens, seven devices and three relic loadouts).
+
+Saved notes use the chapter and original entry name. The [Codex note regression](../tests/three-copyists.test.ts) checks that an old note at `terms/Reflection` stays with the Looking Glass image. A note on the new Reflection glossary entry and a note in the Formations chapter each have their own address.
 
 The [scoring regressions](../tests/mill-scoring-regressions.test.ts) check the scorer. The [wording tests](../tests/fix-text.test.ts) compare a worked Reflection example to a played action and compare stacked Bell descriptions across the case and rack. The [Workshop tests](../tests/audit-ws-ui.test.ts) check the retention gain and Breakthrough description for every formation.
 

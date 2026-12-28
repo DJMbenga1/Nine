@@ -60,6 +60,7 @@ import { loadProfile } from './profile';
 
 export interface Entry {
   name: string;
+  entryId?: string;
   rule: string;
   art?: () => string;
   group?: string;
@@ -73,6 +74,11 @@ export interface Entry {
   /** Something to do with it, as a key under its words. */
   act?: { act: string; words: string };
 }
+/** Stable address for player notes and copyist marks. */
+export function entryKey(chapter: string, entry: Entry): string {
+  return `${chapter}/${entry.entryId ?? entry.name}`;
+}
+
 export interface Chapter {
   name: string;
   entries: Entry[];
@@ -343,7 +349,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     terms: {
       name: 'Glossary',
       style: 'terms',
-      entries: TERMS.flatMap((g) => g.terms.map((t) => ({ name: t.term, rule: t.means, mark: g.title }))).sort(order),
+      entries: TERMS.flatMap((g) => g.terms.map((t) => ({ name: t.term, entryId: t.entryId, rule: t.means, mark: g.title }))).sort(order),
     },
     practice: {
       name: 'Practice',
@@ -362,7 +368,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         {
           name: 'A mill',
           art: () => formationSketch('restoration', 2),
-          rule: 'Line up three stones of one color to score a mill. Slide one out and back to score a Restoration.',
+          rule: 'Line up three stones of one color to score a mill. Sliding one out and back in the same Measure normally scores a Restoration.',
           margin: 'practice-mill',
         },
         {

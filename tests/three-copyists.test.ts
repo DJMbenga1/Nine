@@ -6,7 +6,7 @@ import { answerWords, handPages, momentsOf, plain } from '../src/copyistView';
 import { quillDrop } from '../src/art/copywork';
 import { pieces, quillButton, studyHands } from '../src/bellView';
 import { BEST_KEPT, bestActions, noteAction, resetBest } from '../src/bestActions';
-import { catalog } from '../src/folios';
+import { catalog, entryKey } from '../src/folios';
 import { FORMATION_IDS } from '../src/game/defs';
 import { createRun, placeStone } from '../src/game/game';
 import { openedBy } from '../src/game/unlocks';
@@ -134,6 +134,30 @@ describe('Prop. VI', () => {
     expect(settleQuarrel(steps)).toBe(false);
     throughQuarrel();
     expect(copyFinds().settled).toBe(true);
+  });
+
+  it('preserves old Looking Glass notes when Reflection becomes a separate formation term', () => {
+    throughQuarrel();
+    writeLine('Notes');
+    writeNote('terms/Reflection', 'Leave the glass empty.');
+    resetCopyists();
+
+    const book = catalog([]);
+    const key = (chapter: string, name: string) =>
+      entryKey(chapter, book[chapter].entries.find(entry => entry.name === name)!);
+    const addresses = book.terms.entries.map(entry => entryKey('terms', entry));
+    expect(new Set(addresses).size).toBe(addresses.length);
+    const glass = key('terms', 'Looking Glass reflection');
+    const term = key('terms', 'Reflection');
+    const formation = key('formations', 'Reflection');
+    expect(copyFinds().notes[glass]).toBe('Leave the glass empty.');
+    expect(copyFinds().notes[term]).toBeUndefined();
+    writeNote(term, 'Opposite mills.');
+    writeNote(formation, 'One award per pair.');
+    resetCopyists();
+    expect(copyFinds().notes[glass]).toBe('Leave the glass empty.');
+    expect(copyFinds().notes[term]).toBe('Opposite mills.');
+    expect(copyFinds().notes[formation]).toBe('One award per pair.');
   });
 
   it('keeps the line, the cover, the name and the notes, and forgets nothing on reading them back', () => {

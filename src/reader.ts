@@ -9,7 +9,7 @@ import { noteShows } from './lastSchool';
 import { plain } from './copyistView';
 import { CODEX_MARGINS } from './lore';
 import type { Rarity } from './game/types';
-import { catalog, index, type Entry } from './folios';
+import { catalog, entryKey, index, type Entry } from './folios';
 import type { Opened } from './game/unlocks';
 import './reader.css';
 
@@ -136,7 +136,7 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
     }
       ${results.length > 6 ? `<div><button data-find="-1" ${!searchPage ? 'disabled' : ''}>Previous</button> ${searchPage + 1} / ${Math.ceil(results.length / 6)} <button data-find="1" ${searchPage * 6 + 6 >= results.length ? 'disabled' : ''}>Next</button></div>` : ''}</div>`;
   }
-  const place = (e: Entry) => `${key}/${e.name}`;
+  const place = (e: Entry) => entryKey(key, e);
   function markKey(e: Entry) {
     const hand = markFor(place(e));
     return hand

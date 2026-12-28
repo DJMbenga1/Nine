@@ -9,6 +9,8 @@
 
 export interface Term {
   term: string;
+  /** Preserve the original Codex address when a heading changes. */
+  entryId?: string;
   means: string;
 }
 
@@ -19,7 +21,7 @@ export interface TermGroup {
 
 // The two editions use the same examples and scoring order.
 export const SCORING_GUIDE = {
-  priority: 'Each action scores one formation, the highest it completes. A new Perfect Ring comes first, then Spectrum, then Reflection. These board formations pay one board award for the whole pattern. It replaces the formation bonus on every line. Only the winning formation earns practice. Some relics make exceptions.',
+  priority: 'When several formations qualify, the highest one scores. A new Perfect Ring comes first, then Spectrum, then Reflection. These board formations pay one board award for the whole pattern. It replaces the formation bonus on every line. Only the winning formation earns practice. Some relics make exceptions.',
   example: 'Add the stones and line bonuses, then apply mill multipliers. Add the board award separately. Six 10-point stones in a Reflection give 60 points. With The Ninth Bell on your last action and mastery I, you score 60 × 4 + 300 = 540.',
   resonance: 'A line’s first direct mill each Measure sends resonance through standing mills that share its stones. The winning formation’s mastery sets standard retention. The board award adds no resonance.',
   replay: 'A mill replay scores the mill and its stones again without another board award, practice or resonance. The Sacrificial Altar replays a standing mill, so it earns no Restoration. The Smaragdine Tablet scores all standing mills directly after the turn. Only newly formed mills can earn a board award.',
@@ -129,7 +131,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point that meets its condition, and is then used up.' },
       { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
       { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
-      { term: 'Looking Glass reflection', means: 'An empty Looking Glass shows the stone opposite with its color and base value unless the point is sealed, closed or dormant. The image can form mills. It is neither a stone you own nor a Phantom’s ghost.' },
+      { term: 'Looking Glass reflection', entryId: 'Reflection', means: 'An empty Looking Glass shows the stone opposite with its color and base value unless the point is sealed, closed or dormant. The image can form mills. It is neither a stone you own nor a Phantom’s ghost.' },
     ],
   },
   {
@@ -160,7 +162,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Line bonus', means: 'Points added to a mill before its multipliers. A board award replaces the line formation bonus. Other bonuses, such as points from relics, can still apply.' },
       { term: 'Board formation', means: 'Perfect Ring, Spectrum or Reflection, in that order of priority. The winning pattern earns one board award in place of all line formation bonuses.' },
       { term: 'Board award', means: 'The bonus for a board formation. Its Breakthrough multiplies it once. Mill multipliers and resonance use the mill’s points without this award.' },
-      { term: 'Reflection', means: 'The board formation made by two mills of the same ordinary color opposite each other across the center. Each pair scores once per Measure. The Dichroscope allows different ordinary colors.' },
+      { term: 'Reflection', entryId: 'Reflection (formation)', means: 'The board formation made by two mills of the same ordinary color opposite each other across the center. Each pair scores once per Measure. The Dichroscope allows different ordinary colors.' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
       { term: 'Practice', means: 'Progress toward a formation’s next mastery level. Normally the winning formation earns one practice, even if several mills score.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
