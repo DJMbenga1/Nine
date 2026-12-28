@@ -32,9 +32,13 @@ export const DEPTHS = {
     'The Serpent’s Tail', 'Your first Restoration each Measure adds three times that line’s original direct score.', '⟳'),
   chess: table('The Chessboard', 14, 5000, 'Place only on dark points. Slide across either shade. Movement mills score ×3. Shades reverse every fifth action. Diagonals count.',
     'The Ivory King', 'Mills completed by movement score ×3.', '♔'),
+  counter: table('The Counter', 16, 6500, 'The left page pays ×3 first. Each action that scores on the paying page switches the rate to the other page. Lines through the brass clasp always pay ×5.',
+    'The Open Account', 'Every direct mill of your first scoring action each Measure pays ×4.', '✥'),
 };
 export type DepthId = keyof typeof DEPTHS;
-export const DEPTH_IDS = Object.keys(DEPTHS) as DepthId[];
+export const ALL_DEPTH_IDS = Object.keys(DEPTHS) as DepthId[];
+// The hidden table is never dealt, even once its way is open.
+export const DEPTH_IDS = ALL_DEPTH_IDS.filter(id => id !== 'counter');
 export type DepthState = {
   id: DepthId;
   turn: number;
@@ -44,6 +48,11 @@ export type DepthState = {
   altars: number[];
   spokes: Record<number, string[]>;
   illuminated?: boolean;
+  exchanged?: boolean;
+  rider?: string;
+  pale?: string;
+  imprint?: boolean;
+  rightPage?: boolean;
   message?: string;
 };
 
@@ -112,6 +121,7 @@ export function depthBoard(id: DepthId): BoardGeometry {
     case 'lantern': grid(['.xxx.','xxxxx','xxxxx','xxxxx','.xxx.']); break;
     case 'furnace': grid(['..xxx..','.xxxxx.','xxxxxxx','.xxxxx.','..xxx..']); break;
     case 'cathedral': grid(['...xxx...','...xxx...','xxxxxxxxx','xxxxxxxxx','xxxxxxxxx','...xxx...','...xxx...','...xxx...']); break;
+    case 'counter': grid(['xxx.xxx','xxx.xxx','xxxxxxx','xxx.xxx','xxx.xxx']); break;
     case 'chess': grid(Array(5).fill('xxxxx'),true); break;
     case 'altars':
       for (const [x,y] of [[34,8],[10,60],[58,60]]) {
@@ -139,6 +149,12 @@ export function depthBoard(id: DepthId): BoardGeometry {
   });
   cache.set(id,geometry);
   return geometry;
+}
+
+export function counterRate(d: DepthState, line: readonly number[]) {
+  if (line.includes(15)) return 5;
+  const right = depthBoard('counter').points[line[0]].x > 50;
+  return right === !!d.rightPage ? 3 : 1;
 }
 
 export function initialDepth(id: DepthId): DepthState {

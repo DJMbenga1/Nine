@@ -1,3 +1,4 @@
+import { account, halfKey, paidKey, pressKey } from '../src/game/receipts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nineLamp } from '../src/art/secretArt';
 import { catalog } from '../src/folios';
@@ -145,4 +146,21 @@ describe('the nine fires', () => {
     saveProfile({ marks: { 'classic/prism': 12 } });
     expect(leaf('The lamp on the counter')).toMatchObject({ act: { act: 'ending-9' } });
   });
+});
+
+it('keeps torn receipts across Attempts and prints the hidden board only after the punch opens', () => {
+  const pages = () => catalog([]).depths.entries.map(entry => entry.name);
+  expect(pages()).not.toContain('The Counter');
+  expect(noteSecrets(halfKey('garden'))).toBe(true);
+  expect(noteSecrets(halfKey('garden'))).toBe(false);
+  resetSecrets();
+  expect(account(secrets())).toMatchObject({ halves:1, pairs:0 });
+  noteSecrets(halfKey('flood'));
+  resetSecrets();
+  expect(account(secrets())).toMatchObject({ pairs:1, pocket:1 });
+  expect(pages()).not.toContain('The Counter');
+  noteSecrets(pressKey,paidKey);
+  resetSecrets();
+  expect(pages()).toContain('The Counter');
+  expect(account(secrets())).toMatchObject({ paid:true, pressed:true, halves:2 });
 });

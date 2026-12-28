@@ -59,7 +59,7 @@ export interface ScoreChallenge {
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
 }
 
-import { cathedral, depthFactor, DEPTHS } from './depths';
+import { cathedral, counterRate, depthFactor, DEPTHS } from './depths';
 export interface ScoreQuery {
   depths?: import('./types').GameState['depths'];
   treasures?: import('./types').GameState['treasures'];
@@ -846,11 +846,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
     }
     if (query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
+    if (query.treasures?.includes('counter') && !query.firstMillScored) multipliers.push({label:DEPTHS.counter.relic, factor:4});
     if (query.treasures?.includes('chess') && query.action === 'move') multipliers.push({label:DEPTHS.chess.relic, factor:3});
     if (depth) {
       const path = geometry.mills[millId];
       let bonus = 1;
       if (depth.id === 'hourglass' && path.includes(8)) bonus = 2;
+      if (depth.id === 'counter') bonus = counterRate(depth,path);
       if (depth.id === 'chess' && query.action === 'move') bonus = 3;
       if (depth.id === 'altars' && color === ['red','blue','green'][Math.floor(path[0]/9)]) bonus = 2;
       if (depth.id === 'mirror' && path.some(i => geometry.points[i].x<50) && path.some(i => geometry.points[i].x>50)) bonus = 3;

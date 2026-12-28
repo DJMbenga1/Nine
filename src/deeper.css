@@ -155,3 +155,45 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
     .edition-engraved .relic-rack:has(#dp-powers) .rack-head .rack-count {left:calc(36 * var(--pu))}
   }
 }
+
+/* The duplicate account, folded into the binding. */
+.dp .tear {display:flex;gap:12px;align-items:center;font:italic 16px/1.18 var(--text)}
+.dp .tear button:not(.dp-spot),.dp .tables button:not(.dp-spot) {font-size:15px;padding:5px 9px;box-shadow:none}
+.dp .tear button {flex:none}
+.dp .tables summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;font:17px var(--label)}
+.dp .tables button {margin:7px 5px 0 0}
+.dp.receipt-book {width:min(930px,96vw);padding:clamp(16px,3vw,36px);--stamp:var(--gilt);--edge:var(--brass);--shade-slip:rgba(248,202,131,.08)}
+.edition-engraved .dp.receipt-book {--stamp:var(--rubric);--edge:var(--print);--shade-slip:rgba(148,84,27,.08)}
+.receipt-book header {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:8px}
+.dp.receipt-book h2 {text-align:center;font-size:clamp(32px,4.2vw,52px);margin:10px auto 6px}
+.dp.receipt-book .writ {text-align:center;font:italic 18px/1.25 var(--text);color:var(--stamp)}
+.receipt-book .accounts {margin-top:18px;border-top:3px double var(--edge);display:grid;grid-template-columns:1.22fr 1fr;gap:24px;padding-top:16px}
+.receipt-book .accounts p {font-size:16px;margin:8px 0}
+.receipt-book .bill {border-bottom:1px dotted var(--edge);padding:5px 0}
+.receipt-book .bill summary {display:grid;grid-template-columns:65px 1fr 1fr;align-items:stretch;cursor:pointer;gap:2px}
+.receipt-book .bill summary:is(:focus-visible,:hover) {outline:2px solid var(--stamp)}
+.receipt-book .seal {border:3px double var(--stamp);border-radius:50%;color:var(--stamp);text-align:center;padding:5px 0;transform:rotate(-6deg);margin-right:7px;font:18px var(--display)}
+.receipt-book .seal small {display:block;color:inherit;font-size:12px}
+.receipt-book .rip {display:grid;align-content:center;text-align:center;border:1px dashed var(--edge);padding:3px}
+.receipt-book .rip.ink {background:var(--shade-slip);border-style:solid;color:var(--stamp)}
+.receipt-book .rip small {letter-spacing:0;font-size:14px}
+.receipt-book .press {text-align:center;padding:0 12px}
+.receipt-book .terms {text-align:left;border-top:1px solid var(--edge);margin-top:14px}
+.receipt-book .die {margin:16px auto;width:min(195px,65vw);display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:linear-gradient(115deg,#4b3621,#cc9f5b 44%,#614627);padding:10px;box-shadow:inset 0 0 0 3px #37200d,inset 0 0 0 5px #eece8a,0 4px 0 #452b16}
+dialog.dp .die button[data-hole] {border-radius:50%;padding:0;aspect-ratio:1;color:#421d12;background:radial-gradient(circle at 35% 28%,#ffe5a2,#c9a768 58%,#896734 62%,#ffdf9d 69%,#583A1c 72%);border:1px solid #412c0f;box-shadow:0 2px 2px #311b0e;font:700 25px var(--display);opacity:1}
+dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#21160d 38%,#51331d 42%,#e6ba76 48%,#876237 64%,#edd18e 68%,#3f2d18 70%);box-shadow:none}
+.receipt-book button:disabled {cursor:default;opacity:.65}
+@media(max-width:700px){
+  .receipt-book .accounts {grid-template-columns:1fr}
+  .dp .tear {flex-wrap:wrap;gap:5px}
+}
+.dp-index .try-press {color:inherit;text-decoration:underline;text-underline-offset:4px;margin:12px auto;font:17px var(--label)}
+
+.dp.receipt-book .die button[data-hole] {position:relative;display:grid;place-items:center}
+.dp.receipt-book .die button svg {position:absolute;inset:0;width:100%;height:100%;color:inherit}
+.dp.receipt-book .die button .pierced {display:none}
+.dp.receipt-book .die button[aria-pressed=true] .pierced {display:block}
+.edition-engraved .dp.receipt-book .die {border:4px double var(--print);outline:1px solid var(--print);outline-offset:3px}
+.edition-engraved .dp.receipt-book .die button[data-hole] {color:var(--print)}
+.edition-engraved .dp.receipt-book .die button[aria-pressed=true] {color:var(--rubric)}
+.edition-engraved .dp.receipt-book .die button[aria-pressed=true] svg {color:var(--rubric)}

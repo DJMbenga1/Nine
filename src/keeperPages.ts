@@ -1,3 +1,5 @@
+import { readReceipts } from './receiptBook';
+import { account } from './game/receipts';
 import { tally } from './firstGame';
 import { drawerLamp } from './art/drawerLamp';
 import { roman } from './art/notebook';
@@ -51,6 +53,15 @@ function key(el: HTMLDialogElement, label: string, run: () => void) {
 export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }, named: () => void = () => {}, tablet?: { markup: string; look: () => void }) {
   const el = page('The Shopkeeper’s Ledger', run ? 'Seed ' + run.game.seed : 'From the counter');
   if (!saved) write(el,'p','Browser storage unavailable. New entries last only for this session.');
+  const { halves } = account(secrets());
+  if (halves) {
+    const slips = document.createElement('button');
+    slips.type = 'button';
+    slips.className = 'key gilt';
+    write(slips,'span','The Thirteenth Receipt · '+halves+' / 12');
+    slips.onclick = () => readReceipts();
+    el.append(slips);
+  }
   if (run) {
     const {game, log} = run;
     const lost = game.phase === 'defeat';

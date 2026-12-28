@@ -3,7 +3,8 @@ import { createPlaylog } from '../src/playlog';
 import type { GameState } from '../src/game/types';
 
 import { expect, it, vi } from 'vitest';
-import { DEPTH_IDS, descentEnding, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
+import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
+import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
@@ -89,12 +90,12 @@ it.each(Object.keys(TERMS) as Term[])('pays just once for %s and keeps the slip 
   expect(leaveShop(next).challenge.measure?.bargain).toBeUndefined();
 });
 
-function plain(g:GameState) {
+function plain(g:GameState): GameState {
   const stones = allStones(g).map(s=>({id:s.id,type:'ordinary' as const,baseValue:20,color:'red' as const}));
   return {...g,hand:stones.slice(0,4),bag:stones.slice(4),auspices:[],target:999999,targetExact:'999999'};
 }
 function table(id:DepthId) {
-  const round=DEPTH_IDS.indexOf(id)<6?3:6;
+  const round=ALL_DEPTH_IDS.indexOf(id)<6?3:6;
   return plain(descend({...shop(round),wager:{round,id}}).descent!);
 }
 function play(g:GameState,...positions:number[]) {
@@ -205,7 +206,7 @@ it('applies bonuses for moves, low actions, earlier lines and restorations',()=>
 });
 
 it.each(DEPTH_IDS)('ends the Attempt immediately when %s runs out of actions',id=>{
-  const round=DEPTH_IDS.indexOf(id)<6?3:6;
+  const round=ALL_DEPTH_IDS.indexOf(id)<6?3:6;
   const parent=descend({...shop(round),wager:{round,id}});
   const board={...parent.descent!,actions:1};
   const step=placeStone(board,0,placementTargets(board,0)[0]);
@@ -235,4 +236,94 @@ it('clears a saved descent on defeat and records a blocked board separately from
     expect(saveAttempt({...attempt,game:lost})).toBe(true);
     expect(loadAttempt()).toBeNull();
   } finally { vi.unstubAllGlobals(); }
+});
+
+// Actual moves, including the board's automatic step. Each route can be played
+// without a relic, a specific stone color, or a particular Omen on the surface.
+const clues: Record<Half, (number | [number,number])[]> = {
+  hourglass:[8,0,1,16], garden:[13,0], mirror:[9,[9,8]], altars:[4,13,22],
+  stair:[22,[22,23]], lantern:[4,6,14,16], observatory:[0,8,16],
+  furnace:[0,4,11], flood:[0,8,16,24], cathedral:[28,[28,19]], serpent:[0,12,24],
+  chess:[0,[0,1],2,4,6],
+};
+it.each(DEPTH_IDS)('can earn the %s half without a lucky deal',id=>{
+  expect(HINTS[id]).toBeTruthy();
+  let g=table(id);
+  for (const [i,step] of clues[id].entries()) {
+    const move=Array.isArray(step)?moveStone(g,...step):placeStone(g,0,step===0 && id==='garden'?placementTargets(g,0)[0]:step);
+    expect(move.ok).toBe(true);
+    expect(discovery(g,move)).toBe(i===clues[id].length-1?halfKey(id):undefined);
+    g=move.state;
+  }
+});
+
+it('keeps a half even when the last action loses and leaves all secrets optional',()=>{
+  const g=play(table('mirror'),9);
+  const last={...g,actions:1};
+  const step=moveStone(last,9,8);
+  expect(step.state.phase).toBe('defeat');
+  expect(discovery(last,step)).toBe(halfKey('mirror'));
+  expect(discovery(last,{...step,ok:false})).toBeUndefined();
+  const known=new Set<string>();
+  const offered=shop(6);
+  expect(tablesFor(offered,known)).toEqual([offered.wager!.id]);
+  known.add(halfKey('mirror'));
+  expect(tablesFor(offered,known)).toHaveLength(6);
+  expect(tablesFor(offered,known)).not.toContain('counter');
+  expect(tablesFor(descend(offered),known)).toEqual([]);
+  known.add(pressKey);
+  expect(tablesFor(shop(3),known)).not.toContain('counter');
+  expect(tablesFor(offered,known)).toContain('counter');
+});
+
+it('fits all six pairs to the punch and rejects missing, misplaced or extra holes',()=>{
+  const known=new Set(DEPTH_IDS.map(halfKey));
+  const holes=new Set([1,2,3,5,6,7]);
+  expect(account(known)).toMatchObject({pairs:6,halves:12});
+  expect(fitsPress(known,holes)).toBe(true);
+  expect(fitsPress(known,new Set([1,2,3,4,5,6]))).toBe(false);
+  expect(fitsPress(known,new Set([...holes,4]))).toBe(false);
+  for (const key of known) expect(fitsPress(new Set([...known].filter(k=>k!==key)),holes)).toBe(false);
+});
+
+it('opens the spare pocket in two steps and only once at the opening',()=>{
+  const g=table('lantern');
+  const known=new Set<string>();
+  expect(pocket(g,0,0,known)).toBe(g);
+  for (const r of RECEIPTS.slice(0,3)) {
+    known.add(halfKey(r.left)); known.add(halfKey(r.right));
+    if (account(known).pairs<3) {
+      expect(pocket(g,0,0,known)).not.toBe(g);
+      expect(pocket(g,0,1,known)).toBe(g);
+    }
+  }
+  const next=pocket(g,1,2,known);
+  expect(next.hand[1]).toBe(g.bag[2]);
+  expect(next.bag[2]).toBe(g.hand[1]);
+  expect(next.actions).toBe(g.actions);
+  expect(pocket(next,1,2,known)).toBe(next);
+  const later=play(g,4);
+  expect(pocket(later,0,0,known)).toBe(later);
+});
+
+it('alternates the paying page, prizes the clasp and pays the new relic only on a win',()=>{
+  const g=table('counter');
+  expect(g.board).toHaveLength(31);
+  const left=play(g,0,1,2);
+  const right=play(g,3,4,5);
+  expect(left.score).toBe(3*right.score);
+  expect(left.depths?.rightPage).toBe(true);
+  expect(play(left,3,4,5).depths?.rightPage).toBe(false);
+  expect(play(g,14,15,16).score).toBe(5*right.score);
+  const parent=descend({...shop(6),wager:{round:6,id:'counter'}});
+  const before=play(setTarget(g,10),0,1);
+  const won=placeStone(before,0,2);
+  expect(discovery(before,won)).toBe(paidKey);
+  expect(finishDescent({...parent,descent:won.state}).treasures).toEqual(['counter']);
+  expect(finishDescent(parent,true).phase).toBe('defeat');
+  const regular=plain(createRun(100,{keepsakes:false,challenges:false}));
+  const boosted=play({...regular,treasures:['counter']},0,1,2);
+  const ordinary=play(regular,0,1,2);
+  expect(boosted.score).toBe(4*ordinary.score);
+  expect(play(boosted,3,4).score-boosted.score).toBe(play(ordinary,3,4).score-ordinary.score);
 });

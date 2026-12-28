@@ -453,3 +453,22 @@ A person who does should get more from it. That has not been tested with people.
    This is for good. The old game can be played there afterward, and he will say his piece again.
 
 The floor says what The Last School says, the other way round: there he makes the last move for you, and here you leave it for him.
+
+## The Thirteenth Receipt
+
+**Spoilers for the optional Deeper Measures.** From Degree I, open the pencil mark before descending after III or VI. Each table has its own action to discover. The Shopkeeper files a half receipt immediately, including on a losing move. A forecast never writes to the profile. The first half lets the practitioner choose a table at each Omen, within its tier. This thread stands apart from the examination downstairs.
+
+| Torn edge | After III | After VI |
+|---|---|---|
+| Sand | Have a stone at the waist when the glass first turns | Occupy all three rings |
+| Rain | Plant the flower and let four vines grow | Lose a stone to the first flood while another survives |
+| Silver | Slide off the silver divide | Slide to a pale point and stay through the first change |
+| Wax | Occupy all three altar centres | Slide up into the Cathedral altar |
+| Chalk | Slide along the bottom step | Ride the outer ring from the first turn through the third |
+| Soot | Occupy the four corners of the opening square | Feed the centre on the third turn and let a second stone burn |
+
+The first joined receipt opens a spare pocket. Before taking an action on a Deeper Measure, exchange one hand stone for the top stone in the bag. After three pairs, choose among the top three. These exchanges stay on the temporary board.
+
+After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 6,500 and 16 base actions. Score on the paying page to triple that mill and switch pages. The clasp pays fivefold. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
+
+The trial at `?showcase=press` starts with the six receipts and no solution. It leaves both the ordinary profile and unassisted playtest discoveries alone.

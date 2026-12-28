@@ -8,7 +8,8 @@ import {
   serviceSigil,
   stoneSvg,
 } from './art';
-import { DEPTH_IDS, DEPTHS, depthBoard } from './game/depths';
+import { pressKey } from './game/receipts';
+import { ALL_DEPTH_IDS, DEPTH_IDS, DEPTHS, depthBoard } from './game/depths';
 import { ENGRAVED } from './edition';
 import { egDevice } from './art/engraved/devices';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
@@ -259,7 +260,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
     },
     depths: {
       name: 'Deeper Measures',
-      entries: DEPTH_IDS.map((id,i) => {
+      entries: (secrets().has(pressKey) ? ALL_DEPTH_IDS : DEPTH_IDS).map((id,i) => {
         const t = DEPTHS[id];
         const g = depthBoard(id);
         return {

@@ -48,7 +48,7 @@ import {
 } from './defs';
 import { collectorStone, eligibleTerms, propositionFor, terms } from './propositions';
 import { clearMeasure } from './challenge';
-import { DEPTHS, depthBoard, initialDepth, wagerFor, type DepthId, rotate, tumble, cathedral, dark, shadowAt } from './depths';
+import { DEPTHS, counterRate, depthBoard, initialDepth, wagerFor, type DepthId, rotate, tumble, cathedral, dark, shadowAt } from './depths';
 import { awake, drawAuspices, spend } from './auspices';
 import { breakThrough, breakthroughReady, emptyProgress, forget, grant, practise, progressOf, snapshot, study } from './mastery';
 import { FLIGHT_LIMIT, HIS_RELICS, INTEREST, RELIC_DEFS, relicNatureGift } from './relics';
@@ -3699,7 +3699,7 @@ function commit(
     ...(motion.kind === 'transmute' ? ['the-great-transmutation' as const] : []),
   ]);
   next = { ...next, memory: offersAfter(state, next, score, action, motion, !!options.free) };
-  next = afterDepthAction(state,next,receipt,clock,placed);
+  next = afterDepthAction(state,next,receipt,clock,placed,motion);
   const finished = conclude(next);
   const result: ActionResult = {
     ok: true,
@@ -5184,7 +5184,7 @@ export function thorns(g: GameState) {
 }
 
 // An automatic shift is resolved once, even when the shift scores several new lines.
-function afterDepthAction(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean) {
+function afterDepthAction(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean, motion?: Motion) {
   next = treasureEffects(before,next,score,clock,placed);
   if (!next.depths) return next;
   const geo = playGeometry(next);
@@ -5204,6 +5204,12 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     if (burn) d.consumed++;
   };
   switch (d.id) {
+    case 'counter':
+      if (paths.some(path => counterRate(d,path) === 3)) d.rightPage = !d.rightPage;
+      break;
+    case 'chess':
+      if (motion?.kind === 'move' && motion.to != null && motion.to % 2) d.pale = motion.stoneId;
+      break;
     case 'garden': {
       for (const i of closed) if (nearby.has(i) || points.has(13)) {
         closed.delete(i); bonus+=50;
@@ -5233,6 +5239,7 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       break;
     case 'flood':
       if (clock && turn%4===0 && turn<=12) {
+        if (turn === 4) d.imprint = board.slice(0,8).some(Boolean) && board.slice(8).some(Boolean);
         for (let i=0;i<turn*2;i++) { closed.add(i); remove(i); }
         messages.push('A ring sank');
       }
@@ -5241,6 +5248,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       score.mills.forEach((m,i) => d.altars[Math.floor(paths[i][0]/9)] += m.total);
       break;
     case 'serpent':
+      if (clock && turn === 1) d.rider = board.slice(0,12).find(Boolean)?.id;
+      if (d.rider && !board.slice(0,12).some(s => s?.id === d.rider)) delete d.rider;
       for (const m of score.mills) if (m.millId<12 && ['red','blue','green'].includes(m.color)) {
         const colors = d.spokes[m.millId] ??= [];
         if (!colors.includes(m.color)) {
@@ -5262,6 +5271,7 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       break;
     case 'hourglass':
       if (clock && turn%4===0) {
+        if (turn === 4) d.imprint = !!board[8];
         tumble(board,geo,turn%8===4);
         shifted=true;
       }

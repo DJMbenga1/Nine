@@ -1,4 +1,6 @@
-import { DEPTHS, DEPTH_IDS, type DepthId } from './game/depths';
+import { secrets } from './secrets';
+import { pressKey } from './game/receipts';
+import { DEPTHS, ALL_DEPTH_IDS, DEPTH_IDS, type DepthId } from './game/depths';
 import type { Finale } from './finale';
 import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
@@ -6267,7 +6269,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">The Deeper Measures</h4>
       <p>From Degree I, after overcoming III or VI, you can risk your Attempt on one extra board. Win its exclusive relic, or lose the Attempt if you fail or concede.</p>
-      <div class="c-entries">${DEPTH_IDS.map(id => codexEntry(DEPTHS[id].glyph, DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
+      <div class="c-entries">${(secrets().has(pressKey) ? ALL_DEPTH_IDS : DEPTH_IDS).map(id => codexEntry(DEPTHS[id].glyph, DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>

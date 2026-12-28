@@ -11,7 +11,15 @@ const samples = new Map<string,string>();
 export function storage(): GameStorage {
   if (typeof window !== 'undefined' && (import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV
     && typeof location !== 'undefined' && new URLSearchParams(location.search).get('showcase')) {
-    return { getItem:key=>samples.get(key) ?? null, setItem:(key,value)=>samples.set(key,value), removeItem:key=>samples.delete(key) };
+    // A playtester can collect slips across trial links in this tab. The prepared
+    // punch demonstration and all Attempt data stay ephemeral.
+    const demo = new URLSearchParams(location.search).get('showcase') === 'press';
+    const shared = (key:string) => !demo && key === 'ninefold-profile';
+    return {
+      getItem:key=>shared(key) ? sessionStorage.getItem('ninefold-trial-profile') : samples.get(key) ?? null,
+      setItem:(key,value)=>shared(key) ? sessionStorage.setItem('ninefold-trial-profile',value) : samples.set(key,value),
+      removeItem:key=>shared(key) ? sessionStorage.removeItem('ninefold-trial-profile') : samples.delete(key),
+    };
   }
   return (typeof window !== 'undefined' && window.ninefoldStorage) || localStorage;
 }

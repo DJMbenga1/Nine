@@ -1,5 +1,5 @@
 import { balanceSlot, storage } from './storage';
-import { DEPTH_IDS, depthBoard } from './game/depths';
+import { ALL_DEPTH_IDS, depthBoard } from './game/depths';
 import { TERMS } from './game/propositions';
 import { validDegree } from './game/degrees';
 import { boardOf, isBoardAvailable } from './game/board';
@@ -320,9 +320,9 @@ function validDepths(g: GameState): boolean {
   if (proposition && (!Object.hasOwn(TERMS,proposition.kind) ||
       (proposition.accepted !== undefined && typeof proposition.accepted !== 'string') ||
       (proposition.kind === 'named' ? !proposition.wanted || !RELIC_IDS.includes(proposition.wanted) : proposition.wanted !== undefined))) return false;
-  if (treasures && (!Array.isArray(treasures) || !treasures.every(id => DEPTH_IDS.includes(id)))) return false;
+  if (treasures && (!Array.isArray(treasures) || !treasures.every(id => ALL_DEPTH_IDS.includes(id)))) return false;
   if (due && (!Object.hasOwn(TERMS,due.kind) || !Number.isInteger(due.round))) return false;
-  if (wager && (!DEPTH_IDS.includes(wager.id) || wager.round !== g.round || g.phase !== 'shop')) return false;
+  if (wager && (!ALL_DEPTH_IDS.includes(wager.id) || wager.round !== g.round || g.phase !== 'shop')) return false;
   if (!descent) return true;
   const d = descent.depths;
   if (!d || !wager || wager.outcome || wager.id !== d.id || descent.round !== g.round ||
