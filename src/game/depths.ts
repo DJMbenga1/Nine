@@ -1,0 +1,190 @@
+import { boardOf, compile, type BoardGeometry, type Point } from './boards';
+import { nextInt, streamOf } from './rng';
+import type { GameState, Stone } from './types';
+
+function table(name: string, actions: number, target: number, rule: string, relic: string, power: string, glyph: string) {
+  return { name, actions, target, rule, relic, power, glyph };
+}
+
+export const DEPTHS = {
+  hourglass: table('The Hourglass', 12, 1200, 'Every fourth action the glass turns. Stones fall along the grooves and new mills score. Lines through the waist score ×2.',
+    'The Inverted Glass', 'Recover one action on your fourth and eighth actions each Measure.', '⌛︎'),
+  garden: table('The Garden', 14, 1500, 'Two empty points grow shut each turn. Mills clear neighboring vines for +50 each. A mill through the flower clears all vines.',
+    'The Garden Eternal', 'Each stone that scores in a direct mill gains 8 base value permanently.', '✿'),
+  mirror: table('The Mirror', 10, 1800, 'Your stones cast reflections of the same color and base. Slide the original to move both. Lines crossing the silver divide score ×3.',
+    'The Other Hand', 'Your first placement each Measure casts a lasting copy on the opposite point if open.', '◐'),
+  altars: table('The Three Altars', 15, 1200, 'Earn at least 250 at each altar. Red scores ×2 above, blue below left and green below right. Diagonals count.',
+    'The Trinity of Gold', 'Your first Spectrum each Measure pays $8 and grants two actions.', '∴'),
+  stair: table('The Crumbling Stair', 13, 1000, 'Scored lines collapse together. Their stones go to discard. Each earlier collapsed line adds 100 points to the next.',
+    'The Fallen Step', 'Each distinct line scored this Measure adds 60 points to every later direct mill.', '◩'),
+  lantern: table('The Lantern', 16, 1400, 'Mills light neighboring points. Every third action the two oldest outer lights fade. Light the whole board for 500 points once.',
+    'The Undying Light', 'Three extra Auspices appear each Measure where space permits.', '✺'),
+  observatory: table('The Observatory', 14, 7500, 'After a scoring action the outer ring moves clockwise and the middle ring counterclockwise. New mills score without another turn.',
+    'The Ninth Planet', 'Once each Measure, turn a ring one step for free. New mills score.', '☉'),
+  furnace: table('The Furnace', 15, 8000, 'Every third action consumes the oldest stone. Feed the center to burn a stone immediately. The score multiplier rises through ×1.5, ×2, ×3, ×4 and ×5.',
+    'The Eternal Furnace', 'Once per Measure, burn a hand stone to double all later scoring. It returns next Measure.', '♨'),
+  flood: table('The Flood', 15, 6000, 'After actions 4, 8 and 12 the outermost remaining ring sinks with its stones. Scores rise to ×1.5, ×2 and ×4.',
+    'The Rising Tide', 'Score ×3 while you have three or fewer actions left.', '≋'),
+  cathedral: table('The Cathedral', 16, 9000, 'Only mills connected through standing mills to the altar score. Connect waiting lines to score them together. Each step out adds ×1, up to ×5.',
+    'The High Altar', 'Resonance retains at least 100% before Omen penalties.', '✧'),
+  serpent: table('The Ouroboros', 12, 6500, 'The outer ring advances each action, the inner reverses every second action. Three consecutive stones on a ring make a line. Score one spoke in all three colors for +2,000.',
+    'The Serpent’s Tail', 'Your first Restoration each Measure adds three times that line’s original direct score.', '⟳'),
+  chess: table('The Chessboard', 14, 5000, 'Place only on dark points. Slide across either shade. Movement mills score ×3. Shades reverse every fifth action. Diagonals count.',
+    'The Ivory King', 'Mills completed by movement score ×3.', '♔'),
+};
+export type DepthId = keyof typeof DEPTHS;
+export const DEPTH_IDS = Object.keys(DEPTHS) as DepthId[];
+export type DepthState = {
+  id: DepthId;
+  turn: number;
+  closed: number[];
+  lit: number[];
+  consumed: number;
+  altars: number[];
+  spokes: Record<number, string[]>;
+  illuminated?: boolean;
+  message?: string;
+};
+
+export function wagerFor(g: GameState): GameState['wager'] {
+  if (!g.degree || g.endless || ![3,6].includes(g.round) || g.challenge.measure?.kind !== 'omen') return;
+  const slot = nextInt(streamOf(g.seed, 0x64656570, g.round), 6).value;
+  return { round: g.round, id: DEPTH_IDS[(g.round === 6 ? 6 : 0) + slot] };
+}
+
+const cache = new Map<DepthId, BoardGeometry>();
+type Line = [number,number,number];
+export function depthBoard(id: DepthId): BoardGeometry {
+  const known = cache.get(id);
+  if (known) return known;
+  const name = DEPTHS[id].name;
+  const blurb = DEPTHS[id].rule;
+  const points: Point[] = [], connections: [number,number][] = [], mills: Line[] = [];
+  function link(a: number, b: number) {
+    if (!connections.some(pair => pair.includes(a) && pair.includes(b))) connections.push([a,b]);
+  }
+  function line(a: number,b: number,c: number) {
+    mills.push([a,b,c]);
+    link(a,b);
+    link(b,c);
+  }
+  function point(x: number,y: number,ring = -1,slot = -1) {
+    points.push({ id: points.length, x, y, ring, slot });
+  }
+  function grid(rows: string[], diagonal = false) {
+    const span = Math.max(rows.length, ...rows.map(r => r.length)) - 1;
+    const step = 80 / span;
+    const cells = new Map<string, number>();
+    rows.forEach((row,y) => [...row].forEach((v,x) => {
+      if (v !== '.') {
+        cells.set([x,y].join(), points.length);
+        point(10+x*step,50+(y-(rows.length-1)/2)*step);
+      }
+    }));
+    for (const [key,i] of cells) {
+      const [x,y] = key.split(',').map(Number);
+      for (const [dx,dy] of (diagonal ? [[1,0],[0,1],[1,1],[-1,1]] : [[1,0],[0,1]])) {
+        const j = cells.get([x+dx,y+dy].join()), k = cells.get([x+2*dx,y+2*dy].join());
+        if (j != null) {
+          if (k != null) line(i,j,k);
+          else if (!dx || !dy) link(i,j);
+        }
+      }
+    }
+  }
+  let base: BoardGeometry | undefined;
+  switch(id) {
+    case 'observatory': base = boardOf('classic'); break;
+    case 'flood': base = boardOf('labyrinth'); break;
+    case 'garden': grid(['..xxx..','xxxxxxx','xxxxxxx','xxxxxxx','..xxx..']); break;
+    case 'hourglass': grid(['xxxxx','.xxx.','..x..','.xxx.','xxxxx'],true); break;
+    case 'mirror': grid(['xxx.xxx','xxxxxxx','xxx.xxx','xxxxxxx','xxx.xxx']); break;
+    case 'stair': grid(['xxx....','xxxx...','xxxxx..','.xxxxx.','..xxxxx','...xxxx']);
+      break;
+    case 'lantern': grid(['.xxx.','xxxxx','xxxxx','xxxxx','.xxx.']); break;
+    case 'furnace': grid(['..xxx..','.xxxxx.','xxxxxxx','.xxxxx.','..xxx..']); break;
+    case 'cathedral': grid(['...xxx...','...xxx...','xxxxxxxxx','xxxxxxxxx','xxxxxxxxx','...xxx...','...xxx...','...xxx...']); break;
+    case 'chess': grid(Array(5).fill('xxxxx'),true); break;
+    case 'altars':
+      for (const [x,y] of [[34,8],[10,60],[58,60]]) {
+        const n = points.length;
+        for (let i=0;i<9;i++) point(x+i%3*16,y+Math.floor(i/3)*16);
+        for (let i=0;i<3;i++) {
+          line(n+i,n+i+3,n+i+6);
+          line(n+i*3,n+i*3+1,n+i*3+2);
+        }
+        line(n,n+4,n+8); line(n+2,n+4,n+6);
+      }
+      break;
+    case 'serpent':
+      for (let r=0;r<3;r++) for (let i=0;i<12;i++) {
+        const angle = i*Math.PI/6, radius = 44-r*13;
+        point(50+Math.sin(angle)*radius,50-Math.cos(angle)*radius,r,i);
+      }
+      for (let i=0;i<12;i++) line(i,12+i,24+i);
+      for (const n of [0,12,24]) for (let i=0;i<12;i++) line(n+i,n+(i+1)%12,n+(i+2)%12);
+      break;
+  }
+  const geometry = base ? { ...base, name, blurb } : compile({
+    depth:true, id: 'classic', name, blurb, points, connections, mills, severed: [], rings: [],
+    millNames: mills.map((_,i) => name + ' · ' + (i+1)),
+  });
+  cache.set(id,geometry);
+  return geometry;
+}
+
+export function initialDepth(id: DepthId): DepthState {
+  const closed = id === 'lantern' ? depthBoard(id).points.filter(p => Math.abs(p.x-50)>20 || Math.abs(p.y-50)>20).map(p => p.id) : [];
+  return { id, closed, turn:0, consumed:0, altars:[0,0,0], lit:[], spokes:{} };
+}
+
+export function dark(d: DepthState, pos: number) {
+  return (pos + Math.floor(d.turn/5))%2 === 0;
+}
+
+export function depthFactor(d: DepthState) {
+  if (d.id === 'furnace') return [1,1.5,2,3,4,5][Math.min(5,d.consumed)];
+  if (d.id === 'flood') return [1,1.5,2,4][Math.min(3,Math.floor(d.turn/4))];
+  return 1;
+}
+
+export function shadowAt(g: BoardGeometry, i: number) {
+  const p = g.points[i];
+  return g.points.findIndex(q => Math.abs(q.x+p.x-100)<1e-9 && q.y === p.y);
+}
+
+// Distance is measured in shared stones, starting with the altar's own lines.
+export function cathedral(g: BoardGeometry, formed: number[]) {
+  const steps = new Map<number,number>();
+  let frontier = formed.filter(i => g.mills[i].includes(19));
+  let level = 1;
+  while (frontier.length) {
+    for (const i of frontier) steps.set(i, Math.min(5,level));
+    const connected = new Set(frontier.flatMap(i => [...g.mills[i]]));
+    frontier = formed.filter(i => !steps.has(i) && g.mills[i].some(p => connected.has(p)));
+    level++;
+  }
+  return steps;
+}
+
+export function rotate(board: GameState['board'], start: number, size: number, delta: number) {
+  const ring = board.slice(start,start+size);
+  for (let i=0;i<size;i++) board[start+(i+size+delta)%size] = ring[i];
+}
+
+export function tumble(board: (Stone|null)[], g: BoardGeometry, down: boolean) {
+  const sign = down ? 1 : -1;
+  const order = [...g.points].sort((a,b) => sign*(b.y-a.y));
+  for (const p of order) {
+    if (!board[p.id]) continue;
+    let from = p;
+    while (true) {
+      const to = g.neighbors[from.id].map(i => g.points[i])
+        .filter(q => !board[q.id] && sign*(q.y-from.y)>0)
+        .sort((a,b) => Math.abs(a.x-from.x)-Math.abs(b.x-from.x))[0];
+      if (!to) break;
+      board[to.id] = board[from.id]; board[from.id] = null;
+      from = to;
+    }
+  }
+}

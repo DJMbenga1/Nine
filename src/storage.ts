@@ -7,7 +7,12 @@ declare global {
   }
 }
 
+const samples = new Map<string,string>();
 export function storage(): GameStorage {
+  if (typeof window !== 'undefined' && (import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV
+    && typeof location !== 'undefined' && new URLSearchParams(location.search).get('showcase')) {
+    return { getItem:key=>samples.get(key) ?? null, setItem:(key,value)=>samples.set(key,value), removeItem:key=>samples.delete(key) };
+  }
   return (typeof window !== 'undefined' && window.ninefoldStorage) || localStorage;
 }
 

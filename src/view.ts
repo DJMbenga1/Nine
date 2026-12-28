@@ -1,3 +1,4 @@
+import { DEPTHS, DEPTH_IDS, type DepthId } from './game/depths';
 import type { Finale } from './finale';
 import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
@@ -199,6 +200,7 @@ export interface RunStats {
 }
 
 export interface Model {
+  treasures?: DepthId[];
   /** What is open to the player. Absent in the complete edition, where nothing is locked. */
   open?: Opened;
   /** The Borrowed Shelf: what has come back, and how many may be chosen now. */
@@ -3435,7 +3437,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (starter.textContent !== caption) starter.textContent = caption;
     starter.hidden = !caption;
     starter.classList.toggle('previewing', active > 0);
-    const key = [next.startingRelic, ...next.relics].join(',');
+    const key = [next.startingRelic, ...next.relics, ...(next.treasures ?? [])].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
@@ -3445,7 +3447,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</${tag}>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
-      if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
+      if (count) count.textContent = String(next.relics.length + (next.treasures?.length ?? 0) || '');
       fitRelics(host, next.relics.length);
       // On the first paint of the table the rack has no height yet: fit again once it has.
       const held = next.relics.length;
@@ -6262,6 +6264,9 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
+      <h4 class="codex-sub">The Deeper Measures</h4>
+      <p>From Degree I, after overcoming III or VI, stake the Omen reward to play one extra board. Your Attempt continues either way.</p>
+      <div class="c-entries">${DEPTH_IDS.map(id => codexEntry(DEPTHS[id].glyph, DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
@@ -6963,7 +6968,11 @@ export function caseMarkup(model: Model): string {
       </div>
     </li>`;
   }).join('');
-  const count = model.relics.length;
+  const exclusive = (model.treasures ?? []).map(id => {
+    const t = DEPTHS[id];
+    return `<li class="case-entry"><span class="case-medal dp-case">${t.glyph}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
+  }).join('');
+  const count = model.relics.length + (model.treasures?.length ?? 0);
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">${ENGRAVED ? `<div class="case-leaf" aria-hidden="true">${egCaseLeaf()}</div>` : ''}
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
@@ -6971,7 +6980,7 @@ export function caseMarkup(model: Model): string {
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
     ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
-    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${exclusive}${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
 }
@@ -8003,7 +8012,7 @@ function toolsMarkup(model: Model, seed: number): string {
     ? `<span class="tool-held" title="Set aside: ${model.reserved.length === 1 ? 'it opens' : 'they open'} Measure ${next} in your hand">${model.reserved.map((stone) => `<span class="tool-stone">${stoneSvg(stone)}</span>`).join('')}<i>in hand</i></span>`
     : '';
   const bag = `<button type="button" class="tool" data-act="bag" aria-label="Bag, ${model.stones.length} stones${model.reserved.length ? `, ${model.reserved.length} set aside to open Measure ${next} in your hand` : ''}"><span class="tool-name">Bag</span><b>${model.stones.length}</b>${held}</button>`;
-  const relics = `<button type="button" class="tool" data-act="case" aria-label="Relics, ${model.relics.length}"><span class="tool-name">Relics</span><b>${model.relics.length}</b></button>`;
+  const relics = `<button type="button" class="tool" data-act="case" aria-label="Relics, ${model.relics.length + (model.treasures?.length ?? 0)}"><span class="tool-name">Relics</span><b>${model.relics.length + (model.treasures?.length ?? 0)}</b></button>`;
   const studies = '<button type="button" class="tool" data-act="ledger"><span class="tool-name">Studies</span></button>';
   const pause = '<button type="button" class="tool" data-act="pause"><span class="tool-name">Pause</span></button>';
   const back = model.recordable

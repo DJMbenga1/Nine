@@ -8,6 +8,7 @@ import {
   serviceSigil,
   stoneSvg,
 } from './art';
+import { DEPTH_IDS, DEPTHS, depthBoard } from './game/depths';
 import { ENGRAVED } from './edition';
 import { egDevice } from './art/engraved/devices';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
@@ -88,7 +89,7 @@ export interface Chapter {
 export const index = [
   ['The Table', 'practice', 'formations', 'boards', 'devices', 'terms'],
   ['The Workshop', 'relics', 'stones', 'inscriptions', 'engravings', 'services'],
-  ['The Measure', 'omens', 'afflictions', 'seals', 'auspices'],
+  ['The Measure', 'omens', 'afflictions', 'seals', 'auspices', 'depths'],
   ['Manuscripts', 'opening', 'lineage', 'traditions', 'leaves'],
 ];
 const colors = ['red', 'blue', 'green'] as const;
@@ -255,6 +256,20 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         art: () => serviceSigil(id, {}, 'sigil'),
         margin: i === 0 ? 'services' : undefined,
       })).sort(order),
+    },
+    depths: {
+      name: 'Deeper Measures',
+      entries: DEPTH_IDS.map((id,i) => {
+        const t = DEPTHS[id];
+        const g = depthBoard(id);
+        return {
+          name:t.name,
+          mark:(i<6?'After III':'After VI')+' · '+t.actions+' actions · '+t.target+' points',
+          rule:t.rule+' Win '+t.relic+'. '+t.power,
+          note:'From Degree I, wager your Omen bonus here. You return to the Workshop whether you win or lose.',
+          art:()=>`<svg data-engraved="true" viewBox="0 0 100 100" fill="currentColor">${g.connections.map(([a,b])=>`<path stroke="currentColor" d="M${g.points[a].x} ${g.points[a].y}L${g.points[b].x} ${g.points[b].y}"/>`).join('')}${g.points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="2.7"/>`).join('')}</svg>`,
+        };
+      }),
     },
     auspices: {
       name: 'Auspices',

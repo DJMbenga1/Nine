@@ -1,0 +1,200 @@
+import { loadAttempt, saveAttempt } from '../src/attempt';
+import { createPlaylog } from '../src/playlog';
+import type { GameState } from '../src/game/types';
+
+import { expect, it, vi } from 'vitest';
+import { DEPTH_IDS, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
+import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
+  mirrorBoard, turnPlanet, planetTurns, feedFurnace,
+  placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
+import { TERMS, type Term } from '../src/game/propositions';
+import { restockCost } from '../src/game/workshop';
+
+function shop(round=3,degree=1, seed=147) {
+  let g = createRun(seed,{ degree,keepsakes:false });
+  while (g.round < round) g = leaveShop(setTarget(g,0));
+  return setTarget(g,0);
+}
+
+it('offers wagers only after the two numbered Omens at Degree I and up',()=>{
+  expect(shop(3,0).wager).toBeUndefined();
+  expect(shop(4).wager).toBeUndefined();
+  for (const n of [3,6]) {
+    const g = shop(n);
+    expect(g.wager?.round).toBe(n);
+    const copy = JSON.stringify(g);
+    const started = descend(g);
+    expect(started.descent?.challenge.measure?.omens).toEqual([]);
+    const lost = finishDescent(started,true);
+    expect(lost.money).toBe(g.money-g.challenge.lastReward);
+    expect(lost.shop?.bonus).toEqual([]);
+    expect(lost.shop?.bays).toEqual(g.shop?.bays);
+    expect(descend(lost)).toBe(lost);
+    expect(leaveShop(lost).round).toBe(n+1);
+    expect(JSON.stringify(g)).toBe(copy);
+    const win = finishDescent({...started,descent:{...started.descent!,phase:'victory'}});
+    expect(win.money).toBe(g.money);
+    expect(win.treasures).toEqual([g.wager!.id]);
+    expect(leaveShop(win).round).toBe(n+1);
+  }
+});
+
+it.each(DEPTH_IDS)('plays a complete, independent %s table',id=>{
+  const n = DEPTH_IDS.indexOf(id)<6?3:6;
+  const g = shop(n);
+  const parent = {...g,wager:{round:n,id}};
+  const original = JSON.stringify(parent);
+  let run = descend(parent).descent!;
+  const geo = depthBoard(id);
+  expect(geo.points.length).toBe([17,27,32,27,26,21,24,23,32,42,36,25][DEPTH_IDS.indexOf(id)]);
+  expect(geo.millsAt.every(lines=>lines.length>0)).toBe(true);
+  expect(run.actions).toBe(DEPTHS[id].actions);
+  expect(run.target).toBe(DEPTHS[id].target);
+  for(let i=0;i<30 && run.phase==='playing';i++){
+    const places = placementTargets(run,0);
+    const from = run.board.findIndex((s,p)=>s && moveTargets(run,p).length>0);
+    const result = places.length ? placeStone(run,0,places[0]) : from>=0 ? moveStone(run,from,moveTargets(run,from)[0]) : discardStone(run,0);
+    expect(result.ok).toBe(true);
+    run=JSON.parse(JSON.stringify(result.state));
+  }
+  expect(run.phase).not.toBe('playing');
+  expect(JSON.stringify(parent)).toBe(original);
+});
+
+it.each(Object.keys(TERMS) as Term[])('pays just once for %s and keeps the slip on restock',kind=>{
+  let g=grantRelic(shop(1),'hourglass');
+  g=upgradeStone(g,g.bag[0].id,'ruby');
+  g={...g,proposition:kind==='named'?{kind,wanted:'hourglass'}:{kind}};
+  const offered=restockShop(g).state;
+  expect(offered.proposition).toEqual(g.proposition);
+  const paid = answerProposition(offered,true);
+  expect(paid.money).toBe(offered.money+TERMS[kind][1]);
+  expect(answerProposition(paid,true)).toBe(paid);
+  const before=leaveShop(offered), after=leaveShop(paid);
+  if (kind==='time') expect(after.actions).toBe(before.actions-3);
+  if (kind==='loan') expect(after.actions).toBe(before.actions-1);
+  if (kind==='hand') expect(after.hand.length).toBe(before.hand.length-1);
+  if (kind==='research') expect(suppressionOfState(after).instrument).toBe('closed');
+  if (kind==='quiet') expect(suppressionOfState(after).resonance).toBe(true);
+  if (kind==='collector') expect(allStones(after).length).toBe(11);
+  if (kind==='apprentice') expect(allStones(after).some(s=>s.type==='ruby')).toBe(false);
+  if (['blind','named','everything'].includes(kind)) expect(after.relics.length).toBe(0);
+  const next=setTarget(after,0);
+  if (kind==='shelf') expect(restockCost(next.shop)).toBe(2);
+  expect(leaveShop(next).challenge.measure?.bargain).toBeUndefined();
+});
+
+function plain(g:GameState) {
+  const stones = allStones(g).map(s=>({id:s.id,type:'ordinary' as const,baseValue:20,color:'red' as const}));
+  return {...g,hand:stones.slice(0,4),bag:stones.slice(4),auspices:[],target:999999,targetExact:'999999'};
+}
+function table(id:DepthId) {
+  const round=DEPTH_IDS.indexOf(id)<6?3:6;
+  return plain(descend({...shop(round),wager:{round,id}}).descent!);
+}
+function play(g:GameState,...positions:number[]) {
+  for (const pos of positions) {
+    const result=placeStone(g,0,pos);
+    expect(result.ok).toBe(true);
+    g=result.state;
+  }
+  return g;
+}
+
+it('reflects both ways across fractional coordinates and pays the silver line',()=>{
+  const a=play(table('mirror'),8);
+  expect(mirrorBoard(a)[10]?.color).toBe('red');
+  expect(placementTargets(a,0)).not.toContain(10);
+  expect(play(a,9).score).toBeGreaterThanOrEqual(180);
+  expect(mirrorBoard(play(table('mirror'),10))[8]).toBeTruthy();
+});
+it('requires all three altars and pays disconnected Cathedral lines once linked',()=>{
+  const g=play(table('altars'),0,1,2);
+  expect(g.depths?.altars[0]).toBeGreaterThan(0);
+  expect(setTarget(g,1).phase).toBe('playing');
+  const c=play(table('cathedral'),15,16,17);
+  expect(c.score).toBe(0);
+  expect(play(c,18,19).completedMills).toEqual(expect.arrayContaining([depthBoard('cathedral').mills.findIndex(m=>m.join()==='15,16,17')]));
+});
+it('shifts, shrinks, burns and collapses on the correct steps',()=>{
+  const s=play(table('stair'),0,1,2);
+  expect(s.discard).toHaveLength(3);
+  expect(s.depths?.closed).toHaveLength(3);
+  expect(play(table('furnace'),11,3,4).depths?.consumed).toBe(2);
+  expect(play(table('flood'),0,1,2,3).depths?.closed).toHaveLength(8);
+  expect(play(table('serpent'),0).board[1]).toBeTruthy();
+  expect(play(table('observatory'),0,1,2).board[3]).toBeTruthy();
+  expect(play(table('hourglass'),0,1,2,3).board[0]).toBeNull();
+  expect(play(table('garden'),13).depths?.closed).toHaveLength(2);
+  expect(table('lantern').depths?.closed).toHaveLength(12);
+  expect(placementTargets(play(table('chess'),0,2,4,6,8),0)).toContain(1);
+});
+
+it('restores a wager mid-board, pays one relic and retains the original collection',()=>{
+  let saved='';
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v});
+  try {
+    const original=shop(3);
+    const g=descend({...original,wager:{round:3,id:'mirror'}});
+    g.descent=play(plain(g.descent!),8);
+    expect(saveAttempt({game:g,playlog:createPlaylog(),actionCount:4,chain:0,chainHeld:false,bestChain:0,purchases:0})).toBe(true);
+    const loaded=loadAttempt()!.game;
+    expect(loaded.descent!.depths?.turn).toBe(1);
+    loaded.descent=play(setTarget(loaded.descent!,100),9);
+    const won=finishDescent(loaded);
+    expect(won.treasures).toEqual(['mirror']);
+    expect(won.bag).toEqual(original.bag);
+    expect(finishDescent(won)).toBe(won);
+  } finally { vi.unstubAllGlobals(); }
+});
+it('grants passive and active powers in the main Attempt',()=>{
+  const g=plain(createRun(100,{keepsakes:false,challenges:false}));
+  const relic=(...treasures:DepthId[])=>({...g,treasures});
+  expect(play(relic('garden'),0,1,2).board[0]?.baseValue).toBe(28);
+  expect(play(relic('mirror'),0).board.filter(Boolean)).toHaveLength(2);
+  expect(play(relic('hourglass'),0,1,2,3).actions).toBe(g.actions-3);
+  const f=feedFurnace(relic('furnace'),0);
+  expect(feedFurnace(f,0)).toBe(f);
+  expect(play(f,0,1,2).score).toBe(2*play(g,0,1,2).score);
+  const p=play(relic('observatory'),0);
+  const turned=turnPlanet(p,planetTurns(p)[0]).state;
+  expect(turned.actions).toBe(p.actions);
+  expect(planetTurns(turned)).toHaveLength(0);
+  const next=shop(1);
+  expect(leaveShop({...next,treasures:['lantern']}).auspices?.length).toBe(leaveShop(next).auspices!.length+3);
+});
+
+it('lets a player decline and keeps the offer separate from the bonus wager',()=>{
+  const g:GameState={...shop(6),proposition:{kind:'time'}};
+  const risked=descend(g);
+  expect(answerProposition(risked,true)).toBe(risked);
+  const returned=finishDescent(risked,true);
+  expect(returned.proposition).toEqual(g.proposition);
+  const declined=answerProposition(returned,false);
+  expect(declined.money).toBe(returned.money);
+  expect(answerProposition(declined,true)).toBe(declined);
+  expect(leaveShop(declined).proposition).toBeUndefined();
+});
+
+it('accounts for exclusive relics in blind purchases and full sales',()=>{
+  const buyer:GameState={...shop(3),treasures:['mirror'],proposition:{kind:'blind'}};
+  const sold = answerProposition(buyer,true);
+  expect(sold.treasures).toEqual([]);
+  expect(sold.proposition?.accepted).toContain(DEPTHS.mirror.relic);
+  const both = answerProposition({...grantRelic(buyer,'hourglass'),proposition:{kind:'everything'}},true);
+  expect(both.treasures).toEqual([]);
+  expect(both.relics).toEqual([]);
+});
+
+it('applies bonuses for moves, low actions, earlier lines and restorations',()=>{
+  const g=plain(createRun(100,{keepsakes:false,challenges:false}));
+  const line=play(g,0,1,2);
+  expect(play({...g,treasures:['flood'],actions:5},0,1,2).score).toBe(3*line.score);
+  const near=play(g,0,1,3);
+  expect(moveStone({...near,treasures:['chess']},3,2).state.score).toBe(3*moveStone(near,3,2).state.score);
+  const again=(s:GameState)=>moveStone(moveStone(s,2,3).state,3,2).state;
+  expect(again({...line,treasures:['stair']}).score).toBeGreaterThan(again(line).score);
+  const echo=again(play({...g,treasures:['serpent']},0,1,2));
+  expect(echo.score).toBe(again(line).score+3*line.score);
+  expect(again(echo).score-echo.score).toBe(again(again(line)).score-again(line).score);
+});

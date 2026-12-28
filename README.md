@@ -303,6 +303,14 @@ Some Measures behave in ways nobody can account for. Nothing here is ever perman
 
 The rules live in `src/game/challenge.ts` (schedule, generation, validation, the Afflictions) and `src/game/omens.ts` (the 29 Omens and what each suppresses). The numbers that tune them are in `CHALLENGE_CONFIG`; `CHALLENGE_CONFIG.afflictions` is the Measure-by-Measure Affliction schedule. Pairs of Omens far Beyond the Ninth are written but switched off (`combinedFrom: null`).
 
+## The Deeper Measures and the Shopkeeper’s propositions
+
+From Degree I, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The offer shows the layout, target, starting actions, stake and exclusive relic. Accepting starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic. Losing or conceding costs only the displayed stake. Either way the same Workshop awaits. Return to a suspended Attempt to resume the board.
+
+Watch for a proposition beside the Workshop purse. A visit has a 40% chance of an offer, drawn separately from the stock. The slip spells out the payment and cost before you agree. Restocking leaves the offer alone. Once accepted, the receipt records what changed.
+
+For local playtesting, start the development server and open `/?showcase=all`. Choose any board or proposition to try with a prepared collection. These trials use temporary storage. The regular game at `/` uses your normal save.
+
 ## After the Ninth
 
 On victory the Shopkeeper stamps the Degree you just finished onto the wheel. Ordinary victories receive a star. Each numbered Degree lights its own symbol. The film leads into the unlocks, then the closing record. On a loss the Shopkeeper shakes his head and blows out the torch before the loss record opens.

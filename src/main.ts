@@ -52,6 +52,7 @@ import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
+import { deeperControls, previewGame, showTrial } from './deeper';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
 import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
@@ -192,6 +193,7 @@ import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './
 import { drawnRarity, purchaseWork, slides } from './cues';
 
 // A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
+const trial = (import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && new URLSearchParams(switches()).get('showcase');
 const balanceChoice = new URLSearchParams(switches()).get('balance');
 if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
@@ -520,11 +522,12 @@ const view = createView(app, {
     if (log.newRooms) oweRooms(ladder, log.newRooms);
     delete log.newRooms;
     playlogCopied = 'ready';
-    if (game.lesson?.effects) openRecord();
+    if (game.lesson?.effects || (game.wager && !game.wager.outcome)) openRecord();
     paint();
     window.scrollTo(0, 0);
   },
   saveAndQuit() {
+    if (trial) { location.search='?showcase=all';return; }
     if (!session.game || session.animating || !resumable(session.game)) return;
     if (slot.changed() && !replaceAttempt('Another tab changed the save. Replace it with this Attempt?')) return;
     if (storeRun(session.game)) toStudy();
@@ -1368,6 +1371,7 @@ const view = createView(app, {
     }
     // On to the Workshop, or back to the closing record after reviewing the Ninth.
     if (record.waiting) return;
+    if (game?.wager && !game.wager.outcome) session.game={...game,wager:{...game.wager,outcome:'passed'}};
     session.record = null;
     closeSheets();
     if (game?.phase === 'victory') {
@@ -1737,7 +1741,7 @@ void Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done
   }
 }));
 // The Shopkeeper's short film plays over the study as the game opens.
-if (!(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
+if (!trial && !(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
   preludeShowing = true;
   followMusic();
   playPrelude({
@@ -3749,20 +3753,33 @@ function paintLesson() {
   if (!g?.lesson) note.remove();
 }
 
+function updateDepth(next:GameState, action?:ActionResult) {
+  if (action) { resolve(action);return; }
+  if (session.game?.descent && !next.descent) {
+    session.record=null;
+    closeSheets();
+    if (next.wager?.outcome==='won') sound.acquire('legendary');
+  } else if (next.proposition?.accepted && !session.game?.proposition?.accepted) sound.coins(4);
+  else if (next.descent && !session.game?.descent) sound.page();
+  else if (next.descent) sound.lower();
+  clearSelection();
+  adopt(next);
+}
+
 function paint() {
   // Free relics, cull inheritances and resumed choices wait until the Measure record closes.
   if (session.game && session.screen === 'play' && !session.animating && !session.record && !session.picking) {
     const gift = pendingNature(session.game);
     if (gift) session.picking = { kind: 'nature', ...gift, selected: [] };
   }
-  if (session.game) noteEarned(session.game);
+  if (!trial && session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
   // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
   const next = present();
   // Rules return a new state on each move or purchase. Ignore redraws of the same state.
   if (session.game && session.game !== checkpoint) {
-    if (storeRun(session.game)) {
+    if (trial || storeRun(session.game)) {
       checkpoint = session.game;
       warnedSave = false;
     } else if (!warnedSave && resumable(session.game)) {
@@ -3773,6 +3790,8 @@ function paint() {
     }
   }
   view.paint(next);
+  const visible = session.screen==='play' && !session.animating && !session.menu && !session.picking && !session.leaving;
+  deeperControls(visible ? session.game : null, !!session.record, updateDepth);
   paintLesson();
   controls.sync(next, playing());
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
@@ -4152,6 +4171,7 @@ function present(): Model {
     freeService: !!game && bargainReady(game),
     startingRelic: game?.startingRelic,
     relics: game?.relics ?? [],
+    treasures: game?.treasures,
     relicsSpent: game?.phase === 'playing' ? game.memory.relicsSpent : undefined,
     loan: game?.phase === 'playing' && !kept ? loanOf(game) : undefined,
     figure: game?.phase === 'playing' && !kept ? ashFigure(game, game.scoredLines) : undefined,
@@ -5398,4 +5418,17 @@ function readFlag(key: string): boolean {
 function writeFlag(key: string, on: boolean) {
   try { storage().setItem(key, on ? '1' : '0'); }
   catch { /* private mode */ }
+}
+
+// Dev-only jump points for reviewing a wager or a particular proposition without touching the live save.
+if (trial) {
+  const test = previewGame(trial);
+  if (test) {
+    session.screen='play';
+    session.game=test;
+    session.shownScore=test.scoreExact;
+    if (test.wager) openRecord();
+    paint();
+    showTrial(test,updateDepth);
+  }
 }

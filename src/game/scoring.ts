@@ -59,7 +59,11 @@ export interface ScoreChallenge {
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
 }
 
+import { cathedral, depthFactor, DEPTHS } from './depths';
 export interface ScoreQuery {
+  depths?: import('./types').GameState['depths'];
+  treasures?: import('./types').GameState['treasures'];
+  power?: import('./types').GameState['power'];
   /** The Afterimage: what is written on each line. Missing when the Omen is not here. */
   afterimage?: Readonly<Record<number, string>>;
   /** Trigger bonuses spent under The Closed Eye. Their continuous rules still count. */
@@ -515,7 +519,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   const rules = sup(plain);
   const geometry = geo(plain);
-  const formed = standingLines(plain);
+  let formed = standingLines(plain);
+  const depth = plain.depths;
+  const distance = depth?.id === 'cathedral' ? cathedral(geometry,formed) : null;
+  if (distance) formed = formed.filter(i => distance.has(i));
   // The Empty Seat: lines standing with an empty point between their stones.
   const seatIds = formed.filter((id) => geometry.mills[id].some((pos) => !plain.board[pos]));
   const query: ScoreQuery = seatIds.length ? { ...plain, seats: seatIds } : plain;
@@ -837,6 +844,18 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       // A unique rule applies only once. King's Decree is one: the factor belongs to each Crown, once.
       if (!mult.relic || mult.relic === 'gambler' || uniqueRelics.has(mult.relic)) continue;
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
+    }
+    if (query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
+    if (query.treasures?.includes('chess') && query.action === 'move') multipliers.push({label:DEPTHS.chess.relic, factor:3});
+    if (depth) {
+      const path = geometry.mills[millId];
+      let bonus = 1;
+      if (depth.id === 'hourglass' && path.includes(8)) bonus = 2;
+      if (depth.id === 'chess' && query.action === 'move') bonus = 3;
+      if (depth.id === 'altars' && color === ['red','blue','green'][Math.floor(path[0]/9)]) bonus = 2;
+      if (depth.id === 'mirror' && path.some(i => geometry.points[i].x<50) && path.some(i => geometry.points[i].x>50)) bonus = 3;
+      if (distance) bonus = distance.get(millId) ?? 1;
+      if (bonus>1) multipliers.push({label:DEPTHS[depth.id].name, factor:bonus});
     }
     settleThresholds(flats, multipliers, stoneExact);
     remember(relics, flats, multipliers);
@@ -1297,6 +1316,24 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   exact += aftershockExact;
   exact += toBig(instrument.exact ?? instrument.bonus);
   exact += bonuses.reduce((sum, bonus) => sum + toBig(bonus.exact ?? bonus.amount), 0n);
+  if (query.treasures?.includes('serpent') && !query.power?.echo) {
+    const restoration = mills.find(m => m.formation === 'restoration');
+    if (restoration) {
+      const extra = 3n * toBig(query.power?.first?.[restoration.millId]);
+      bonuses.push({ label:DEPTHS.serpent.relic,amount:publish(extra),exact:String(extra) });
+      exact += extra;
+    }
+  }
+  const amplify = (label:string, factor:number) => {
+    const extra = exact * BigInt(factor*2-2) / 2n;
+    if (extra > 0n) {
+      bonuses.push({ label,amount:publish(extra),exact:String(extra) });
+      exact += extra;
+    }
+  };
+  if (depth) amplify(DEPTHS[depth.id].name, depthFactor(depth));
+  if (query.treasures?.includes('flood') && (query.actionsHeld ?? 4) <= 3) amplify(DEPTHS.flood.relic,3);
+  if (query.treasures?.includes('furnace') && query.power?.fire) amplify(DEPTHS.furnace.relic,2);
   const packed = pack(exact);
   if (rules.relicsOnce && boons.some((boon) => boon.again)) relics.add('the-second-sun');
   // Track only direct participants, once per stone and formation type.
@@ -3245,6 +3282,7 @@ function globalRetention(query: ScoreQuery, formation: FormationId): number {
   // Each level of the formation's effective mastery keeps five more points of the pulse.
   const level = sup(query).formations === 'forgotten' ? 1 : masteryLevel(query, formation);
   let retention = standardRetention(level);
+  if (query.treasures?.includes('cathedral')) retention = Math.max(100,retention);
   if (owns(query, 'perpetuity')) retention = Math.max(retention, 125);
   if (owns(query, 'amplifier')) retention += 40 * relicCount(query, 'amplifier');
   return retention;

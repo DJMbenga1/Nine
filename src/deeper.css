@@ -1,0 +1,155 @@
+/* A second table, under the lamp. All dimensions within the diagram are relative to the board. */
+dialog.dp {
+  color:var(--bone); background-color:var(--lacquer); background-image:var(--tex-lacquer);
+  width:min(1100px,96vw); max-width:96vw; max-height:96dvh; padding:0;
+  border:5px double var(--brass); margin:auto; box-shadow:0 12px 0 var(--shade);
+  font: 18px/1.28 var(--text); overflow:auto; overscroll-behavior:contain;
+}
+dialog.dp::backdrop {background:rgba(23,18,13,.89)}
+.dp :is(h2,h3,p,blockquote) { margin:0; padding:0; line-height:1.16; text-transform:none; letter-spacing:normal }
+.dp h2 {font:normal clamp(32px,4.4vw,62px)/1.04 var(--display);color:var(--gilt)}
+.dp h3 {font:normal 24px/1.1 var(--display);color:var(--gilt)}
+.dp small,.dp-figures,.dp-fine {font:15px/1.25 var(--label);letter-spacing:.06em;color:var(--vellum)}
+.dp strong {color:var(--gilt)}
+.dp button:not(.dp-spot),.dp-button,.dp-back {
+  background-color:var(--umber);background-image:var(--tex-wood);color:var(--bone);font:18px/1.12 var(--label);
+  border:1px solid var(--brass);padding:9px 15px;cursor:pointer;box-shadow:0 3px 0 var(--shade);text-decoration:none;
+}
+.dp button.deep-main,.dp-button#dp-wager {background:var(--gilt);color:var(--lacquer);border:3px double var(--umber)}
+.dp button:focus-visible,.dp a:focus-visible,.dp button:not(.dp-spot):hover,.dp-button:hover,.dp .dp-hand button.selected {outline:2px solid var(--gilt);outline-offset:2px}
+.dp footer {display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.dp footer span {color:var(--vellum);font:italic 16px var(--flavor)}
+.dp-offer {display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:3%;padding:clamp(16px,2.5vw,36px)}
+.dp-offer article,.dp-slip,.dp-power {display:grid;gap:clamp(9px,1.8vh,20px);min-width:0}
+.dp-offer article {align-content:center}
+.dp-board {
+  position:relative;isolation:isolate;aspect-ratio:1;width:min(100%,80dvh);margin:auto;container-type:inline-size;
+  border:4px double var(--brass);background-color:var(--verdigris);box-shadow:inset 0 0 0 5px var(--lacquer),0 4px 0 var(--umber)
+}
+.dp-board::before {content:'';position:absolute;inset:0;background-image:var(--tex-lacquer);opacity:.54;z-index:-1}
+.dp-board.dp-furnace,.dp-board.dp-stair {background-color:var(--oxblood)}
+.dp-board.dp-flood,.dp-board.dp-mirror,.dp-board.dp-observatory {background-color:var(--lapis)}
+.dp-board.dp-cathedral,.dp-board.dp-hourglass,.dp-board.dp-lantern {background-color:var(--umber)}
+.dp-board>svg {display:block;width:100%;height:100%}
+.dp .dp-spot {display:grid;place-items:center;position:absolute;aspect-ratio:1;border:0;background:none;box-shadow:none;transform:translate(-50%,-50%);padding:0;min-width:0;min-height:0}
+.dp-spot i {box-sizing:border-box;display:grid;place-items:center;width:52%;aspect-ratio:1;background:var(--lacquer);border:1px solid var(--brass);border-radius:50%;color:var(--altar);font:normal 2.4cqw/1 var(--text)}
+.dp-spot.pale i {background:var(--vellum);color:var(--lacquer)}
+.dp-spot.sacred i,.dp-spot i:not(:empty) {width:72%;border:1px solid var(--altar);box-shadow:0 0 9px var(--altar)}
+.dp-altars .dp-spot i {border-color:var(--altar)}
+.dp .dp-spot.closed {opacity:.33}
+.dp-spot.thorn i {color:var(--bone);background:var(--verdigris)}
+.dp-spot.legal,.dp-spot.selected,.dp button.dp-spot:hover {outline:2px solid var(--gilt);border-radius:50%;cursor:pointer;background:rgba(236,208,138,.16)}
+.dp-spot.selected {outline:3px double var(--bone)}
+.dp-spot.shade svg {opacity:.56}
+.dp-spot svg,.dp-hand svg,.dp-ghost svg {width:100%;height:auto;display:block;pointer-events:none}
+.dp-spot small {position:absolute;bottom:0;right:0;font-size:2.2cqw;background:var(--lacquer)}
+.dp-ghost {position:absolute;inset:0;opacity:.6;pointer-events:none}
+.dp-figures {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-block:1px solid var(--brass);padding:8px 0}
+.dp-figures b {font:700 clamp(23px,2.4vw,34px)/1.2 var(--figure);color:var(--gilt);margin-right:4px}
+.dp-prize {display:flex;align-items:center;gap:15px;background:rgba(179,138,62,.12);border:1px solid var(--brass);padding:14px}
+.dp-prize i {display:grid;place-items:center;flex:0 0 54px;aspect-ratio:1;border:4px double var(--brass);border-radius:50%;font:32px/1 var(--text);color:var(--gilt)}
+.dp-prize h3 {margin:3px 0 5px}
+.dp-prize p {font-size:17px}
+.dp-hand,.dp-actions {display:flex;gap:8px;flex-wrap:wrap}
+.dp .dp-hand button {width:clamp(52px,5vw,72px);padding:2px;position:relative}
+.dp-hand small {position:absolute;bottom:0;right:0;background:var(--lacquer);color:var(--gilt);font-size:14px;padding-inline:4px}
+.dp details {padding:8px 0;border-block:1px solid var(--brass)}
+.dp summary {cursor:pointer;color:var(--gilt);font-family:var(--display)}
+.dp details p {margin-top:8px}
+.dp .dp-status {font:19px var(--display);color:var(--gilt)}
+.dp .dp-note {text-transform:capitalize;color:var(--vellum)}
+.dp #dp-forecast {font-style:italic;min-height:24px}
+.dp .dp-actions:empty {display:none}
+.dp button[data-deep^="fire-"] svg,.dp-sale svg {width:40px;vertical-align:middle}
+dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
+.dp-slip,.dp-power {padding:clamp(18px,3vw,36px)}
+.dp-slip {text-align:center;background-color:var(--bone);color:var(--lacquer);background-image:var(--tex-paper)}
+.dp-slip h2,.dp-slip small,.dp-slip .dp-fine {color:var(--umber)}
+.dp-slip blockquote {font:26px/1.1 var(--hand);transform:rotate(-2deg)}
+.dp-slip p {font-size:22px}
+.dp-slip .dp-price {font:700 42px var(--figure);color:var(--oxblood)}
+.dp-slip .dp-fine {border-block:1px solid var(--brass);padding-block:10px;font-size:17px}
+.dp-slip footer {justify-content:center}
+.dp #dp-forecast,.dp a {color:var(--gilt)}
+.dp-button#dp-deal {background:var(--bone);color:var(--umber);font:700 23px/1 var(--hand);transform:rotate(-2deg);order:0;margin-right:auto;white-space:nowrap}
+.dp-button#dp-powers {position:relative;z-index:5;padding:4px 8px;font-size:15px}
+.dp-button#dp-wager {order:-1}
+.dp-back {position:fixed;left:6px;top:5px;z-index:3000;font-size:15px;padding:6px 9px}
+.dp-index {text-align:center;padding:24px 30px}
+.dp-index p {color:var(--vellum);margin:8px 0}
+.dp-index h3 {display:flex;align-items:center;gap:15px;margin:18px 0 12px}
+.dp-index h3:after,.dp-index h3:before {content:'';height:1px;flex:1;background:var(--brass)}
+.dp-index nav {display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.dp-index a {display:block;text-decoration:none}
+.dp-index nav a:hover {color:var(--bone);outline:1px solid var(--gilt);outline-offset:3px}
+.dp-index nav strong {font:18px/1 var(--display);display:block;margin:10px 0 2px}
+.dp-index nav small {font-size:14px;letter-spacing:0}
+.dp-index nav.dp-offers {grid-template-columns:repeat(3,1fr);text-align:left;gap:6px 12px}
+.dp-offers a {background:var(--umber);border:1px solid var(--brass);padding:7px 12px}
+.dp-offers b {float:right}
+.dp-index .dp-exit {margin-top:20px}
+@media(max-width:850px) {
+  .dp-index nav {grid-template-columns:repeat(3,1fr)}
+  .dp-index nav.dp-offers {grid-template-columns:repeat(2,1fr)}
+  .dp-button#dp-deal {padding:6px;font-size:18px}
+}
+@media(max-width:680px) {
+  .dp-offer {grid-template-columns:1fr;gap:15px;padding:14px}
+  .dp-offer .dp-board {max-width:46dvh}
+  .dp-offer article {gap:7px}
+  .dp-offer article>small {display:none}
+  .dp {font-size:16px}
+  .dp-index {padding:18px 12px}
+  .dp-index nav {gap:12px 6px}
+  .dp-index nav.dp-offers {grid-template-columns:1fr}
+  .dp-index nav small {font-size:12px}
+  .dp-index nav strong {font-size:16px}
+  .dp-index .dp-spot i {box-shadow:none}
+  .dp-button#dp-wager {grid-column:1/-1}
+  .dp-button#dp-deal {font-size:17px;position:absolute;bottom:calc(100% + 4px);left:6px;z-index:3}
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog.dp[open] {animation:dp-arrive .35s ease-out}
+  @keyframes dp-arrive {from{opacity:0;transform:translateY(-20px)}}
+}
+.dp-board .dp-scored { stroke:var(--gilt); stroke-width:1.2 }
+.dp-button#dp-deal {font-size:clamp(16px,1.45vw,22px);padding:7px 9px;line-height:1}
+#den-purse:has(#dp-deal) p span {display:none}
+@supports (--engraved: 1) {
+  .edition-engraved .dp-board>svg g:first-child { stroke:var(--hand-ink); opacity:.7 }
+  .edition-engraved .dp-board>svg g:last-child { stroke:var(--print);stroke-width:.4 }
+  .edition-engraved .dp-board .dp-scored {stroke:var(--rubric);stroke-width:1.3}
+  .edition-engraved .dp-board {background:var(--leaf) var(--eg-paper);border:3px double var(--print);box-shadow:none}
+  .edition-engraved .dp-board::before {display:none}
+  .edition-engraved .dp-spot i {border:1px solid var(--print);background:var(--mark);color:var(--print);box-shadow:none}
+  .edition-engraved .dp-spot.sacred i {background:var(--rubric);color:var(--leaf)}
+  .edition-engraved .dp-spot i:not(:empty) {border:2px solid var(--rubric);box-shadow:none}
+  .edition-engraved .dp-spot.thorn i {color:var(--verdigris);border-color:var(--verdigris)}
+  .edition-engraved .dp-spot.legal i,.edition-engraved .dp-spot.pale i {background:var(--print);color:var(--leaf)}
+  .edition-engraved .dp-spot.legal {outline:2px solid var(--verdigris)}
+  .edition-engraved .dp-altars .dp-spot i {border:2px solid var(--altar)}
+  .edition-engraved .dp-index nav.dp-offers a {background:var(--leaf);color:var(--print)}
+  .edition-engraved .dp-index nav.dp-offers b,.edition-engraved .dp-index h3,.edition-engraved .dp-prize h3,.edition-engraved .dp-figures b {color:var(--rubric)}
+  .edition-engraved .dp button.deep-main, .edition-engraved #dp-wager {background:var(--rubric);color:var(--leaf);border:3px double var(--leaf)}
+  .edition-engraved dialog.dp::backdrop {background:rgba(29,22,16,.58)}
+  .edition-engraved .dp button:focus-visible,.edition-engraved .dp a:focus-visible,.edition-engraved .dp button:not(.dp-spot):hover,.edition-engraved .dp-button:hover,.edition-engraved .dp .dp-hand button.selected,.edition-engraved .dp-index nav a:hover {outline:2px solid var(--rubric)}
+  .edition-engraved .dp .dp-hand button.selected {background:var(--plate-edge)}
+  .edition-engraved .dp .dp-hand small {color:var(--leaf);background:var(--print)}
+  .edition-engraved .dp .dp-spot small {color:var(--leaf);background:var(--print)}
+  .edition-engraved .dp .dp-slip .dp-price {color:var(--rubric)}
+  .edition-engraved #dp-deal {color:var(--rubric);background:var(--leaf);border:3px double var(--rubric)}
+  .edition-engraved #dp-powers {color:var(--rubric);background:var(--leaf)}
+  @media(min-width:880px) and (min-aspect-ratio:5/4) {
+    .edition-engraved .den[data-theme="lab"] #dp-deal {position:absolute;left:32%;top:21%;bottom:auto;font-size:clamp(16px,1.45vw,24px)}
+  }
+}
+.dp .dp-trials {display:block;margin:0 auto 12px;text-align:center;font-family:var(--label);text-decoration:underline}
+.dp-case {font-size:32px;text-align:center}
+@media(max-width:680px){.dp-back {left:auto;right:4px;top:48px;font-size:13px;padding:5px}}
+@supports (--engraved: 1) {
+  @media(min-width:880px) and (min-aspect-ratio:5/4) {
+    .edition-engraved .relic-rack #dp-powers {position:absolute;left:calc(365 * var(--pu));top:calc(181 * var(--pu));font-size:calc(5.2 * var(--pu));line-height:1;padding:calc(1.3 * var(--pu)) calc(2 * var(--pu))}
+    .edition-engraved .relic-rack:has(#dp-powers) .rack-head {left:calc(403 * var(--pu));width:calc(43 * var(--pu))}
+    .edition-engraved .relic-rack:has(#dp-powers) .rack-head .rack-count {left:calc(36 * var(--pu))}
+  }
+}

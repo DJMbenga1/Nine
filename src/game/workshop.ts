@@ -69,10 +69,10 @@ export const WORKSHOP_CONFIG = {
 // The Fractured saves $1 on the first paid step only.
 export function restockQuote(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0) {
   const visit = visitOf(shop);
-  if (!visit.restocks) return { cost: 0 };
+  if (!visit.restocks && !visit.soldRestock) return { cost: 0 };
   const used = visit.favorUses ?? Number(!!visit.favorUsed);
   if (used < copies(relics, 'shopkeepers-favor')) return { cost: 0, favorUses: used + 1 };
-  const index = visit.restocks - 1 - used;
+  const index = visit.restocks - Number(!visit.soldRestock) - used;
   const { base, step } = WORKSHOP_CONFIG.restock;
   const discount = board === 'fractured' && index === 0 ? 1 : 0;
   return { cost: Math.max(0, base + step * index + Number(degree >= 4) - discount) };

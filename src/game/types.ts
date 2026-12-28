@@ -585,6 +585,7 @@ export interface ChallengeReport {
  * thrown away when the Measure ends.
  */
 export interface MeasureChallenge {
+  bargain?: import('./propositions').Term;
   round: number;
   kind: 'clear' | 'affliction' | 'omen';
   tier: OmenTier | null;
@@ -1003,6 +1004,7 @@ export interface ShopBay {
 
 /** What a Workshop visit has already allowed. A restock replaces wares, never these. */
 export interface ShopVisit {
+  soldRestock?: boolean;
   /** All restocks this visit, including the free ones. */
   restocks: number;
   /** The extra free restock can be earned partway through a visit. */
@@ -1162,6 +1164,14 @@ export interface LessonEffects {
 }
 
 export interface GameState {
+  proposition?: import('./propositions').Proposition;
+  longLoan?: boolean;
+  due?: { round: number; kind: import('./propositions').Term };
+  treasures?: import('./depths').DepthId[];
+  descent?: GameState;
+  depths?: import('./depths').DepthState;
+  wager?: { round: number; id: import('./depths').DepthId; outcome?: 'won' | 'lost' | 'passed' };
+  power?: { first?: Record<number,string>; placed?: boolean; turn?: boolean; fire?: boolean; echo?: boolean; gold?: boolean };
   /** What was open when the Attempt began. Absent when everything is. */
   pool?: Pool;
   ledger?: LedgerEntry[];

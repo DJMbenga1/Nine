@@ -906,7 +906,14 @@ export function omenMarked(challenge: MeasureChallenge | null | undefined): bool
 /* ───────────── the effective board ───────────── */
 
 export function suppressionFor(challenge: MeasureChallenge | null | undefined): Suppression {
-  return suppressionOf(challenge?.omens ?? [], challenge?.pale ?? null);
+  const rules = suppressionOf(challenge?.omens ?? [], challenge?.pale ?? null);
+  switch (challenge?.bargain) {
+    case 'research': rules.instrument = 'closed'; break;
+    case 'quiet': rules.resonance = true; break;
+    case 'time': rules.actions -= 3; break;
+    case 'hand': rules.hand--; break;
+  }
+  return rules;
 }
 
 /** Instability turns on every third completed action: open, then sealed, then open again. */

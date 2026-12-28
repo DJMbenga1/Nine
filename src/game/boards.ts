@@ -15,6 +15,7 @@ export interface Point {
 }
 
 export interface BoardGeometry {
+  depth?: boolean;
   id: BoardId;
   name: string;
   /** One sentence, shown when the board is chosen. */
@@ -84,7 +85,7 @@ function edgeKey(a: number, b: number): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;
 }
 
-function compile(board: Omit<BoardGeometry, 'neighbors' | 'millsAt'>): BoardGeometry {
+export function compile(board: Omit<BoardGeometry, 'neighbors' | 'millsAt'>): BoardGeometry {
   // Low id first on every board, ring-closing edges and the Nexus spokes included.
   const connections = board.connections.map(([a, b]): readonly [number, number] => (a < b ? [a, b] : [b, a]));
   const neighbors = board.points.map(() => [] as number[]);
@@ -388,6 +389,7 @@ export function isCrooked(geometry: BoardGeometry, millId: number): boolean {
 export function inversionOf(geometry: BoardGeometry): number[] {
   return geometry.points.map((point) => {
     const twin = geometry.points.findIndex((other) => Math.abs(other.x - (100 - point.x)) < 1e-9 && Math.abs(other.y - (100 - point.y)) < 1e-9);
+    if (twin < 0 && geometry.depth) return point.id;
     if (twin < 0) throw new Error(`Point ${point.id} has no opposite on ${geometry.id}.`);
     return twin;
   });
