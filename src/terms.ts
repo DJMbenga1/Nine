@@ -7,6 +7,10 @@
  * reads every rule text against UNSAID, so a vague or second word for something cannot creep back.
  */
 
+import { INVENTORY_LIMIT } from './game/inventory';
+
+const inventoryLimit = INVENTORY_LIMIT.toLocaleString('en-US');
+
 export interface Term {
   term: string;
   /** Preserve the original Codex address when a heading changes. */
@@ -56,7 +60,7 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'The purse',
     terms: [
-      { term: 'Purse', means: 'Your money. Amounts are written with a $ sign, as $5.' },
+      { term: 'Purse', means: 'Your money. Amounts are written with a $ sign, as $5. Your purse can contain up to $' + inventoryLimit + '.' },
       { term: 'Earn', means: 'Add money to your purse.' },
       { term: 'Price', means: 'What a ware in the Workshop costs. It is paid from your purse.' },
     ],
@@ -92,7 +96,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Standing mill', means: 'A mill on the board right now, whenever it was formed.' },
       { term: 'Break', means: 'A mill breaks when its line no longer forms a mill.' },
       { term: 'Form again', means: 'Form a mill on a line that scored directly earlier this Measure. This normally earns Restoration.' },
-      { term: 'Mill replay', means: 'Score a mill again, including its stones. A replay earns no practice, sends no resonance and adds no direct mill. Replaying a standing mill does not restore it.' },
+      { term: 'Mill replay', means: 'Score a mill again, including its stones. A replay earns no practice, sends no resonance and adds no direct mill. Replaying a standing mill does not restore it. A bonus for a mill or replay applies to both. A bonus for a direct mill skips replays.' },
       { term: 'Scoring action', means: 'An action on which at least one direct mill scores. A mill that an Omen prevents from scoring still stands.' },
       { term: 'Last action', means: 'A move, placement or discard that spends the last action in a Measure. A free move leaves it available. If the last action scores nothing, its bonuses do not move to an earlier action.' },
     ],
@@ -100,7 +104,7 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Score',
     terms: [
-      { term: 'Base value', means: 'A stone\'s own worth. A new stone normally starts at 10. A change to a base value lasts for the rest of the Attempt.' },
+      { term: 'Base value', means: 'A stone\'s own worth. A new stone normally starts at 10. A change to a base value lasts for the rest of the Attempt. The highest base value is ' + inventoryLimit + '. A mill can score more.' },
       { term: 'A stone\'s points', means: 'What one stone adds to its mill: its base value, and every bonus that names that stone.' },
       { term: '+N points', means: 'Added once, to the mill or the stone the rule names.' },
       { term: 'Stone Score', means: 'The mill total shown beside a board award. It includes the points of the stones, other bonuses on that mill and its multipliers. The award appears separately.' },

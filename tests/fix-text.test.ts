@@ -325,7 +325,7 @@ describe('the published numbers', () => {
     const readme = read('README.md');
     expect(readme).toContain(`gives each stone +${censusBonus(2)} points for every other stone you own before multipliers. With 15 stones, each gets +${censusBonus(15)}.`);
     expect(readme).toContain(`adds ${wireRetention(2, 1)} percentage points of retention per standing mill after the first, up to ${wireRetention(24, 1)} per copy`);
-    expect(readme).toContain(`the Undertaker (+${DISCARD_VALUES.undertaker} to every direct mill`);
+    expect(readme).toContain(`the Undertaker (+${DISCARD_VALUES.undertaker} to every mill and replay`);
     expect(readme).toContain(`The Censer banks the base value of each discarded stone, plus ${DISCARD_VALUES.censer} points a stone,`);
     expect(readme).toContain('stores twice the base value of the first real stone lost to burnout or absorption each Measure, at least 120 points');
     const rise = (round: number) => Math.round(Number(targetExactForRound(round)) / Number(targetExactForRound(round - 1)) * 100 - 100);

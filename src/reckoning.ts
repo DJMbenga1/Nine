@@ -170,7 +170,7 @@ export interface Growth {
 }
 /**
  * Growth, pinned as a tag and never counted as points: stones' base values, and the relics
- * whose bonus to every later direct mill grew (`relicGains`, which light in `relics`).
+ * whose bonus to every later mill and replay grew (`relicGains`, which light in `relics`).
  */
 export interface GrowthBeat {
   kind: 'growth';

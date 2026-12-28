@@ -111,7 +111,7 @@ describe('Last Rites begins the Measure again, and what the failed try brought s
   });
 
   it('says what is taken back and what is not', () => {
-    expect(RELIC_DEFS['last-rites'].effect).toContain('Its score and the practice and mastery levels it brought are taken back. The money and base value it brought are not, nor is what relics added to every later direct mill.');
+    expect(RELIC_DEFS['last-rites'].effect).toContain('Its score and the practice and mastery levels it brought are taken back. The money, base value and permanent relic bonuses you gained remain.');
   });
 
   it('takes back the score but not the purse or a relic\'s growth', () => {

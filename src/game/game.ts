@@ -1,3 +1,4 @@
+import { inventoryPower, limitInventory, limitIncome } from './inventory';
 import { RING_DIRECTION, areAdjacent, boardOf, canHostEngraving, carryGrooves, turnedRings, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
@@ -22,7 +23,7 @@ import {
   WHETSTONE_GROWTH,
   ENGRAVING_DEFS,
   FORMATION_IDS,
-  canOwn, copies, repeatCut, repeatMark, pairedEngraving,
+  canOwn, copies, uniqueRelics, repeatCut, repeatMark, pairedEngraving,
   BALANCE,
   DISCARD_VALUES,
   HOURGLASS_ACTIONS,
@@ -430,7 +431,7 @@ export function relicUsesLeft(state: GameState, id: RelicId): number {
   if (id === 'revolving-door' && state.memory.rotated) return 0; // Saved use of the previous Wheels.
   const owned = copies(activeRelics(state), id);
   const available = id === 'the-wake' ? owned * 2 : owned;
-  const limit = suppressionOfState(state).relicsOnce ? Math.min(1, available) : available;
+  const limit = uniqueRelics.has(id) || suppressionOfState(state).relicsOnce ? Math.min(1, available) : available;
   if (id === 'the-wake') return Math.max(0, limit - (state.memory.wakeUses ?? 0));
   return Math.max(0, limit - copies(state.memory.used ?? [], id));
 }
@@ -677,8 +678,9 @@ function relicsGrown(before: GameState, after: GameState): RelicGain[] {
 
 function interestOn(state: GameState, earned: number): GameState {
   if (!earned || !state.relics.includes('compound-interest')) return state;
-  const balance = (state.interestRemainder ?? 0) + earned;
-  return grow({ ...state, interestRemainder: balance % 10 }, 'compound-interest', Math.floor(balance / 10) * 5);
+  const remainder = (state.interestRemainder ?? 0) + earned % 10;
+  const tens = Math.floor(earned / 10) + Math.floor(remainder / 10);
+  return grow({ ...state, interestRemainder: remainder % 10 }, 'compound-interest', tens * 5);
 }
 
 function opposite(state: GameState, from: number, to: number): boolean {
@@ -1268,7 +1270,11 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   memory.discards = history;
   // Record the value now, even if The Phoenix immediately empties the pile.
   // Only the payout counts as an activation under The Closed Eye.
-  if (relics.includes('the-censer')) memory.censer = (memory.censer ?? 0) + discarded.baseValue + DISCARD_VALUES.censer;
+  if (relics.includes('the-censer')) {
+    // The bank is a future score, so it may exceed the inventory limit.
+    const bank = toBig(memory.censer) + toBig(discarded.baseValue) + BigInt(DISCARD_VALUES.censer);
+    memory.censer = bank > BigInt(Number.MAX_SAFE_INTEGER) ? String(bank) : Number(bank);
+  }
   memory.reversed = false;
   memory.reversalUses = 0;
   memory.chalcedony = undefined;
@@ -1307,16 +1313,20 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
     triggered.push('the-pawnbroker');
   }
 
+  limitIncome(state.money, money);
+
   // 7. The replacement: Foundling, then The Inkwell, then The Limner's Brush.
   const growth: ActionScore['rubyGains'] = [];
   if (relics.includes('foundling') && history.length === 1) {
-    replacement = { ...replacement, baseValue: replacement.baseValue + 12 * copies(relics, 'foundling') };
-    growth.push({ stoneId: replacement.id, amount: 12 * copies(relics, 'foundling'), label: RELIC_DEFS.foundling.name });
+    const amount = limitInventory(replacement.baseValue + 12 * copies(relics, 'foundling')) - replacement.baseValue;
+    replacement = { ...replacement, baseValue: replacement.baseValue + amount };
+    growth.push({ stoneId: replacement.id, amount, label: RELIC_DEFS.foundling.name });
     triggered.push('foundling');
   }
   if (hasRelic(relics, 'the-inkwell')) {
-    replacement = { ...replacement, baseValue: replacement.baseValue + DISCARD_VALUES.inkwell * copies(relics, 'the-inkwell') };
-    growth.push({ stoneId: replacement.id, amount: DISCARD_VALUES.inkwell * copies(relics, 'the-inkwell'), label: RELIC_DEFS['the-inkwell'].name });
+    const amount = limitInventory(replacement.baseValue + DISCARD_VALUES.inkwell * copies(relics, 'the-inkwell')) - replacement.baseValue;
+    replacement = { ...replacement, baseValue: replacement.baseValue + amount };
+    growth.push({ stoneId: replacement.id, amount, label: RELIC_DEFS['the-inkwell'].name });
     triggered.push('the-inkwell');
   }
   let wild = false;
@@ -1335,8 +1345,8 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
   // no longer in the pile when The Phoenix checks for stones to return.
   let pelican: DiscardOutcome['pelican'];
   const returnedBase = history.length === 1 && relics.includes('the-pelican')
-    ? discarded.baseValue * 2 ** copies(relics, 'the-pelican') : undefined;
-  if (returnedBase != null && Number.isSafeInteger(returnedBase)) {
+    ? limitInventory(discarded.baseValue * inventoryPower(2, copies(relics, 'the-pelican'))) : undefined;
+  if (returnedBase != null) {
     discard.pop();
     record.returnedToHand = true;
     pelican = { before: discarded.baseValue, after: returnedBase };
@@ -1485,7 +1495,7 @@ function afterDraw(state: GameState, held: number): { state: GameState; phoenix?
   const used = state.memory.phoenixUses ?? Number(!!state.memory.phoenix);
   if (used >= copies(activeRelics(state), 'the-phoenix')) return { state };
   const amount = DISCARD_VALUES.phoenix;
-  const grown = state.discard.map((stone) => ({ ...stone, baseValue: stone.baseValue + amount }));
+  const grown = state.discard.map((stone) => ({ ...stone, baseValue: limitInventory(stone.baseValue + amount) }));
   const hand = state.hand.slice();
   const bag = deal(branch(state.rng, PHOENIX_STREAM, state.round, used), grown);
   while (hand.length < Math.min(held, handSize(state)) && bag.length > 0) hand.push(bag.shift() as Stone);
@@ -1702,16 +1712,16 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     const heirs = copies(state.relics, 'undertome');
     if (heirs && nature !== 'stone') next = giveNature(next, { relic: 'undertome', nature, count: heirs });
     next = grow(next, 'ashes-to-ashes', 15);
-    const ransom = 7 * copies(state.relics, 'ransom');
+    const ransom = limitInventory(next.money + 7 * copies(state.relics, 'ransom')) - next.money;
     if (ransom) next = interestOn({ ...next, money: next.money + ransom }, ransom);
     const shares = butcherShares(target.baseValue, next.bag.length, state.relics);
     if (shares.length) {
       shop.services[offerIndex].butcher = next.bag.map((stone, i) => ({ stoneId: stone.id, amount: shares[i] }));
-      next.bag = next.bag.map((stone, i) => ({ ...stone, baseValue: stone.baseValue + shares[i] }));
+      next.bag = next.bag.map((stone, i) => ({ ...stone, baseValue: limitInventory(stone.baseValue + shares[i]) }));
     }
     if (state.relics.includes('event-horizon')) {
       const sink = next.bag.find(stone => intrinsicOf(stone) === 'void');
-      if (sink) next = replaceStone(next, { ...sink, baseValue: sink.baseValue + target.baseValue * copies(state.relics, 'event-horizon') });
+      if (sink) next = replaceStone(next, { ...sink, baseValue: limitInventory(sink.baseValue + target.baseValue * copies(state.relics, 'event-horizon')) });
     }
     next = { ...next, reserved: (next.reserved ?? []).filter((id) => id !== target.id) };
   } else if (offer.id === 'dye' && target && color) {
@@ -1720,7 +1730,7 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     const minted = mintStone(next);
     next = { ...minted.state, bag: [...minted.state.bag, copyStone(target, minted.id)], reserved: [minted.id] };
   } else if (offer.id === 'polish' && target) {
-    next = { ...replaceStone(next, { ...target, baseValue: target.baseValue + 10 }), reserved: [target.id] };
+    next = { ...replaceStone(next, { ...target, baseValue: limitInventory(target.baseValue + 10) }), reserved: [target.id] };
   }
   return { ok: true, state: next };
 }
@@ -1914,7 +1924,7 @@ export function endRound(state: GameState): GameState {
 }
 
 export function grantMoney(state: GameState, amount: number): GameState {
-  return { ...state, money: state.money + Math.trunc(amount) };
+  return { ...state, money: limitInventory(state.money + Math.trunc(amount)) };
 }
 
 export function grantRelic(state: GameState, id: RelicId): GameState {
@@ -3310,7 +3320,7 @@ function crackGeodes(state: GameState, score: ActionScore): { state: GameState; 
     const nature = geodeNature(state.seed, stone.id);
     opened.push({ stoneId: stone.id, position, nature, amount: rule.growth });
     const { cracks: _, ...rest } = stone;
-    return { ...rest, intrinsic: nature, rarity: rarityOf(nature), baseValue: stone.baseValue + rule.growth };
+    return { ...rest, intrinsic: nature, rarity: rarityOf(nature), baseValue: limitInventory(stone.baseValue + rule.growth) };
   });
   return { state: next, opened };
 }
@@ -4104,6 +4114,7 @@ function learn(state: GameState, score: ActionScore): { state: GameState; practi
 
 function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
   const gains = new Map<string, number>();
+  for (const transfer of score.forge ?? []) gains.set(transfer.stoneId, transfer.amount);
   for (const gain of [
     ...score.rubyGains,
     ...score.infusionGains,
@@ -4114,13 +4125,10 @@ function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
   ]) {
     if (gain.amount > 0) gains.set(gain.stoneId, (gains.get(gain.stoneId) ?? 0) + gain.amount);
   }
-  for (const transfer of score.forge ?? []) {
-    gains.set(transfer.stoneId, (gains.get(transfer.stoneId) ?? 0) + transfer.amount);
-  }
   if (!gains.size) return state;
   return remap(state, (stone) => {
     const gain = gains.get(stone.id);
-    return gain ? { ...stone, baseValue: stone.baseValue + gain } : stone;
+    return gain ? { ...stone, baseValue: limitInventory(stone.baseValue + gain) } : stone;
   });
 }
 
@@ -4267,7 +4275,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
     });
     if (oldest >= 0) {
       const id = state.board[oldest]!.id;
-      state = remap(state, stone => stone.id === id ? { ...stone, baseValue: stone.baseValue + 10 * amber } : stone);
+      state = remap(state, stone => stone.id === id ? { ...stone, baseValue: limitInventory(stone.baseValue + 10 * amber) } : stone);
     }
   }
   const reward = clearReward(state.actions, state.degree);
@@ -4286,7 +4294,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   };
   const paid: GameState = {
     ...state,
-    money: state.money + reward + omen.money + interest + chalice,
+    money: limitInventory(state.money + reward + omen.money + interest + chalice),
     anchored: state.board.flatMap((stone, pos) => stone && !stone.spectral && activeCut(state, pos, 'anchor') ? [stone.id] : []),
     lastReward: reward,
     challenge,
@@ -4947,7 +4955,7 @@ function pay(state: GameState, amount: number, service = false): { money: number
 
 function inherit(state: GameState, stone: Stone): Stone {
   const bonus = inheritanceBonus(state.relics, allStones(state));
-  return bonus ? { ...stone, baseValue: stone.baseValue + bonus } : stone;
+  return bonus ? { ...stone, baseValue: limitInventory(stone.baseValue + bonus) } : stone;
 }
 
 /** The Lapidary: base value an inscribed stone gains. */
@@ -4955,7 +4963,7 @@ function inherit(state: GameState, stone: Stone): Stone {
 function cutStone(stone: Stone, type: StoneType, relics: RelicId[]): Stone {
   let cut = inscribe(stone, type);
   if (repeatCut(type)) for (const relic of relics) if (relic === 'multiplication') cut = inscribe(cut, type);
-  return { ...cut, baseValue: cut.baseValue + LAPIDARY_GROWTH * copies(relics, 'the-lapidary') };
+  return { ...cut, baseValue: limitInventory(cut.baseValue + LAPIDARY_GROWTH * copies(relics, 'the-lapidary')) };
 }
 
 function instrumentHelped(

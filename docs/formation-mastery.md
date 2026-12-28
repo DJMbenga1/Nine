@@ -78,7 +78,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 | The Smaragdine Tablet | Only newly completed lines can earn a board award. When one wins, it replaces the direct formation on every line scored by the turn, including lines that stood before it. |
 | The Sacrificial Altar | Replay the standing line with its stones and applicable line bonuses. It earns no practice, sends no resonance and cannot trigger Restoration. Inscriptions remember the replay. |
 | The Silver Diptych | Each copy scores the older of the two mills again when Reflection scores. The replay earns no practice. |
-| The Memory Glass | After each Reflection, every later direct mill this Attempt gains 40 points per copy. |
+| The Memory Glass | After each Reflection, every later mill and replay this Attempt gains 40 points per copy. |
 | The Delphic Tripod | Direct mills score ×3 while a Reflection stands, including the mill that completes the pair. The Reflection award stays separate. |
 | Equilibrium | Once three mutually separate mills stand at the same time, triple each subsequent action’s total score until the Measure ends. The bonus survives a broken mill. |
 | The Unison | Blocks both Spectrum and Reflection awards and practice. |

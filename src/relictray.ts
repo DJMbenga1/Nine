@@ -202,7 +202,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   if (has('the-worn-sandal')) {
     const carried = Object.values(memory.sandal ?? {}).filter((amount) => amount > 0);
     const total = carried.reduce((sum, amount) => sum + amount, 0) * copies(relics, 'the-worn-sandal');
-    marks['the-worn-sandal'] = { ...(total ? { figure: `+${total}` } : {}), note: total ? `${carried.length} ${carried.length === 1 ? 'stone carries' : 'stones carry'} +${total} toward their next direct mill.` : 'No stone has slid quietly yet this Measure.' };
+    marks['the-worn-sandal'] = { ...(total ? { figure: `+${total}` } : {}), note: total ? `${carried.length} ${carried.length === 1 ? 'stone carries' : 'stones carry'} +${total} toward their next mill or replay.` : 'No stone has slid quietly yet this Measure.' };
   }
   if (has('the-broken-circle')) {
     const paid = memory.dismantled?.length ?? 0;

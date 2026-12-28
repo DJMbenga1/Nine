@@ -156,7 +156,7 @@ describe('the Undertaker forecast counts the pile the discard leaves', () => {
   const slipOf = (state: GameState) => discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
 
   it('reads the same whether the last action ends the Measure kept, lost or replayed', () => {
-    const expected = `The Undertaker: +${per * 3} → +${per * 4} a mill`;
+    const expected = `The Undertaker: +${per * 3} → +${per * 4} per mill or replay`;
     const cases: [string, GameState][] = [
       ['The Unclosed Door, target passed', lastAction(['the-undertaker', 'the-unclosed-door'], true)],
       ['Hold Measure, target passed', setHoldRound(lastAction(['the-undertaker'], true), true)],

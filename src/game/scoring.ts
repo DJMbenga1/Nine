@@ -1,3 +1,4 @@
+import { INVENTORY_LIMIT, inventoryPower, limitGrowth, limitIncome } from './inventory';
 import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
 import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
@@ -152,7 +153,7 @@ export interface ScoreQuery {
   aqueducts?: readonly [number, number][];
   penumbraUsed?: boolean;
   funeralUrn?: number;
-  censer?: number;
+  censer?: number | string;
   undertow?: readonly number[];
   lastSpent?: number;
   jasper?: readonly string[];
@@ -706,7 +707,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       flats.push({ label: RELIC_DEFS['funeral-urn'].name, relic: 'funeral-urn', amount: query.funeralUrn });
     }
     if (millId === eligible[0] && query.censer && owns(query, 'the-censer')) {
-      flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: query.censer });
+      const bank = toBig(query.censer);
+      flats.push({ label: RELIC_DEFS['the-censer'].name, relic: 'the-censer', amount: publish(bank),
+        ...(typeof query.censer === 'string' ? { exact: query.censer } : {}) });
     }
     if (!replay && color === 'green') for (const position of line) {
       const count = copies(activeMarksAt(query, position), 'orchard');
@@ -811,7 +814,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         multipliers.push({ label: `${AUSPICE_DEFS[boon.kind].name} ×${boon.factor}`, factor: boon.factor, auspice: boon.kind });
       }
     }
-    if (!ashen && owns(query, 'the-ashen-coin') && afflicted(query, line)) {
+    if (!replay && !ashen && owns(query, 'the-ashen-coin') && afflicted(query, line)) {
       multipliers.push({ label: 'The Ashen Coin', factor: 2, relic: 'the-ashen-coin' });
       ashen = true;
     }
@@ -1267,7 +1270,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const rubies = collection.filter(stone => intrinsicOf(stone) === 'ruby').sort((a, b) => a.id.localeCompare(b.id));
     for (const [id, value] of innateMap) {
       const sibling = rubies.find(stone => stone.id !== id);
-      if (sibling && rubies.some(stone => stone.id === id)) share(sibling, Math.floor(value / 2), 'royal-blood');
+      const source = rubies.find(stone => stone.id === id);
+      if (!sibling || !source) continue;
+      // Only share what the ability actually added, after transfers and other growth.
+      const room = INVENTORY_LIMIT - remainingBase(source) - (rubyMap.get(id) ?? 0);
+      share(sibling, Math.floor(Math.min(value, room) / 2), 'royal-blood');
     }
   }
   if (owns(query, 'furnace')) {
@@ -1405,6 +1412,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (query.equilibriumActive) applyEquilibrium(score);
     else if (disjointTriple(formed, geometry, touch)) aftermath.equilibriumActive = true;
   }
+  limitIncome(query.money ?? 0, score.money);
+  limitGrowth(score, collection);
   return score;
 }
 
@@ -2726,7 +2735,7 @@ function contribute(
     const pay = struck ? 3 : 1;
     purse.push({ source: 'Gold', amount: pay, stoneId: stone.id, position });
     if (intrinsicOf(stone) === 'gold' && owns(query, 'gilded-lineage')) {
-      purse.push({ source: RELIC_DEFS['gilded-lineage'].name, amount: pay * (2 ** relicCount(query, 'gilded-lineage') - 1), stoneId: stone.id, position, relic: 'gilded-lineage' });
+      purse.push({ source: RELIC_DEFS['gilded-lineage'].name, amount: pay * (inventoryPower(2, relicCount(query, 'gilded-lineage')) - 1), stoneId: stone.id, position, relic: 'gilded-lineage' });
       triggered.push('gilded-lineage');
     }
   }
@@ -2754,7 +2763,7 @@ function contribute(
     growth: count('ruby') * 10,
     // The Rubedo triples only an innate Pearl's growth. A Mirror gets the ordinary gain.
     innate: context.ability === 'ruby'
-      ? PEARL_GROWTH * (redoubled ? 3 ** relicCount(query, 'redoubled') : 1)
+      ? PEARL_GROWTH * (redoubled ? inventoryPower(3, relicCount(query, 'redoubled')) : 1)
       : 0,
     infusion,
     sandal,
@@ -2989,8 +2998,9 @@ function flatBonuses(
     if (waiting > 0) flats.push({ label: RELIC_DEFS['the-unplayed'].name, amount: 30 * waiting, relic: 'the-unplayed' });
   }
   if (!query.replay && isOrdinaryColor(color) && owns(query, 'the-pyre')) {
-    const amount = query.discards?.reduce((sum, stone) => sum + (stone.color === color ? stone.baseValue : 0), 0);
-    if (amount) flats.push({ label: RELIC_DEFS['the-pyre'].name, amount, relic: 'the-pyre' });
+    const total = query.discards?.reduce((sum, stone) => stone.color === color ? sum + toBig(stone.baseValue) : sum, 0n);
+    if (total) flats.push({ label: RELIC_DEFS['the-pyre'].name, amount: publish(total), relic: 'the-pyre',
+      ...(total > BigInt(Number.MAX_SAFE_INTEGER) ? { exact: String(total) } : {}) });
   }
   if (owns(query, 'the-undertaker') && (query.discardCount ?? 0) > 0) {
     flats.push({ label: RELIC_DEFS['the-undertaker'].name, amount: DISCARD_VALUES.undertaker * (query.discardCount ?? 0), relic: 'the-undertaker' });
