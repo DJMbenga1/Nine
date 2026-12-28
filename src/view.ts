@@ -7103,7 +7103,7 @@ export function reckoningMarkup(record: Reckoned): string {
           gains.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
         }
         for (const gain of beat.relicGains ?? []) {
-          kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per direct mill</span><i>relic</i></li>`);
+          kept.push(`<li><span>${RELIC_DEFS[gain.relic].name}: +${gain.total - gain.amount} → <b>+${gain.total}</b> per mill or replay</span><i>relic</i></li>`);
         }
         break;
       case 'circlet':

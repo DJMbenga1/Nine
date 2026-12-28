@@ -150,13 +150,13 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
   if (held(state, 'the-chromatic-funeral')) {
     const was = before.length * DISCARD_VALUES.funeral * copies(state.relics, 'the-chromatic-funeral');
     const now = outcome.colors.length * DISCARD_VALUES.funeral * copies(state.relics, 'the-chromatic-funeral');
-    if (now > was) lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: +${was}% → +${now}% on later mills`, tone: 'color', relic: 'the-chromatic-funeral' });
+    if (now > was) lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: +${was}% → +${now}% on later mills and replays`, tone: 'color', relic: 'the-chromatic-funeral' });
     else if (stone?.color === 'prismatic') lines.push({ text: `${RELIC_DEFS['the-chromatic-funeral'].name}: a prismatic stone mourns no color`, tone: 'ash', relic: 'the-chromatic-funeral' });
   }
   if (stone && held(state, 'the-censer')) {
     const count = copies(state.relics, 'the-censer');
-    const bank = (state.memory.censer ?? 0) * count;
-    const next = (result.state.memory.censer ?? 0) * count;
+    const bank = toBig(state.memory.censer) * BigInt(count);
+    const next = toBig(result.state.memory.censer) * BigInt(count);
     lines.push({ text: `The Censer · +${bank} → +${next} on the next direct mill`, tone: 'pile', relic: 'the-censer' });
   }
   if (held(state, 'the-undertaker')) {
@@ -164,7 +164,7 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     // The pile as the discard leaves it, before the Measure ends and returns it to the bag; after the
     // Phoenix, if it rises, the pile it takes back no longer counts.
     const after = result.phoenix ? 0 : outcome.pile;
-    lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * after} a mill`, tone: 'pile', relic: 'the-undertaker' });
+    lines.push({ text: `${RELIC_DEFS['the-undertaker'].name}: +${per * state.discard.length} → +${per * after} per mill or replay`, tone: 'pile', relic: 'the-undertaker' });
   }
 
   // The bag.
@@ -219,7 +219,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
       const figure = `+${state.relicGrowth?.[id] ?? 0}`;
       const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';
-      marks[id] = { figure, note: `${figure} per direct mill.${income}` };
+      marks[id] = { figure, note: `${figure} per mill or replay.${income}` };
     }
     if (id === 'colorblind' && memory.wildColor) marks[id] = { note: `All ${memory.wildColor} stones are wild this Measure.` };
     const spent = id === 'the-twin-cupels' ? state.roundFormationCounts.double > 0 : id === 'the-turnstile' ? state.roundFormationCounts.exchange > 0
@@ -258,7 +258,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
         : { state: 'ready', note: 'Waiting for a burnout or absorption.' };
     }
     if (id === 'the-censer') {
-      const bank = (memory.censer ?? 0) * copies(state.relics, id);
+      const bank = toBig(memory.censer) * BigInt(copies(state.relics, id));
       marks[id] = { figure: '+' + bank, note: `+${bank} to your next direct mill this Measure.` };
     }
     if (id === 'the-merchant-king') {
@@ -309,7 +309,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     // medallion has room for one mark.
     marks['the-chromatic-funeral'] = {
       ...(percent ? { figure: `+${percent}%` } : {}),
-      note: percent ? `${names(colors).replace(/^./, (c) => c.toUpperCase())} discarded: +${percent}% to every direct mill.` : 'No color discarded yet this Measure.',
+      note: percent ? `${names(colors).replace(/^./, (c) => c.toUpperCase())} discarded: +${percent}% to every mill and replay.` : 'No color discarded yet this Measure.',
     };
   }
   if (held(state, 'the-undertaker')) {
@@ -317,7 +317,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     const bonus = count * DISCARD_VALUES.undertaker * copies(state.relics, 'the-undertaker');
     marks['the-undertaker'] = {
       ...(bonus ? { figure: `+${bonus}` } : {}),
-      note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} in the discard pile: +${bonus} to each direct mill.` : 'The discard pile is empty.',
+      note: count ? `${count} ${count === 1 ? 'stone' : 'stones'} in the discard pile: +${bonus} to each mill or replay.` : 'The discard pile is empty.',
     };
   }
   if (held(state, 'the-phoenix')) {

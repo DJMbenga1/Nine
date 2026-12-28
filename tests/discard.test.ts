@@ -657,8 +657,8 @@ describe('the discard, as the table plays and shows it', () => {
     expect(text).toContain('The Inkwell: the drawn stone +5 base');
     expect(text).toContain("The Limner's Brush");
     expect(text).toContain('The Chromatic Funeral: +15% → +30%');
-    // One stone in the pile, two after the discard, +15 each.
-    expect(text).toContain('The Undertaker: +25 → +50 a mill');
+    // One stone in the pile, two after the discard, +25 each.
+    expect(text).toContain('The Undertaker: +25 → +50 per mill or replay');
     expect(text).toContain('blue still to discard');
     expect(text).not.toMatch(/ruby|33|\bx\b/i);
     expect(discardSlip(table({ hand: [s('a')], bag: [] }), 0)).toBeNull();
@@ -685,7 +685,7 @@ describe('the discard, as the table plays and shows it', () => {
     const text = discardSlip(state, 0)!.lines.map((line) => line.text).join(' | ');
     expect(text).toContain('The Phoenix');
     // Three stones at +15, then none once the Phoenix takes the pile back.
-    expect(text).toContain('The Undertaker: +75 → +0 a mill');
+    expect(text).toContain('The Undertaker: +75 → +0 per mill or replay');
     expect(ok(discardStone(state, 0)).state.discard).toHaveLength(0);
   });
 

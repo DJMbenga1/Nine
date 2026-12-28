@@ -1,3 +1,4 @@
+import { limitInventory } from './inventory';
 import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
 import { drawOpen, nextInt, nextRng, shuffle } from './rng';
 import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
@@ -182,7 +183,7 @@ export function geodeNature(seed: number, stoneId: string): IntrinsicId {
 export function unmask(stone: Stone): Stone {
   if (!stone.borrowed) return stone;
   const { original, base } = stone.borrowed;
-  return { ...original, baseValue: original.baseValue + (stone.baseValue - base) };
+  return { ...original, baseValue: limitInventory(original.baseValue + (stone.baseValue - base)) };
 }
 
 /**

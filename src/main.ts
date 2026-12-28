@@ -3128,7 +3128,7 @@ async function playBeat(beat: Beat, at: Playback) {
         // Towards the middle of the board, so it never covers the line's own figure.
         await scoreNotice(point.x, point.y > 50 ? point.y - 11 : point.y + 11, `${grown.temporary ? 'Ghost base' : 'base'} ${grown.before} → ${grown.after}\n${why}`, 'growth', 1800);
       }
-      // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later direct mill.
+      // A relic's own growth is pinned by its medallion in the rack: what it now adds to every later mill and replay.
       for (const gain of beat.relicGains ?? []) {
         const text = `+${gain.total - gain.amount} → +${gain.total}\n${RELIC_DEFS[gain.relic].name}`;
         if (ENGRAVED) await readScore(text);

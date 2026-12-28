@@ -806,7 +806,7 @@ export interface RoundMemory {
   /** Lines already rewarded for a red direct mill this Measure. */
   harvested?: number[];
   /** Points banked by The Censer since its last payout. */
-  censer?: number;
+  censer?: number | string;
   /** Lines scored by a whole-mill replay this Measure, for inscriptions and Discovery. */
   replayedLines?: number[];
   /** Equilibrium has been reached. Later scores are tripled until the Measure ends. */
@@ -1730,7 +1730,7 @@ export interface ActionResult {
   relicGrowth?: RelicGain[];
 }
 
-/** A relic's bonus to every later direct mill, grown by one action: by how much, and what it is now. */
+/** A relic's bonus to every later mill and replay, grown by one action: by how much, and what it is now. */
 export interface RelicGain {
   relic: RelicId;
   amount: number;

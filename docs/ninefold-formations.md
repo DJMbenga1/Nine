@@ -53,7 +53,7 @@ Make a mill on the north side, slide its middle stone out, and build the other t
 - **Linked Mill** levels every three completions. Lapis counts empty neighboring points in any formation. Two empty neighbors triple the inscribed stone’s own score.
 - **The Turnstile** refunds two actions on the first Exchange each Measure.
 - **The Abutments** grant two actions once per Measure when a newly completed mill leaves two or more separate groups standing. Mills that share stones, even through a chain, form one group. This pays for setting up a Bridge before the connecting mill is made.
-- **The Memory Glass** adds 40 points to every subsequent direct mill each time Reflection scores. A second Reflection brings the bonus to 80, even in the same Measure. The mill that earned the first award gets no bonus from it.
+- **The Memory Glass** adds 40 points to every subsequent mill and replay each time Reflection scores. A second Reflection brings the bonus to 80, even in the same Measure. The mill that earned the first award gets no bonus from it.
 - **The Silver Diptych** scores the older mill of the awarded pair again, including its stones’ abilities. Each copy plays the line once. If both mills form at the same time, the first in board order plays again. A replay earns no extra practice and leaves the pair available for a Bridge. The Unison prevents Reflection. The Broken Serpent and The Guttering Fire prevent the replay.
 
 Each of the four relics above is uncommon and costs $7 under the standard rules. Copies stack. See the [same-seed comparison](no-double-mills.md) for results with Double Mills banned.
@@ -111,7 +111,7 @@ Relics can make exceptions. The Opposition, The Silver Diptych and Three Princip
 
 Twin Crown, The Twin Roads, Sovereign and the higher Empowered bonus apply only on lines awarded Double Mill. The Monochord checks each resonance source separately. A Perfect Ring closed at a corner still sends resonance from both closing lines at ordinary strength.
 
-Accord checks the three stones on each direct line. When two lines share a stone, both checks use its original Stone Score before line multipliers. The stone pays once. Repeats do not count as extra inscriptions.
+Accord checks the three stones on each direct line and each replay. When two lines share a stone, both checks use its original Stone Score before line multipliers. The stone pays once. Repeats do not count as extra inscriptions.
 
 Previews and commits call the same function (`evaluateTransition`), with the same inputs. `previewMove` passes the stone's starting point, just as the commit does.
 

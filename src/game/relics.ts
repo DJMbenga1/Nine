@@ -58,7 +58,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architects-seal',
     name: 'The Natal Chart',
     rarity: 'uncommon',
-    effect: 'Each different line that has scored this Measure adds +45 points to every later direct mill this Measure.',
+    effect: 'Each different line that scores directly this Measure adds +45 points to every later mill and replay this Measure.',
   },
   'opening-move': {
     id: 'opening-move',
@@ -76,19 +76,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'brotherhood',
     name: 'Brotherhood',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×3 when its three stones share an inscription.',
+    effect: 'A mill or replay scores ×3 when its three stones share an inscription.',
   },
   communion: {
     id: 'communion',
     name: 'Communion',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 when its three stones have three different sets of inscriptions. Having no inscription counts as a set.',
+    effect: 'A mill or replay scores ×2 when its three stones have three different sets of inscriptions. Having no inscription counts as a set.',
   },
   'empty-throne': {
     id: 'empty-throne',
     name: 'Empty Throne',
     rarity: 'rare',
-    effect: 'Direct mills score ×3 while there are 5 or fewer stones on the board.',
+    effect: 'Mills and replays score ×3 while there are 5 or fewer stones on the board.',
   },
   'merchants-coin': {
     id: 'merchants-coin',
@@ -100,7 +100,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'alchemists-eye',
     name: "Alchemist's Eye",
     rarity: 'common',
-    effect: 'A direct mill with a wild stone in it scores ×2.',
+    effect: 'A mill or replay with a wild stone in it scores ×2.',
   },
   hourglass: {
     id: 'hourglass',
@@ -130,7 +130,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'isolation',
     name: 'The Anchorite\'s Cell',
     rarity: 'uncommon',
-    effect: 'A direct mill that shares no point with another standing mill scores ×2.',
+    effect: 'A mill or replay that shares no point with another standing mill scores ×2.',
   },
   aftershock: {
     id: 'aftershock',
@@ -148,7 +148,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-hermit',
     name: 'The Hermit',
     rarity: 'common',
-    effect: 'Each direct mill gains +2 points for each empty point on the board.',
+    effect: 'Each mill or replay gains +2 points for each empty point on the board.',
   },
   'first-principles': {
     id: 'first-principles',
@@ -160,7 +160,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-grand-design',
     name: 'The Grand Design',
     rarity: 'rare',
-    effect: 'Each direct mill gains +40 points for each different formation scored this Measure, including its own.',
+    effect: 'Each mill or replay gains +40 points per different formation scored this Measure. A replay counts its own formation without adding it to the record.',
   },
   'the-ninth-bell': {
     id: 'the-ninth-bell',
@@ -240,7 +240,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'While a Reflection stands, direct mills score ×3, including the mill that forms it. The award is unchanged.',
+    effect: 'While a Reflection stands, mills and replays score ×3, including the mill that forms it. The award is unchanged.',
   },
   equilibrium: {
     id: 'equilibrium',
@@ -252,7 +252,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-menagerie',
     name: 'The Menagerie',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×3 for three different natures, including plain Stone.',
+    effect: 'A mill or replay scores ×3 for three different natures, including plain Stone.',
   },
   'the-unremarkable': {
     id: 'the-unremarkable',
@@ -272,7 +272,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     natureGift: 'mirror',
     name: 'Hall of Mirrors',
     rarity: 'rare',
-    effect: 'Each direct mill with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, choose a plain Stone to become a Mirror.',
+    effect: 'Each mill or replay with a Mirror in it gains +20 points. A Mirror also scores with every inscription of the non-Mirror stones beside it in its mill, as well as its own. When you gain this relic, choose a plain Stone to become a Mirror.',
   },
   'gilded-lineage': {
     id: 'gilded-lineage',
@@ -293,14 +293,14 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     natureGift: 'trickster',
     name: 'Sleight of Hand',
     rarity: 'rare',
-    effect: 'Each direct mill with a Trickster in it gains +30 points, or +60 when a Trickster\'s swap formed it. When you gain this relic, choose a plain Stone to become a Trickster.',
+    effect: 'A mill or replay with a Trickster gains +30 points. A direct mill formed by a Trickster\'s swap gains +60 instead. When you gain this relic, choose a plain Stone to become a Trickster.',
   },
   'spirit-lantern': {
     id: 'spirit-lantern',
     natureGift: 'phantom',
     name: 'Spirit Lantern',
     rarity: 'rare',
-    effect: 'Each direct mill with a Phantom\'s ghost in it gains +80 points. When you gain this relic, choose a plain Stone to become a Phantom.',
+    effect: 'Each mill or replay with a Phantom\'s ghost in it gains +80 points. When you gain this relic, choose a plain Stone to become a Phantom.',
   },
   'the-last-word': {
     id: 'the-last-word',
@@ -349,7 +349,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sympathetic-cut',
     name: 'Sympathetic Cut',
     rarity: 'common',
-    effect: 'In a direct mill, each stone gains +25 points for each inscription it shares with another stone in that mill.',
+    effect: 'In a mill or replay, each stone gains +25 points for each inscription it shares with another stone in that mill.',
   },
   'chromatic-bridge': {
     id: 'chromatic-bridge',
@@ -367,13 +367,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-junction',
     name: 'The Meeting Stone',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +50 points for each other standing mill that shares a point with it. With 2 or more such mills, it scores ×2 instead, if that is more.',
+    effect: 'Each mill or replay gains +50 points for each other standing mill that shares a point with it. With 2 or more such mills, it scores ×2 instead, if that is more.',
   },
   'the-chisel': {
     id: 'the-chisel',
     name: 'The Chisel',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +60 points for each engraving on its three points.',
+    effect: 'Each mill or replay gains +60 points for each engraving on its three points.',
   },
   'the-long-road': {
     id: 'the-long-road',
@@ -397,13 +397,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-collector',
     name: 'The Collector',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +18 points for each different nature among your stones.',
+    effect: 'Each mill or replay gains +18 points for each different nature among your stones.',
   },
   'crownless-fortune': {
     id: 'crownless-fortune',
     name: 'Crownless Fortune',
     rarity: 'rare',
-    effect: 'Each direct mill gains +5 points for every $1 in your purse when the action begins, up to $15. With $15 or more, it scores ×2 instead, if that is more.',
+    effect: 'Each mill or replay gains +5 points for every $1 in your purse when the action begins, up to $15. With $15 or more, it scores ×2 instead, if that is more.',
   },
   'the-bargain': {
     id: 'the-bargain',
@@ -415,13 +415,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'small-fortune',
     name: 'The Enneagram',
     rarity: 'rare',
-    effect: 'Direct mills score ×2 while you own 10 or fewer stones.',
+    effect: 'Mills and replays score ×2 while you own 10 or fewer stones.',
   },
   'the-hoarder': {
     id: 'the-hoarder',
     name: 'The Hoarder',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +5 points for each stone you own, counting up to 16. With 16 or more, it scores ×2 instead, if that is more.',
+    effect: 'Each mill or replay gains +5 points for each stone you own, counting up to 16. With 16 or more, it scores ×2 instead, if that is more.',
   },
   'the-dividend': {
     id: 'the-dividend',
@@ -445,13 +445,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'monochrome',
     name: 'Monochrome',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +5 points for each stone you own of its ordinary color, counting up to 9. With 9 or more, it scores ×2 instead, if that is more.',
+    effect: 'Each mill or replay gains +5 points for each stone you own of its ordinary color, counting up to 9. With 9 or more, it scores ×2 instead, if that is more.',
   },
   'the-wild-court': {
     id: 'the-wild-court',
     name: 'The Wild Court',
     rarity: 'rare',
-    effect: 'A direct mill with one wild stone in it scores ×2; with two, ×4.',
+    effect: 'A mill or replay with one wild stone in it scores ×2. With two, it scores ×4.',
   },
   'the-pendulum': {
     id: 'the-pendulum',
@@ -469,7 +469,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-unplayed',
     name: 'The Unplayed',
     rarity: 'common',
-    effect: 'Each direct mill gains +30 points for each stone of its color left in your hand after the action, before you draw.',
+    effect: 'Each mill or replay gains +30 points for each stone of its color left in your hand after the action, before you draw.',
   },
   'the-colorless-crown': {
     id: 'the-colorless-crown',
@@ -525,37 +525,37 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-undertaker',
     name: 'The Undertaker',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains +25 points for each stone in the discard pile.',
+    effect: 'Each mill or replay gains +25 points for each stone in the discard pile.',
   },
   'the-chromatic-funeral': {
     id: 'the-chromatic-funeral',
     name: 'The Chromatic Funeral',
     rarity: 'rare',
-    effect: 'Each ordinary color you discard this Measure adds +15% to every later direct mill this Measure, up to +45%, after its multipliers, rounded down.',
+    effect: 'Each ordinary color you discard this Measure adds +15% to every later mill and replay this Measure, up to +45%, after its multipliers, rounded down.',
   },
   'apprentice': {
     id: 'apprentice',
     name: 'The Apprentice',
     rarity: 'common',
-    effect: 'Each Simple Mill adds +8 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each direct Simple Mill adds +8 points to every later mill and replay for the rest of the Attempt.',
   },
   'historian': {
     id: 'historian',
     name: 'The Historian',
     rarity: 'uncommon',
-    effect: 'Each different formation you score with a direct mill in a Measure adds +8 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each different formation you score with a direct mill in a Measure adds +8 points to every later mill and replay for the rest of the Attempt.',
   },
   'scavenger': {
     id: 'scavenger',
     name: 'The Scavenger',
     rarity: 'uncommon',
-    effect: 'Each discard adds +5 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each discard adds +5 points to every later mill and replay for the rest of the Attempt.',
   },
   'ashes-to-ashes': {
     id: 'ashes-to-ashes',
     name: 'Ashes to Ashes',
     rarity: 'uncommon',
-    effect: 'Each stone you cull adds +15 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each stone you cull adds +15 points to every later mill and replay for the rest of the Attempt.',
   },
   'butcher': {
     id: 'butcher',
@@ -567,7 +567,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'miser',
     name: 'The Miser',
     rarity: 'uncommon',
-    effect: 'Leave the Workshop without buying anything to add +20 points to every later direct mill, for the rest of the Attempt. Restocking does not count as buying.',
+    effect: 'Leave the Workshop without buying anything to add +20 points to every later mill and replay for the rest of the Attempt. Restocking does not count as buying.',
   },
   'crimson-harvest': {
     id: 'crimson-harvest',
@@ -657,19 +657,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'last-rites',
     name: 'Last Rites',
     rarity: 'legendary',
-    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Its score and the practice and mastery levels it brought are taken back. The money and base value it brought are not, nor is what relics added to every later direct mill. Inactive during The Hollow.',
+    effect: 'Once an Attempt, when a Measure fails, it begins again from the start with 5 extra actions. Its score and the practice and mastery levels it brought are taken back. The money, base value and permanent relic bonuses you gained remain. Inactive during The Hollow.',
   },
   'glass-house': {
     id: 'glass-house',
     name: 'Glass House',
     rarity: 'rare',
-    effect: 'Direct mills score ×3 until an action that forms no mill, a discard included, follows your first mill of the Measure.',
+    effect: 'Mills and replays score ×3 until an action that forms no mill, a discard included, follows your first mill of the Measure.',
   },
   'survivor': {
     id: 'survivor',
     name: 'The Survivor',
     rarity: 'uncommon',
-    effect: 'Reach the target with your last action of a Measure to add +50 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Reach the target with your last action of a Measure to add +50 points to every later mill and replay for the rest of the Attempt.',
   },
   'event-horizon': {
     id: 'event-horizon',
@@ -689,7 +689,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'compound-interest',
     name: 'The Patient Purse',
     rarity: 'uncommon',
-    effect: 'For every $10 you earn after gaining this relic, add +5 points to every later direct mill, for the rest of the Attempt. Spending never lowers it.',
+    effect: 'For every $10 you earn after gaining this relic, add +5 points to every later mill and replay for the rest of the Attempt. Spending never lowers it.',
   },
   'ransom': {
     id: 'ransom',
@@ -701,7 +701,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'bookends',
     name: 'Bookends',
     rarity: 'common',
-    effect: 'A direct mill gains +30 points if both end stones share a nature, or +90 if the middle stone also differs from them.',
+    effect: 'A mill or replay gains +30 points if both end stones share a nature, or +90 if the middle stone also differs from them.',
   },
   'crossroads': {
     id: 'crossroads',
@@ -713,13 +713,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'outer-watch',
     name: 'Outer Watch',
     rarity: 'common',
-    effect: 'A direct mill entirely on the outer ring gains +100 points.',
+    effect: 'A mill or replay entirely on the outer ring gains +100 points.',
   },
   'spindle': {
     id: 'spindle',
     name: 'The Spindle',
     rarity: 'common',
-    effect: 'A direct mill that crosses all three rings gains +80 points.',
+    effect: 'A mill or replay that crosses all three rings gains +80 points.',
   },
   'corner-shop': {
     id: 'corner-shop',
@@ -749,7 +749,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'empty-sleeve',
     name: 'Empty Sleeve',
     rarity: 'common',
-    effect: 'A direct mill gains +90 points when no stone left in your hand has its color.',
+    effect: 'A mill or replay gains +90 points when no stone left in your hand has its color.',
   },
   'three-pockets': {
     id: 'three-pockets',
@@ -761,19 +761,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'scarlet-seal',
     name: 'Scarlet Wax',
     rarity: 'common',
-    effect: 'A direct red mill gains +60 points for each blue stone left in your hand.',
+    effect: 'A red mill or replay gains +60 points for each blue stone left in your hand.',
   },
   'indigo-seal': {
     id: 'indigo-seal',
     name: 'Indigo Wax',
     rarity: 'common',
-    effect: 'A direct blue mill gains +60 points for each green stone left in your hand.',
+    effect: 'A blue mill or replay gains +60 points for each green stone left in your hand.',
   },
   'jade-seal': {
     id: 'jade-seal',
     name: 'Jade Wax',
     rarity: 'common',
-    effect: 'A direct green mill gains +60 points for each red stone left in your hand.',
+    effect: 'A green mill or replay gains +60 points for each red stone left in your hand.',
   },
   'chalk': {
     id: 'chalk',
@@ -785,19 +785,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'mortar',
     name: 'Mortar',
     rarity: 'common',
-    effect: 'Each direct mill gains +20 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
+    effect: 'Each mill or replay gains +20 points for each stone on a point next to its middle point. The mill\'s own two end stones count.',
   },
   'low-tide': {
     id: 'low-tide',
     name: 'Low Tide',
     rarity: 'common',
-    effect: 'Each direct mill gains +65 points while exactly one other mill is standing.',
+    effect: 'Each mill or replay gains +65 points while exactly one other mill is standing.',
   },
   'penny-pincher': {
     id: 'penny-pincher',
     name: 'The Beggar\'s Bowl',
     rarity: 'common',
-    effect: 'Direct mills gain +55 points while your purse has $3 or less.',
+    effect: 'Mills and replays gain +55 points while your purse has $3 or less.',
   },
   'foundling': {
     id: 'foundling',
@@ -845,7 +845,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'pilgrim',
     name: 'The Pilgrim',
     rarity: 'uncommon',
-    effect: 'Each line that scores for the first time this Attempt adds +6 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each line that scores directly for the first time this Attempt adds +6 points to every later mill and replay for the rest of the Attempt.',
   },
   'rainbow': {
     id: 'rainbow',
@@ -905,20 +905,20 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'yardstick',
     name: 'Yardstick',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains the combined base value of all stones left in hand.',
+    effect: 'Each mill or replay gains the combined base value of all stones left in hand.',
   },
   'bellows': {
     id: 'bellows',
     natureGift: 'ember',
     name: 'Bellows',
     rarity: 'uncommon',
-    effect: 'Each Ember that burns out adds +12 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Ember.',
+    effect: 'Each Ember that burns out adds +12 points to every later mill and replay for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Ember.',
   },
   'counterweight': {
     id: 'counterweight',
     name: 'Counterweight',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains twice the difference between the highest and the lowest base values among your stones.',
+    effect: 'Each mill or replay gains twice the difference between the highest and the lowest base values among your stones.',
   },
   'sundial': {
     id: 'sundial',
@@ -936,13 +936,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'vault',
     name: 'The Vault',
     rarity: 'uncommon',
-    effect: 'When you complete a Measure, every $10 in your purse adds +8 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'When you complete a Measure, every $10 in your purse adds +8 points to every later mill and replay for the rest of the Attempt.',
   },
   'gambler': {
     id: 'gambler',
     name: 'Cardano\'s Dice',
     rarity: 'rare',
-    effect: 'Each direct mill has a 1 in 3 chance to score ×3. The roll is set by the Attempt\'s seed, the action and the line, and the preview shows it.',
+    effect: 'Each mill or replay has a 1 in 3 chance to score ×3. Each copy rolls separately. The roll is set by the Attempt\'s seed, the action and the line, and the preview shows it.',
   },
   'smuggler': {
     id: 'smuggler',
@@ -966,7 +966,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'architect',
     name: 'The Architect',
     rarity: 'rare',
-    effect: 'A direct mill whose three points are all engraved scores ×4; with two engraved points, ×2.',
+    effect: 'A mill or replay scores ×4 with three engraved points or ×2 with two.',
   },
   'cabinet': {
     id: 'cabinet',
@@ -979,7 +979,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     natureGift: 'eternal',
     name: 'Timekeeper',
     rarity: 'legendary',
-    effect: 'Each direct mill with an Eternal in it adds +25 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eternal.',
+    effect: 'Each direct mill with an Eternal in it adds +25 points to every later mill and replay for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eternal.',
   },
   'colorblind': {
     id: 'colorblind',
@@ -991,7 +991,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'devils-contract',
     name: 'Faust\'s Contract',
     rarity: 'legendary',
-    effect: 'Direct mills score ×3 while you own 9 or fewer stones. Every cull is free.',
+    effect: 'Mills and replays score ×3 while you own 9 or fewer stones. Every cull is free.',
   },
   'the-tallow-candle': {
     id: 'the-tallow-candle',
@@ -1021,7 +1021,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-worn-sandal',
     name: 'The Worn Sandal',
     rarity: 'common',
-    effect: 'When a stone slides and scores nothing, its next direct mill gains +80 points, adding up to +240. The bonus is used when the stone scores and lost when the Measure ends.',
+    effect: 'When a stone slides and scores nothing, it carries +80 points into the next mill or replay it scores in, up to +240. The bonus is used when the stone scores and lost when the Measure ends.',
   },
   'the-wax-seal': {
     id: 'the-wax-seal',
@@ -1153,7 +1153,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-alchemical-marriage',
     name: 'The Chymical Wedding',
     rarity: 'legendary',
-    effect: 'In a direct mill of 3 different natures, each stone also uses the scoring effects of every inscription in that mill.',
+    effect: 'In a mill or replay of 3 different natures, each stone also uses the scoring effects of every inscription in that mill.',
   },
   'the-inverted-world': {
     id: 'the-inverted-world',
@@ -1213,7 +1213,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-merchant-king',
     name: "Newton's Guinea",
     rarity: 'legendary',
-    effect: 'Each $5 spent on wares in the last Workshop raises the multiplier of direct green mills by 1.',
+    effect: 'For each $5 spent on wares in the last Workshop, raise the multiplier of each green mill or replay by 1.',
   },
   'the-pelican': {
     id: 'the-pelican',
@@ -1256,7 +1256,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'accord',
     name: 'Accord',
     rarity: 'uncommon',
-    effect: 'If all three stones in a direct mill carry active inscriptions, add three times the lowest stone score before mill multipliers. Count each stone once.',
+    effect: 'If all three stones in a mill or replay carry active inscriptions, add three times the lowest stone score before mill multipliers. Count each stone once.',
   },
   'shopkeepers-ledger': {
     id: 'shopkeepers-ledger',
@@ -1343,7 +1343,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-memory-glass',
     name: 'The Memory Glass',
     rarity: 'uncommon',
-    effect: 'Each Reflection adds +40 points to every later direct mill for the rest of the Attempt.',
+    effect: 'Each Reflection adds +40 points to every later mill and replay for the rest of the Attempt.',
   },
   'the-silver-diptych': {
     id: 'the-silver-diptych',
@@ -1409,13 +1409,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-peacocks-tail',
     name: 'The Peacock\'s Tail',
     rarity: 'rare',
-    effect: 'While a red, a blue and a green mill stand together, direct mills score ×3, including the mill that forms the set. The Spectrum award is unchanged.',
+    effect: 'While a red, a blue and a green mill stand together, mills and replays score ×3, including the mill that forms the set. The Spectrum award is unchanged.',
   },
   'solomons-circle': {
     id: 'solomons-circle',
     name: 'Solomon\'s Circle',
     rarity: 'rare',
-    effect: 'While a Perfect Ring stands, direct mills score ×4, including the mill that closes it. The award is unchanged.',
+    effect: 'While a Perfect Ring stands, mills and replays score ×4, including the mill that closes it. The award is unchanged.',
   },
   'the-golden-chain': {
     id: 'the-golden-chain',
@@ -1439,7 +1439,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-mended-vessel',
     name: 'The Mended Vessel',
     rarity: 'common',
-    effect: 'Each Restoration adds +12 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Restoration adds +12 points to every later mill and replay for the rest of the Attempt.',
   },
   'the-moneychanger': {
     id: 'the-moneychanger',
@@ -1451,13 +1451,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-pontifex',
     name: 'The Pontifex',
     rarity: 'uncommon',
-    effect: 'Each Bridge adds +30 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Bridge adds +30 points to every later mill and replay for the rest of the Attempt.',
   },
   'the-iris-glass': {
     id: 'the-iris-glass',
     name: 'The Iris Glass',
     rarity: 'uncommon',
-    effect: 'Each Spectrum adds +50 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each Spectrum adds +50 points to every later mill and replay for the rest of the Attempt.',
   },
   'the-athanor': {
     id: 'the-athanor',
@@ -1481,49 +1481,49 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tetraktys',
     name: 'The Tetraktys',
     rarity: 'rare',
-    effect: 'A direct mill scores ×3 once you have scored 4 different formations this Measure, including its own.',
+    effect: 'A mill or replay scores ×3 once you have scored 4 different formations this Measure, including its own.',
   },
   'the-stylite': {
     id: 'the-stylite',
     name: 'The Stylite\'s Pillar',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 if one of its stones has stood on its point for 4 or more earlier actions.',
+    effect: 'A mill or replay scores ×2 if one of its stones has stood on its point for 4 or more earlier actions.',
   },
   'the-plain-habit': {
     id: 'the-plain-habit',
     name: 'The Plain Habit',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 if its three stones are uninscribed plain Stones.',
+    effect: 'A mill or replay scores ×2 if its three stones are uninscribed plain Stones.',
   },
   'the-illuminated-page': {
     id: 'the-illuminated-page',
     name: 'The Illuminated Page',
     rarity: 'rare',
-    effect: 'A direct mill scores ×3 if its stones have 6 or more inscriptions in all.',
+    effect: 'A mill or replay scores ×3 if its stones have 6 or more inscriptions in all.',
   },
   'the-drained-flask': {
     id: 'the-drained-flask',
     name: 'The Drained Flask',
     rarity: 'rare',
-    effect: 'Direct mills score ×3 while your bag is empty when the action begins.',
+    effect: 'Mills and replays score ×3 while your bag is empty when the action begins.',
   },
   'the-tarocchi': {
     id: 'the-tarocchi',
     name: 'The Tarocchi',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 while the stones left in your hand include red, blue and green. A prismatic stone counts as all three.',
+    effect: 'A mill or replay scores ×2 while the stones left in your hand include red, blue and green. A prismatic stone counts as all three.',
   },
   'the-touchstone': {
     id: 'the-touchstone',
     name: 'The Touchstone',
     rarity: 'uncommon',
-    effect: 'A direct mill scores ×2 if one of its stones has a base value of 50 or more.',
+    effect: 'A mill or replay scores ×2 if one of its stones has a base value of 50 or more.',
   },
   'torricellis-tube': {
     id: 'torricellis-tube',
     name: 'Torricelli\'s Tube',
     rarity: 'uncommon',
-    effect: 'Each direct mill with a Void in it gains +6 points for each empty point on the board. When you gain this relic, choose a plain Stone to become a Void.',
+    effect: 'Each mill or replay with a Void in it gains +6 points for each empty point on the board. When you gain this relic, choose a plain Stone to become a Void.',
     natureGift: 'void',
   },
   'the-moon-almanac': {
@@ -1537,7 +1537,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-black-drop',
     name: 'The Black Drop',
     rarity: 'rare',
-    effect: 'Each stone an Eclipse absorbs adds +20 points to every later direct mill, for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eclipse.',
+    effect: 'Each stone an Eclipse absorbs adds +20 points to every later mill and replay for the rest of the Attempt. When you gain this relic, choose a plain Stone to become an Eclipse.',
     natureGift: 'eclipse',
   },
   'the-lituus': {
@@ -1550,13 +1550,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-sounding-board',
     name: 'The Sounding Board',
     rarity: 'common',
-    effect: 'Each mill that receives resonance adds +4 points to every later direct mill, for the rest of the Attempt.',
+    effect: 'Each mill that receives resonance adds +4 points to every later mill and replay for the rest of the Attempt.',
   },
   'the-full-lamp': {
     id: 'the-full-lamp',
     name: 'The Full Lamp',
     rarity: 'common',
-    effect: 'Each direct mill gains +8 points for each action you have left, counting the one you are taking.',
+    effect: 'Each mill or replay gains +8 points for each action you have left, counting the one you are taking.',
   },
   'the-assayers-hammer': {
     id: 'the-assayers-hammer',
@@ -1588,7 +1588,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-taken-men',
     name: 'The Taken Men',
     rarity: 'uncommon',
-    effect: 'Each direct mill gains twice the combined base value of the stones on the board that stand in no mill.',
+    effect: 'Each mill or replay gains twice the combined base value of the stones on the board that stand in no mill.',
   },
 };
 
@@ -1630,7 +1630,7 @@ export const DISCARD_VALUES = {
   phoenix: 5,
   /** The Inkwell: base value the replacement gains. */
   inkwell: 5,
-  /** The Undertaker: points per stone in the discard pile, per direct mill. */
+  /** The Undertaker: points per stone in the discard pile, per mill or replay. */
   undertaker: 25,
   /** The Chromatic Funeral: percent per distinct ordinary color discarded. */
   funeral: 15,
