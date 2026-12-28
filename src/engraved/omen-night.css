@@ -1,6 +1,7 @@
 @supports (--engraved: 1) {
   /* Live lettering uses light ink. Stones and notices keep their own pigments. */
-  :root.edition-engraved .table[data-omen] .instrument {
+  :root.edition-engraved .table[data-omen] .instrument,
+  :root.edition-engraved dialog.dp-night {
     --leaf: #131315;
     --mark: #1b1a1b;
     --print: #f1ede4;

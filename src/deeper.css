@@ -62,12 +62,12 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp button[data-deep^="fire-"] svg {width:40px;vertical-align:middle}
 dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 .dp-power {padding:clamp(18px,3vw,36px)}
-/* The Shopkeeper prints both offers on the same paper. */
-.dp-sheet {
+.dp-sheet {position:relative;text-align:center;color:var(--ink)}
+.dp-slip {
   --cost:var(--oxblood);--gain:var(--verdigris);--ink:var(--lacquer);--rule:var(--brass);
-  position:relative;text-align:center;color:var(--ink);background-color:var(--bone);background-image:var(--tex-paper)
+  background-color:var(--bone);background-image:var(--tex-paper);
+  gap:22px;padding:28px clamp(15px,4vw,28px)
 }
-.dp-slip {gap:22px;padding:28px clamp(15px,4vw,28px)}
 .dp-slip h2 {color:var(--ink);font-size:clamp(24px,6.5vw,38px);padding-inline:32px;text-wrap:balance}
 .dp-slip header p {font:italic 18px var(--text);margin-top:5px}
 .dp .dp-slip button.dp-later {position:absolute;right:4px;top:4px;border:0;background:none;color:var(--ink);box-shadow:none;font:28px/1 var(--text);padding:6px 12px;outline-offset:-4px}
@@ -246,8 +246,8 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
 .dp-button#dp-deal {font-size:clamp(16px,1.45vw,22px);padding:7px 9px;line-height:1}
 #den-purse:has(#dp-deal) p span {display:none}
 @supports (--engraved: 1) {
-  .edition-engraved .dp-board>svg g:first-child { stroke:var(--hand-ink); opacity:.7 }
-  .edition-engraved .dp-board>svg g:last-child { stroke:var(--print);stroke-width:.4 }
+  .edition-engraved .dp-board>svg>g:first-child { stroke:var(--hand-ink); opacity:.7 }
+  .edition-engraved .dp-board>svg>g:last-child { stroke:var(--print);stroke-width:.4 }
   .edition-engraved .dp-board .dp-scored {stroke:var(--rubric);stroke-width:1.3}
   .edition-engraved .dp-board {background:var(--leaf) var(--eg-paper);border:3px double var(--print);box-shadow:none}
   .edition-engraved .dp-board::before {display:none}
@@ -261,9 +261,9 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   .edition-engraved .dp-index nav.dp-offers a {background:var(--leaf);color:var(--print)}
   .edition-engraved .dp-index nav.dp-offers b,.edition-engraved .dp-index h3,.edition-engraved .dp-prize h3,.edition-engraved .dp-figures b {color:var(--rubric)}
   .edition-engraved .dp button.deep-main, .edition-engraved #dp-wager {background:var(--rubric);color:var(--leaf);border:3px double var(--leaf)}
-  .edition-engraved .dp-sheet {--cost:var(--rubric);--gain:#235f49;--ink:var(--print);--rule:var(--plate-edge)}
-  .edition-engraved .dp-trade>div:last-child,.edition-engraved .dp-win {color:var(--gain)}
-  .edition-engraved .dp .dp-sheet footer button.deep-main {background:var(--gain);color:var(--leaf);border:3px double var(--leaf)}
+  .edition-engraved .dp-slip {--cost:var(--rubric);--gain:#235f49;--ink:var(--print);--rule:var(--plate-edge)}
+  .edition-engraved .dp-trade>div:last-child {color:var(--gain)}
+  .edition-engraved .dp .dp-slip footer button.deep-main {background:var(--gain);color:var(--leaf);border:3px double var(--leaf)}
   .edition-engraved dialog.dp::backdrop {background:rgba(29,22,16,.58)}
   .edition-engraved .dp button:focus-visible,.edition-engraved .dp a:focus-visible,.edition-engraved .dp button:not(.dp-spot):hover,.edition-engraved .dp-button:hover,.edition-engraved .dp .dp-hand button.selected,.edition-engraved .dp-index nav a:hover {outline:2px solid var(--rubric)}
   .edition-engraved .dp .dp-hand button.selected {background:var(--plate-edge)}
@@ -386,4 +386,78 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
   .dp-table .dp-offer article>:is(h2,.dp-figures,.dp-progress,.dp-hand,.dp-note,#dp-forecast,.dp-actions) {order:-1}
   .dp-table .dp-offer article {font-size:16px}
   .dp-table .dp-offer .dp-board {max-width:41dvh}
+}
+
+/* The wager and the table it opens stay under the light of the Omen.
+   The press must leave these night inks intact in both editions. */
+@supports (--engraved: 1) {
+  dialog.dp.dp-night {
+    --ink:var(--print,var(--bone));--cost:var(--rubric,#ffab91);--gain:var(--pigment-green,#92e1b9);
+    --gold:var(--pigment-gold,var(--gilt));--rule:#87795f;--cut:var(--hand-ink,var(--vellum));
+    --omen-cut:var(--gold);--omen-dim-cut:var(--rule);
+    color-scheme:dark;color:var(--ink);background:var(--lacquer) var(--tex-lacquer);
+    border-color:var(--cut);box-shadow:0 0 0 2px #100f12,0 0 0 3px var(--rule)
+  }
+  dialog.dp.dp-night::backdrop {background:rgb(6 6 8 / .73)}
+  .dp-night .dp-wager,.dp-night .dp-wager h2,.dp-night .dp-win p,
+  .dp-night .dp-more button:not(.dp-spot),.dp-night .dp-insert button:not(.dp-spot),
+  .dp-night .dp-wager footer button:not(.deep-main) {color:var(--ink)}
+  .dp-night .dp-loss {color:var(--cost)}
+  .dp-night .dp-counts {position:relative;color:var(--cut)}
+  .dp-night .dp-counts b,.dp-night .dp-figures b {color:var(--gold)}
+  .dp-night .omen-seal {
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:16%;max-height:85%;
+    background:var(--leaf,var(--lacquer));pointer-events:none
+  }
+  .dp-night .omen-seal circle {fill:var(--leaf,var(--lacquer))}
+  .dp-night .dp-win {color:var(--gain)}
+  .dp-night .dp-required b,.dp-night .dp-more button:before {color:var(--gold)}
+  .dp-night .dp-win>svg,.dp-night .dp-prize>svg {filter:drop-shadow(0 0 1px var(--cut))}
+  .dp-night .dp-trials {color:var(--cut)}
+  .dp-night .dp-trials:hover {color:var(--gold)}
+  dialog.dp-night .dp-sheet footer button.deep-main,dialog.dp-night.dp-table button.deep-main {
+    background:var(--gold);color:#131315;border:3px double #131315;outline:1px solid var(--gold)
+  }
+  dialog.dp-night.dp :is(button:not(.dp-spot),summary,a):is(:hover,:focus-visible) {
+    outline:2px solid var(--gold);outline-offset:2px
+  }
+
+  .dp-night .dp-board {background:var(--mark,var(--lacquer));border:3px double var(--cut);box-shadow:none}
+  .dp-night .dp-board>svg>g:first-child {stroke:var(--cut);opacity:.65}
+  .dp-night .dp-board>svg>g:last-child {stroke:var(--ink);stroke-width:.42}
+  .dp-night .dp-board .dp-scored {stroke:var(--gold);stroke-width:1.25}
+  .dp-night .dp-board .dp-plate {color:var(--gold);opacity:.72}
+  .dp-night .dp-board .dp-clasp {fill:var(--rule)}
+  .dp-night .dp-spot i {background:#131315;color:var(--ink);border:1px solid var(--cut);box-shadow:none}
+  .dp-night .dp-spot i:not(:empty) {border-color:var(--gold);color:var(--gold);box-shadow:none}
+  .dp-night .dp-spot.sacred i {color:#131315;background:var(--gold);border-color:var(--gold)}
+  .dp-night .dp-spot.pale i {background:var(--ink);color:#131315}
+  .dp-night .dp-spot.thorn i {border-color:var(--gain);color:var(--gain)}
+  .dp-night .dp-altars .dp-spot i {border:2px solid var(--altar)}
+  .dp-night .dp-altars .dp-spot.sacred i {background:var(--altar)}
+  .dp-night .dp-spot.legal i {background:var(--gain);color:#131315}
+  .dp-night .dp-spot.legal {outline:2px solid var(--gain)}
+  .dp-night .dp-spot.selected,.dp-night button.dp-spot:is(:focus-visible,:hover) {outline-color:var(--gold)}
+  .dp-night .dp-ledger span {color:var(--cut)}
+  .dp-night .dp-ledger :is(.settled,.pending) {color:var(--gold)}
+  .dp-night .dp-ledger .settled i {background:var(--gold);color:#131315}
+
+  .dp-night.dp-table :is(h2,h3,p,summary,small,strong,footer span) {color:var(--ink)}
+  .dp-night.dp-table :is(.dp-figures,.dp-note,#dp-forecast,article>small,footer span) {color:var(--cut)}
+  .dp-night.dp-table :is(.dp-progress strong,.dp-status,.dp-prize h3) {color:var(--gold)}
+  .dp-night.dp-table :is(.dp-figures,details,.dp-prize) {border-color:var(--rule)}
+  .dp-night.dp-table .dp-prize {background:none}
+  .dp-night.dp-table button:not(.dp-spot,.deep-main) {
+    color:var(--ink);border-color:var(--rule);background:var(--leaf,var(--lacquer));box-shadow:none
+  }
+  .dp-night.dp-table .dp-hand button.selected {outline:2px solid var(--gold)}
+  .dp-night.dp-table :is(.dp-hand,.dp-spot) small {color:#131315;background:var(--gold)}
+  @media(max-width:720px) and (orientation:portrait) {
+    .dp-night .dp-counts>div:first-child {padding-block:4px 16px}
+    .dp-night .dp-counts>div+div {padding-block:16px 4px}
+    .dp-night .omen-seal {height:24px;width:31px}
+  }
+  @media(orientation:landscape) and (max-height:550px) {
+    .dp-night .omen-seal {display:none}
+  }
 }

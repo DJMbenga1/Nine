@@ -1,5 +1,6 @@
 import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
+import { omenSeal } from '../src/art/omen-night';
 import { wagerMarkup } from '../src/deeper';
 import type { GameState } from '../src/game/types';
 
@@ -52,6 +53,7 @@ it.each(ALL_DEPTH_IDS)('previews the actual opening and every win condition for 
   const original=structuredClone(g);
   const slip=wagerMarkup(g);
   expect(g).toEqual(original);
+  expect(slip).toContain(omenSeal(g.challenge.measure!.omens[0]));
   const opening=descend(g).descent!;
   const goal=remainingGoal(opening.depths!);
   expect(opening.actions).not.toBe(DEPTHS[id].actions);

@@ -1,4 +1,5 @@
 import { boardPlate, seatMark } from './art/depthBoards';
+import { omenSeal } from './art/omen-night';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { stoneSvg } from './art';
@@ -126,7 +127,7 @@ function open(content:string, kind='', locked=false) {
     host.onclose=()=>host?.remove();
   }
   host.className='dp '+kind;
-  host.setAttribute('aria-label',kind==='dp-table'?'Deeper Measure':'The Shopkeeper’s ledger');
+  host.setAttribute('aria-label',host.classList.contains('dp-table')?'Deeper Measure':'The Shopkeeper’s ledger');
   host.innerHTML=content+(document.querySelector('.dp-back')?'<a class="dp-trials" href="?showcase=all">← All trials</a>':'');
   host.oncancel=event=>{if(locked) event.preventDefault();};
   if (!host.open) host.showModal();
@@ -167,6 +168,7 @@ export function wagerMarkup(g:GameState) {
   // Preview the same opening the player would get, including modifiers to the action count.
   const opening=rules.descend(g).descent!;
   const goal=remainingGoal(opening.depths!);
+  const omen=g.challenge.measure?.omens[0];
   const choices=tablesFor(g,known).filter(other=>other!==id);
   const notes=[
     {id:'rules', label:'Rules', text:`<p>${t.rule}</p>
@@ -182,6 +184,7 @@ export function wagerMarkup(g:GameState) {
     <div class="dp-counts">
       <div><small>Target</small><b>${number(opening.target)}</b></div>
       <div><small>Actions</small><b>${opening.actions}</b></div>
+      ${omen?omenSeal(omen):''}
     </div>
     ${goal?`<p class="dp-required"><b>Also required</b> · ${goal}</p>`:''}
     <div class="dp-stakes">
@@ -278,7 +281,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     ${finished?'':progress(g)}
     <p>${t.rule}</p>${receiptLink(id,fresh)}
     ${width && !finished?'<small>Spare pocket · Choose a hand stone for one free exchange.</small>':''}
-    ${controls}</article></section>`,'dp-table',true);
+    ${controls}</article></section>`,'dp-table dp-night',true);
   const forecast=(e:Event)=>{
     const point=(e.target as Element).closest<HTMLElement>('[data-deep^="seat-"]');
     if (!point || finished) return;
@@ -357,7 +360,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
 function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
   const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) :
     `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.suppressionOfState(g).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
-  const host=open(content,kind==='deal'?'dp-paper':'');
+  const host=open(content,kind==='deal'?'dp-paper':kind==='wager'?'dp-night':'');
   if (kind==='wager') host.setAttribute('aria-labelledby','dp-wager-name');
   host.onclick=event=>{
     const button=(event.target as Element).closest<HTMLElement>('[data-deep]');
