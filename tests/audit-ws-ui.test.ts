@@ -154,6 +154,20 @@ describe('K205: a sold study keeps saying what was bought', () => {
     expect(after).not.toContain('Mastery V required');
   });
 
+  it('shows the full increase for an oversized Perfect Ring study before and after purchase', () => {
+    const game = studying(workshop(Array(42).fill('the-rosetta-stone')), { id: 'perfect-ring', type: 'study', sold: false });
+    game.mastery['perfect-ring'] = 3;
+    game.progress = progressOf(game);
+    game.progress.breakthroughs['perfect-ring'] = 1;
+    const card = (state: GameState) => ruleOf(detailFor(modelOf(state), { kind: 'mastery', offer: 0 }));
+    const before = card(game);
+    expect(before).toContain('+26388279066624000 → +35184372088832000');
+    expect(before).toContain('+8796093022208000 points per Perfect Ring award');
+    const bought = buyMastery(game, 0);
+    expect(bought.ok).toBe(true);
+    expect(card(bought.state)).toBe(before);
+  });
+
   it('draws an unsold study from the formation as it stands', () => {
     const base = workshop();
     const game = studying({ ...base, mastery: { ...base.mastery, linked: 2 } }, { id: 'linked', type: 'study', sold: false, at: { level: 1, tier: 0 } });

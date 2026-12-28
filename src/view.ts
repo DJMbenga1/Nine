@@ -139,7 +139,7 @@ import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch
 import type { NoteKind } from './art/notes';
 import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, formationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
@@ -7327,8 +7327,8 @@ function standingOf(model: Model, id: FormationId): Standing {
 
 /** A formation’s bonus at a level, including the unit for a Double Mill. */
 function bonusText(id: FormationId, level: number, rosetta: boolean | number = false): string {
-  const amount = formationBonus(id, level, rosetta);
-  const printed = amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
+  const amount = exactFormationBonus(id, level, rosetta);
+  const printed = amount < 0n ? `−${-amount}` : `+${amount}`;
   return id === 'double' ? `${printed} per line` : printed;
 }
 
@@ -7386,9 +7386,9 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
   const worth = ledgerBonus(id, now);
   const unit = id === 'double' ? 'per line' : id === 'perfect-ring' ? 'per ring'
     : id === 'reflection' ? 'per pair' : id === 'spectrum' ? 'per set' : 'per mill';
-  const amount = (value: number) => `+${value > 99999 ? formatPoints(value) : fullPoints(value)}`;
-  const current = formationBonus(id, now.level, now.rosetta);
-  const gain = formationBonus(id, now.level + 1, now.rosetta) - current;
+  const amount = (value: bigint) => `+${value > 99999n ? formatPoints(String(value)) : fullPoints(String(value))}`;
+  const current = exactFormationBonus(id, now.level, now.rosetta);
+  const gain = exactFormationBonus(id, now.level + 1, now.rosetta) - current;
   const factor = now.factor > 1 ? `<b class="factor">×${now.factor}</b>` : '';
   const collected = collectedThisMeasure(id, awards);
   const scored = now.completions === 1 ? 'Scored once' : `Scored ${now.completions} times`;
@@ -7401,7 +7401,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
     ? 'Form two mills directly opposite each other. Their colors can differ.'
     : LEDGER_RULES[id];
   if (id === 'double' && !now.forgotten) {
-    rule += ` Two lines add <strong>${amount(worth * 2)}</strong> before multipliers.`;
+    rule += ` Two lines add <strong>${amount(worth * 2n)}</strong> before multipliers.`;
   }
   return `<p class="worth${id === 'double' ? ' double-worth' : ''}${worth >= 10000 ? ' long-worth' : ''}">
       <b class="bonus">${amount(worth)}</b><span class="unit">${unit}</span>${now.suppressed ? '' : factor}
@@ -7417,7 +7417,7 @@ function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dich
     : FORMATION_DEFS[id].requirement;
   const board = BOARD_FORMATIONS.includes(id);
   const worth = ledgerBonus(id, now);
-  const printed = `${worth < 0 ? '−' : '+'}${Math.abs(worth)}`;
+  const printed = worth < 0n ? `−${-worth}` : `+${worth}`;
   const owned = bonusText(id, now.level, now.rosetta);
   const factor = now.suppressed ? 1 : now.factor;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
@@ -7480,8 +7480,8 @@ function foremostOf(model: Model): FormationId | null {
   return best;
 }
 
-function ledgerBonus(id: FormationId, now: Standing): number {
-  return now.forgotten ? 0 : formationBonus(id, now.effective, now.rosetta);
+function ledgerBonus(id: FormationId, now: Standing): bigint {
+  return now.forgotten ? 0n : exactFormationBonus(id, now.effective, now.rosetta);
 }
 
 /** Read down each page, then across. Multipliers are printed separately. */
@@ -7780,7 +7780,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
   const levels = STUDY_LEVELS[kind];
   const to = level + levels;
   const { from, to: after, factor } = studyBonuses(id, level, to, tier, rosetta);
-  const signedNum = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+  const signedNum = (n: bigint) => n < 0n ? `−${-n}` : `+${n}`;
   const kept = standardRetention(to) - standardRetention(level);
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
   const gain = { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` };

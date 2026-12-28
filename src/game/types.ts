@@ -1557,6 +1557,8 @@ export interface ActionScore {
   firstFigure?: { id: FormationId; extra: number };
   forge?: { stoneId: string; position: number; amount: number }[];
   mills: MillBreakdown[];
+  /** The Altar presents a single replay as its receipt. No direct mill was completed. */
+  altarReplay?: boolean;
   /** The three replays after Spectrum. They do not form new lines or earn practice. */
   principles?: MillBreakdown[];
   /** The Opposition replays the standing mill across the board, without completing it again. */

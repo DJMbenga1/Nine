@@ -55,7 +55,7 @@ import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Sett
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
 import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
-import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, formationBonus, formationLevels, hasEnhancement, isDirectFormation, targetForRound, useBalance } from './game/defs';
+import { AUSPICE_DEFS, BALANCE_PRESETS, BOARD_FORMATIONS, BREAKTHROUGHS, RELIC_DEFS, FORMATION_DEFS, STONE_DEFS, STUDY_LEVELS, actionsForRound, breakthroughFactor, emptyFormationLevels, enhancementsOf, exactFormationBonus, formationLevels, hasEnhancement, isDirectFormation, targetForRound, useBalance } from './game/defs';
 import { INSTRUMENT_DEFS, emptyInstrument, inkAhead } from './game/instruments';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { actionFormationName, EQUILIBRIUM_FACTOR } from './game/scoring';
@@ -3429,7 +3429,7 @@ async function playMastery(beat: MasteryBeat) {
   later(() => paint(), rises.size ? 2650 : 1450);
   if (rises.size) {
     const lines = [...rises].map(([id, rise]) => {
-      const bonus = `${signed(formationBonus(id, rise.from, rosetta))} → ${signed(formationBonus(id, rise.to, rosetta))}${id === 'double' ? ' per line' : ''}`;
+      const bonus = `${signed(exactFormationBonus(id, rise.from, rosetta))} → ${signed(exactFormationBonus(id, rise.to, rosetta))}${id === 'double' ? ' per line' : ''}`;
       const by = rise.relics.length ? ` · ${[...new Set(rise.relics)].map((relic) => RELIC_DEFS[relic].name).join(', ')}` : '';
       return `${FORMATION_DEFS[id].name} ${roman(rise.from)} → ${roman(rise.to)} · ${bonus}${by}`;
     });
@@ -3468,7 +3468,8 @@ function masteryLine(level: number | null, bonus: number | string, breakthrough:
   return parts.join(' · ');
 }
 
-function signed(amount: number | string): string {
+function signed(amount: number | string | bigint): string {
+  if (typeof amount === 'bigint') return amount < 0n ? `−${-amount}` : `+${amount}`;
   if (typeof amount === 'string') return (amount.startsWith('-') ? '−' : '+') + formatPoints(amount.replace(/^-/, ''));
   return amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
 }

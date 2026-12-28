@@ -1048,8 +1048,11 @@ export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
 // Keep the seeded Workshop pool in declaration order. The Ledger and Codex
 // present the same formations in ascending order of the printed point bonus.
-export function formationRows(points: (id: FormationId) => number = id => FORMATION_DEFS[id].base): FormationId[][] {
-  const ids = FORMATION_IDS.slice().sort((a, b) => points(a) - points(b) || FORMATION_DEFS[a].base - FORMATION_DEFS[b].base);
+export function formationRows(points: (id: FormationId) => number | bigint = id => FORMATION_DEFS[id].base): FormationId[][] {
+  const ids = FORMATION_IDS.slice().sort((a, b) => {
+    const x = points(a), y = points(b);
+    return x < y ? -1 : x > y ? 1 : FORMATION_DEFS[a].base - FORMATION_DEFS[b].base;
+  });
   return [ids.slice(0, 3), ids.slice(3, 6), ids.slice(6, 9)];
 }
 
@@ -1069,9 +1072,9 @@ export function formationBonus(id: FormationId, level: number, rosetta: boolean 
 export function exactFormationBonus(id: FormationId, level: number, rosetta: boolean | number = false): bigint {
   const def = FORMATION_DEFS[id];
   const steps = Math.max(0, Math.floor(level) - 1);
-  const bonus = def.base + steps * def.perLevel;
+  const bonus = BigInt(def.base) + BigInt(steps) * BigInt(def.perLevel);
   // The Corpus Hermeticum doubles a formation's bonus at every level. A penalty stays as it is.
-  return rosetta && bonus > 0 ? BigInt(bonus) << BigInt(rosetta) : BigInt(bonus);
+  return rosetta && bonus > 0n ? bonus << BigInt(rosetta) : bonus;
 }
 
 /** The board-wide formations: their bonus is a separate award, never a line's flat. */

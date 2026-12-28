@@ -3030,7 +3030,7 @@ export function altarTargets(state: GameState, handIndex: number): number[] {
   if (!stone) return [];
   const rules = suppressionOfState(state);
   const wild = isWildStone(stone, false, false, !rules.inscriptions) || temporaryWilds(state).includes(stone.id);
-  const scored = new Set(rules.once ? state.scoredLines : []);
+  const scored = new Set(rules.once ? [...state.scoredLines, ...(state.memory.replayedLines ?? [])] : []);
   const lines = standingColors(scoreQuery(state, state.board, 'place', null, state.hand, null));
   return lines
     .filter((line) => isOrdinaryColor(line.color) && (wild || stone.color === line.color) && !scored.has(line.millId))
@@ -3058,7 +3058,7 @@ export function previewAltar(state: GameState, handIndex: number, millId: number
   if (!altarTargets(state, handIndex).includes(millId)) return null;
   const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const query = offTheClock(scoreQuery(state, state.board, 'place', null, unplayed, null));
-  return evaluateTransition({ ...query, action: 'event', forced: [millId] });
+  return evaluateTransition({ ...query, action: 'event', altar: millId });
 }
 
 /**
@@ -3076,7 +3076,7 @@ export function sacrificeStone(state: GameState, handIndex: number, millId: numb
   const unplayed = state.hand.filter((_, index) => index !== handIndex);
   const used = { ...state, memory: useRelic(state.memory, 'the-sacrificial-altar') };
   return commit(used, state.board.slice(), hand, bag, discard, unplayed, { kind: 'altar', stoneId: stone.id, line: millId }, {
-    event: true, forced: [millId], cost: 0,
+    event: true, cost: 0,
   });
 }
 
@@ -3361,7 +3361,7 @@ function commit(
   const query = clock ? inked(state, plain) : plain;
   const ink = query === plain ? null : inkOn(state, plain.board);
   if (ink) motion = { ...motion, ink: { pos: ink.pos, color: ink.stone.color } };
-  const score = evaluateTransition({
+  const receipt = evaluateTransition({
     ...(clock ? query : offTheClock(query)),
     action,
     ...(motion.flying ? { flying: true } : {}),
@@ -3369,10 +3369,14 @@ function commit(
     ...(motion.engraving === 'reversal' ? { reversal: true } : {}),
     ...(options.whirlpool != null ? { whirlpool: options.whirlpool } : {}),
     ...(options.pyres ? { pyres: options.pyres.map(offer => offer.millId) } : {}),
+    ...(motion.kind === 'altar' ? { altar: motion.line } : {}),
     ...(options.forced ? { forced: options.forced } : {}),
     ...(options.convoy ? convoyQuery(query, options.convoy) : {}),
     ...(options.previous ? { previousCompleted: options.previous } : {}),
   });
+  // Keep the replay on the receipt for stone effects and presentation. Settlement
+  // rules that count newly scored mills must see no direct lines on an Altar event.
+  const score = receipt.altarReplay ? { ...receipt, mills: [] } : receipt;
   // No draw is eligible to be sacrificed. Replaying the action also recomputes
   // hand bonuses, payouts, growth, resonance and the verdict with the chosen stone gone.
   const pyres = options.pyres ?? [];
@@ -3562,7 +3566,7 @@ function commit(
   const boardBeforeUpgrades = next.board.map((entry) => (entry ? { ...entry } : null));
   if (ink) boardBeforeUpgrades[ink.pos] = ink.stone;
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
-  next = applyScore(next, score);
+  next = applyScore(next, receipt);
   if (relics.includes('the-ninth-lamp') && score.mills.length) {
     const counted = score.mills.length;
     next = { ...next, lampMills: (state.lampMills ?? 0) + counted, memory: { ...next.memory, lampMills: (next.memory.lampMills ?? 0) + counted } };
@@ -3615,7 +3619,7 @@ function commit(
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
   snapshot.board = boardBeforeUpgrades;
-  next = settleDepartures(next, score);
+  next = settleDepartures(next, receipt);
   // Wheels and the Tablet can displace a ghost before scoring, even on a free turn.
   if (motion.kind === 'wheel' || motion.kind === 'invert') {
     const displaced = state.board.flatMap((stone, pos) =>
@@ -3691,7 +3695,7 @@ function commit(
     state: finished.state,
     outcome: finished.outcome,
     ...(finished.replayed ? { replayed: true } : {}),
-    score,
+    score: receipt,
     snapshot,
     motion,
     refunded: settled.refunded,
@@ -3710,7 +3714,7 @@ function commit(
   };
   const price = relics.includes('moneylenders-stone') ? 3 : MALACHITE_PRICE;
   if (!finished.replayed && finished.outcome !== 'lose' && next.money >= price) {
-    const offer = malachiteOffer(next, score, result, price);
+    const offer = malachiteOffer(next, receipt, result, price);
     if (offer) result.investment = offer;
   }
   return result;
@@ -4134,8 +4138,8 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
     : { n: state.highestAction, exact: state.highestExact };
   const roundBest = state.roundBestExact ?? '0';
   const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
-  if (score.mills.length === 0) {
-    if (!discard && score.aftermath.amber.length) state = applyStoneGrowth(state, score);
+  if (score.altarReplay || score.mills.length === 0) {
+    if (!discard && (score.altarReplay || score.aftermath.amber.length)) state = applyStoneGrowth(state, score);
     // Points with no mill scored, such as The Broken Circle's: the score and the largest action rise,
     // and nothing else is counted.
     const loose = toBig(score.exact || score.points);
@@ -4868,7 +4872,7 @@ function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arriv
 function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly RelicId[]): RoundMemory {
   const after = score.aftermath;
   // What the relics remember: each field is written only when its relic answered the action.
-  const replays = replayedMills(score);
+  const replays = score.altarReplay ? score.mills : replayedMills(score);
   const kept: Partial<RoundMemory> = {
     ...(replays.length ? { replayedLines: [...new Set([...(memory.replayedLines ?? []), ...replays.map(m => m.millId)])] } : {}),
     ...(score.polymath ? { polymath: score.polymath } : {}),

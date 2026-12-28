@@ -24,7 +24,7 @@
  *
  * Everything here is pure: it reads a state and returns a new one.
  */
-import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, formationBonus, formationLevels, isDirectFormation, nextBreakthrough, type BreakthroughDef } from './defs';
+import { BREAKTHROUGHS, FORMATION_DEFS, FORMATION_IDS, breakthroughFactor, emptyFormationLevels, exactFormationBonus, formationLevels, isDirectFormation, nextBreakthrough, type BreakthroughDef } from './defs';
 import type { ActionScore, FormationId, FormationLevels, FormationProgress, GameState, MasteryGrant, PracticeGain, RelicId } from './types';
 
 export function emptyProgress(): FormationProgress {
@@ -83,8 +83,8 @@ export function breakthroughTier(state: Pick<GameState, 'progress' | 'mastery'>,
  * Includes the owned breakthrough, before situational multipliers, Omens and resonance. */
 export function studyBonuses(id: FormationId, level: number, nextLevel: number, tier: number, rosetta: boolean | number) {
   const factor = breakthroughFactor(tier);
-  const from = formationBonus(id, level, rosetta) * factor;
-  const to = formationBonus(id, nextLevel, rosetta) * factor;
+  const from = exactFormationBonus(id, level, rosetta) * BigInt(factor);
+  const to = exactFormationBonus(id, nextLevel, rosetta) * BigInt(factor);
   return { from, to, factor };
 }
 
@@ -109,7 +109,7 @@ export function breakthroughReady(state: Pick<GameState, 'progress' | 'mastery'>
 
 /** The formations an action completed, with the practice each earns. See the module's note. */
 export function completionsOf(score: ActionScore | null | undefined): { id: FormationId; count: number }[] {
-  if (!score) return [];
+  if (!score || score.altarReplay) return [];
   const counts = new Map<FormationId, number>();
   // Board formations earn practice through their award, even when they replace two Restorations.
   for (const mill of score.mills) {

@@ -185,7 +185,9 @@ export interface ScoreQuery {
   /** This Measure's Auspices that have not acted yet. */
   auspices?: readonly Auspice[];
 
-  /** Lines an event scores again, whatever stood before it: The Sacrificial Altar, The Smaragdine Tablet. */
+  /** The Altar replays one standing line without completing it. */
+  altar?: number;
+  /** The Tablet scores every line standing after the turn. */
   forced?: readonly number[];
   /** Stones that slid together in one action, each with where it left and arrived: The Procession. */
   convoy?: readonly { id: string; from: number; to: number }[];
@@ -518,12 +520,13 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const seatIds = formed.filter((id) => geometry.mills[id].some((pos) => !plain.board[pos]));
   const query: ScoreQuery = seatIds.length ? { ...plain, seats: seatIds } : plain;
   const previous = new Set(query.previousCompleted);
-  // An event scores the lines it names again, whether or not they stood before it.
-  const fresh = query.forced ? query.forced.filter((id) => formed.includes(id)) : formed.filter((id) => !previous.has(id));
+  const fresh = query.altar != null ? [] : query.forced
+    ? query.forced.filter(id => formed.includes(id))
+    : formed.filter(id => !previous.has(id));
   const already = new Set(query.scoredLines);
   // Lines allowed to score directly. The Broken Serpent keeps a line from scoring twice; The
   // The Narrow Door keeps only the strongest of several. The rest still stand on the board.
-  let eligible = rules.once ? fresh.filter((id) => !already.has(id)) : fresh;
+  let eligible = rules.once ? fresh.filter(id => !already.has(id) && !query.replayedLines?.includes(id)) : fresh;
   // Each Crooked Rule admits one more of the strongest crooked lines.
   let held: number[] = [];
   const crooked = eligible.filter((id) => isCrooked(geometry, id));
@@ -608,10 +611,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     };
   }
 
-  // An earned board award names every line the action completed: an action scores one formation.
-  // A replay of a standing line cannot complete a new board formation.
+  // Only newly completed lines can earn a board award. Once earned, it replaces the
+  // direct formation on every scoring line, including sides retained by the Tablet.
   const completedNow = query.forced ? eligible.filter(id => !previous.has(id)) : eligible;
-  const { awards: achievements, byLine } = boardAchievements(query, formed, geometry, rosetta, relics, completedNow);
+  const achievements = boardAchievements(query, formed, geometry, rosetta, relics, completedNow);
+  const boardFormation = achievements.at(0)?.id;
 
   // Assign each position before scoring. A newly completed line takes precedence
   // over standing support, with board order breaking ties between closing lines.
@@ -624,7 +628,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   }
   const plans = eligible.map(id => {
     const direct = classifyMill(id, double && !isCrooked(geometry, id), already.has(id), shape);
-    const formation = byLine.get(id) ?? direct.formation;
+    const formation = boardFormation ?? direct.formation;
     return { ...direct, formation, primary: slice(id), support: [] as ScoringSlice[] };
   });
   // Simultaneous lines all see the same set of winning formations.
@@ -660,10 +664,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     const color = lineColor(query, millId, geometry);
     if (!color) throw new Error(`Mill ${millId} was marked complete without a winning color.`);
     // A standing line played again by a relic has neither broken nor been restored.
-    const reformed = already.has(millId) && !(replay && previous.has(millId));
+    const reformed = already.has(millId) && !(replay && (query.altar != null || previous.has(millId)));
     const hits: EngravingHit[] = [];
     const { formation: direct, linked, joins, leaves } = plan ?? classifyMill(millId, false, reformed, shape);
-    const formation = byLine.get(millId) ?? direct;
+    // A passive replay of an older line keeps its own formation.
+    const formation = boardFormation && completedNow.includes(millId) ? boardFormation : direct;
     const doubleArm = formation === 'double';
     const isolated = (id: number) => !formed.some(other => other !== id && touch(id, other));
     const alone = isolated(millId);
@@ -947,6 +952,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...query, replay: true, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
     firstMillScored: true, finalAction: false, censer: 0, funeralUrn: 0, pyres: undefined,
   });
+  // The Altar is an explicit event. Its stones use the ordinary replay path even
+  // when an Omen prevents automatic retriggers. It never supplies a direct mill.
+  const altar = query.altar != null && formedSet.has(query.altar)
+    && !(rules.once && (already.has(query.altar) || query.replayedLines?.includes(query.altar)))
+    ? [replayMill(query.altar)] : [];
   if (canReplay && hasPrinciples && lastDirect && achievements.some(award => award.id === 'spectrum')) {
     // Rank each color by its last direct score, including the mill just made.
     // A tie goes to the lower line id, as it does for The Narrow Door.
@@ -1101,7 +1111,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   // A Double, retriggers and replays can all score that stone in one action.
   if (query.tithes && owns(query, 'tax-rebate')) {
     const paid = new Set<string>();
-    const parts = [...mills, ...principles, ...opposition, ...diptych].flatMap(mill => mill.parts);
+    const parts = [...mills, ...principles, ...opposition, ...diptych, ...altar].flatMap(mill => mill.parts);
     if (returning) parts.push(returning);
     for (const { stoneId, position } of parts) {
       const amount = query.tithes[stoneId] * relicCount(query, 'tax-rebate');
@@ -1268,7 +1278,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       // A supporting Ember is credited to the closing line on the receipt,
       // but its partners are on the line that supplied the stone.
       const millId = owner.get(position)?.id
-        ?? [...principles, ...opposition, ...diptych].find(m => geometry.mills[m.millId].includes(position))?.millId
+        ?? [...principles, ...opposition, ...diptych, ...altar].find(m => geometry.mills[m.millId].includes(position))?.millId
         ?? (returning?.stoneId === id ? resonance[0].millId : null);
       if (millId == null) continue;
       const peers = geometry.mills[millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
@@ -1276,7 +1286,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
   const nailing = copperNail(query, mills, geometry, rubyGains, relics);
-  const highlight = highlightLines(query, opposition.length ? [...mills, ...opposition] : mills, achievements, resonance, geometry);
+  const receiptMills = altar.length ? altar : mills;
+  const highlight = highlightLines(query, opposition.length ? [...receiptMills, ...opposition] : receiptMills, achievements, resonance, geometry);
   const instrument = instrumentPulse(query, eligible, formed, geometry, astrolabe.discovery);
 
   let exact = millExacts.reduce((sum, total) => sum + total, 0n);
@@ -1350,7 +1361,8 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(orchardPaid.size > (query.orchardPaid?.length ?? 0) ? { orchardPaid: [...orchardPaid] } : {}),
     ...(polymath ? { polymath: [...polymath] } : {}),
     ...(notched && notched.size > (query.notched?.length ?? 0) ? { notched: [...notched] } : {}),
-    mills,
+    mills: receiptMills,
+    ...(altar.length ? { altarReplay: true } : {}),
     ...(principles.length ? { principles } : {}),
     ...(opposition.length ? { opposition } : {}),
     ...(diptych.length ? { diptych } : {}),
@@ -1929,8 +1941,7 @@ function boardAchievements(
   // An action scores one formation: the first of Perfect Ring, Spectrum and Reflection it completes.
   // Every line it closed takes that name, so none adds a bonus of its own. A pattern passed over is
   // not marked as paid, and can still score when it is completed again.
-  const byLine = new Map<number, BoardAchievementId>();
-  if (!completedNow.length) return { awards, byLine };
+  if (!completedNow.length) return awards;
   const rules = sup(query);
   // A board formation's breakthrough multiplies its own award, after every other change to it.
   const award = (id: BoardAchievementId, base: bigint, extra: Partial<BoardAchievement>) => {
@@ -1942,8 +1953,7 @@ function boardAchievements(
       ...(factor > 1 && base !== 0n ? { breakthrough: factor, base: publish(base),
         ...(base > BigInt(Number.MAX_SAFE_INTEGER) ? { baseExact: String(base) } : {}) } : {}),
     });
-    for (const line of completedNow) byLine.set(line, id);
-    return { awards, byLine };
+    return awards;
   };
   const bonus = (id: BoardAchievementId) => {
     const points = bonusOf(query, id, rosetta);
@@ -1966,7 +1976,7 @@ function boardAchievements(
     if (crowned && points !== base) relics.add('crown-of-rings');
     return award('perfect-ring', points, { ring });
   }
-  if (rules.spectrum) return { awards, byLine };
+  if (rules.spectrum) return awards;
 
   const mills = spectrumSet(query, formed, geometry, completedNow);
   if (mills) return award('spectrum', bonus('spectrum'), { mills });
@@ -1975,7 +1985,7 @@ function boardAchievements(
   const reflected = reflectionPairs(query, formed, geometry, (a, b) =>
     (completedNow.includes(a) || completedNow.includes(b)) && !reflectionPaid(query, a, b) &&
     !closedRings.some(id => geometry.rings[id].includes(a) && geometry.rings[id].includes(b)))[0];
-  if (!reflected) return { awards, byLine };
+  if (!reflected) return awards;
   if (reflected.mixed) relics.add('the-dichroscope');
   return award('reflection', bonus('reflection'), { mills: reflected.mills, ...(reflected.mixed && { mixed: true }) });
 }
