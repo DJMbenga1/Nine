@@ -335,7 +335,7 @@ export function winReceipt(beats: readonly Beat[]) {
         const king = beat.stones.flatMap(stone => stone.sources)
           .filter(source => source.label === RELIC_DEFS['the-red-king'].name)
           .reduce((sum, gain) => sum + gain.amount, 0);
-        if (king) details.push(`Red King +${king} base`);
+        if (king) details.push(`Red King +${king} base value`);
         const ghosts = beat.stones.filter(s => s.temporary).length;
         const stones = beat.stones.length - ghosts;
         if (stones) details.push(stones === 1 ? '1 stone grew' : `${stones} stones grew`);

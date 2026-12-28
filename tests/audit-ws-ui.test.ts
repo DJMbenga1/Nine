@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELIC_DEFS, SERVICE_DEFS } from '../src/game/defs';
+import { BOARD_FORMATIONS, FORMATION_IDS, RELIC_DEFS, SERVICE_DEFS } from '../src/game/defs';
 import { allStones, buyMastery, buyService, createRun, restockShop, setTarget } from '../src/game/game';
 import { progressOf } from '../src/game/mastery';
 import type { GameState, RelicId, ServiceId, ShopMasteryOffer, Stone } from '../src/game/types';
@@ -152,6 +152,18 @@ describe('K205: a sold study keeps saying what was bought', () => {
     expect(ruleOf(after)).toBe(ruleOf(before));
     expect(after).not.toContain('Second Breakthrough');
     expect(after).not.toContain('Mastery V required');
+  });
+
+  it('shows retention for every formation and identifies what its Breakthrough multiplies', () => {
+    for (const id of FORMATION_IDS) {
+      const game = workshop();
+      game.mastery[id] = 3;
+      const offer = (type: 'study' | 'breakthrough') => ruleOf(detailFor(
+        modelOf(studying(game, { id, type, sold: false })), { kind: 'mastery', offer: 0 }));
+      expect(offer('study'), id).toContain('+5 percentage points of standard resonance retention');
+      expect(offer('breakthrough'), id).toContain(BOARD_FORMATIONS.includes(id)
+        ? 'Mill scores stay the same.' : 'stones and line bonus together.');
+    }
   });
 
   it('shows the full increase for an oversized Perfect Ring study before and after purchase', () => {

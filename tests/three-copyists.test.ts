@@ -249,7 +249,7 @@ describe('the best actions', () => {
     // A Perfect Ring lights its whole square.
     const { result } = playOut(DISPUTES.find(({ id }) => id === 'a4')!.set, line(ANSWERS.a4))!.steps[2];
     noteAction({ ...record, beats: reckon(result), board: result.snapshot!.board, total: result.score!.exact }, 'classic');
-    expect([...momentsOf(bestActions()[0]).find(({ title }) => title.startsWith('Perfect Ring b'))!.lit].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect([...momentsOf(bestActions()[0]).find(({ title }) => title === 'Perfect Ring award')!.lit].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('drops a damaged record and keeps the rest', () => {

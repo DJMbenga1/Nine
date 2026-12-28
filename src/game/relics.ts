@@ -1,5 +1,9 @@
 import type { NatureGift, Rarity, RelicId } from './types';
 
+export function ninthBellRule(count = 1): string {
+  return `Once a Measure, each direct mill on your last action scores ×${4n ** BigInt(count)}, including its line bonus. Board awards are unchanged.`;
+}
+
 export interface RelicDef {
   id: RelicId;
   name: string;
@@ -120,7 +124,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'amplifier',
     name: 'Kircher\'s Trumpet',
     rarity: 'rare',
-    effect: 'Retention gains +40%: 50% becomes 90%.',
+    effect: 'Add 40 percentage points to retention. For example, 50% becomes 90%.',
   },
   isolation: {
     id: 'isolation',
@@ -138,7 +142,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'ouroboric-echo',
     name: 'The Second Serpent',
     rarity: 'rare',
-    effect: 'Re-formed mills send resonance at 200% of their score.',
+    effect: 'Mills formed again send resonance at twice their score.',
   },
   'the-hermit': {
     id: 'the-hermit',
@@ -162,13 +166,13 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-ninth-bell',
     name: 'The Ninth Bell',
     rarity: 'rare',
-    effect: 'The direct mills of your last action in a Measure score ×4. Once a Measure.',
+    effect: ninthBellRule(),
   },
   'the-rosetta-stone': {
     id: 'the-rosetta-stone',
     name: 'The Corpus Hermeticum',
     rarity: 'rare',
-    effect: 'Every formation bonus is doubled, at every mastery level, Spectrum, Reflection and Perfect Ring included. A breakthrough multiplies the doubled bonus. Penalties and retention are unchanged.',
+    effect: 'Double every formation bonus before Breakthroughs, including board awards. Penalties and retention are unchanged.',
   },
   'the-second-draft': {
     id: 'the-second-draft',
@@ -180,7 +184,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'crown-of-rings',
     name: 'Crown of Rings',
     rarity: 'rare',
-    effect: 'Each Perfect Ring scores ×(1 + the number of different Perfect Rings this Measure, itself included): ×2 for the first, ×3 for the second.',
+    effect: 'Multiply each Perfect Ring award by 1 plus the number of rings scored this Measure, including this one. The first award scores ×2, the second ×3.',
   },
   'the-circlet': {
     id: 'the-circlet',
@@ -205,14 +209,14 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-opposition',
     name: 'The Opposition',
     rarity: 'uncommon',
-    effect: 'Form a new mill across the center from a standing mill of a different ordinary color. The standing mill scores again.',
+    effect: 'Form a new mill across the center from a standing mill of a different ordinary color. Replay the standing mill.',
   },
   'three-principles': {
     id: 'three-principles',
     name: 'The Three Principles',
     fullName: 'Paracelsus’s Three Principles',
     rarity: 'rare',
-    effect: 'When you complete a Spectrum, the highest-scoring mill of each ordinary color scores again.',
+    effect: 'When you score Spectrum, replay one standing mill of each ordinary color. Compare their last direct scores. The highest in each color wins.',
   },
   'threefold-pact': {
     id: 'threefold-pact',
@@ -236,7 +240,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-tripod',
     name: 'The Delphic Tripod',
     rarity: 'uncommon',
-    effect: 'Direct mills score ×3 while a Reflection stands, including the mill that makes it.',
+    effect: 'While a Reflection stands, direct mills score ×3, including the mill that forms it. The award is unchanged.',
   },
   equilibrium: {
     id: 'equilibrium',
@@ -351,7 +355,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'chromatic-bridge',
     name: 'The Painted Span',
     rarity: 'rare',
-    effect: 'Each ordinary color among standing mills adds +30% retention. With 2 or more colors, each scoring action also gains +30 points per color.',
+    effect: 'Each ordinary color among standing mills adds 30 percentage points to retention. With 2 or more colors, each scoring action also gains +30 points per color.',
   },
   'ancient-foundation': {
     id: 'ancient-foundation',
@@ -920,7 +924,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'sundial',
     name: 'Sundial',
     rarity: 'uncommon',
-    effect: 'Every 3 actions after your first mill each Measure, score that mill’s points again.',
+    effect: 'Every 3 actions after your first direct mill each Measure, copy its points. Its stones do not score again.',
   },
   'needle': {
     id: 'needle',
@@ -1119,7 +1123,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-sacrificial-altar',
     name: 'The Sacrificial Altar',
     rarity: 'rare',
-    effect: 'Once a Measure, give up a stone of a standing mill’s color to score that mill again at once, stones and all. It goes to the discard pile, but does not count as a discard.',
+    effect: 'Once a Measure, give up a stone from your hand to replay a standing mill of its color, stones and all. This earns no Restoration or practice. The stone goes to the discard pile but does not count as a discard.',
   },
   'the-unclosed-door': {
     id: 'the-unclosed-door',
@@ -1155,7 +1159,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-inverted-world',
     name: 'The Smaragdine Tablet',
     rarity: 'legendary',
-    effect: 'Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores again.',
+    effect: 'Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores directly. Only newly formed mills can earn a board award.',
   },
   'the-crooked-rule': {
     id: 'the-crooked-rule',
@@ -1345,7 +1349,7 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'the-silver-diptych',
     name: 'The Silver Diptych',
     rarity: 'uncommon',
-    effect: 'When you score a Reflection, the older of the two mills scores again.',
+    effect: 'When you score a Reflection, the older of the two mills scores again. This replay earns no practice.',
   },
   'the-dichroscope': {
     id: 'the-dichroscope',
@@ -1399,19 +1403,19 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     id: 'amber-resin',
     name: 'Fossil Resin',
     rarity: 'common',
-    effect: 'At the end of each completed Measure, the real stone that stood longest on its point permanently gains +10 base. Ties favor the lowest point number.',
+    effect: 'At the end of each completed Measure, the real stone that stood longest on its point permanently gains +10 base value. Ties favor the lowest point number.',
   },
   'the-peacocks-tail': {
     id: 'the-peacocks-tail',
     name: 'The Peacock\'s Tail',
     rarity: 'rare',
-    effect: 'Direct mills score ×3 while a red, a blue and a green mill stand together, including the mill that completes them.',
+    effect: 'While a red, a blue and a green mill stand together, direct mills score ×3, including the mill that forms the set. The Spectrum award is unchanged.',
   },
   'solomons-circle': {
     id: 'solomons-circle',
     name: 'Solomon\'s Circle',
     rarity: 'rare',
-    effect: 'Direct mills score ×4 while a Perfect Ring stands, including the mill that closes it.',
+    effect: 'While a Perfect Ring stands, direct mills score ×4, including the mill that closes it. The award is unchanged.',
   },
   'the-golden-chain': {
     id: 'the-golden-chain',

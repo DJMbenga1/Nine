@@ -67,7 +67,7 @@ export const STONE_DEFS: Record<StoneType, StoneDef> = {
   amethyst: {
     type: 'amethyst',
     name: 'Amethyst',
-    ability: 'Resonance passing through this stone gains +50% retention.',
+    ability: 'This stone adds 50 percentage points to the retention of resonance passing through it.',
     special: true,
   },
   onyx: {
@@ -593,7 +593,7 @@ export const AUSPICE_DEFS: Record<AuspiceKind, AuspiceDef> = {
     id: 'seed',
     name: 'Seed',
     effect: 'The first mill formed through this point while a stone stands on it gives that stone +15 base value. A ghost or a reflection is not a stone.',
-    short: '+15 base',
+    short: '+15 base value',
   },
   current: {
     id: 'current',
@@ -629,7 +629,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   royal: {
     id: 'royal',
     name: 'Royal',
-    effect: 'The stone here doubles its own points. At 60 base or more it triples them instead.',
+    effect: 'The stone here doubles its own points. At a base value of 60 or more it triples them instead.',
     price: 4,
   },
   prismatic: {
@@ -641,7 +641,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   infusion: {
     id: 'infusion',
     name: 'Infusion',
-    effect: 'The stone here gains +7 base when it scores directly, once even if shared. Both partners on each rebuilt line gain +7 base too.',
+    effect: 'The stone here gains +7 base value when it scores directly, once even if shared. When the mill forms again, both partners gain +7 base value too.',
     price: 5,
   },
   momentum: {
@@ -665,7 +665,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
   conductor: {
     id: 'conductor',
     name: 'Conductor',
-    effect: 'Resonance passing through this point gains +30% retention.',
+    effect: 'This point adds 30 percentage points to the retention of resonance passing through it.',
     price: 5,
   },
   'amplifying-seal': {
@@ -738,7 +738,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'forge',
     name: 'The Forge',
     price: ENGRAVING_PRICE,
-    effect: 'After a mill scores directly here, this stone permanently takes all but 1 base from each partner. Real stones only. Copies cannot transfer value. Forges share the proceeds.',
+    effect: 'After a mill scores directly here, this stone permanently takes all but 1 point of each partner’s base value. Real stones only. Copies cannot transfer value. Forges share the proceeds.',
   },
   spring: {
     id: 'spring',
@@ -756,13 +756,13 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'bell',
     name: 'The Bell',
     price: ENGRAVING_PRICE,
-    effect: 'A direct mill here sends its full score to every other standing mill, even on a repeat. Only the strongest resonance reaches each mill.',
+    effect: 'A mill formed here sends its full score to other standing mills, even when formed again. A direct mill cannot also receive resonance. Only the strongest resonance reaches each mill.',
   },
   doppelganger: {
     id: 'doppelganger',
     name: 'The Doppelgänger',
     price: 6,
-    effect: 'Choose a stone on the board before placing or sliding here. The arriving stone copies its color, base, nature and inscriptions until it leaves. The Forge cannot draw from a copy.',
+    effect: 'Choose a stone on the board before placing or sliding here. The arriving stone copies its color, base value, nature and inscriptions until it leaves. The Forge cannot draw from a copy.',
   },
   reversal: {
     id: 'reversal',
@@ -798,7 +798,7 @@ export const ENGRAVING_DEFS: Record<EngravingId, EngravingDef> = {
     id: 'orchard',
     name: 'The Orchard',
     price: ENGRAVING_PRICE,
-    effect: 'Each direct green mill here permanently gives its real stones +15 base. Earn $3 the first time a green mill scores here each Measure.',
+    effect: 'Each direct green mill here permanently gives its real stones +15 base value. Earn $3 the first time a green mill scores here each Measure.',
   },
   aqueduct: {
     id: 'aqueduct',
@@ -983,7 +983,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'restoration',
     name: 'Restoration',
     shout: 'RESTORATION',
-    requirement: 'Reform a scored line this Measure. A new board formation takes priority.',
+    requirement: 'Break a mill and form it again on a line that scored directly this Measure. A new board formation takes priority.',
     base: 15,
     perLevel: 40,
     practice: 4,
@@ -992,7 +992,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'double',
     name: 'Double Mill',
     shout: 'DOUBLE MILL',
-    requirement: 'Form two mills at once, at least one new this Measure. Count shared stones once. Each line earns the bonus unless the action scores a board formation.',
+    requirement: 'Form two mills at once. At least one line must be new this Measure. Count shared stones once. Each line earns the bonus unless the action scores a board formation.',
     base: 55,
     perLevel: 55,
     practice: 3,
@@ -1001,7 +1001,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'exchange',
     name: 'Exchange',
     shout: 'EXCHANGE',
-    requirement: 'Move a stone out of a standing mill to form a new mill somewhere else.',
+    requirement: 'Move a stone out of a standing mill to form a mill on a line that has yet to score directly this Measure.',
     base: 105,
     perLevel: 120,
     practice: 3,
@@ -1019,7 +1019,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'spectrum',
     name: 'Spectrum',
     shout: 'SPECTRUM',
-    requirement: 'Stand one red, one blue and one green mill. Score up to nine distinct stones. Each line counts toward one set per Measure.',
+    requirement: 'Have one standing mill of each ordinary color. Score up to nine distinct stones and one award per set. Each line can belong to one set per Measure.',
     base: 375,
     perLevel: 450,
     practice: 2,
@@ -1028,7 +1028,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'reflection',
     name: 'Reflection',
     shout: 'REFLECTION',
-    requirement: 'Stand two mills of one color opposite each other across the center. Score both lines once per pair each Measure.',
+    requirement: 'Form two mills of the same ordinary color opposite each other across the center. Score all six stones and one award per pair per Measure.',
     base: 300,
     perLevel: 450,
     practice: 3,
@@ -1037,7 +1037,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'perfect-ring',
     name: 'Perfect Ring',
     shout: 'PERFECT RING',
-    requirement: 'Complete all four sides of a ring to score all eight stones. This takes priority over every other formation.',
+    requirement: 'Complete all four sides of a ring. Score all eight stones and one award per ring per Measure. A new Perfect Ring takes priority over every other formation.',
     base: 1000,
     perLevel: 1000,
     practice: 1,

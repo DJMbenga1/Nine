@@ -117,6 +117,6 @@ describe('situational relics at the table', () => {
     const win = placeStone(setTarget(game, 1), 0, 2);
     expect(win.outcome).toBe('win');
     expect(relicForecast(win.score!, game).join()).toContain('+30');
-    expect(winReceipt(reckon(win)).details).toContain('Red King +60 base');
+    expect(winReceipt(reckon(win)).details).toContain('Red King +60 base value');
   });
 });

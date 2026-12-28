@@ -46,7 +46,7 @@ import { HIS_RELICS } from './game/relics';
 import * as lore from './lore';
 import { UNKNOWN } from './unlockView';
 import { LADDER, type Opened } from './game/unlocks';
-import { TERMS } from './terms';
+import { SCORING_GUIDE, TERMS } from './terms';
 import { readyCodexArt } from './art/codex/shelf';
 import type { CodexArtId } from './art/codex';
 import { bellFinds } from './fourthBell';
@@ -357,24 +357,39 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         {
           name: 'An action',
           art: plate('head-practice'),
-          rule: 'Place a stone on an empty point, slide one to a neighboring point, or discard one to draw another. Each costs one action.',
+          rule: 'Place a stone on an empty point, move a stone on the board, or discard one to draw another. Each normally costs one action.',
         },
         {
           name: 'A mill',
           art: () => formationSketch('restoration', 2),
-          rule: 'Line up three stones of one color to score a mill. Slide one out and back to score it again.',
+          rule: 'Line up three stones of one color to score a mill. Slide one out and back to score a Restoration.',
           margin: 'practice-mill',
+        },
+        {
+          name: 'Formations',
+          art: plate('head-formations'),
+          rule: SCORING_GUIDE.priority,
+        },
+        {
+          name: 'Mill multipliers',
+          art: () => formationSketch('reflection', 1),
+          rule: SCORING_GUIDE.example,
+        },
+        {
+          name: 'Mill replays',
+          art: plate('head-relics'),
+          rule: SCORING_GUIDE.replay,
         },
         {
           name: 'Resonance',
           art: plate('head-formations'),
-          rule: 'The first mill on a line each Measure sends resonance through standing mills that share its stones. The Bell sends the full score to every other standing mill, even on a repeat.',
+          rule: SCORING_GUIDE.resonance,
           margin: 'practice-resonance',
         },
         {
           name: 'The Workshop',
           art: plate('head-inscriptions'),
-          rule: 'Between Measures, buy stones and relics or study a formation. Inscriptions go on stones. Engravings stay on points.',
+          rule: 'Between Measures, buy stones and relics. Inscriptions go on stones. Engravings stay on points. You can buy one study or Breakthrough per visit, even if you restock.',
         },
       ],
     },

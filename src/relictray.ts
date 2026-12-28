@@ -171,8 +171,8 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   once('the-lodestone', 'Ready: trade the selected stone in hand for a stone on the board, for one action.');
   once('revolving-door', 'Ready to turn one ring for 1 action.');
   once('the-procession', 'Ready: slide two stones together along their line, for one action.');
-  once('the-sacrificial-altar', 'Ready: give up a stone of a standing mill\'s color to score that mill again.');
-  once('the-inverted-world', 'Ready: turn the board half a circle, for no action.');
+  once('the-sacrificial-altar', 'Ready · Give up a matching stone to replay a standing mill. No Restoration or practice.');
+  once('the-inverted-world', 'Ready · Turn the board half a circle for no action. Standing mills score directly.');
   once('the-open-book', 'Ready: put the next three stones in the order you choose.', 'Rearranged this Measure. The next three stones are still shown.');
   if (has('the-self-cutting-burin')) {
     marks['the-self-cutting-burin'] = !relicReady(state, 'the-self-cutting-burin')
@@ -356,7 +356,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     const lines = selected != null ? altarTargets(state, selected) : [];
     // The Broken Serpent and The Unchanging: a mill that has scored this Measure is not offered.
     const wanted = suppressionOfState(state).once ? 'a standing mill that has not scored this Measure' : 'a standing mill';
-    keys.push({ relic: 'the-sacrificial-altar', arg: 'mode', label: name('the-sacrificial-altar'), on: mode?.kind === 'altar', disabled: !lines.length, title: lines.length ? 'Give up the selected stone to score a standing mill of its color again.' : `Select a stone in hand that matches ${wanted}.` });
+    keys.push({ relic: 'the-sacrificial-altar', arg: 'mode', label: name('the-sacrificial-altar'), on: mode?.kind === 'altar', disabled: !lines.length, title: lines.length ? 'Give up the selected stone to replay a standing mill of its color.' : `Select a stone in hand that matches ${wanted}.` });
   }
   // A Phantom's ghost does not turn: a board that holds only ghosts has nothing to show turned.
   if (relicReady(state, 'the-inverted-world') && state.board.some((stone) => stone && !stone.spectral) && state.actions > 0) {
@@ -445,7 +445,7 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
       for (const target of marks) choices.push({ relic: 'the-black-key', arg: keyArg(target), label: keyLabel(target) });
       break;
     case 'altar': {
-      prompt = 'The Sacrificial Altar: choose the mill to score again.';
+      prompt = 'The Sacrificial Altar · Choose a standing mill to replay.';
       const geometry = playGeometry(state);
       for (const id of selected != null ? altarTargets(state, selected) : []) {
         const score = previewAltar(state, selected as number, id);

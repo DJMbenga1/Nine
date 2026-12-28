@@ -1,7 +1,7 @@
 import type { Finale } from './finale';
 import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
-import { relicNatureGift } from './game/relics';
+import { ninthBellRule, relicNatureGift } from './game/relics';
 import { contributions, oddities } from './keeperBook';
 import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
@@ -125,7 +125,7 @@ import { takeAhead } from './art/ahead';
 import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { openCodex } from './reader';
-import { TERMS } from './terms';
+import { SCORING_GUIDE, TERMS } from './terms';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
@@ -6212,11 +6212,11 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>Complete nine Measures to win an Attempt. In each Measure, form mills to reach the target score before you run out of actions.</p>
       <p>Spend an action to place a stone on an empty point, move a stone already on the board, or discard a stone from your hand and draw a replacement. Discarded stones go back into the bag when the Measure ends, and nothing can be discarded once the bag is empty. An action that cannot be made costs nothing.</p>
       ${slip('slip-mill')}${noted('practice-mill', `
-      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again, and it scores again. One action can form two mills at once. A shared stone scores once before any repeats.</p>`)}
-      <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back: the mill forms again and scores again.</figcaption></figure>
+      <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Break the mill and form it again this Measure to score a Restoration. One action can form two mills at once. A shared stone scores once before any repeats.</p>`)}
+      <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back to form a Restoration.</figcaption></figure>
       <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
-      <p>A mill formed on a line that has not yet scored this Measure sends resonance through the standing mills that share its stones. The Bell sends the full score to every other standing mill, even on a repeat. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
+      <p>${SCORING_GUIDE.resonance} When you form a mill through The Bell engraving, even on a line that scored before, it sends its full mill score to other standing mills eligible for resonance. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
       <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
       <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
@@ -6271,12 +6271,14 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>Each formation starts at mastery I. A formation earns one practice each time it scores. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
-      <p>Each action scores one formation, the highest it completes. A new Perfect Ring comes first, then Spectrum, then Reflection. The award pays once for the whole pattern. Any other line you close still scores its stones and sends resonance, but adds no formation bonus or practice. Every closing line uses the winning formation’s mastery for resonance. The award itself stays out of the pulse. Some relics make exceptions.</p>
+      <p>${SCORING_GUIDE.priority}</p>
+      <p>${SCORING_GUIDE.example}</p>
+      <p>${SCORING_GUIDE.replay}</p>
       <p>Count each stone once. A Simple Mill, Restoration or Exchange scores its three stones. A Linked Mill includes the first touching mill in board order, for five stones. A Double Mill normally scores five, Reflection six, Bridge seven, Perfect Ring eight and Spectrum up to nine. Empty seats add no stones.</p>
       <p>Close a ring with an Eternal anywhere on it and the other seven stones each score again once. Gold on an older side pays $1 each time it scores. Crown, Moonstone and Eclipse need a newly formed line through them. Resonance alone gives no extra stone scores.</p>
       ${noted('formations-breakthrough', `
-      <p>You can buy one study per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
-      <p>Without one of those three, check Double Mill, Restoration, Exchange, Bridge, Linked Mill and Simple Mill in that order. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
+      <p>You can buy one study or Breakthrough per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
+      <p>Without a board award, check the line formations in order. Double Mill comes first, then Restoration, Exchange, Bridge, Linked Mill and Simple Mill. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>To make an Exchange, slide a stone out of a standing mill to form a mill on a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
       <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
       <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
@@ -7053,7 +7055,7 @@ export function reckoningMarkup(record: Reckoned): string {
           ? `<small>${level}${fullPoints(String(beat.base))} ×${beat.breakthrough} breakthrough</small>`
           : beat.mastery == null ? '' : ` · Mastery ${roman(beat.mastery)}`;
         const relics = ENGRAVED && beat.relics.length ? `<small>${beat.relics.map(id => RELIC_DEFS[id].name).join(' · ')}</small>` : '';
-        rows.push(`<li class="r-plain"><span>${beat.name} bonus${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
+        rows.push(`<li class="r-plain"><span>${beat.name} award${shape}${math}${relics}</span>${figure(beat.points)}</li>`);
         break;
       }
       case 'resonance':
@@ -7459,8 +7461,7 @@ function ledgerEntry(model: Model, id: FormationId, index: number, foremost: boo
 function formationTip(model: Model, id: FormationId): string {
   const def = FORMATION_DEFS[id];
   const now = standingOf(model, id);
-  const board = BOARD_FORMATIONS.includes(id);
-  const retention = board ? '' : `, retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
+  const retention = `, standard retention ${standardRetention(now.level)}% → ${standardRetention(now.level + 1)}%`;
   const line = `<p>${roman(now.level + 1)}: ${bonusText(id, now.level, now.rosetta)} → <b class="inline">${bonusText(id, now.level + 1, now.rosetta)}</b>${retention}. ${now.need - now.practice} more practice.</p>`;
   const note = model.phase === 'playing' ? masteryNote(model.challenge.measure, now.level, now.factor) : null;
   return `<b>${def.name}</b><div class="meta">mastery ${roman(now.level)} · practice ${now.practice}/${now.need}</div>${line}${note ? `<p class="omen-note">${note}</p>` : ''}`;
@@ -7590,7 +7591,7 @@ function markRule(id: EngravingId, n: number): string {
   const effect = ENGRAVING_DEFS[id].effect;
   if (n < 2) return effect;
   switch (id) {
-    case 'royal': return `The stone here scores ×${2n ** BigInt(n)} its own points, or ×${3n ** BigInt(n)} at 60 base or more.`;
+    case 'royal': return `The stone here scores ×${2n ** BigInt(n)} its own points, or ×${3n ** BigInt(n)} at a base value of 60 or more.`;
     case 'gilded': return effect.replace('$2', '$' + 2*n);
     case 'empowered': return stackedPoints(effect, n);
     case 'infusion': return effect.replaceAll('+7', '+' + 7*n);
@@ -7629,7 +7630,8 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
       effect = effect.replace(/\+(\d+)/, (_, points) => '+' + Number(points) * n);
     }
     else if (id === 'the-lapidary') effect = effect.replace('+15', '+' + 15*n);
-    else if (['twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling',
+    else if (id === 'the-ninth-bell') effect = ninthBellRule(n);
+    else if (['the-tripod', 'twin-crown', 'ouroboros', 'opening-move', 'isolation', 'glass-house', 'the-keystone', 'the-changeling',
       'the-golden-chain', 'the-plumb-line', 'the-peacocks-tail', 'solomons-circle', 'the-tetraktys', 'the-drained-flask', 'the-lituus'].includes(id)) {
       effect = effect.replace(/×(\d+)/, (_, factor) => '×' + BigInt(factor) ** BigInt(n));
       if (id === 'the-keystone') effect = effect.replace('one level', n + ' levels');
@@ -7762,8 +7764,8 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
     const factor = breakthroughFactor(tier);
     const whole = next ? (next.factor === 2 ? 'twice' : next.factor === 3 ? 'three times' : 'four times') : '';
     const what = board
-      ? `Every ${def.name} award scores ${whole} its normal value.`
-      : `All ${def.name}${id === 'double' ? ' lines' : 's'} score ${whole} their normal direct value${id === 'double' ? ', each line once' : ''}.`;
+      ? `The ${def.name} award scores ${whole} its normal value. Mill scores stay the same.`
+      : `Each ${def.name}${id === 'double' ? ' line' : ''} scores ${whole} its normal value, stones and line bonus together.`;
     return {
       reveal: next?.tier === 3 ? 'legendary' : 'rare',
       art: ENGRAVED && next ? breakthroughArt(id, next, seed) : `<span class="page-scrap sealed">${formationSketch(id, seed)}${next ? breakthroughSeal(next.tier, true, seed) : ''}</span>`,
@@ -7771,7 +7773,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
         ? `<span class="study-card"><b class="study-head">${next.name}</b><span class="study-gain">×${factor} → ×${next.factor}</span><span class="study-line">${what}</span><span class="study-line quiet">Mastery ${roman(next.level)} required.</span></span>`
         : `<span class="study-card"><span class="study-line">All three breakthroughs bought.</span></span>`,
       price: next && level >= next.level ? next.price : null,
-      plate: { title: ENGRAVED && next ? next.name : 'Breakthrough', sub: 'multiplies a formation' },
+      plate: { title: ENGRAVED && next ? next.name : 'Breakthrough', sub: board ? 'multiplies the board award' : 'multiplies each mill' },
       variant: 'breakthrough',
       badge: ENGRAVED ? undefined : 'breakthrough',
       gain: next ? { head: next.name, figure: `×${factor} → ×${next.factor}` } : undefined,
@@ -7789,7 +7791,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
     : formationSketch(id, seed);
   return {
     art: `<span class="page-scrap">${sketch}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${!board && kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,

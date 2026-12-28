@@ -17,11 +17,19 @@ export interface TermGroup {
   terms: readonly Term[];
 }
 
+// The two editions use the same examples and scoring order.
+export const SCORING_GUIDE = {
+  priority: 'Each action scores one formation, the highest it completes. A new Perfect Ring comes first, then Spectrum, then Reflection. These board formations pay one board award for the whole pattern. It replaces the formation bonus on every line. Only the winning formation earns practice. Some relics make exceptions.',
+  example: 'Add the stones and line bonuses, then apply mill multipliers. Add the board award separately. Six 10-point stones in a Reflection give 60 points. With The Ninth Bell on your last action and mastery I, you score 60 × 4 + 300 = 540.',
+  resonance: 'A line’s first direct mill each Measure sends resonance through standing mills that share its stones. The winning formation’s mastery sets standard retention. The board award adds no resonance.',
+  replay: 'A mill replay scores the mill and its stones again without another board award, practice or resonance. The Sacrificial Altar replays a standing mill, so it earns no Restoration. The Smaragdine Tablet scores all standing mills directly after the turn. Only newly formed mills can earn a board award.',
+} as const;
+
 export const TERMS: readonly TermGroup[] = [
   {
     title: 'The Attempt',
     terms: [
-      { term: 'Attempt', means: 'One try at the nine Measures, from the first stone to the end of the Ninth, or to the Measure that fails.' },
+      { term: 'Attempt', means: 'One try at the nine Measures. A victory on the Ninth lets you continue Beyond the Ninth in the same Attempt.' },
       { term: 'Measure', means: 'One stage of an Attempt. Each Measure has a target and a number of actions.' },
       { term: 'Target', means: 'The minimum score needed to complete the Measure.' },
       { term: 'Complete', means: 'Reach the target score to earn the Measure’s reward. Spend it in the Workshop before the next Measure.' },
@@ -37,7 +45,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Bag', means: 'Where your stones wait to be drawn. Every Measure begins with all your stones in the bag, and between Measures every stone you own is in it.' },
       { term: 'Draw', means: 'Take the top stone of the bag into your hand. After each placement your hand is filled again from the bag.' },
       { term: 'Hand', means: 'The stones you have drawn and not yet placed or discarded.' },
-      { term: 'Discard pile', means: 'The stones you have discarded this Measure. They go back into the bag when the Measure ends.' },
+      { term: 'Discard pile', means: 'Stones you discard or give up at the Altar go here until the Measure ends. Only a discard triggers discard effects.' },
       { term: 'Burnt out', means: 'An Ember that has scored leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
       { term: 'Absorbed', means: 'Taken in by an Eclipse: the stone leaves the board and is out of play until the Measure ends. Then it goes back into the bag.' },
       { term: 'Shattered', means: 'An Unstable stone that scores is lost for the rest of the Attempt, including every inscription on it. All lines and repeats score first. Adjacent stones are safe.' },
@@ -54,7 +62,7 @@ export const TERMS: readonly TermGroup[] = [
   {
     title: 'Actions',
     terms: [
-      { term: 'Action', means: 'One placement, one move or one discard.' },
+      { term: 'Action', means: 'A placement, move or discard. Most cost one action. A free move leaves your actions unchanged.' },
       { term: 'Place', means: 'Put a stone from your hand on an empty point.' },
       { term: 'Move', means: 'Shift a stone that is already on the board. Slides, glides, swaps, jumps and crossings are all moves.' },
       { term: 'Slide', means: 'Move a stone along one groove to the neighboring point, which must be empty.' },
@@ -70,7 +78,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Groove', means: 'The cut that joins two neighboring points. Stones slide along grooves.' },
       { term: 'Neighboring points', means: 'Two points joined by one groove.' },
       { term: 'Line', means: 'Three points in a row along the grooves. A mill can form only on a line.' },
-      { term: 'Ring', means: 'One of the board\'s squares of points: the outer ring, the middle ring, the inner ring.' },
+      { term: 'Ring', means: 'A loop of four sides around the center. Each side is a line.' },
     ],
   },
   {
@@ -78,23 +86,26 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Mill', means: 'Three stones of one color on one line. A wild stone counts as any color, but three wild stones alone are not a mill.' },
       { term: 'Form', means: 'An action forms a mill when the mill was not on the board before the action.' },
-      { term: 'Direct mill', means: 'A mill you just formed. Stones on older lines can score as part of the formation without forming another direct mill.' },
+      { term: 'Direct mill', means: 'A mill that scores on its own line when you form it. The Smaragdine Tablet also scores standing mills directly. Older mills that supply stones or receive resonance are not extra direct mills.' },
       { term: 'Standing mill', means: 'A mill on the board right now, whenever it was formed.' },
-      { term: 'Break', means: 'A mill breaks when one of its three stones leaves the line.' },
-      { term: 'Form again', means: 'Form a mill on a line that has already scored this Measure.' },
-      { term: 'Scoring action', means: 'An action that forms at least one mill.' },
+      { term: 'Break', means: 'A mill breaks when its line no longer forms a mill.' },
+      { term: 'Form again', means: 'Form a mill on a line that scored directly earlier this Measure. This normally earns Restoration.' },
+      { term: 'Mill replay', means: 'Score a mill again, including its stones. A replay earns no practice, sends no resonance and adds no direct mill. Replaying a standing mill does not restore it.' },
+      { term: 'Scoring action', means: 'An action on which at least one direct mill scores. A mill that an Omen prevents from scoring still stands.' },
+      { term: 'Last action', means: 'A move, placement or discard that spends the last action in a Measure. A free move leaves it available. If the last action scores nothing, its bonuses do not move to an earlier action.' },
     ],
   },
   {
     title: 'Score',
     terms: [
-      { term: 'Base value', means: 'A stone\'s own worth. A new stone\'s is 10. A change to a base value lasts for the rest of the Attempt.' },
+      { term: 'Base value', means: 'A stone\'s own worth. A new stone normally starts at 10. A change to a base value lasts for the rest of the Attempt.' },
       { term: 'A stone\'s points', means: 'What one stone adds to its mill: its base value, and every bonus that names that stone.' },
       { term: '+N points', means: 'Added once, to the mill or the stone the rule names.' },
-      { term: '×N', means: 'Multiplies the whole mill\'s score, unless the rule says it multiplies one stone\'s points.' },
-      { term: 'Score again', means: 'A stone\'s points are counted once more. Eternal repeats every other stone in its formation. Ember, the Echo engraving and The Returning Note can also make a stone score again.' },
+      { term: 'Stone Score', means: 'The mill total shown beside a board award. It includes the points of the stones, other bonuses on that mill and its multipliers. The award appears separately.' },
+      { term: '×N', means: 'Multiply the named score by N. A stone multiplier applies to that stone alone. A mill multiplier applies to its stones and bonuses together. A board award has its own multipliers.' },
+      { term: 'Score again', means: 'A stone repeat counts that stone’s points again. A mill replay scores the line again. An effect that copies points alone does neither.' },
       { term: 'Resonance', means: 'When a mill forms on a line that has not yet scored this Measure, it sends resonance along the standing mills that share its stones. Each mill it reaches scores a share of the sender\'s score.' },
-      { term: 'Retention', means: 'The share of resonance that passes on from one mill to the next. It starts at 50% and rises 5% for each mastery level of the sender\'s formation above the first, up to 100%. Some relics, engravings and inscriptions raise it further.' },
+      { term: 'Retention', means: 'The share of resonance passed from one mill to the next. Standard retention starts at 50% and rises by 5 percentage points per mastery level above I of the sending formation, up to 100%. Other effects can raise it further.' },
     ],
   },
   {
@@ -103,7 +114,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Color', means: 'Red, blue, green or prismatic. Red, blue and green are the ordinary colors.' },
       { term: 'Wild', means: 'Counts as any one color in a mill. A prismatic stone is always wild.' },
       { term: 'Nature', means: 'What a stone is: Stone, Gold, Pearl, Ember and the rest of the Stones chapter. Every nature but Stone has an ability.' },
-      { term: 'Charge', means: 'What a Moonstone gathers from slides that form no mill, two at most. Its next direct mill spends them all.' },
+      { term: 'Charge', means: 'Each slide that forms no mill gives every Moonstone on the board one charge, up to two. A new mill through it spends them. Unused charges expire after the Measure.' },
       { term: 'Plain Stone', means: 'A stone whose nature is Stone.' },
       { term: 'Changing a nature', means: 'When a relic gives a stone a new nature, choose a plain Stone of an ordinary color. The Undertome also accepts prismatic Stones. A starting relic chooses automatically, favoring a color you have at least three of, then the lowest base value.' },
       { term: 'Rarity', means: 'Common, uncommon, rare or legendary. A stone\'s bezel and a relic\'s rim show it.' },
@@ -118,7 +129,7 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Auspice', means: 'A small gilt mark beside a point, drawn fresh each Measure. It acts once, for the first mill formed through its point that meets its condition, and is then used up.' },
       { term: 'Affliction', means: 'A mark laid on the board for one Measure: a sealed point, a cut groove, or a point with a condition. It is lifted when the Measure ends.' },
       { term: 'Seal', means: 'An Affliction that closes a point until a condition is met.' },
-      { term: 'Reflection', means: 'What a Looking Glass shows while no stone stands on it and its point is not sealed, closed or under Dormancy: the stone on the point opposite, in its color and base value. It forms mills as a stone does, but it is not a stone you own, nor a Phantom\'s ghost.' },
+      { term: 'Looking Glass reflection', means: 'An empty Looking Glass shows the stone opposite with its color and base value unless the point is sealed, closed or dormant. The image can form mills. It is neither a stone you own nor a Phantom’s ghost.' },
     ],
   },
   {
@@ -126,7 +137,7 @@ export const TERMS: readonly TermGroup[] = [
     terms: [
       { term: 'Relic', means: 'An object pinned to the rack beside the board. It acts for the rest of the Attempt.' },
       { term: 'Gain a relic', means: 'Start the Attempt with it, buy it in the Workshop, or be given it by another relic. Some relics change one of your stones when you gain them.' },
-      { term: 'Device', means: 'The instrument you choose with your board. It stands beside the board for the whole Attempt.' },
+      { term: 'Device', means: 'Choose one alongside your board. Its ability lasts for the Attempt.' },
     ],
   },
   {
@@ -138,22 +149,27 @@ export const TERMS: readonly TermGroup[] = [
       { term: 'Cull', means: 'Remove a stone from your bag for the rest of the Attempt, with everything cut into it.' },
       { term: 'Restock', means: 'Replace the four items for sale. Each visit starts with a free restock. Paid restocks normally cost $2, $4, $6 and so on. Extra free restocks from Shopkeeper’s Favor do not raise the price.' },
       { term: 'Study', means: 'A ware that raises one formation\'s mastery: a Standard Study by one level, an Advanced Study by three. You can buy one study or Breakthrough per visit, even if you restock.' },
-      { term: 'Breakthrough', means: 'A ware that multiplies one formation: ×2, then ×3, then ×4, each replacing the last. They come in order, at mastery III, V and VII.' },
+      { term: 'Breakthrough', means: 'A Workshop purchase that multiplies each mill of a line formation or the single award of a board formation. At mastery III, V and VII you can buy ×2, ×3 and ×4 in order. Each replaces the last.' },
     ],
   },
   {
     title: 'Formations',
     terms: [
-      { term: 'Formation', means: 'The pattern completed by a mill. Each distinct stone in the pattern scores once before repeats. Each action scores one formation, the highest it completes.' },
+      { term: 'Formation', means: 'A pattern you complete. Normally the highest formation scores, and each distinct stone in the pattern scores once before repeats.' },
+      { term: 'Line formation', means: 'Simple Mill, Linked Mill, Double Mill, Restoration, Exchange or Bridge. Each scoring mill gets its formation bonus before mill multipliers.' },
+      { term: 'Line bonus', means: 'Points added to a mill before its multipliers. A board award replaces the line formation bonus. Other bonuses, such as points from relics, can still apply.' },
+      { term: 'Board formation', means: 'Perfect Ring, Spectrum or Reflection, in that order of priority. The winning pattern earns one board award in place of all line formation bonuses.' },
+      { term: 'Board award', means: 'The bonus for a board formation. Its Breakthrough multiplies it once. Mill multipliers and resonance use the mill’s points without this award.' },
+      { term: 'Reflection', means: 'The board formation made by two mills of the same ordinary color opposite each other across the center. Each pair scores once per Measure. The Dichroscope allows different ordinary colors.' },
       { term: 'Mastery', means: 'A formation\'s level. It starts at I and has no highest level. Each level adds to the formation\'s bonus.' },
-      { term: 'Practice', means: 'Progress toward mastery. The formation an action scores earns one.' },
+      { term: 'Practice', means: 'Progress toward a formation’s next mastery level. Normally the winning formation earns one practice, even if several mills score.' },
       { term: 'Formation Ledger', means: 'The notebook beside the board that counts your formations and their mastery.' },
     ],
   },
   {
     title: 'Omens',
     terms: [
-      { term: 'Omen', means: 'A phenomenon that changes the rules for one Measure: a Lesser Omen on the Third, a Greater on the Sixth, the Final Omen on the Ninth.' },
+      { term: 'Omen', means: 'A rule change for one Measure. The Third has a Lesser Omen, the Sixth a Greater Omen and the Ninth a Final Omen. Omens also appear Beyond the Ninth.' },
       { term: 'Inactive', means: 'Switched off for the Omen\'s Measure. It works again, unchanged, when that Measure ends.' },
       { term: 'Overcome', means: 'Complete an Omen\'s Measure.' },
     ],
@@ -177,5 +193,9 @@ export const UNSAID: readonly { word: RegExp; say: string }[] = [
   { word: /\bcompleted (mill|line)s?\b|\bcomplete[sd]? (a |the |one |two |\w+ )?(new |ordinary )?(line|lines|mill|mills)\b|\bline completed\b/i, say: 'form a mill; a standing mill' },
   { word: /\brefunds?\b|\bgrants?\b/i, say: 'gain (an action), earn (money)' },
   { word: /\breceive \$|\brecover \$|\bdollars?\b/i, say: 'earn $N' },
+  { word: /\b(?:re-?roll(?:s|ed|ing)?)\b/i, say: 'restock' },
+  { word: /\b(?:re-formed|re-forming)\b/i, say: 'formed again' },
+  { word: /(?:\+\d+% retention|retention gains \+\d+%)/i, say: 'add percentage points to retention' },
+  { word: /\b\d+ base\b(?! value)/i, say: 'base value' },
   { word: /\bconnections?\b/i, say: 'groove' },
 ];

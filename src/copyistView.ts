@@ -470,7 +470,7 @@ export function momentsOf(record: BestAction): Moment[] {
     : beat.kind === 'formation' ? [...(beat.ring !== null && squares[beat.ring] ? squares[beat.ring] : beat.mills)]
     : beat.kind === 'instrument' ? [...beat.mills] : []).filter((id) => mills[id]);
   const at = (beat: Beat): number[] => [...new Set([...(beat.kind === 'mill' ? beat.touches.map((touch) => touch.position) : []), ...linesOf(beat).flatMap((id) => mills[id])])];
-  const title = (beat: Beat): string => beat.kind === 'mill' ? beat.name : beat.kind === 'formation' ? `${beat.name} bonus` : beat.kind === 'resonance' ? 'Resonance'
+  const title = (beat: Beat): string => beat.kind === 'mill' ? beat.name : beat.kind === 'formation' ? `${beat.name} award` : beat.kind === 'resonance' ? 'Resonance'
     : beat.kind === 'aftershock' ? 'The farthest line again' : 'label' in beat && typeof beat.label === 'string' ? beat.label : 'Bonus';
   return record.beats.filter((beat) => pointsOf(beat) !== 0n).map((beat) => ({
     title: title(beat), points: pointsOf(beat), lit: at(beat), lines: linesOf(beat),

@@ -98,8 +98,8 @@ export function relicForecast(score: ActionScore, game: GameState): string[] {
     const gains = score.rubyGains.filter(g => g.label === name);
     if (!gains.length) notes.push(`${name} · used with no gain`);
     else if (gains.length > 1 && gains.every(g => g.amount === gains[0].amount)) {
-      notes.push(`${name} · +${gains[0].amount} base each on ${gains.length} stones`);
-    } else notes.push(`${name} · ${gains.map(g => '+' + g.amount).join(' and ')} base`);
+      notes.push(`${name} · +${gains[0].amount} base value each on ${gains.length} stones`);
+    } else notes.push(`${name} · ${gains.map(g => '+' + g.amount).join(' and ')} base value`);
   }
   return notes;
 }

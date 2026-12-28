@@ -24,7 +24,7 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
     id: 'astrolabe',
     name: 'The Astrolabe',
     blurb: 'Discovery begets discovery.',
-    ability: 'Discovery starts at 0 each Measure. A new line scores your Discovery bonus, then raises it by 20. Repeating a line earns no bonus and lowers Discovery by 20, down to 0.',
+    ability: 'Discovery starts at 0 each Measure. The first direct mill on each line scores your Discovery bonus, then raises it by 20. Later direct mills on that line earn no bonus and lower Discovery by 20, down to 0.',
   },
   carillon: {
     id: 'carillon',

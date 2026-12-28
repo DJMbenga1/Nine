@@ -21,16 +21,16 @@ export const advice: Record<OmenId, string> = {
   waning: 'Look for flat bonuses on direct mills. Long chains lose more with every hop.',
   'pale-stone': 'Check the named nature before buying a stone. Its inscriptions can still help.',
   'dimmed-instrument': 'Build around your most valuable stones. Your device will sit this Measure out.',
-  'broken-serpent': 'A line can score directly only once. Build across it on a fresh line to send resonance back.',
+  'broken-serpent': 'A line can score once, directly or through the Altar. Build across it on a fresh line to send resonance back.',
   'great-silence': 'Resonance falls silent here. Put your largest bonuses on the three stones that close the line.',
   erasure: 'Shop for natures or engravings. Save the cost of another inscription until this passes.',
-  'closed-eye': 'Try to close two lines at once before spending a relic’s only activation on a small mill.',
+  'closed-eye': 'Form two mills at once so a relic can affect both on the one action it works.',
   'fixed-form': 'You cannot move stones. Leave a shared corner open until you have a pair on each side.',
   'false-geometry': 'Spend on stones or direct mill bonuses. Breakthroughs return next Measure.',
   unison: 'Use a shared point for a Double Mill. Opposite lines and three colors earn no extra award.',
   'broken-circle': 'Turn inward at an intersection. Finishing the ring earns only the lines themselves.',
-  division: 'Close lines on separate actions. A Double pays only its strongest line here.',
-  extinguished: 'Value the first strike. A high base or a flat bonus survives the loss of repeat hits.',
+  division: 'Form mills on separate actions. Only the strongest mill scores if you form two at once.',
+  extinguished: 'Choose a high base value or a flat bonus. Neither depends on a stone scoring again.',
   'black-sun': 'Check base values and inscriptions before buying. A rare nature gives no advantage here.',
   hollow: 'Relics go quiet. Spend on stones, studies or engravings that work without them.',
   unwritten: 'Build around your hand and relics. Do not count on a bonus from an engraved point.',
@@ -39,7 +39,7 @@ export const advice: Record<OmenId, string> = {
   'ninth-seal': 'Inspect which seals can open. Work toward one that frees more than one line.',
   unchanging: 'Place for fresh lines. A stone stays where it lands and a spent line cannot pay twice.',
   eclipse: 'Look for a bonus to the whole mill. Individual stone multipliers fall to ×1.',
-  dissonance: 'Favor flat points and direct mill multipliers. Neither a device nor a repeated hit can rescue a weak line.',
+  dissonance: 'Favor flat points and direct mill multipliers. Your device is inactive and stones cannot score again in a mill.',
   'alchemists-folly': 'Count each stone from ten. Seek a mill multiplier or a formation you have mastered.',
   afterimage: 'Work two opposite lines together. The second mill collects what the first one left.',
   'borrowed-shelf': 'Score an easy formation first, and ask for the relic that makes the next one easier.',
@@ -288,7 +288,7 @@ export function contributions(record: Reckoned) {
   for (const beat of record.beats) {
     const value = pointsOf(beat);
     if (!value) continue;
-    const name = beat.kind === 'mill' ? millHeading(beat) : beat.kind === 'formation' ? beat.name + ' bonus' : beat.kind === 'bonus' ? beat.label :
+    const name = beat.kind === 'mill' ? millHeading(beat) : beat.kind === 'formation' ? beat.name + ' award' : beat.kind === 'bonus' ? beat.label :
       beat.kind === 'resonance' ? 'Resonance' : beat.kind === 'instrument' ? beat.label :
       beat.kind === 'aftershock' ? 'Aftershock' : 'Other bonuses';
     sums.set(name, (sums.get(name) ?? 0n) + value);

@@ -265,7 +265,7 @@ describe('The Sacrificial Altar', () => {
     const { effect } = RELIC_DEFS['the-sacrificial-altar'];
     expect(effect).toContain('give up a stone');
     expect(effect).toContain('does not count as a discard');
-    expect(read('src/main.ts')).toContain("'The Sacrificial Altar · Gave up a stone to score the mill again'");
+    expect(read('src/main.ts')).toContain("'The Sacrificial Altar · Gave up a stone to replay the mill'");
     expect(read('docs/relics-180.md')).toContain(effect.replace('’', "'"));
   });
 });
