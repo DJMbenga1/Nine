@@ -19,7 +19,7 @@ it('offers exactly the thirteen cuts at $3, with no duplicate utility cuts', () 
 });
 
 it('pivots around an Emerald for one action and leaves the pivot in place', () => {
-  const state = createRun(7, { keepsakes: false });
+  const state = createRun(7, { keepsakes: false, challenges: false });
   state.board[0] = stone({ id: 'e', type: 'emerald' });
   state.board[1] = stone({ id: 'm', type: 'mercury' });
   state.board[6] = stone({ id: 'b' });
@@ -34,6 +34,8 @@ it('pivots around an Emerald for one action and leaves the pivot in place', () =
   expect(moveTargets(sleeping, 1)).not.toContain(7);
   sleeping.board[0]!.enhancements = ['hematite'];
   expect(moveTargets(sleeping, 1)).toContain(7);
+  const closed = editMeasure(sleeping, m => ({ ...m, unstable: [0], steps: 3 }));
+  expect(moveTargets(closed, 1)).not.toContain(7);
   expect(moveTargets(editMeasure(sleeping, m => ({ ...m, bound: [1] })), 1)).toEqual([]);
 });
 

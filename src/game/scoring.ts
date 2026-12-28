@@ -1,7 +1,7 @@
 import { INVENTORY_LIMIT, inventoryPower, limitGrowth, limitIncome } from './inventory';
 import { copies, isDirectFormation } from './defs';
 import { nextInt } from './rng';
-import { CLASSIC, completeMillIds, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
+import { CLASSIC, activeBoard, completeMillIds, touchesColor, oppositeMill, isCrooked, isOrdinaryColor, isWildStone, millsSharePosition, wildAtPoint, winningColor, withCrooked, type BoardGeometry } from './board';
 import { matchesHandColor, ORDINARY_COLORS, stainedWilds, tintBoard } from './color';
 import { LAMP_COUNT, RUNNING_CAP, censusBonus } from './relics';
 import { ENGRAVING_DEFS, RELIC_DEFS, AUSPICE_DEFS, AUSPICE_VALUES, DISCARD_VALUES, FORMATION_DEFS, PACT_FORMATIONS, STONE_DEFS, UNSTABLE_FACTOR, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, hasRelic, sharesInscription, standardRetention, stoneSignature, uniqueRelics } from './defs';
@@ -54,7 +54,7 @@ export interface ScoreChallenge {
   insulated?: readonly number[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
-  /** The Empty Seat requires an open point. */
+  /** Closed points have neither an active stone nor a usable vacancy. */
   closed?: readonly number[];
   /** Points and connections an Affliction marks while it lasts: The Ashen Coin. */
   marked?: { points: readonly number[]; edges: readonly (readonly [number, number])[] };
@@ -246,11 +246,19 @@ function sup(query: ScoreQuery): Suppression {
 export function effectiveQuery(query: ScoreQuery): ScoreQuery {
   const rules = query.challenge?.suppression;
   const stain = query.challenge?.stain;
-  if (!rules && !stain?.length) return query;
+  if (!rules && !stain?.length && !query.challenge?.closed?.length) return query;
   // Stained Glass tints the board that color is read from. Reading it twice changes nothing.
-  const natural = query.natural ?? query.board;
+  const original = query.natural ?? query.board;
+  const closed = query.challenge?.closed;
+  const natural = activeBoard(original, closed);
+  // Keep ownership intact, but exclude suspended stones from collection bonuses and shared growth.
+  let collection = query.collection;
+  if (collection && closed && natural !== original) {
+    collection = collection.filter(stone => !closed.some(pos => original[pos]?.id === stone.id));
+  }
   return {
     ...query,
+    collection,
     relics: rules?.relics ? [] : query.relics,
     relicCounts: rules?.relics ? undefined : query.relicCounts,
     engravings: rules?.engravings ? [] : query.engravings,
@@ -330,7 +338,7 @@ function stoneAt(query: ScoreQuery, position: number): Stone | null {
 /** An empty point. A reflection leaves its glass point empty, and a stone may still be placed there; a ghost holds its point. */
 function vacantAt(query: ScoreQuery, position: number): boolean {
   const stone = query.board[position];
-  return !stone || !!stone.reflection;
+  return (!stone || !!stone.reflection) && !query.challenge?.closed?.includes(position);
 }
 
 /**
@@ -1931,6 +1939,7 @@ function reflectionPairs(
     const first = lineColor(query, a, geometry);
     const second = lineColor(query, b, geometry);
     if (!isOrdinaryColor(first) || !isOrdinaryColor(second)) continue;
+    if (touchesColor(geometry, query.board, a, b, first) || touchesColor(geometry, query.board, b, a, second)) continue;
     if (first === second || owns(query, 'the-dichroscope')) {
       pairs.push({ mills: [a, b], mixed: first !== second });
     }
@@ -2063,7 +2072,7 @@ function highlightLines(
 
 function marksAt(query: ScoreQuery, position: number): readonly EngravingId[] {
   // Hematite wakes its stone only. The engraving underneath still sleeps.
-  return query.challenge?.dormant?.includes(position) ? [] : query.engravings?.[position] ?? [];
+  return query.challenge?.closed?.includes(position) || query.challenge?.dormant?.includes(position) ? [] : query.engravings?.[position] ?? [];
 }
 
 /** The engravings that act at a point. Dormancy silences them; they stay cut into the point. */
@@ -3584,7 +3593,7 @@ export function amberGrowth(query: ScoreQuery, ashes: readonly string[] = [], re
   const gains: RubyGain[] = [];
   for (let pos = 0; pos < query.board.length; pos++) {
     const stone = query.board[pos];
-    if (!stone || !cut(query, stone, 'amber') || dormantAt(query, pos)) continue;
+    if (!stone || query.challenge?.closed?.includes(pos) || !cut(query, stone, 'amber') || dormantAt(query, pos)) continue;
     if (ashes.includes(stone.id) || returned.includes(stone.id)) continue;
     gains.push({ stoneId: stone.id, amount: 2 * copies(enhancementsOf(stone), 'amber'), label: STONE_DEFS.amber.name });
   }

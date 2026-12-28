@@ -116,11 +116,11 @@ describe('The Smaragdine Tablet', () => {
     expect(invertWorld(cracked).ok).toBe(false);
   });
 
-  it('may still turn onto an unstable point a stone is holding open', () => {
-    const held = table([0, 4], { unstable: [4], steps: 3 });
-    expect(closedNow(held).size).toBe(0);
-    expect(previewInvert(held).reason).toBeNull();
-    expect(invertWorld(held).state.board[4]?.id).toBe('b0');
+  it.each([[0, 4], [4]])('cannot turn a stone off a closed occupied point (%i)', (...points) => {
+    const held = table(points, { unstable: [4], steps: 3 });
+    expect(closedNow(held).has(4)).toBe(true);
+    expect(previewInvert(held)).toMatchObject({ reason: 'closed', illegal: [4] });
+    expect(invertWorld(held).ok).toBe(false);
   });
 });
 

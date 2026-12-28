@@ -20,7 +20,6 @@ import {
   relicPrice,
   emptyFormationLevels,
   formationBonus,
-  formationRows,
   formationLevels,
 } from '../src/game/defs';
 import {
@@ -419,6 +418,27 @@ describe('Reflection', () => {
     expect(score(reds([0, 1, 2, 12, 13, 14, 22, 23, 16])).achievements).toEqual([]);
   });
 
+  it('scores a Linked Mill when a red file meets the new red side opposite a red mill', () => {
+    const start = table(allRed([0, 1, 2, 4, 5, 13, 21]), ['red'], {
+      patch: { relics: ['the-tripod', 'the-silver-diptych', 'the-memory-glass'] },
+    });
+    const result = placeStone(start, 0, 6);
+    expect(result.score).toEqual(previewPlace(start, 0, 6));
+    expect(result.score?.mills).toMatchObject([{ formation: 'linked', joins: [14] }]);
+    expect(result.score?.achievements).toEqual([]);
+    expect(result.score?.diptych).toBeUndefined();
+    expect(result.score?.relics).not.toContain('the-tripod');
+    expect(result.practice?.map(g => g.id)).toEqual(['linked']);
+    expect(result.state.roundFormationCounts).toMatchObject({ linked: 1, reflection: 0 });
+    expect(result.state.reflectionPairs).toBeUndefined();
+  });
+
+  it.each([9, 13])('checks the color of a single neighbor at %i on either side', pos => {
+    const query = { previousCompleted: [0] };
+    expect(score([...pair, [pos, red('extra')]], query).mills[0].formation).toBe('simple');
+    expect(score([...pair, [pos, blue('extra')]], query).mills[0].formation).toBe('reflection');
+  });
+
   it('uses the resolved color of wild mills, and excludes two colorless Trinities', () => {
     const wild = score([...reds([0, 1, 2, 4, 6]), [5, stone({ id: 'wild', color: 'prismatic' })]]);
     expect(wild.achievements[0]?.mills).toEqual([0, 2]);
@@ -458,7 +478,9 @@ describe('Reflection', () => {
 
   it('pays one of two opposite pairs completed together, and leaves the other to be completed again', () => {
     // Point 1 closes the outer north side and the north file opposite two standing mills.
-    const start = table(allRed([0, 2, 4, 5, 6, 9, 13, 17, 21]), ['red'], {
+    const start = table({
+      ...allRed([0, 2, 4, 6]), 5: 'prismatic', 9: 'blue', 13: 'blue', 17: 'blue', 21: 'blue',
+    }, ['prismatic'], {
       scoredLines: [2, 14], patch: { relics: ['the-silver-diptych', 'the-memory-glass'] },
     });
     const paid = placeStone(start, 0, 1);
@@ -546,10 +568,10 @@ describe('Reflection', () => {
   });
 
   it('pays no Restoration on an unrelated line that closes alongside a new Reflection', () => {
-    const paid = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0], scoredLines: [0, 2, 4] });
+    const paid = score([...pair, ...reds([16, 17, 18])], { previousCompleted: [0], scoredLines: [0, 2, 8] });
     expect(paid.mills).toMatchObject([
       { millId: 2, formation: 'reflection', total: 60 },
-      { millId: 4, formation: 'reflection', total: 30, reformed: true },
+      { millId: 8, formation: 'reflection', total: 30, reformed: true },
     ]);
     expect(paid.points).toBe(390);
     expect(completionsOf(paid)).toEqual([{ id: 'reflection', count: 1 }]);
@@ -560,8 +582,8 @@ describe('Reflection', () => {
     expect(replay.achievements).toEqual([]);
     const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], scoredLines: [0, 2] });
     expect(later.achievements).toEqual([]);
-    const newPair = score([...pair, ...reds([8, 9, 10, 12, 13, 14])], { previousCompleted: [0, 2, 4], scoredLines: [0, 2, 4] });
-    expect(newPair.achievements).toEqual([{ id: 'reflection', mills: [4, 6], points: 300 }]);
+    const newPair = score([...pair, ...reds([16, 17, 18, 20, 21, 22])], { previousCompleted: [0, 2, 8], scoredLines: [0, 2, 8] });
+    expect(newPair.achievements).toEqual([{ id: 'reflection', mills: [8, 10], points: 300 }]);
   });
 
   it('lets a new mill complete a Reflection opposite a previously restored mill', () => {
@@ -679,7 +701,7 @@ describe('Reflection', () => {
     const middle = state.board[1]!.id;
     state = moveStone(state, 1, 9).state;
     for (const pos of [3, 4, 5, 6, 7]) state = placeStone(state, 0, pos).state;
-    expect(state.reflectionAwarded).toBe(true);
+    expect(state.reflectionAwarded).toBe(false);
     expect(state.ringsAwarded[0]).toBe(false);
 
     const close = moveStone(state, 9, 1);
@@ -695,7 +717,7 @@ describe('Reflection', () => {
     expect(repeat.score?.achievements).toEqual([]);
     expect(repeat.score?.points).toBe(45);
     expect(repeat.practice?.map(g => g.id)).toEqual(['restoration']);
-    expect(repeat.state.roundFormationCounts).toMatchObject({ restoration: 1, 'perfect-ring': 1, reflection: 1 });
+    expect(repeat.state.roundFormationCounts).toMatchObject({ restoration: 1, 'perfect-ring': 1, reflection: 0 });
   });
 
   it('awards the ring once for two returning sides without also paying Reflection', () => {
@@ -875,16 +897,16 @@ describe('The Dichroscope', () => {
   });
 
   it('keeps the standing pair after the award and only spends the Tripod under The Closed Eye', () => {
-    const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 8: 'red', 9: 'red' }, ['blue', 'red'], {
+    const start = table({ ...allRed([0, 1, 2]), 4: 'blue', 5: 'blue', 16: 'red', 17: 'red' }, ['blue', 'red'], {
       scoredLines: [0], patch: { relics: [id, 'the-tripod'] },
     });
     const closed = editMeasure(start, m => ({ ...m, omens: ['closed-eye'] }));
     const underEye = placeStone(closed, 0, 6);
     expect(underEye.score?.points).toBe(60 * 3 + 300);
     expect(activeRelics(underEye.state)).toEqual([id]);
-    expect(placeStone(underEye.state, 1, 10).score?.mills[0].factor).toBe(1);
+    expect(placeStone(underEye.state, 1, 18).score?.mills[0].factor).toBe(1);
     const first = placeStone(start, 0, 6);
-    const later = placeStone(first.state, 1, 10);
+    const later = placeStone(first.state, 1, 18);
     expect(later.score?.achievements).toEqual([]);
     expect(later.state.formationCounts.reflection).toBe(1);
     expect(later.score?.mills[0].factor).toBe(3);
@@ -1062,7 +1084,9 @@ describe('a relic for each new formation', () => {
     expect(tripled(steady, 'The Delphic Tripod')).toEqual([{ label: 'The Delphic Tripod', factor: 3, relic: 'the-tripod' }]);
     expect(steady.points).toBe(180 + 300);
     const later = score([...pair, ...reds([8, 9, 10])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
-    expect(tripled(later, 'The Delphic Tripod')).toHaveLength(1);
+    expect(tripled(later, 'The Delphic Tripod')).toEqual([]);
+    const far = score([...pair, ...reds([16, 17, 18])], { previousCompleted: [0, 2], relics: ['the-tripod'], reflectionAwarded: true });
+    expect(tripled(far, 'The Delphic Tripod')).toHaveLength(1);
     expect(tripled(score(apart, { relics: ['the-tripod'], reflectionAwarded: true }), 'The Delphic Tripod')).toEqual([]);
     expect(tripled(score(pair, { relics: ['the-tripod'] }, ['hollow']), 'The Delphic Tripod')).toEqual([]);
   });
@@ -1208,12 +1232,12 @@ describe('the nine formations together', () => {
 });
 
 describe('Formation support', () => {
-  it('orders the Ledger by current bonuses without changing the Workshop pool', () => {
+  it('keeps upgraded formations in their starting Ledger slots without changing the Workshop pool', () => {
     const pool = FORMATION_IDS.slice();
     const bonus = (id: keyof typeof FORMATION_DEFS) => formationBonus(id, id === 'simple' ? 7 : id === 'linked' ? 3 : 1);
-    const order = formationRows(bonus).flat();
-    expect(order.map(bonus)).toEqual([15, 55, 105, 150, 150, 180, 300, 375, 1000]);
-    expect(order.slice(3, 5)).toEqual(['linked', 'bridge']);
+    const order = FORMATION_ROWS.flat();
+    expect(order.map(bonus)).toEqual([180, 15, 150, 55, 105, 150, 300, 375, 1000]);
+    expect(order.slice(0, 3)).toEqual(['simple', 'restoration', 'linked']);
     expect(FORMATION_IDS).toEqual(pool);
   });
 

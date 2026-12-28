@@ -5,7 +5,8 @@ import { isOrdinaryColor } from './game/color';
 import { INTRINSIC_IDS } from './game/intrinsic';
 import { wareAt } from './game/workshop';
 import { OMEN_DEFS } from './game/omens';
-import { AFFLICTION_DEFS, SEAL_DEFS } from './game/challenge';
+import { AFFLICTION_DEFS, SEAL_DEFS, inactivePoints } from './game/challenge';
+import { standingLineColors } from './game/game';
 import { isSecretOmen } from './game/ash';
 import {
   DEFAULT_BALANCE, balanceId, targetExactForRound, targetForRound,
@@ -388,6 +389,10 @@ function decodeAttempt(text: string | null): Attempt | null {
       && game.target < targetForRound(9)) {
       game.target = targetForRound(9);
       game.targetExact = targetExactForRound(9);
+    }
+    // Older saves kept occupied Instability points open until their stones moved.
+    if (game.phase === 'playing' && inactivePoints(measure).some(pos => game.board[pos])) {
+      game.completedMills = standingLineColors(game).map(line => line.millId);
     }
     return saved;
   } catch {

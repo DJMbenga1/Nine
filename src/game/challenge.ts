@@ -156,7 +156,7 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   unstable: {
     kind: 'unstable',
     name: 'Instability',
-    effect: 'Seals after every third action and opens again after the next three. If a stone stands here when it would seal, it waits until the stone leaves.',
+    effect: 'Alternates between three actions open and three closed. While closed, the point and its stone are inactive. The stone stays in place and cannot move, form mills or score.',
   },
   stained: {
     kind: 'stained',
@@ -774,7 +774,7 @@ function generate(
       if (!drawn.overlay) continue;
       const survey = surveyOverlay(geometry, drawn.overlay, sup);
       if (!acceptable(survey, severity)) continue;
-      // Check the worst phase too, with every unstable point vacant and closed.
+      // Check the worst phase too, with every unstable point closed.
       if (drawn.overlay.unstable.length) {
         const closed = { ...drawn.overlay, sealed: [...drawn.overlay.sealed, ...drawn.overlay.unstable], unstable: [] };
         if (!acceptable(surveyOverlay(geometry, closed, sup), severity)) continue;
@@ -915,7 +915,12 @@ export function instability(challenge: MeasureChallenge): { closed: boolean; lef
   return { closed: Math.floor(steps / 3) % 2 === 1, left: 3 - (steps % 3) };
 }
 
-/** Points that cannot be occupied right now. An occupied point is never closed under its stone. */
+/** Instability suspends occupied points too. The physical board keeps their stones until reopening. */
+export function inactivePoints(challenge: MeasureChallenge | null | undefined): readonly number[] {
+  return challenge?.unstable?.length && instability(challenge).closed ? challenge.unstable : [];
+}
+
+/** Points that cannot be used right now. */
 export function closedPoints(challenge: MeasureChallenge | null | undefined, board: readonly (Stone | null)[]): Set<number> {
   const closed = new Set<number>();
   if (!challenge) return closed;
@@ -923,16 +928,8 @@ export function closedPoints(challenge: MeasureChallenge | null | undefined, boa
   for (const pos of challenge.vanished) closed.add(pos);
   for (const seal of challenge.seals) if (!seal.open) closed.add(seal.pos);
   for (const pos of challenge.cracked) if (!board[pos]) closed.add(pos);
-  if (challenge.unstable.length && instability(challenge).closed) {
-    for (const pos of challenge.unstable) if (!board[pos]) closed.add(pos);
-  }
+  for (const pos of inactivePoints(challenge)) closed.add(pos);
   return closed;
-}
-
-/** Unstable points that would be sealed now but for the stone standing on them. */
-export function pendingPoints(challenge: MeasureChallenge, board: readonly (Stone | null)[]): number[] {
-  if (!challenge.unstable.length || !instability(challenge).closed) return [];
-  return challenge.unstable.filter((pos) => !!board[pos]);
 }
 
 export function isSevered(challenge: MeasureChallenge | null | undefined, a: number, b: number): boolean {

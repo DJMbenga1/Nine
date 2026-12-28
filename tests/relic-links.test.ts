@@ -21,6 +21,8 @@ const inspect = (game: GameState) => inspectionLinks(game, playGeometry(game), s
 describe('situational relics at the table', () => {
   it('forecasts Twin Crown on a Double Mill, and not on two lines that score a Reflection', () => {
     const game = table('twin-crown', [1, 2, 4, 5, 6, 7]);
+    game.hand[0].color = game.board[6]!.color = 'prismatic';
+    game.board[7]!.color = 'blue';
     const preview = previewPlace(game, 0, 0)!;
     expect(preview.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     expect(relicForecast(preview, game).join()).not.toContain('Twin Crown');
@@ -28,6 +30,14 @@ describe('situational relics at the table', () => {
     expect(relicForecast(previewPlace(game, 0, 0)!, game).join()).toContain('Twin Crown ×4');
     game.reflectionAwarded = false;
     expect(placeStone(game, 0, 0).score).toEqual(preview);
+  });
+
+  it('hides Reflection links for a matching neighbor while leaving Opposition alone', () => {
+    const game = table('the-dichroscope', [0, 1, 2, 9], [4, 5, 6]);
+    game.relics.push('the-opposition', 'the-tripod', 'the-silver-diptych');
+    expect(inspect(game).map(link => link.kind)).toEqual(['opposition']);
+    const shut = editMeasure(game, m => ({ ...m, unstable: [9], steps: 3 }));
+    expect(inspect(shut).map(link => link.kind)).toContain('tripod');
   });
 
   it('uses each board’s half turn, skipping self-opposite lines', () => {
@@ -80,7 +90,7 @@ describe('situational relics at the table', () => {
   });
 
   it('keeps the Diptych available for an unused pair after the first Reflection', () => {
-    const game = table('the-silver-diptych', [0, 1, 2, 4, 5, 8, 9, 10]);
+    const game = table('the-silver-diptych', [0, 1, 2, 4, 5], [8, 9, 10]);
     const held = placeStone(game, 0, 6).state;
     expect(inspect(held)).toMatchObject([{ kind: 'silver-diptych', from: [8, 9, 10], to: [12, 13, 14] }]);
   });

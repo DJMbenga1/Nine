@@ -89,6 +89,8 @@ describe('engraved score in the margin', () => {
     game.relics = [];
     game.board.fill(null);
     for (const pos of [1, 2, 4, 5, 6, 7]) game.board[pos] = stone({ id: 's' + pos });
+    game.hand[0].color = game.board[6]!.color = 'prismatic';
+    game.board[7]!.color = 'blue';
     game.completedMills = [2];
     game.scoredLines = [2];
     const played = placeStone(game, 0, 0);

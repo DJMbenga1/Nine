@@ -12,7 +12,6 @@ import {
   drawSchedule,
   instability,
   omensAt,
-  pendingPoints,
   prepareMeasure,
   sealFeasible,
   sealsOpenedBy,
@@ -631,7 +630,7 @@ describe('Afflictions', () => {
     expect(placementTargets(placed.state)).not.toContain(21);
   });
 
-  it('Instability: seals every third action, waits for an occupant, and opens again', () => {
+  it('Instability holds an occupant in place for all three closed actions', () => {
     let state = plainRun(1);
     state = editMeasure(state, (m) => ({ ...m, unstable: [5, 20] }));
     expect(instability(state.challenge.measure)).toEqual({ closed: false, left: 3 });
@@ -641,15 +640,17 @@ describe('Afflictions', () => {
     state = discardStone(state, 0).state;
     expect(instability(state.challenge.measure).closed).toBe(true);
     expect(placementTargets(state)).not.toContain(20);
-    expect(pendingPoints(state.challenge.measure, state.board)).toEqual([5]);
-    const moved = moveStone(state, 5, 4);
-    expect(moved.ok).toBe(true);
-    state = moved.state;
-    expect(placementTargets(state)).not.toContain(5);
-    state = discardStone(state, 0).state;
-    state = discardStone(state, 0).state;
+    const held = state.board[5]!;
+    for (let step = 3; step < 6; step++) {
+      expect(state.challenge.measure.steps).toBe(step);
+      expect(closedPoints(state.challenge.measure, state.board).has(5)).toBe(true);
+      expect(moveTargets(state, 5)).toEqual([]);
+      expect(moveStone(state, 5, 4).ok).toBe(false);
+      state = discardStone(state, 0).state;
+    }
     expect(instability(state.challenge.measure).closed).toBe(false);
-    expect(placementTargets(state)).toContain(5);
+    expect(state.board[5]).toEqual(held);
+    expect(moveStone(state, 5, 4).ok).toBe(true);
     expect(placementTargets(state)).toContain(20);
   });
 

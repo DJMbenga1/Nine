@@ -20,6 +20,15 @@ function play(points: number[], previousCompleted: number[], natures: Record<num
   });
 }
 
+// A blue side joins the red pair through two wild corners.
+function sharedReflection(natures: Record<number, IntrinsicId>, patch: Partial<ScoreQuery> = {}) {
+  const board = emptyBoard();
+  for (const p of [0, 1, 2, 4, 5, 6, 7]) board[p] = stone({
+    id: String(p), intrinsic: natures[p] ?? 'stone', color: p === 7 ? 'blue' : p === 0 || p === 6 ? 'prismatic' : 'red',
+  });
+  return play([], [2], {}, { board, ...patch });
+}
+
 function counts(score: ActionScore, points: number[]) {
   const parts = score.mills.flatMap(m => m.parts);
   return points.map(pos => parts.filter(p => p.position === pos).length);
@@ -62,7 +71,7 @@ describe('formation stones', () => {
   });
 
   it('gives neither line a Double Mill relic when the action scores a Reflection', () => {
-    const result = play([0, 1, 2, 4, 5, 6, 7], [2], {}, { relics: ['twin-crown', 'crossroads'] });
+    const result = sharedReflection({}, { relics: ['twin-crown', 'crossroads'] });
     expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     // The second line scores its own stones, the shared corner once between them.
     expect(result.mills.map(m => m.joins)).toEqual([[2], undefined]);
@@ -189,7 +198,7 @@ describe('formation stones', () => {
   });
 
   it('repeats a shared corner credited to Reflection without repeating its unrelated stones', () => {
-    const result = play([0, 1, 2, 4, 5, 6, 7], [2], { 7: 'eternal' });
+    const result = sharedReflection({ 7: 'eternal' });
     expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     expect(counts(result, [0, 6, 7])).toEqual([2, 2, 1]);
     expect(counts(result, [1, 2, 4, 5])).toEqual([1, 1, 1, 1]);
@@ -197,7 +206,7 @@ describe('formation stones', () => {
 
   it.each([0, 6])('a shared Eternal at %i reaches the Reflection and the second line once per target', pos => {
     const points = [0, 1, 2, 4, 5, 6, 7];
-    const result = play(points, [2], { [pos]: 'eternal' });
+    const result = sharedReflection({ [pos]: 'eternal' });
     expect(result.mills.map(m => m.formation)).toEqual(['reflection', 'reflection']);
     expect(counts(result, points)).toEqual(points.map(p => p === pos ? 1 : 2));
   });

@@ -149,7 +149,7 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
     if (lock) marks.push(lockMark(lock.color, x, y, pos));
     if (measure.alternating?.includes(pos)) marks.push(alternationMark(x, y, measure.steps, pos));
     if (phase && measure.unstable.includes(pos)) {
-      marks.push(afflictionMark('unstable', x, y, { closed: phase.closed && !occupied, pending: phase.closed && occupied }, pos));
+      marks.push(afflictionMark('unstable', x, y, { closed: phase.closed }, pos));
       marks.push(`<text class="aff-count" x="${(x + 4.7).toFixed(2)}" y="${(y - 3.4).toFixed(2)}">${phase.left}</text>`);
     }
     if (marks.length) {
@@ -181,9 +181,8 @@ export function layerKey(measure: MeasureChallenge | null, board: readonly (Ston
     (measure.locked ?? []).map((point) => `${point.pos}${point.color}`).join('.'),
     (measure.discord ?? []).map(([a, b]) => `${a}-${b}`).join('.'),
     (measure.alternating ?? []).join('.'),
-    // Only fracture and instability marks change when a stone moves over them.
+    // Only fracture marks change when a stone moves over them.
     measure.fracture.map(pos => board[pos] ? 1 : 0).join(''),
-    measure.unstable.map(pos => board[pos] ? 1 : 0).join(''),
   ].join('|');
 }
 

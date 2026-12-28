@@ -4,6 +4,7 @@ import { closedPoints } from '../src/game/challenge';
 import { BALANCE, relicPrice, ENGRAVING_DEFS, PRICES } from '../src/game/defs';
 import {
   allStones,
+  playGeometry,
   buyEngraving,
   buyMastery,
   buyRelic,
@@ -192,13 +193,16 @@ function attempt(board: BoardId, instrument: InstrumentId, seed: number, challen
     }
     state = result.state;
     actions += 1;
-    // Nothing ever stands on a point that is closed under it, and the collection is whole.
+    // Instability alone can close under a stone. No closed point supports a mill.
     const measure = measureOf(state);
     if (measure) {
       const closed = closedPoints(measure, state.board);
       for (const pos of [...measure.sealed, ...measure.vanished]) if (state.board[pos]) violations.push(`stone on sealed point ${pos} at ${state.round}`);
       for (const seal of measure.seals) if (!seal.open && state.board[seal.pos]) violations.push(`stone on closed Seal ${seal.pos} at ${state.round}`);
-      for (const pos of closed) if (state.board[pos]) violations.push(`stone on closed point ${pos} at ${state.round}`);
+      for (const pos of closed) {
+        if (state.board[pos] && !measure.unstable.includes(pos)) violations.push(`stone on closed point ${pos} at ${state.round}`);
+        if (state.completedMills.some(id => playGeometry(state).mills[id].includes(pos))) violations.push(`mill on closed point ${pos} at ${state.round}`);
+      }
     }
     if (allStones(state).length !== stones) violations.push(`stones ${allStones(state).length} of ${stones} at ${state.round}`);
   }

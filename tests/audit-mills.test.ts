@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { boardOf, emptyBoard, emptyEngravings } from '../src/game/board';
 import {
   allStones,
+  altarTargets,
+  copySources,
   closedNow,
   createRun,
   discardStone,
@@ -65,6 +67,68 @@ function expectRecorded(state: GameState) {
 }
 
 const millIds = (score: { mills: { millId: number }[] } | null | undefined) => score?.mills.map((mill) => mill.millId) ?? [];
+
+describe('an occupied point under Instability', () => {
+  it('suspends standing lines, copies and growth, then restores them without scoring', () => {
+    let state = grantEngraving(lay({
+      board: { 0: 'red', 1: 'red', 2: 'red' }, hand: ['red', 'green'],
+      relics: ['the-doppelganger', 'the-sacrificial-altar', 'the-empty-seat'],
+    }), 5, 'looking-glass');
+    state.board[1]!.type = 'amber';
+    state.board[1]!.enhancements = ['hematite'];
+    state = measure(state, { unstable: [1], steps: 2 });
+    expect(reflectionsOn(state, state.board)).toHaveLength(1);
+    state = discardStone(state, 1).state;
+    const held = state.board[1]!;
+    const tenure = state.memory.tenure[1];
+    expect(held.baseValue).toBe(12);
+    for (let step = 3; step < 6; step++) {
+      expect(measureOf(state)?.steps).toBe(step);
+      expect(state.completedMills).toEqual([]);
+      expectRecorded(state);
+      expect(altarTargets(state, 0)).toEqual([]);
+      expect(copySources(state)).not.toContain(1);
+      expect(reflectionsOn(state, state.board)).toEqual([]);
+      state = discardStone(state, 1).state;
+    }
+    expect(state.board[1]).toEqual(held);
+    expect(state.memory.tenure[1]).toBe(tenure);
+    expect(state.completedMills).toEqual([0]);
+    expectRecorded(state);
+    expect(altarTargets(state, 0)).toEqual([0]);
+    expect(reflectionsOn(state, state.board)).toHaveLength(1);
+    const next = place(state, 'green', 20);
+    expect(next.score?.points).toBe(0);
+    expect(next.state.board[1]!.baseValue).toBe(14);
+  });
+
+  it('excludes the closed stone from neighbor, board and collection bonuses', () => {
+    const state = lay({
+      board: { 0: 'red', 1: 'red', 9: 'blue' }, hand: ['red'],
+      relics: ['mortar', 'counterweight', 'the-taken-men'],
+    });
+    state.board[9]!.baseValue = 100;
+    const closed = measure(state, { unstable: [9], steps: 3 });
+    const open = measure(closed, { steps: 6 });
+    expect(previewPlace(closed, 0, 2)?.points).toBe(30 + 40);
+    expect(previewPlace(open, 0, 2)?.points).toBe(30 + 60 + 180 + 200);
+    expect(allStones(closed)).toEqual(allStones(open));
+  });
+
+  it('cannot finish a line through a closed stone, even with The Empty Seat', () => {
+    let state = measure(lay({
+      board: { 0: 'red', 1: 'red' }, hand: ['red', 'green'], relics: ['the-empty-seat'],
+    }), { unstable: [1], steps: 3 });
+    const preview = previewPlace(state, 0, 2);
+    const played = place(state, 'red', 2);
+    expect(played.score).toEqual(preview);
+    expect(played.score?.points).toBe(0);
+    expect(played.state.completedMills).toEqual([]);
+    state = discardStone(discardStone(played.state, 0).state, 0).state;
+    expect(state.completedMills).toEqual([0]);
+    expect(state.scoredLines).toEqual([]);
+  });
+});
 
 describe('a Looking Glass on a closed point', () => {
   // Classic board: point 1 is opposite 5, and line 0 is [0, 1, 2].

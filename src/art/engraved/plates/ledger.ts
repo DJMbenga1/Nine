@@ -256,7 +256,6 @@ const leafOn = (x: number, y: number, w: number, h: number, seed: string) => loo
 const svgOf = (className: string, body: string) => plate(SW, SH, body, { className, preserve: 'none' });
 
 let ledgerDrawn = '';
-let ledgerOrder = '';
 
 /** On a narrow page each entry takes its own illustration from the folded plate. */
 export function egLedgerSketch(id: FormationId, index: number): string {
@@ -267,15 +266,10 @@ export function egLedgerSketch(id: FormationId, index: number): string {
 }
 
 /** The leaf under the Formation Ledger: a plate folded in three, opened out over plate II. */
-export function egLedgerLeaf(pages = FORMATION_ROWS): string {
-  const order = pages.flat().join(',');
-  if (ledgerDrawn && ledgerOrder === order) return ledgerDrawn;
-  // The leaf with the formations in their usual order may come drawn ahead (src/art/drawer.ts).
-  const ahead = order === FORMATION_ROWS.flat().join(',') ? leafAhead('ledger') : null;
-  if (ahead) {
-    ledgerOrder = order;
-    return (ledgerDrawn = ahead);
-  }
+export function egLedgerLeaf(): string {
+  if (ledgerDrawn) return ledgerDrawn;
+  const ahead = leafAhead('ledger');
+  if (ahead) return (ledgerDrawn = ahead);
   const r = rand(hash('pw-ledger'));
   const { leaf: L, cols, colW, rows, cell, key } = LEDGER;
   const page = L.w / 3;
@@ -295,7 +289,7 @@ export function egLedgerLeaf(pages = FORMATION_ROWS): string {
   out += lines(`M${cols[0]} 39H${right}`, 0.8, PRINT) + lines(`M${cols[0]} 41H${right}`, 0.3, PRINT);
   // The figures, three to a page, each numbered in its cell's corner; a fine rule between one and the next.
   let n = 0;
-  pages.forEach((row, p) => {
+  FORMATION_ROWS.forEach((row, p) => {
     row.forEach((id, i) => {
       n += 1;
       const x = cols[p] + cell.dx;
@@ -315,7 +309,6 @@ export function egLedgerLeaf(pages = FORMATION_ROWS): string {
   // At the head of the second page, the geometer's sign.
   out += dividers(L.x + page * 1.5, 60.5, sub(r));
   const note = marginNote('~~A week.~~ A winter, on the Bridge.', cols[0], 277.5, rand(hash('pw-ledger-note')), { size: 7, rotate: -1 });
-  ledgerOrder = order;
   ledgerDrawn = svgOf('ledger-plate', `<g color="${PRINT}">${out}</g>${note}`);
   return ledgerDrawn;
 }

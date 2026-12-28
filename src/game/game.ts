@@ -1,9 +1,10 @@
 import { inventoryPower, limitInventory, limitIncome } from './inventory';
-import { RING_DIRECTION, areAdjacent, boardOf, canHostEngraving, carryGrooves, turnedRings, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
+import { RING_DIRECTION, activeBoard, areAdjacent, boardOf, canHostEngraving, carryGrooves, turnedRings, oppositeOf, emptyBoard, emptyEngravings, inversionOf, oppositeMill, isOrdinaryColor, isWildStone, type BoardGeometry } from './board';
 import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
   closedPoints,
+  inactivePoints,
   isBound,
   isSevered,
   omenMarked,
@@ -464,7 +465,7 @@ export function handSize(state: GameState): number {
   return handLimits(rackNow(state), suppressionOfState(state)).capacity;
 }
 
-/** Points that cannot be occupied right now. */
+/** Points that cannot be used right now. */
 export function closedNow(state: GameState): Set<number> {
   return closedPoints(measureOf(state), state.board);
 }
@@ -496,7 +497,7 @@ export function entryContext(state: GameState, board: readonly (Stone | null)[] 
   const rules = suppressionOfState(state);
   return {
     measure: measureOf(state),
-    board,
+    board: activeBoard(board, inactivePoints(measureOf(state))),
     engravings: rules.engravings ? undefined : state.engravings,
     wildIds: grantedWilds(state),
     wildColor: veilOf(state),
@@ -506,7 +507,7 @@ export function entryContext(state: GameState, board: readonly (Stone | null)[] 
 
 function activeCut(state: GameState, pos: number, id: EngravingId): boolean {
   return !!state.engravings[pos]?.includes(id) && !suppressionOfState(state).engravings &&
-    !measureOf(state)?.dormant.includes(pos);
+    !measureOf(state)?.dormant.includes(pos) && !inactivePoints(measureOf(state)).includes(pos);
 }
 
 // The Closed Eye spends the trigger without taking away a placement already earned.
@@ -531,7 +532,7 @@ function hub(state: GameState, from: number, to: number) {
 
 export function copySources(state: GameState): number[] {
   if (state.phase !== 'playing' || (!relicReady(state, 'the-doppelganger') && !state.engravings.some((_, pos) => activeCut(state, pos, 'doppelganger')))) return [];
-  return state.board.flatMap((stone, pos) => stone && !stone.spectral ? [pos] : []);
+  return activeBoard(state.board, inactivePoints(measureOf(state))).flatMap((stone, pos) => stone && !stone.spectral ? [pos] : []);
 }
 
 export function chooseCopy(state: GameState, pos: number | undefined): GameState {
@@ -545,7 +546,7 @@ function arrival(state: GameState, stone: Stone, pos: number): Stone {
   if (stone.spectral || state.board[pos]?.id === stone.id) return stone;
   const original = unmask(stone);
   const from = state.memory.copyFrom;
-  if (from == null || from === pos) return original;
+  if (from == null || from === pos || inactivePoints(measureOf(state)).includes(from)) return original;
   const placed = !state.board[pos] && state.hand.some(item => item.id === stone.id);
   const mask = !activeCut(state, pos, 'doppelganger');
   if (mask && !(placed && relicReady(state, 'the-doppelganger'))) return original;
@@ -707,7 +708,7 @@ function pivots(state: GameState, from: number): number[] {
   const targets = new Set<number>();
   for (const via of geometry.neighbors[from]) {
     const pivot = state.board[via];
-    if (!pivot || !hasEnhancement(pivot, 'emerald') || isSevered(measure, from, via)) continue;
+    if (!pivot || inactivePoints(measure).includes(via) || !hasEnhancement(pivot, 'emerald') || isSevered(measure, from, via)) continue;
     if (!hasEnhancement(pivot, 'hematite') && (measure?.dormant.includes(via)
         || (suppressionFor(measure).inscriptions && !activeCut(state, via, 'sanctuary')))) continue;
     for (const to of geometry.neighbors[via]) {
@@ -724,7 +725,7 @@ function passage(state: GameState, from: number, to: number): RelicId | null {
   if (relics.includes('secret-passage') && opposite(state, from, to)) return 'secret-passage';
   if (relics.includes('springboard') && geometry.millsAt[from].some(id => {
     const [a, middle, b] = geometry.mills[id];
-    return !!state.board[middle] && ((a === from && b === to) || (b === from && a === to))
+    return !!state.board[middle] && !inactivePoints(measureOf(state)).includes(middle) && ((a === from && b === to) || (b === from && a === to))
       && !isSevered(measureOf(state), from, middle) && !isSevered(measureOf(state), middle, to);
   })) return 'springboard';
   return copies(relics, 'ferryman') > (state.memory.crossingSpentUses ?? Number(!!state.memory.crossingSpent)) ? 'ferryman' : null;
@@ -736,9 +737,11 @@ function passage(state: GameState, from: number, to: number): RelicId | null {
 export function wormholeOf(state: Pick<GameState, 'wormholes' | 'engravings' | 'challenge'>, pos: number): number | null {
   const measure = state.challenge?.measure;
   if (!state.wormholes?.length || suppressionFor(measure ?? null).engravings || measure?.dormant.includes(pos)) return null;
+  const inactive = inactivePoints(measure);
+  if (inactive.includes(pos)) return null;
   for (const [a, b] of state.wormholes) {
     const other = a === pos ? b : b === pos ? a : null;
-    if (other == null || measure?.dormant.includes(other)) continue;
+    if (other == null || measure?.dormant.includes(other) || inactive.includes(other)) continue;
     if (state.engravings[pos]?.includes('wormhole') && state.engravings[other]?.includes('wormhole')) return other;
   }
   return null;
@@ -771,7 +774,7 @@ export function reflectionsOn(
     if (!marks.includes('looking-glass') || board[pos] || closed.has(pos) || dormant.includes(pos)) return;
     const from = opposite[pos];
     const source = from == null || from === pos ? null : board[from];
-    if (!source || source.spectral) return;
+    if (!source || source.spectral || closed.has(from)) return;
     shown.push({
       pos,
       from,
@@ -782,7 +785,7 @@ export function reflectionsOn(
 }
 
 /** The board as the scorer reads it: each Looking Glass shows its reflection. */
-function withReflections(state: GameState, board: readonly (Stone | null)[]): (Stone | null)[] {
+export function withReflections(state: GameState, board: readonly (Stone | null)[]): (Stone | null)[] {
   const shown = reflectionsOn(state, board);
   if (!shown.length) return board as (Stone | null)[];
   const next = board.slice();
@@ -793,7 +796,7 @@ function withReflections(state: GameState, board: readonly (Stone | null)[]): (S
 // Movement abilities answer at the point the stone leaves, before any new face is borrowed.
 function activeNature(state: GameState, pos: number, nature: 'trickster' | 'phantom' | 'void' | 'geode'): boolean {
   const stone = state.board[pos];
-  if (!stone || intrinsicOf(stone) !== nature) return false;
+  if (!stone || inactivePoints(measureOf(state)).includes(pos) || intrinsicOf(stone) !== nature) return false;
   if (hasEnhancement(stone, 'hematite')) return true;
   if (measureOf(state)?.dormant.includes(pos)) return false;
   const rules = suppressionOfState(state);
@@ -893,7 +896,7 @@ export function moveReach(state: GameState, from: number): number[] {
   if (state.phase !== 'playing') return [];
   if (from < 0 || from >= state.board.length || !state.board[from]) return [];
   const measure = measureOf(state);
-  if (suppressionFor(measure).fixed || isBound(measure, from)) return [];
+  if (moveBlock(state, from)) return [];
   const closed = closedNow(state);
   const stone = state.board[from]!;
   if (stone.spectral) return [];
@@ -936,7 +939,7 @@ export function moveRefusals(state: GameState, from: number): { pos: number; tex
 /** A Void glides; with The Wanderer's Staff every stone does. Silenced natures and relics do not. */
 export function canGlide(state: GameState, from: number): boolean {
   const stone = state.board[from];
-  if (!stone) return false;
+  if (!stone || inactivePoints(measureOf(state)).includes(from)) return false;
   if (!suppressionOfState(state).relics && hasRelic(rackNow(state), 'traveler')) return true;
   return activeNature(state, from, 'void');
 }
@@ -970,8 +973,9 @@ export function glides(state: GameState, from: number): number[] {
 }
 
 /** Why a stone cannot move, for the board's explanations. Null when it can. */
-export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | null {
+export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | 'sealed' | null {
   const measure = measureOf(state);
+  if (inactivePoints(measure).includes(from)) return 'sealed';
   if (suppressionFor(measure).fixed) return 'fixed';
   if (isBound(measure, from)) return 'bound';
   return null;
@@ -1421,7 +1425,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     next.memory = useRelic(next.memory, 'three-pockets');
     outcome.relics.push('three-pockets');
   }
-  next.memory = bumpTenure({ ...next.memory, actionNumber: (state.memory.actionNumber ?? 0) + 1 }, state.board, null);
+  next.memory = bumpTenure(state, { ...next.memory, actionNumber: (state.memory.actionNumber ?? 0) + 1 }, state.board, null);
   const measure = measureOf(state);
   if (measure) {
     const settled = settleMeasure(measure, playGeometry(state), next.board, null);
@@ -2200,6 +2204,7 @@ export function editMeasure(state: GameState, edit: (measure: MeasureChallenge) 
   if (!measure) return state;
   const next = { ...state, challenge: { ...state.challenge, measure: edit(measure) } };
   if (next.phase !== 'playing') return next;
+  if (closureShifted(measure, next.challenge.measure, next.board)) next.completedMills = standing(next, next.board);
   return conclude(next).state;
 }
 
@@ -3112,7 +3117,7 @@ export function previewInvert(state: GameState): InversionPreview {
   if (bound.length) return refuse('bound', bound);
   // As the board stands now: a stone cannot keep a point open for itself by arriving on it.
   const closed = closedNow(state);
-  const shut = moving.map((pos) => map[pos]).filter((to) => closed.has(to));
+  const shut = [...closed].filter(pos => moving.includes(pos) || moving.includes(map[pos]));
   if (shut.length) return refuse('closed', shut);
   const colors = moving.map((pos) => map[pos]).filter((to) => {
     const vacated = board.slice();
@@ -3654,10 +3659,10 @@ function commit(
     });
     next = { ...next, memory: { ...next.memory, tenure } };
   } else if (motion.wheel && options.convoy) {
-    const memory = bumpTenure(next.memory, next.board, null);
+    const memory = bumpTenure(state, next.memory, next.board, null);
     for (const { to } of options.convoy) if (next.board[to]) memory.tenure[to] = 1;
     next = { ...next, memory };
-  } else if (clock) next = { ...next, memory: bumpTenure(next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
+  } else if (clock) next = { ...next, memory: bumpTenure(state, next.memory, next.board, arrived, motion.from, motion.partnerFrom) };
   else if (motion.kind === 'place' && motion.compass && arrived != null) {
     // A free placement starts a stay just as a free slide does, without aging the rest of the board.
     const tenure = next.memory.tenure.slice();
@@ -3905,8 +3910,9 @@ function offersAfter(before: GameState, state: GameState, score: ActionScore, ac
   const rules = suppressionOfState(state);
   if (relicReady(state, 'the-self-cutting-burin') && !rules.engravings) {
     const lines: BurinLine[] = [];
+    const inactive = inactivePoints(measureOf(state));
     for (const mill of score.mills) {
-      const line = geometry.mills[mill.millId];
+      const line = geometry.mills[mill.millId].filter(pos => !inactive.includes(pos));
       // The Burin cannot copy half of a pair.
       const from = line.filter((pos) => (state.engravings[pos] ?? []).some((id) => !pairedEngraving(id)));
       const to = line.filter((pos) => (state.engravings[pos]?.length ?? 0) === 0);
@@ -3944,8 +3950,9 @@ function moonAfter(state: GameState, memory: RoundMemory, board: readonly (Stone
   for (const id of spent) delete moon[id];
   if (charging) {
     const dormant = measureOf(state)?.dormant ?? [];
+    const inactive = inactivePoints(measureOf(state));
     board.forEach((stone, pos) => {
-      if (!stone || stone.spectral || intrinsicOf(stone) !== 'moonstone') return;
+      if (!stone || stone.spectral || inactive.includes(pos) || intrinsicOf(stone) !== 'moonstone') return;
       if (dormant.includes(pos) && !hasEnhancement(stone, 'hematite')) return;
       if ((rules.innate || rules.pale === 'moonstone') && !hasEnhancement(stone, 'hematite') && !activeCut(state, pos, 'sanctuary')) return;
       moon[stone.id] = Math.min(MOON_CHARGES, (moon[stone.id] ?? 0) + 1);
@@ -3974,7 +3981,7 @@ function magnetOffer(state: GameState, motion: Motion): MagnetOffer | null {
   const stone = state.board[motion.to];
   if (!stone || stone.id !== motion.stoneId) return null;
   const measure = measureOf(state);
-  const magnetic = hasEnhancement(stone, 'magnetic') && (hasEnhancement(stone, 'hematite') ||
+  const magnetic = !inactivePoints(measure).includes(motion.to) && hasEnhancement(stone, 'magnetic') && (hasEnhancement(stone, 'hematite') ||
     (!measure?.dormant.includes(motion.to) && (!suppressionFor(measure).inscriptions || activeCut(state, motion.to, 'sanctuary'))));
   const wake = (!magnetic || state.actions <= 0) && relicReady(state, 'the-wake');
   if (!magnetic && !wake) return null;
@@ -3991,7 +3998,7 @@ function pullSources(state: GameState, to: number, magnetId: string, whirlpool =
   return candidates.filter((pos) => {
     const stone = state.board[pos];
     if (!stone || stone.spectral || stone.id === magnetId) return false;
-    if (isBound(measure, pos) || isSevered(measure, pos, to)) return false;
+    if (moveBlock(state, pos) || isSevered(measure, pos, to)) return false;
     // A pull leaves no ghost, so a Phantom is judged as it is pulled: by the point it enters alone.
     return !entryBlock(entryContext(state), arrival(state, stone, to), to, pos);
   }).sort((a, b) => a - b);
@@ -4059,8 +4066,9 @@ export function transmuteTargets(state: GameState, millId: number, color: Ordina
   const rules = suppressionOfState(state);
   const near = new Set(line.flatMap((pos) => geometry.neighbors[pos] ?? []));
   const targets: number[] = [];
+  const inactive = inactivePoints(measure);
   for (const pos of [...near].sort((a, b) => a - b)) {
-    if (line.includes(pos) || stained.has(pos)) continue;
+    if (line.includes(pos) || stained.has(pos) || inactive.includes(pos)) continue;
     const stone = state.board[pos];
     if (!stone || stone.spectral || !isOrdinaryColor(stone.color) || stone.color === color) continue;
     if (wildAtPoint(stone, rules.engravings ? undefined : state.engravings[pos], wildIds, !rules.inscriptions, measure?.dormant.includes(pos) ?? false)) continue;
@@ -4270,7 +4278,7 @@ function payRound(state: GameState): { state: GameState; outcome: 'win' } {
   const amber = copies(activeRelics(state), 'amber-resin');
   if (amber) {
     let oldest = -1;
-    state.board.forEach((stone, pos) => {
+    activeBoard(state.board, inactivePoints(measureOf(state))).forEach((stone, pos) => {
       if (stone && !stone.spectral && (oldest < 0 || state.memory.tenure[pos] > state.memory.tenure[oldest])) oldest = pos;
     });
     if (oldest >= 0) {
@@ -4624,7 +4632,7 @@ function scoreQuery(
         dormant: measure.dormant,
         insulated: measure.insulated,
         stain: measure.stained ?? [],
-        ...(rackNow(state).includes('the-empty-seat') ? { closed: [...closedPoints(measure, natural)] } : {}),
+        closed: [...closedPoints(measure, natural)],
         ...(rackNow(state).includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
       }
       : undefined,
@@ -4866,13 +4874,14 @@ function emptyMemory(geometry: { points: readonly unknown[]; mills: readonly unk
 }
 
 /** Each stone stays one action more, but one on a point the step entered or left has stood one: an arrival, a stone swapped back, a new ghost. */
-function bumpTenure(memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null, from?: number, partnerFrom?: number): RoundMemory {
+function bumpTenure(state: GameState, memory: RoundMemory, board: readonly (Stone | null)[], arrived: number | null, from?: number, partnerFrom?: number): RoundMemory {
   const tenure = memory.tenure.slice();
+  const inactive = inactivePoints(measureOf(state));
   while (tenure.length < board.length) tenure.push(0);
   for (let index = 0; index < board.length; index++) {
     if (!board[index]) tenure[index] = 0;
     else if (index === arrived || index === from || index === partnerFrom) tenure[index] = 1;
-    else tenure[index] += 1;
+    else if (!inactive.includes(index)) tenure[index] += 1;
   }
   return { ...memory, tenure };
 }

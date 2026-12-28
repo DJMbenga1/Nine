@@ -33,6 +33,21 @@ describe('saved Attempt', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('drops a standing line through a closed occupied point when resuming an older game', () => {
+    const run = attempt();
+    run.game = debugLayout(run.game, 'reflection');
+    run.game.scoredLines = [0];
+    const measure = run.game.challenge.measure;
+    measure.unstable = [1];
+    measure.steps = 3;
+    expect(run.game.completedMills).toEqual([0]);
+    expect(saveAttempt(run)).toBe(true);
+    const resumed = loadAttempt()!.game;
+    expect(resumed.completedMills).toEqual([]);
+    expect(resumed.board[1]).toEqual(run.game.board[1]);
+    expect(resumed.scoredLines).toEqual([0]);
+  });
+
   it('checks the Workshop preview, the opening and future Omens before offering Continue', () => {
     const run = attempt();
     run.game = setTarget(run.game, 0);

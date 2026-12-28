@@ -138,9 +138,9 @@ import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/sett
 import type { RelicLink } from './reliclinks';
 import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
-import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
+import { RING_DIRECTION, BOARD_IDS, activeBoard, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
-import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
+import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
@@ -3860,11 +3860,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       // A Trickster's swap a color rule refuses: the stone answers the pointer for its point, which it covers.
       node.classList.toggle('swap-refused', cue === 'no');
       if (node.ariaDescription !== (status || null)) node.ariaDescription = status || null;
-      if (next.phase === 'playing' && !next.animating && !stone.spectral) node.dataset.drag = `board:${pos}`;
+      const closed = next.challenge.closed.includes(pos);
+      if (next.phase === 'playing' && !next.animating && !stone.spectral && !closed) node.dataset.drag = `board:${pos}`;
       else delete node.dataset.drag;
       node.dataset.tip = 'position';
       const charges = next.moon[stone.id] ?? 0;
-      const wild = wildSource(next, stone, pos, rules);
+      const wild = closed ? '' : wildSource(next, stone, pos, rules);
       const hammer = hammerReady(next);
       const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
       // The point is in the label alone, so a slide renames the stone without drawing it again.
@@ -3882,7 +3883,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const measure = next.challenge.measure;
       const dormant = !!measure?.dormant.includes(pos);
       node.classList.toggle('wild', !!wild);
-      node.classList.toggle('dormant', dormant && !hasEnhancement(stone, 'hematite'));
+      node.classList.toggle('dormant', closed || (dormant && !hasEnhancement(stone, 'hematite')));
       node.classList.toggle('bound', !!measure?.bound.includes(pos));
       const protectedHere = !stone.chalk && !stone.reflection && !rules.engravings && !dormant && next.engravings[pos]?.includes('sanctuary');
       markSilence(node, stone, protectedHere ? null : measure);
@@ -5563,9 +5564,9 @@ export function pointFeedback(model: TargetModel, pos: number): { cue: 'yes' | '
   }
   const block = model.blocked.find(entry => entry.pos === pos);
   if (block) return { cue: 'no', status: block.text };
+  if (model.challenge.closed.includes(pos)) return { cue: occupied ? '' : 'no', status: 'Closed' };
   if (model.selectedHand == null && model.selectedPos == null && !model.legal.length) return idle;
   if (occupied) return { cue: '', status: pos === model.selectedPos ? 'Selected' : 'Occupied' };
-  if (model.challenge.closed.includes(pos)) return { cue: 'no', status: 'Closed' };
   return { cue: model.selectedHand != null ? 'no' : '', status: 'Unavailable' };
 }
 
@@ -5582,7 +5583,7 @@ export function positionTip(model: Model, pos: number): string {
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue, wildSource(model, stone, pos), !stone.borrowed && hammerReady(model)) + silence
+    ? stoneBlock(stone, stone.color, stone.baseValue, closed ? '' : wildSource(model, stone, pos), !stone.borrowed && hammerReady(model)) + silence
       + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
@@ -5622,7 +5623,7 @@ export function positionTip(model: Model, pos: number): string {
     if (pos !== a && pos !== b) continue;
     const rules = suppressionFor(measure);
     const blocked = rules.engravings || rules.resonance || [a, b].some(end =>
-      measure?.dormant.includes(end) || measure?.insulated.includes(end));
+      model.challenge.closed.includes(end) || measure?.dormant.includes(end) || measure?.insulated.includes(end));
     related.push(`The Aqueduct · Point ${roman((pos === a ? b : a) + 1)}${blocked ? ' · inactive' : ''}`);
   }
   const pairs = related.length ? `<p class="meta">${[...new Set(related)].join('<br>')}</p>` : '';
@@ -5660,7 +5661,7 @@ export function instrumentStatus(model: Model, compact = false): string {
   }
   if (model.instrumentId === 'balance') {
     // The scales weigh each stone in the color it stands in, Stained Glass included, as the scorer does.
-    const board = tintBoard(model.board, model.challenge.measure?.stained ?? []);
+    const board = tintBoard(activeBoard(model.board, model.challenge.closed), model.challenge.measure?.stained ?? []);
     const { counts, amount, perfect } = balanceBonus(board);
     const bonus = amount ? `, +${amount}${perfect ? ' then ×2' : ''}` : '';
     return `${counts.red} · ${counts.blue} · ${counts.green}${bonus}`;
@@ -6283,7 +6284,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>You can buy one study or Breakthrough per Workshop visit, even if you restock. A Standard Study ($4) raises mastery by one level. An Advanced Study ($8) raises it by three. A Breakthrough multiplies the score for that formation. Breakthroughs come in order, at mastery III, V and VII, and each replaces the last: ×2 ($8), ×3 ($12), ×4 ($16). On a mill it multiplies the whole mill, stones and bonus alike, once for each mill of a Double Mill. On Spectrum, Reflection or a Perfect Ring it multiplies the award. A study or a relic that raises mastery never takes away the practice you have earned.</p>`)}
       <p>Without a board award, check the line formations in order. Double Mill comes first, then Restoration, Exchange, Bridge, Linked Mill and Simple Mill. If you close two lines together and either is new this Measure, each line earns the Double Mill bonus. They share one practice. Two returning lines normally earn two Restorations and share one practice. A Bridge always joins the mills around it, so whatever reads a Linked Mill by its shape (${RELIC_DEFS['harmonic-crown'].name}, the Harmonic Seal) reads a Bridge as one, and an Exchange too when its new mill touches a standing mill.</p>
       <p>To make an Exchange, slide a stone out of a standing mill to form a mill on a line that has yet to score this Measure. A Bridge joins two mills that were apart; two mills already joined through others are one structure, and a mill between them is a Linked Mill.</p>
-      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
+      <p>Each opposite pair can score Reflection once per Measure. A half turn around the center must carry one mill exactly onto the other. Neither mill may touch another stone of its own color along a groove. Both need the same ordinary color unless you have The Dichroscope. Wild stones take the color of their mill.</p>
       <p>Each Spectrum needs a standing red, blue and green mill. Once a line contributes to Spectrum, you need another line for that color. All lines become available again next Measure.</p>
       <p>Perfect Ring scores once per ring per Measure. If one action completes several patterns, only the highest scores. If they are the same formation, board order picks one. A pattern passed over is not used up. Break it and complete it again to score it. Completing a full ring never scores a Reflection on its own sides, even if the ring has already been paid.</p>
       <div class="c-entries">${formations}</div>`)}
@@ -6694,7 +6695,7 @@ function standingMills(model: Model, geometry: BoardGeometry): number[] {
   // Read as scoring reads it: glass tints the stones on it, and a naturally prismatic one stays wild.
   const stain = measure?.stained ?? [];
   const wilds = stain.length ? [...model.wilds, ...stainedWilds(model.board, stain)] : model.wilds;
-  return completeMillIds(tintBoard(model.board, stain), rules.engravings ? undefined : model.engravings, geometry,
+  return completeMillIds(tintBoard(activeBoard(model.board, model.challenge.closed), stain), rules.engravings ? undefined : model.engravings, geometry,
     wilds, !rules.relics && atWork(model).includes('trinity'),
     !rules.inscriptions, measure?.dormant);
 }
@@ -7382,7 +7383,7 @@ const LEDGER_RULES: Record<FormationId, string> = {
   double: 'Form two mills at once.',
   exchange: 'Move a stone out of one mill to form another.',
   bridge: 'Connect two separate mills with a third.',
-  reflection: 'Form two mills of the same color directly opposite each other.',
+  reflection: 'Form opposite mills of the same color. Neither may touch another stone of that color.',
   spectrum: 'Have a red, a blue and a green mill at once.',
   'perfect-ring': 'Complete all four sides of a ring.',
 };
@@ -7404,7 +7405,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
     note = `<p class="omen-note">${now.forgotten ? 'Bonus suspended' : 'Level I this Measure'} · <s>${amount(current)}${now.factor > 1 ? ` ×${now.factor}` : ''}</s></p>`;
   }
   let rule = id === 'reflection' && dichroscope
-    ? 'Form two mills directly opposite each other. Their colors can differ.'
+    ? 'Form opposite mills. Their colors can differ. Neither may touch another stone of its color.'
     : LEDGER_RULES[id];
   if (id === 'double' && !now.forgotten) {
     rule += ` Two lines add <strong>${amount(worth * 2n)}</strong> before multipliers.`;
@@ -7419,7 +7420,7 @@ export function engravedLedgerDetails(id: FormationId, now: Standing, awards?: M
 
 function paintedLedgerDetails(model: Model, id: FormationId, now: Standing, dichroscope: boolean, goal?: string): string {
   const rule = dichroscope
-    ? 'Each opposite pair scores once per Measure. With The Dichroscope their ordinary colors may differ.'
+    ? 'Opposite mills may differ in color. Neither may touch another stone of its color. Each pair scores once per Measure.'
     : FORMATION_DEFS[id].requirement;
   const board = BOARD_FORMATIONS.includes(id);
   const worth = ledgerBonus(id, now);
@@ -7492,10 +7493,9 @@ function ledgerBonus(id: FormationId, now: Standing): bigint {
 /** Read down each page, then across. Multipliers are printed separately. */
 function ledgerMarkup(model: Model): string {
   const foremost = foremostOf(model);
-  const pages = formationRows(id => ledgerBonus(id, standingOf(model, id)));
-  const [left, middle, right] = pages.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
+  const [left, middle, right] = FORMATION_ROWS.map((row, r) => row.map((id, i) => ledgerEntry(model, id, r * 3 + i, id === foremost)).join(''));
   // The engraved edition lays the Ledger on a folding plate of its own, over plate II.
-  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf(pages)}</div>` : ''}
+  return `<div class="notebook gatefold" data-act="sheet" role="dialog" aria-modal="true" aria-label="Formation Ledger">${ENGRAVED ? `<div class="ledger-leaf" aria-hidden="true">${egLedgerLeaf()}</div>` : ''}
     <div class="page left">
       ${ENGRAVED ? '<div class="ledger-heading">' : ''}<p class="hand-eyebrow">Formation Ledger · Measure ${roman(model.round)}</p>
       <h2 class="hand-title">Formations${underline(11, true)}</h2>${ENGRAVED ? '<button type="button" class="ledger-close" data-act="close-ledger" aria-label="Close Formations">Close</button></div>' : ''}

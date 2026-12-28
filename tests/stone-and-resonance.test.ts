@@ -218,6 +218,8 @@ describe('resonance playback on mixed formations', () => {
     const s = line('ouroboric-echo', 'harmonic-crown', 'chromatic-bridge', 'the-long-road', 'aftershock');
     s.board.fill(null);
     for (const pos of [1, 2, 4, 5, 6, 7, 9, 17]) s.board[pos] = stone({ id: 'p' + pos });
+    // Neither adjacent stone is red, but each can support a red line.
+    s.board[7]!.color = s.board[9]!.color = 'prismatic';
     s.board[1]!.baseValue = 85;
     // Each closing line outweighs the other at the mill it touches.
     s.board[7]!.baseValue = 200;

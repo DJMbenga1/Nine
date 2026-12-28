@@ -1,7 +1,7 @@
 import { BOARDS, boardOf, inversionOf, uncoveredLinks } from './boards';
 import type { BoardGeometry, Point } from './boards';
 import { wildAtPoint, winningColor } from './color';
-import type { BoardId, EngravingId, Stone } from './types';
+import type { BoardId, EngravingId, OrdinaryColor, Stone } from './types';
 
 export type { BoardGeometry, Point };
 export { BOARDS, BOARD_IDS, HIDDEN_BOARD_IDS, RING_DIRECTION, boardOf, carryGrooves, inversionOf, placeOf, pointAt, turnedRings, isBoardAvailable, isCrooked, uncoveredLinks, withCrooked } from './boards';
@@ -47,6 +47,23 @@ export function oppositeMill(geometry: BoardGeometry, mill: number): number | un
     oppositeLines.set(geometry, lookup);
   }
   return lookup[mill] >= 0 ? lookup[mill] : undefined;
+}
+
+/** Hide suspended stones from game rules without removing them from the stored board. */
+export function activeBoard(board: readonly (Stone | null)[], closed?: readonly number[]): readonly (Stone | null)[] {
+  if (!closed?.some(pos => board[pos])) return board;
+  const active = board.slice();
+  for (const pos of closed) active[pos] = null;
+  return active;
+}
+
+/** Each side of a Reflection needs room from other stones of its own resolved color. */
+export function touchesColor(
+  geometry: BoardGeometry, board: readonly (Stone | null)[], mill: number, opposite: number, color: OrdinaryColor,
+): boolean {
+  const line = geometry.mills[mill];
+  return line.some(pos => geometry.neighbors[pos].some(other =>
+    !line.includes(other) && !geometry.mills[opposite].includes(other) && board[other]?.color === color));
 }
 
 export function millsSharePosition(a: number, b: number, geometry: BoardGeometry = CLASSIC): boolean {

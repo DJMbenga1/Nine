@@ -441,13 +441,14 @@ it.each(['shop', 'victory'] as const)('keeps the Omen through winning playback b
   expect(tableMeasure(phase, omen, null, false)).toBeNull();
 });
 
-it('reuses marks when moving elsewhere but redraws occupied fractures and unstable points', () => {
+it('redraws occupied fractures and keeps a closed Instability mark over its stone', () => {
   const measure: MeasureChallenge = { ...clearMeasure(3), kind: 'omen', fracture: [1], unstable: [2], steps: 3 };
   const stone: Stone = { id: 'a', type: 'ordinary', color: 'red', baseValue: 10 };
   const key = layerKey(measure, [null, null, null]);
   expect(layerKey(measure, [stone, null, null])).toBe(key);
   expect(layerKey(measure, [null, stone, null])).not.toBe(key);
-  expect(layerKey(measure, [null, null, stone])).not.toBe(key);
+  expect(layerKey(measure, [null, null, stone])).toBe(key);
+  expect(boardLayer(measure, boardOf('classic'), [null, null, stone])).toContain('aff unstable closed');
 });
 
 it('redraws when an Affliction moves or changes kind within a Measure', () => {

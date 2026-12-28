@@ -21,7 +21,8 @@ it('keeps the peal and the score counter exact beyond the safe integer limit', (
 
 it('matches preview, play and the displayed tally for stacked doubles under every Omen and device', () => {
   for (const id of INSTRUMENT_IDS) for (const omen of OMEN_IDS) {
-    let state = forceChallenge(createRun(15, {instrument:id, keepsakes:false}), {omens:[omen]});
+    // Seed 1 leaves both lines open under Missing Points.
+    let state = forceChallenge(createRun(1, {instrument:id, keepsakes:false}), {omens:[omen]});
     state = grantEngraving(setTarget(asOrdinary(state), 9999999), 1, 'royal');
     state.auspices = [];
     state.relics = ['twin-crown','empty-throne'];

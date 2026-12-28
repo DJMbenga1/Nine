@@ -6,16 +6,16 @@ import type { Role } from '../scripts/balance/solver/specialists';
 
 describe('matched specialists', () => {
   const fixtures: Record<Role, number> = {
-    general: 2,
+    general: 7,
     restoration: 2,
     linked: 2,
     exchange: 11,
     small: 1,
-    relics: 2,
+    relics: 7,
     monochrome: 3,
     fallback: 12,
     reflection: 8,
-    bridge: 6,
+    bridge: 9,
     spectrum: 8,
   };
 
@@ -66,9 +66,9 @@ describe('matched specialists', () => {
   });
 
   it('keeps a missed route unresolved and extends the same search', () => {
-    expect(solve(6, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
-    const second = solve(6, 2, fixed, 'exchange');
+    expect(solve(66, 1, fixed, 'exchange')).toMatchObject({ status: 'unresolved', attempts: 1 });
+    const second = solve(66, 2, fixed, 'exchange');
     expect(second).toMatchObject({ status: 'win', attempts: 2 });
-    expect(solve(6, 8, fixed, 'exchange')).toEqual(second);
+    expect(solve(66, 8, fixed, 'exchange')).toEqual(second);
   });
 });

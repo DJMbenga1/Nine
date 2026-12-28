@@ -42,7 +42,8 @@ const patterns: Record<FormationId, Pattern & { crossings: number[][] }> = {
     query: { action: 'move', movedStoneId: '9', movedFrom: 1 },
   },
   bridge: { ...bridge, crossings: [[7, 23]] },
-  reflection: { points: [0, 1, 2, 3, 4, 5, 6], before: [0, 1], crossings: [[4]] },
+  reflection: { points: [0, 1, 2, 3, 4, 5, 6], before: [0, 1], crossings: [[4]],
+    colors: { 2: 'prismatic', 3: 'blue', 4: 'prismatic' } },
   spectrum: { ...spectrum, crossings: [[2]] },
   'perfect-ring': { points: [0, 1, 2, 3, 4, 5, 6, 7], before: [1, 2], crossings: [[0, 2], [0, 6]] },
 };

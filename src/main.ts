@@ -745,7 +745,7 @@ const view = createView(app, {
   piece(pos) {
     if (!playing()) return;
     const game = session.game;
-    if (!game || game.board[pos]?.spectral) return;
+    if (!game || game.board[pos]?.spectral || closedNow(game).has(pos)) return;
     if (relicPiece(game, pos)) return;
     if (session.selectedPos != null && moveTargets(game, session.selectedPos).includes(pos)) {
       void resolve(moveStone(game, session.selectedPos, pos));
@@ -2630,7 +2630,7 @@ function formingLines(game: GameState, pos: number): number[] {
   board.mills.forEach((mill, id) => {
     if (!mill.includes(pos)) return;
     const open = mill.filter((point) => !game.board[point]);
-    if (open.length !== 1 || closed.has(open[0])) return;
+    if (open.length !== 1 || mill.some(point => closed.has(point))) return;
     const stones = mill.map((point) => game.board[point] ?? game.board[pos]);
     if (stones.some((stone) => !stone || stone.spectral)) return;
     const wildAt = mill.map((point) => point === open[0] || wildAtPoint(game.board[point], game.engravings?.[point], wilds, true, false));

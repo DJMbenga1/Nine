@@ -103,7 +103,7 @@ Restoration is no longer a penalty: Level I pays +15. The Corpus Hermeticum stil
 
 ## The Ledger
 
-The Ledger lists formations by the bonus currently printed in each entry. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately. Entries with equal bonuses keep their starting order. The Codex uses the starting order throughout.
+The Ledger and Codex keep each formation in a fixed position as mastery and bonuses grow. Read down each of the three pages from left to right, or down the single column on a narrow screen. Double Mill uses the bonus for one line. Breakthrough factors appear separately.
 
 The Engraved Ledger shows the bonus per mill, line, pair, set or ring. It lists the practice earned and the increase per mastery level. The Double Mill entry also shows the combined bonus for two lines before multipliers. During play, the Ledger counts the pairs, sets and rings scored this Measure.
 

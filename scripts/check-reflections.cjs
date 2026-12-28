@@ -54,6 +54,8 @@ async function play({ formation, passed, points, from, to, glass, ember, emberAt
   for (const [i, pos] of [...points, to].entries()) {
     const stone = pieces[i];
     stone.color = passed || formation === 'spectrum' ? ['red', 'blue', 'green'][Math.floor(pos / 8)] : 'red';
+    // A wild side stone keeps the two red mills clear of other red stones.
+    if (pos === 7 && ((formation === 'reflection' && passed) || passed === 'reflection')) stone.color = 'prismatic';
     if (pos === (ember ? to : emberAt)) stone.intrinsic = 'ember';
     if (pos === eternal) stone.intrinsic = 'eternal';
   }
@@ -174,6 +176,25 @@ async function check(browser, edition) {
   await page.keyboard.press('Space');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => !document.querySelector('#world').inert && !window.__ninefold.busy());
+  // The printed bonus changes in place even when it overtakes Perfect Ring.
+  const ledger = async () => {
+    await page.locator('[data-act="ledger"]').first().evaluate(el => el.click());
+    await page.locator('.gatefold .entry').first().waitFor();
+    const entries = await page.locator('.gatefold .entry').evaluateAll(nodes => nodes.map(node => ({
+      name: node.querySelector('.entry-name').textContent,
+      bonus: node.querySelector('.bonus').textContent,
+      sketch: node.querySelector('.sketch use')?.getAttribute('href'),
+    })));
+    await page.locator('[data-act="close-ledger"]').first().evaluate(el => el.click());
+    return entries;
+  };
+  const start = await ledger();
+  await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, mastery: { ...game.mastery, simple: 50 } })));
+  const upgraded = await ledger();
+  assert.equal(start.length, 9);
+  assert.equal(start[0].name, 'Simple Mill');
+  assert.notEqual(upgraded[0].bonus, start[0].bonus);
+  assert.deepEqual(upgraded, [{ ...start[0], bonus: upgraded[0].bonus }, ...start.slice(1)]);
   for (const test of cases) {
     const preview = await page.evaluate(play, test);
     if (test.passed) assert.deepEqual(preview.formations, [test.formation, test.formation]);

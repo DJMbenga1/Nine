@@ -344,7 +344,7 @@ export interface PointNote {
 
 /**
  * Everything the Measure's challenge says about one point, for its tooltip. `board` is the board as
- * it stands, so a waiting Instability or a cracked Fracture reads correctly.
+ * it stands, so a closed Instability or a cracked Fracture reads correctly.
  */
 export function pointNotes(measure: MeasureChallenge | null | undefined, pos: number, board: readonly (Stone | null)[], neighbors: readonly number[] = [],
   engravings?: EntryContext['engravings'], wildIds: readonly string[] = [],
@@ -378,7 +378,7 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     const phase = instability(measure);
     const turn = phase.left === 1 ? 'after the next action' : `after ${phase.left} more actions`;
     const now = phase.closed
-      ? board[pos] ? `It would be sealed now, but waits for its stone to leave. It opens ${turn}.` : `Sealed now. It opens ${turn}.`
+      ? `Closed now. It opens ${turn}.`
       : `Open now. It seals ${turn}.`;
     add('unstable', now);
   }

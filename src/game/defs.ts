@@ -958,7 +958,7 @@ export interface FormationDef {
 
 /**
  * The nine formations. Both the starting bonus and the gain per level are multiples of five.
- * The Ledger and Codex arrange them for display with formationRows.
+ * The Ledger and Codex arrange them for display with FORMATION_ROWS.
  */
 export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
   simple: {
@@ -1028,7 +1028,7 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
     id: 'reflection',
     name: 'Reflection',
     shout: 'REFLECTION',
-    requirement: 'Form two mills of the same ordinary color opposite each other across the center. Score all six stones and one award per pair per Measure.',
+    requirement: 'Form two opposite mills of the same ordinary color. Neither may touch another stone of its color along a groove. Score all six stones and one award per pair per Measure.',
     base: 300,
     perLevel: 450,
     practice: 3,
@@ -1046,17 +1046,12 @@ export const FORMATION_DEFS: Record<FormationId, FormationDef> = {
 
 export const FORMATION_IDS = Object.keys(FORMATION_DEFS) as FormationId[];
 
-// Keep the seeded Workshop pool in declaration order. The Ledger and Codex
-// present the same formations in ascending order of the printed point bonus.
-export function formationRows(points: (id: FormationId) => number | bigint = id => FORMATION_DEFS[id].base): FormationId[][] {
-  const ids = FORMATION_IDS.slice().sort((a, b) => {
-    const x = points(a), y = points(b);
-    return x < y ? -1 : x > y ? 1 : FORMATION_DEFS[a].base - FORMATION_DEFS[b].base;
-  });
-  return [ids.slice(0, 3), ids.slice(3, 6), ids.slice(6, 9)];
-}
-
-export const FORMATION_ROWS = formationRows();
+// Keep the Ledger and Codex in fixed reading order, independent of the seeded Workshop pool.
+export const FORMATION_ROWS: FormationId[][] = [
+  ['simple', 'restoration', 'linked'],
+  ['double', 'exchange', 'bridge'],
+  ['reflection', 'spectrum', 'perfect-ring'],
+];
 
 /** The six formations whose bonuses are paid directly on scoring lines. */
 export const DIRECT_FORMATIONS: readonly DirectFormation[] = ['simple', 'double', 'linked', 'restoration', 'exchange', 'bridge'];
