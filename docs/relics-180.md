@@ -31,13 +31,13 @@ Under the default balance (Playtest 7, and Playtest 6 before it), keepsakes that
 | The Lodestone | Rare | $10 | Once a Measure, for 1 action, exchange a stone in your hand with a movable stone on the board. The stone from your hand must be allowed on that point. |
 | The Scraped Leaf | Rare | $10 | Each line remembers every ordinary color it has scored since you gained this relic. A mill on a line that remembers 2 colors scores ×2; 3 colors, ×4. |
 | The Procession | Rare | $10 | Once a Measure, for 1 action, slide two neighboring stones one step together along their line. Mills are counted after both have moved. |
-| The Sacrificial Altar | Rare | $10 | Once a Measure, give up a stone of a standing mill's color to score that mill again at once, stones and all. It goes to the discard pile, but does not count as a discard. |
+| The Sacrificial Altar | Rare | $10 | Once a Measure, give up a stone from your hand to replay a standing mill of its color, stones and all. This earns no Restoration or practice. The stone goes to the discard pile but does not count as a discard. |
 | The Unclosed Door | Rare | $10 | Reaching the target completes the Measure but no longer ends it. Play on until you end it or your actions run out. |
 | The Invisible Thread | Legendary | $15 | Standing mills of the same ordinary color carry resonance to one another as if they shared a stone. |
 | The Living Board | Legendary | $15 | When you complete a Measure, choose a standing mill. Its 3 stones begin the next Measure on their points instead of in the bag. |
 | The Empty Seat | Legendary | $15 | Two stones of the same ordinary color at the ends of a line form a mill while the point between them is empty and open. Such a mill scores half, by resonance too. |
 | The Chymical Wedding | Legendary | $15 | In a direct mill of 3 different natures, each stone also uses the scoring effects of every inscription in that mill. |
-| The Smaragdine Tablet | Legendary | $15 | Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores again. |
+| The Smaragdine Tablet | Legendary | $15 | Once a Measure, turn the whole arrangement half a circle. This uses no action. Every mill standing afterward scores directly. Only newly formed mills can earn a board award. |
 | The Crooked Rule | Legendary | $15 | Three stones of one color on points joined by two grooves that meet at an angle form a crooked mill. Only 1 new crooked mill scores directly each action. A crooked mill scores half, by resonance too, earns no practice and is never part of a Double Mill. |
 | The Great Work | Legendary | $15 | When you form a mill of an ordinary color, you may turn 1 neighboring stone of another ordinary color to the mill's color until the Measure ends. |
 

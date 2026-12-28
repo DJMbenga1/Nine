@@ -202,8 +202,8 @@ describe("K122: a stone's tip and the Trickster", () => {
     model.engravings[0] = ['gilded', 'gilded', 'infusion', 'infusion'];
     const tip = positionTip(model, 0);
     expect(tip).toContain('Earn $4 each time the stone here scores, including repeats.');
-    expect(tip).toContain('gains +14 base when it scores directly, once even if shared.');
-    expect(tip).toContain('Both partners on each rebuilt line gain +14 base too.');
+    expect(tip).toContain('gains +14 base value when it scores directly, once even if shared.');
+    expect(tip).toContain('When the mill forms again, both partners gain +14 base value too.');
   });
 
   it('shows the last ordinary scoring color only on Contrast points', () => {

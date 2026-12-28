@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { settingNotes } from '../src/copyistView';
-import { discardSlip } from '../src/discardview';
+import { discardSlip, relicMarks } from '../src/discardview';
 import { figureLines, figureOpening, figureTarget, targetNow } from '../src/game/ash';
 import { BOARD_IDS, boardOf, withCrooked } from '../src/game/board';
 import { AFFLICTION_KINDS, clearMeasure } from '../src/game/challenge';
@@ -46,6 +46,31 @@ describe('the forecast on the table', () => {
   it('says a bonus is paid on each line whenever two lines earn it, not only in a Double Mill', () => {
     expect(label).toContain('score.mills.filter(other => other.formation === mill.formation).length > 1');
     expect(label).not.toContain("=== 'double'");
+  });
+});
+
+describe('the scoring terms on the table', () => {
+  it('gives the same Bell rule in the case and on the rack, including stacked copies', () => {
+    for (const count of [1, 2]) {
+      const relics = Array(count).fill('the-ninth-bell');
+      const rack = relicMarks(game(...relics))['the-ninth-bell']!;
+      const rule = RELIC_DEFS['the-ninth-bell'].effect.replace('×4', '×' + 4 ** count);
+      expect(rule).toContain('each direct mill on your last action');
+      expect(rule).toContain('Board awards are unchanged');
+      expect(rack.note).toContain(rule);
+      expect(plain(caseMarkup({ phase: 'shop', relics, stones: [] } as unknown as Model))).toContain(rule);
+    }
+  });
+
+  it('matches the worked Reflection example to the actual score', () => {
+    const state = game('the-ninth-bell');
+    for (const pos of [0, 1, 2, 4, 5]) state.board[pos] = stone({ id: 'b' + pos });
+    state.completedMills = state.scoredLines = [0];
+    state.hand[0] = stone({ id: 'last' });
+    const score = placeStone({ ...state, actions: 1, firstMillScored: true }, 0, 6).score!;
+    const [mill] = score.mills;
+    expect(score.achievements[0].id).toBe('reflection');
+    expect(codexMarkup()).toContain(`${mill.raw} × ${mill.factor} + ${score.achievements[0].points} = ${score.exact}`);
   });
 });
 

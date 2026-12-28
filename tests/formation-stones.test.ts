@@ -127,7 +127,7 @@ describe('formation stones', () => {
     expect(contributions({
       beats: reckon(result), board: result.snapshot!.board, motion: result.motion!, mastery: state.mastery,
       action: 8, before: '0', after: result.state.scoreExact, total: result.score!.exact, round: 1,
-    })).toEqual([['Stone Score', 150n], ['Perfect Ring bonus', 1000n], ['Resonance', 187n]]);
+    })).toEqual([['Stone Score', 150n], ['Perfect Ring award', 1000n], ['Resonance', 187n]]);
     expect(result.state.memory.jasper).not.toContain(key);
     expect(result.state.board[2]?.baseValue).toBe(stones[2].baseValue);
   });

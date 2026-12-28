@@ -8,6 +8,7 @@
  * will be drawn: only The Curator shows the bag, and only its two stones, in its own tray.
  */
 import { formatPoints, toBig } from './game/points';
+import { ninthBellRule } from './game/relics';
 import { merchantFactor, wireRetention } from './game/scoring';
 import { stoneSvg } from './art';
 import { copies, DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, enhancementsOf, stoneTitle } from './game/defs';
@@ -128,10 +129,10 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
       ? `Amber · ${stones} ${amber[0].amount} base value` : `Amber · ${amber.length} stones gain ${total} base value in total`, tone: 'growth' });
   }
   if (outcome.pelican) {
-    lines.push({ text: `The Pelican · Returns to your hand at ${outcome.pelican.after} base`, tone: 'growth', relic: 'the-pelican' });
+    lines.push({ text: `The Pelican · Returns to your hand at ${outcome.pelican.after} base value`, tone: 'growth', relic: 'the-pelican' });
   }
   // The drawn stone, unnamed.
-  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
+  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base value`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
   if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild until played`, tone: 'wild', relic: 'the-limners-brush' });
 
@@ -231,7 +232,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
     if (id === 'the-ninth-bell') {
       marks[id] = memory.bell
         ? { state: 'spent', note: 'Rung this Measure.' }
-        : { state: 'ready', note: `Ready: the direct mills of your last action this Measure score ×${4n ** BigInt(copies(state.relics, id))}.` };
+        : { state: 'ready', note: `Ready · ${ninthBellRule(copies(state.relics, id))}` };
     }
     if (id === 'second-life') {
       const total = 2 * copies(state.relics, id);

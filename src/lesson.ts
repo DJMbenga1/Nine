@@ -276,7 +276,7 @@ export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
         <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> Coffer stays at the ${cofferPoints[point]}. It pays $2 even when a different stone scores there.</p></div>
         <div>${relicMedallion('first-principles')}<p><strong>Relic</strong> A tool you keep on your rack. The Compasses added 30 points to your Simple Mill.</p></div>
       </div>
-      <p>Buy stones for your bag, use services to change them or study a formation to raise its bonus. You can also save your coins. Choose a free relic when you leave.</p>`;
+      <p>Buy stones for your bag, use services to change them or study a formation to raise its bonus. You can also leave the money in your purse. Choose a free relic when you leave.</p>`;
   }
   const label = step === 'stone' ? 'Inscribe Growth' : step === 'point' ? 'Engrave Coffer' : 'Browse the Workshop';
   const progress = step === 'recap' ? 'Before Measure II' : step === 'stone' ? 'Workshop · 1 of 2' : 'Workshop · 2 of 2';

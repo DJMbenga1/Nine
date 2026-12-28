@@ -3209,7 +3209,7 @@ async function playBeat(beat: Beat, at: Playback) {
       session.banner = beat.opened.length === 1 ? 'A GEODE OPENS' : 'THE GEODES OPEN';
       session.bannerNote = beat.opened.map(geode => INTRINSIC_DEFS[geode.nature].name).join(' · ');
       for (const { position, nature, amount } of beat.opened) {
-        await floatOnStone(board, position, `${INTRINSIC_DEFS[nature].name} · +${amount} base`, 'detail');
+        await floatOnStone(board, position, `${INTRINSIC_DEFS[nature].name} · +${amount} base value`, 'detail');
       }
       sound.page();
       paint();
@@ -4396,7 +4396,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
         return toggle({ kind: 'altar' });
       }
       if (session.selectedHand == null) return;
-      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar · Gave up a stone to score the mill again');
+      settle(sacrificeStone(game, session.selectedHand, Number(arg)), 'The Sacrificial Altar · Gave up a stone to replay the mill');
       return;
     case 'the-black-key': {
       if (arg === 'mode') return toggle({ kind: 'key' });

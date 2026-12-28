@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { AFFLICTION_DEFS, SEAL_DEFS } from '../src/game/challenge';
 import { AUSPICE_DEFS, ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, SERVICE_DEFS, STONE_DEFS, emptyFormationLevels } from '../src/game/defs';
-import { INSTRUMENT_DEFS, INSTRUMENT_IDS } from '../src/game/instruments';
+import { INSTRUMENT_DEFS } from '../src/game/instruments';
 import { INTRINSIC_DEFS } from '../src/game/intrinsic';
-import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
+import { OMEN_DEFS } from '../src/game/omens';
 import type { Stone } from '../src/game/types';
 import { AFFLICTION_FLAVOR, AUSPICE_FLAVOR, BEYOND, BOARD_FLAVOR, CODEX_MARGINS, DEFEAT, ENGRAVING_FLAVOR, INSCRIPTION_FLAVOR, INSTRUMENT_FLAVOR, LINEAGE, LINEAGE_NOTE, NATURE_FLAVOR, OPENING, PLATE_NOTES, RELIC_FLAVOR, RESISTANCE, SERVICE_FLAVOR, TRADITIONS, TRADITIONS_NOTE, VICTORY } from '../src/lore';
 import { omenRule, ruleContext } from '../src/omens';
@@ -13,7 +13,14 @@ import { DEGREES } from '../src/game/degrees';
 import { featWords } from '../src/game/feats';
 import { FINDS, LADDER } from '../src/game/unlocks';
 import { THEME_INFO } from '../src/themes';
-import { TERMS, UNSAID } from '../src/terms';
+import { BOARDS } from '../src/game/boards';
+import { advice } from '../src/keeperBook';
+import { codexMarkup } from '../src/view';
+import { catalog } from '../src/folios';
+import { TERMS, UNSAID, SCORING_GUIDE } from '../src/terms';
+
+// Include hidden entries without exposing them in an unopened Codex.
+const allOmens = Object.values(OMEN_DEFS).map(def => def.id);
 
 /** Every rule a player reads, by where it comes from. */
 function rules(): [string, string][] {
@@ -28,14 +35,18 @@ function rules(): [string, string][] {
   for (const def of Object.values(SEAL_DEFS)) out.push([`Seal ${def.name}`, def.condition]);
   for (const def of Object.values(FORMATION_DEFS)) out.push([`formation ${def.name}`, def.requirement]);
   for (const def of Object.values(INSTRUMENT_DEFS)) out.push([`device ${def.name}`, def.ability]);
-  for (const id of OMEN_IDS) out.push([`Omen ${OMEN_DEFS[id].name}`, omenRule(id, 'gold')]);
+  for (const board of Object.values(BOARDS)) out.push([`board ${board.name}`, board.blurb]);
+  for (const id of allOmens) {
+    out.push([`Omen ${OMEN_DEFS[id].name}`, omenRule(id, 'gold')]);
+    out.push([`Omen ${id} base rule`, OMEN_DEFS[id].effect], [`Keeper advice ${id}`, advice[id]]);
+  }
   // The Omens as written for an Attempt that owns a little of everything, under every device.
   const stone = (id: string, intrinsic: Stone['intrinsic'], type: Stone['type'] = 'ordinary'): Stone =>
     ({ id, color: 'red', intrinsic, type, enhancements: [], baseValue: 10 });
   const stones = [stone('a', 'gold', 'golden'), stone('b', 'eternal'), stone('c', 'ember', 'onyx'), stone('d', 'mirror'), stone('e', 'void')];
-  for (const instrument of INSTRUMENT_IDS) {
+  for (const { id: instrument } of Object.values(INSTRUMENT_DEFS)) {
     const ctx = ruleContext(stones, ['the-returning-note', 'hourglass'], [['echo'], ['royal'], []], { ...emptyFormationLevels(1), simple: 3 }, instrument);
-    for (const id of OMEN_IDS) out.push([`Omen ${OMEN_DEFS[id].name} with ${instrument}`, omenRule(id, 'ember', ctx)]);
+    for (const id of allOmens) out.push([`Omen ${OMEN_DEFS[id].name} with ${instrument}`, omenRule(id, 'ember', ctx)]);
   }
   for (const group of TERMS) for (const term of group.terms) out.push([`term ${term.term}`, term.means]);
   // What the player is asked to do, and what a medal says was done.
@@ -62,8 +73,8 @@ function flavor(): [string, string][] {
   for (const [id, line] of Object.entries(BOARD_FLAVOR)) out.push([`board ${id}`, line]);
   for (const [id, line] of Object.entries(NATURE_FLAVOR)) out.push([`nature ${id}`, line]);
   for (const [id, line] of Object.entries(RELIC_FLAVOR)) out.push([`relic ${id}`, line]);
-  for (const id of OMEN_IDS) out.push([`Omen ${id}`, OMEN_DEFS[id].observation]);
-  for (const id of OMEN_IDS) out.push([`Omen ${id} plate`, `${OMEN_DEFS[id].motif} ${PLATE_NOTES[id] ?? ''}`]);
+  for (const id of allOmens) out.push([`Omen ${id}`, OMEN_DEFS[id].observation]);
+  for (const id of allOmens) out.push([`Omen ${id} plate`, `${OMEN_DEFS[id].motif} ${PLATE_NOTES[id] ?? ''}`]);
   for (const [name, page] of Object.entries({ VICTORY, DEFEAT, BEYOND })) out.push([name, Object.values(page).flat().join(' ')]);
   for (const [occasion, lines] of Object.entries(LINES)) lines.forEach((line, i) => out.push([`Shopkeeper ${occasion} ${i}`, line]));
   for (const note of CODEX_MARGINS) out.push([`margin ${note.at}`, `${note.text} ${note.reply?.text ?? ''}`]);
@@ -80,6 +91,26 @@ describe('the language of the table', () => {
       }
     }
     expect(broken).toEqual([]);
+  });
+
+  it('uses the same terms in the Codex instructions and the rules they explain', () => {
+    const codex = codexMarkup();
+    const practice = catalog([]).practice.entries.map(entry => entry.rule);
+    for (const rule of Object.values(SCORING_GUIDE)) {
+      expect(practice).toContain(rule);
+      expect(codex).toContain(rule);
+    }
+    for (const rule of practice) {
+      for (const { word, say } of UNSAID) expect(rule, say).not.toMatch(word);
+    }
+    for (const id of ['practice', 'stones', 'inscriptions', 'relics', 'boards', 'formations']) {
+      const page = codex.split(`id="codex-${id}">`)[1].split('</article>')[0];
+      const paragraphs = [...page.matchAll(/<p>(.*?)<\/p>/gs)].map(match => match[1].replace(/<[^>]+>/g, ''));
+      expect(paragraphs.length, id).toBeGreaterThan(0);
+      for (const paragraph of paragraphs) {
+        for (const { word, say } of UNSAID) expect(paragraph, `${id} · ${say}`).not.toMatch(word);
+      }
+    }
   });
 
   it('keeps flavor and the Shopkeeper free of the vaguest words too', () => {
@@ -163,7 +194,7 @@ describe('the language of the table', () => {
       ...Object.values(ENGRAVING_DEFS).map((def) => def.name),
       ...Object.values(FORMATION_DEFS).map((def) => def.name),
     ];
-    const names = [...Object.values(RELIC_DEFS).map((def) => def.name), ...OMEN_IDS.map((id) => OMEN_DEFS[id].name)];
+    const names = [...Object.values(RELIC_DEFS).map((def) => def.name), ...allOmens.map((id) => OMEN_DEFS[id].name)];
     expect(new Set(names.map((name) => name.replace(/^The /, ''))).size, 'two relics or Omens share a name').toBe(names.length);
     for (const name of names) {
       for (const term of terms) expect(new RegExp(`\\b${term}\\b`).test(name), `${name} reads as ${term}`).toBe(false);

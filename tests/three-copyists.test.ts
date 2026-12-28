@@ -6,7 +6,7 @@ import { answerWords, handPages, momentsOf, plain } from '../src/copyistView';
 import { quillDrop } from '../src/art/copywork';
 import { pieces, quillButton, studyHands } from '../src/bellView';
 import { BEST_KEPT, bestActions, noteAction, resetBest } from '../src/bestActions';
-import { catalog } from '../src/folios';
+import { catalog, entryKey } from '../src/folios';
 import { FORMATION_IDS } from '../src/game/defs';
 import { createRun, placeStone } from '../src/game/game';
 import { openedBy } from '../src/game/unlocks';
@@ -136,6 +136,30 @@ describe('Prop. VI', () => {
     expect(copyFinds().settled).toBe(true);
   });
 
+  it('preserves old Looking Glass notes when Reflection becomes a separate formation term', () => {
+    throughQuarrel();
+    writeLine('Notes');
+    writeNote('terms/Reflection', 'Leave the glass empty.');
+    resetCopyists();
+
+    const book = catalog([]);
+    const key = (chapter: string, name: string) =>
+      entryKey(chapter, book[chapter].entries.find(entry => entry.name === name)!);
+    const addresses = book.terms.entries.map(entry => entryKey('terms', entry));
+    expect(new Set(addresses).size).toBe(addresses.length);
+    const glass = key('terms', 'Looking Glass reflection');
+    const term = key('terms', 'Reflection');
+    const formation = key('formations', 'Reflection');
+    expect(copyFinds().notes[glass]).toBe('Leave the glass empty.');
+    expect(copyFinds().notes[term]).toBeUndefined();
+    writeNote(term, 'Opposite mills.');
+    writeNote(formation, 'One award per pair.');
+    resetCopyists();
+    expect(copyFinds().notes[glass]).toBe('Leave the glass empty.');
+    expect(copyFinds().notes[term]).toBe('Opposite mills.');
+    expect(copyFinds().notes[formation]).toBe('One award per pair.');
+  });
+
   it('keeps the line, the cover, the name and the notes, and forgets nothing on reading them back', () => {
     writeLine('too soon');
     expect(copyFinds().line).toBe('');
@@ -249,7 +273,7 @@ describe('the best actions', () => {
     // A Perfect Ring lights its whole square.
     const { result } = playOut(DISPUTES.find(({ id }) => id === 'a4')!.set, line(ANSWERS.a4))!.steps[2];
     noteAction({ ...record, beats: reckon(result), board: result.snapshot!.board, total: result.score!.exact }, 'classic');
-    expect([...momentsOf(bestActions()[0]).find(({ title }) => title.startsWith('Perfect Ring b'))!.lit].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect([...momentsOf(bestActions()[0]).find(({ title }) => title === 'Perfect Ring award')!.lit].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('drops a damaged record and keeps the rest', () => {

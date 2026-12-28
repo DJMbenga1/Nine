@@ -257,7 +257,7 @@ export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext
       if (!ctx.inscriptions.includes('hematite')) return text;
       // Avoid listing Hematite itself among the inscriptions the Omen disables.
       if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. The inscriptions on other stones stay cut into them, and those stones still count as inscribed.';
-      if (id === 'alchemists-folly') return 'Stones without Hematite score at 10 base with inactive inscriptions. Permanent base values and gains are preserved.';
+      if (id === 'alchemists-folly') return 'Stones without Hematite score with a base value of 10 and inactive inscriptions. Permanent base values and gains are preserved.';
       return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
     }
   }
