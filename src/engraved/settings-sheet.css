@@ -199,6 +199,26 @@
       font-size: calc(16 * var(--pu));
     }
 
+    /* Between the title and edition selector, above the five figures. */
+    :root.edition-engraved .page.single.settings .game-updates {
+      position: absolute;
+      z-index: 1;
+      left: calc(110 * var(--pu));
+      top: calc(54 * var(--pu));
+      width: calc(116 * var(--pu));
+      margin: 0;
+      font-size: calc(6 * var(--pu));
+      color: var(--print);
+    }
+    :root.edition-engraved .overlay .page.single.pause-page.settings .game-updates {
+      top: calc(24 * var(--pu));
+      left: calc(90 * var(--pu));
+      width: calc(344 * var(--pu));
+      display: flex;
+      justify-content: flex-end;
+      gap: 1em;
+    }
+
     /* ───────────── each setting, beside its figure ───────────── */
 
     :root.edition-engraved .page.single.settings .setting {

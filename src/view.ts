@@ -83,6 +83,7 @@ import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
 import { showCredits } from './creditsView';
 import { desktop } from './desktop';
+import { updateGame, updateSettings, watchUpdates } from './updates';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
 import { linePins, previewLines, scoreStage } from './art/engraved/score';
@@ -804,6 +805,7 @@ const DEN_PANELS = '.stand, .den-bonus, .den-relics, .ware-detail, .detail-words
 const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
 
 export function createView(root: HTMLElement, hooks: Hooks): View {
+  watchUpdates();
   root.innerHTML = `<div id="screen"></div><div id="pause" class="overlay pause-mode" data-act="pause-backdrop" hidden></div><aside id="debug" class="debug" hidden></aside><div id="tip" class="tip" role="tooltip" hidden></div>`;
   const screen = root.querySelector('#screen') as HTMLElement;
   const pause = root.querySelector('#pause') as HTMLElement;
@@ -1134,6 +1136,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'reveal-all') revealAll?.();
     else if (act === 'advance-finale') hooks.advanceFinale();
     else if (act === 'credits') void showCredits();
+    else if (act === 'update-game') updateGame();
     else if (act === 'set-fullscreen') hooks.setFullscreen(!desktop()?.isFullscreen());
     else if (act === 'quit-game') desktop()?.quit();
     else if (act === 'beyond') hooks.beyond();
@@ -6308,6 +6311,7 @@ function settingsMarkup(model: Model): string {
     <p class="hand-eyebrow">The study</p>
     <h2 class="manuscript-title" id="settings-title" tabindex="-1">Settings</h2>
     ${LOOK_NEW ? codexArt('head-settings', 'settings-head') : ''}
+    ${updateSettings()}
     ${settingsControls(model)}
     ${choosesEdition(model) ? editionSetting() : ''}
     <div class="menu left">${keyButton('title', 'Return to the study')}</div>
@@ -6339,7 +6343,7 @@ export function pauseMarkup(model: Model): string {
     ${body}
   </section>`;
   if (model.menu === 'settings') {
-    return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${settingsControls(model)}
+    return page('settings', 'Settings', `${ENGRAVED ? `<div class="settings-leaf" aria-hidden="true">${egPauseSettingsLeaf(model.musicSupplied)}</div>` : ''}${updateSettings()}${settingsControls(model)}
     <div class="menu left">${keyButton('menu-main', 'Back')}</div>${desktop() ? `<div class="menu left extras">${fullscreenKey()}</div>` : ''}`);
   }
   if (model.menu === 'leave') {

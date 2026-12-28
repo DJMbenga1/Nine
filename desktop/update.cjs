@@ -137,7 +137,8 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true, ti
     // A stale Pages response must never downgrade a newer, verified download.
     const waiting = ready();
     if (waiting && waiting.built > running && waiting.built >= manifest.built) return 'ready';
-    if (manifest.built <= running || readJson(stateFile)?.rejected === manifest.built) return 'current';
+    if (manifest.built <= running) return 'current';
+    if (readJson(stateFile)?.rejected === manifest.built) return 'rejected';
     if (manifest.shell > SHELL) return 'app';
     fs.mkdirSync(files, { recursive: true });
     for (const [name, hash] of Object.entries(manifest.files)) {
@@ -160,7 +161,8 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true, ti
   return {
     choose, confirm, reject,
     get active() { return active; },
-    /** 'current', 'ready' to open next time, or 'app' when the update needs a newer app. Throws when offline. */
+    availability: !enabled ? 'steam' : shipped ? 'idle' : 'unavailable',
+    /** Throws on network, verification and disk failures. A rejected launch needs a newer build. */
     check() {
       checking ??= look().finally(() => { checking = null; });
       return checking;
@@ -173,4 +175,41 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true, ti
   };
 }
 
-module.exports = { createUpdates, digest, validManifest, MANIFEST, SHELL };
+// One timer for startup, manual checks and retries. Never overlap a slow download.
+// A verified update remains available for restart even if the next check fails.
+function scheduleUpdates(updates, changed) {
+  const minute = 60_000;
+  const retries = [1, 5, 15, 30];
+  let failures = 0;
+  let timer;
+  let checking = false;
+  let status = updates.availability;
+  function report(next) {
+    if (status === next || status === 'ready') return;
+    status = next;
+    changed(status);
+  }
+
+  async function check() {
+    if (checking || updates.availability !== 'idle') return;
+    checking = true;
+    clearTimeout(timer);
+    report('checking');
+    let delay = 6 * 60;
+    try {
+      const result = await updates.check();
+      failures = 0;
+      report(result);
+    } catch (error) {
+      console.warn('Ninefold update failed:', error.message);
+      delay = retries[Math.min(failures++, retries.length - 1)];
+      report('retrying');
+    } finally {
+      checking = false;
+      timer = setTimeout(check, delay * minute);
+    }
+  }
+  return { check, get status() { return status; } };
+}
+
+module.exports = { scheduleUpdates, createUpdates, digest, validManifest, MANIFEST, SHELL };

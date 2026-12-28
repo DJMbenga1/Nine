@@ -19,6 +19,12 @@ try {
 } catch {
   built = Math.floor(Date.now() / 1000);
 }
+// Stamp the running game itself before hashing. Even older apps can show its build in Settings.
+for (const name of ['index.html', 'engraved.html', 'painted.html']) {
+  const file = join(dist, name);
+  const html = readFileSync(file, 'utf8').replace(/<meta name="ninefold-build" content="\d+">/, '');
+  writeFileSync(file, html.replace('</head>', `<meta name="ninefold-build" content="${built}"></head>`));
+}
 const manifest = {
   shell: updates.SHELL, built,
   files: Object.fromEntries(names.map(name => [name, updates.digest(readFileSync(join(dist, name)))])),

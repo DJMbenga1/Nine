@@ -18,5 +18,11 @@ contextBridge.exposeInMainWorld('ninefoldDesktop', {
   achieve: ids => { ask('ninefold:desktop', 'achieve', ids); },
   isFullscreen: () => ask('ninefold:desktop', 'isFullscreen'),
   setFullscreen: on => { ask('ninefold:desktop', 'setFullscreen', on); },
+  updates: {
+    status: () => ask('ninefold:desktop', 'updateStatus'),
+    listen: callback => { ipcRenderer.on('ninefold:update', (_event, status) => callback(status)); },
+    check: () => { ask('ninefold:desktop', 'checkForUpdates'); },
+    restart: () => { ask('ninefold:desktop', 'restartToUpdate'); },
+  },
   quit: () => { ask('ninefold:desktop', 'quit'); },
 });

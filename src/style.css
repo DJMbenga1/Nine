@@ -6401,3 +6401,37 @@ button.investment-stone:disabled { opacity: .55; }
 .fitting-mount.awake .instrument-art .quill { animation: quill-write 520ms ease-in-out; }
 @keyframes quill-write { 25% { transform: rotate(-7deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .fitting-mount.awake .instrument-art .quill { animation: none; } }
+
+/* The running game build and its desktop update controls. */
+.game-updates {
+  display: grid;
+  justify-items: center;
+  gap: .15em;
+  margin: .75em auto;
+  font: 16px/1.2 'EB Garamond', serif;
+  text-align: center;
+}
+.game-updates button, .update-notice button {
+  padding: .2em .7em;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
+.game-updates button:hover:not([aria-disabled=true]), .update-notice button:hover { text-decoration: underline; }
+.game-updates button[aria-disabled=true] { cursor: progress; }
+.update-notice {
+  position: fixed;
+  z-index: 10000;
+  top: 16px;
+  right: 16px;
+  max-width: min(320px, 92vw);
+  padding: 14px 18px;
+  background: #f7edcf;
+  color: #302119;
+  border: 3px double;
+  box-shadow: 0 4px 18px #170f0866;
+  font: 18px/1.25 'EB Garamond', serif;
+}
+.update-notice span { display: block; margin-bottom: 10px; }
+.update-notice button + button { margin-left: 10px; }

@@ -35,7 +35,7 @@ test('only game pages may navigate and assets cannot escape dist', () => {
   }
 });
 
-const { createUpdates, digest, validManifest, SHELL } = require('./update.cjs');
+const { scheduleUpdates, createUpdates, digest, validManifest, SHELL } = require('./update.cjs');
 
 /** An app that shipped with version 1, and a site that can publish others. */
 function setup(t) {
@@ -176,7 +176,7 @@ test('an update that does not start is dropped until a newer one', async t => {
   assert.equal(app.choose().built, 2);
   app.reject();
   assert.equal(text(app, 'index.html'), 'one');
-  assert.equal(await app.check(), 'current');
+  assert.equal(await app.check(), 'rejected');
   assert.equal(launch().choose(), null);
   site.live = version(3, { 'index.html': 'mended' });
   assert.equal(await app.check(), 'ready');
@@ -236,4 +236,60 @@ test('uploads go to a private branch only', async () => {
   for (const env of [{}, { STEAM_APP_ID: 'x' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'default' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'a" "b' }]) {
     assert.throws(() => appBuild(env, '/in', '/out'));
   }
+});
+
+test('failed checks back off, cap at half an hour, then return to six hours after success', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'warn', () => {});
+  const states = [];
+  let calls = 0;
+  const manager = scheduleUpdates({ availability: 'idle', async check() {
+    if (++calls <= 5) throw Error('offline');
+    return 'current';
+  } }, state => states.push(state));
+  await manager.check();
+  for (const minutes of [1, 5, 15, 30, 30, 360]) {
+    const before = calls;
+    t.mock.timers.tick(minutes * 60_000 - 1);
+    assert.equal(calls, before);
+    t.mock.timers.tick(1);
+    await Promise.resolve();
+    assert.equal(calls, before + 1);
+  }
+  assert.equal(manager.status, 'current');
+  assert.equal(states.filter(state => state === 'retrying').length, 5);
+});
+
+test('manual checks share one download, cancel pending retries and keep a verified update ready', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'warn', () => {});
+  const { site, version, launch } = setup(t);
+  const app = launch();
+  site.live = version(2, { 'index.html': 'two' });
+  site.live.files['index.html'] = 'partly published';
+  const states = [];
+  const manager = scheduleUpdates(app, state => states.push(state));
+  await Promise.all([manager.check(), manager.check()]);
+  assert.equal(site.asked.length, 2);
+  assert.equal(manager.status, 'retrying');
+  site.live.files['index.html'] = 'two';
+  await manager.check();
+  assert.deepEqual(states, ['checking', 'retrying', 'checking', 'ready']);
+  t.mock.timers.tick(60_000);
+  assert.equal(site.asked.length, 4);
+  site.live.manifest = null;
+  await manager.check();
+  assert.equal(manager.status, 'ready');
+  assert.equal(launch().choose().built, 2);
+});
+
+test('Steam and missing bundled manifests do not claim a successful check or schedule downloads', async t => {
+  const { site, steam, launch } = setup(t);
+  const manager = scheduleUpdates(steam(), assert.fail);
+  await manager.check();
+  assert.equal(manager.status, 'steam');
+  const missing = scheduleUpdates(launch({ root: 'missing' }), assert.fail);
+  await missing.check();
+  assert.equal(missing.status, 'unavailable');
+  assert.deepEqual(site.asked, []);
 });

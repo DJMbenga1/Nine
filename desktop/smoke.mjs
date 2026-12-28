@@ -9,8 +9,9 @@ import updates from './update.cjs';
 const [app, ...args] = process.argv.slice(2);
 const dist = join(import.meta.dirname, '../dist');
 // The same game a second newer, with one page changed.
-const page = readFileSync(join(dist, 'index.html'), 'utf8').replace('</head>', '<!-- newer --></head>');
 const manifest = JSON.parse(readFileSync(join(dist, updates.MANIFEST), 'utf8'));
+const page = readFileSync(join(dist, 'index.html'), 'utf8')
+  .replace(`name="ninefold-build" content="${manifest.built}"`, `name="ninefold-build" content="${manifest.built + 1}"`);
 manifest.built += 1;
 manifest.files['index.html'] = updates.digest(page);
 const published = { '/index.html': page, ['/' + updates.MANIFEST]: JSON.stringify(manifest) };

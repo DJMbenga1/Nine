@@ -1,3 +1,5 @@
+export type UpdateStatus = 'idle' | 'checking' | 'current' | 'retrying' | 'ready' | 'app' | 'rejected' | 'steam' | 'unavailable';
+
 /** What the desktop shell offers the page (desktop/preload.cjs). Absent on the web. */
 export interface Desktop {
   /** Run from the repository, not from a packaged build. */
@@ -6,6 +8,13 @@ export interface Desktop {
   achieve(ids: readonly string[]): void;
   isFullscreen(): boolean;
   setFullscreen(on: boolean): void;
+  /** Absent in an older desktop copy that has received newer game files. */
+  updates?: {
+    status(): UpdateStatus;
+    listen(callback: (status: UpdateStatus) => void): void;
+    check(): void;
+    restart(): void;
+  };
   quit(): void;
 }
 

@@ -5,7 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { assetName, gamePage } = require('./assets.cjs');
 const { createStore } = require('./store.cjs');
-const { createUpdates } = require('./update.cjs');
+const { createUpdates, scheduleUpdates } = require('./update.cjs');
 const { connect } = require('./steam.cjs');
 
 const smoke = process.argv.includes('--ninefold-smoke');
@@ -46,7 +46,6 @@ const updates = createUpdates({
   ...(smoke && process.env.NINEFOLD_UPDATE_SITE ? { site: process.env.NINEFOLD_UPDATE_SITE } : {}),
 });
 const DOWNLOADS = 'https://github.com/DJMbenga1/Nine/releases/tag/downloads';
-const CHECK_EVERY = 6 * 60 * 60 * 1000;
 
 let win;
 const drawn = "!!document.querySelector('#screen button')";
@@ -75,30 +74,35 @@ async function loadGame() {
 }
 
 let told = false;
-async function checkForUpdate() {
-  try {
-    const found = await updates.check();
-    if (found === 'ready') setMenu(true);
-    if (found === 'app' && !told) {
-      told = true;
-      const { response } = await dialog.showMessageBox({
-        message: 'A newer Ninefold needs a new download',
-        detail: 'This app cannot update itself any further. Your game and saves still work here, and a new copy of the app will find the same saves.',
-        buttons: ['Open Downloads', 'Later'], defaultId: 0, cancelId: 1,
-      });
-      if (response === 0) await shell.openExternal(DOWNLOADS);
-    }
-  } catch (error) {
-    // Offline, or the site is publishing. The next check tries again.
-    console.warn('No update check:', error.message);
+const updater = scheduleUpdates(updates, status => {
+  if (win && !win.isDestroyed()) win.webContents.send('ninefold:update', status);
+  if (status === 'ready') setMenu(true);
+  if (status === 'app' && !told) {
+    told = true;
+    offerDownload().catch(console.error);
   }
+});
+
+async function offerDownload() {
+  const { response } = await dialog.showMessageBox({
+    message: 'A newer Ninefold needs a new download',
+    detail: 'This app cannot update itself any further. Your game and saves still work here, and a new copy of the app will find the same saves.',
+    buttons: ['Open Downloads', 'Later'], defaultId: 0, cancelId: 1,
+  });
+  if (response === 0) await shell.openExternal(DOWNLOADS);
+}
+
+function restartToUpdate() {
+  if (updater.status !== 'ready') return;
+  app.relaunch();
+  app.quit();
 }
 
 function setMenu(ready = false) {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'Game', submenu: [
-      ...(ready ? [{ label: 'Restart to Update', click: () => { app.relaunch(); app.quit(); } }, { type: 'separator' }] : []),
+      ...(ready ? [{ label: 'Restart to Update', click: restartToUpdate }, { type: 'separator' }] : []),
       { label: 'Full Screen', accelerator: process.platform === 'darwin' ? 'Ctrl+Cmd+F' : 'F11',
         click: () => { if (win) setFullscreen(!win.isFullScreen()); } },
       { role: 'quit' },
@@ -151,9 +155,28 @@ async function openGame() {
       "!!document.querySelector('[data-act=continue-attempt]')"
     )) throw Error('Painted edition or shared save failed');
     if (process.env.NINEFOLD_UPDATE_SITE) {
-      if (await updates.check() !== 'ready') throw Error('The update was not found');
+      const before = await win.webContents.executeJavaScript(`(async () => {
+        for (let i = 0; document.querySelector('#app').inert && i < 100; i++) {
+          dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+          await new Promise(done => setTimeout(done, 100));
+        }
+        document.querySelector('[data-act=settings]').click();
+        const build = document.querySelector('meta[name=ninefold-build]').content;
+        const panel = () => document.querySelector('.game-updates');
+        for (let i = 0; !panel() && i < 50; i++) await new Promise(done => setTimeout(done, 100));
+        if (!panel()?.textContent.includes(build)) throw Error('Missing build in Settings');
+        panel().querySelector('button').click();
+        for (let i = 0; i < 100 && !document.querySelector('.update-notice'); i++) {
+          await new Promise(done => setTimeout(done, 100));
+        }
+        document.querySelector('.update-notice button:last-child').click();
+        if (document.querySelector('.update-notice') || !panel().textContent.includes('Restart to Update')
+            || !panel().textContent.includes(build)) throw Error('Update not staged');
+        return Number(build);
+      })()`);
       await loadGame();
-      if (!updates.active) throw Error('The update did not open');
+      const after = await win.webContents.executeJavaScript("Number(document.querySelector('meta[name=ninefold-build]').content)");
+      if (after !== before + 1 || after !== updates.active?.built) throw Error('The update did not open');
       console.log('Ninefold update test passed');
     }
     console.log('Ninefold desktop smoke test passed');
@@ -181,6 +204,9 @@ async function start() {
       case 'isFullscreen': return win.isFullScreen();
       case 'setFullscreen': setFullscreen(value === true); return null;
       // Answered first: the page is still waiting on this.
+      case 'updateStatus': return updater.status;
+      case 'checkForUpdates': setImmediate(updater.check); return null;
+      case 'restartToUpdate': setImmediate(restartToUpdate); return null;
       case 'quit': setImmediate(() => app.quit()); return null;
       default: throw Error('Unknown request');
     }
@@ -196,10 +222,7 @@ async function start() {
   });
   setMenu();
   await openGame();
-  if (!smoke) {
-    checkForUpdate();
-    setInterval(checkForUpdate, CHECK_EVERY);
-  }
+  if (!smoke) updater.check();
   app.on('activate', () => { if (!win) openGame().catch(fail); });
 }
 
