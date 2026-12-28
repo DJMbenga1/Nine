@@ -1,4 +1,4 @@
-import { HIS_RELICS } from '../src/game/relics';
+import { HIDDEN_RELICS } from '../src/game/relics';
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '../src/game/board';
 import { BALANCE, ENGRAVING_DEFS, PRICES, RELIC_IDS, actionsForRound, clearReward, relicPrice, targetForRound } from '../src/game/defs';
@@ -306,7 +306,7 @@ describe('rounds, economy, and determinism', () => {
     expect(grantRelic(granted, 'hourglass')).toBe(granted);
 
     // Without his lamp an Attempt can own all but the Shopkeeper's three.
-    const all = RELIC_IDS.filter(id => !HIS_RELICS.includes(id));
+    const all = RELIC_IDS.filter(id => !HIDDEN_RELICS.includes(id));
     const owned = all.slice(0, -1);
     // The Unclosed Door is among them, so the reached Measure waits to be ended.
     const almost = endRound(setTarget({ ...createRun(4), relics: owned, relicsAcquired: owned }, 0));

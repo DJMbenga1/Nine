@@ -10,7 +10,7 @@ vi.stubGlobal('localStorage', {
 
 const F = await import('../src/firstGame');
 const G = await import('../src/game/game');
-const { HIS_RELICS } = await import('../src/game/relics');
+const { HIS_RELICS, RECEIPT_RELICS } = await import('../src/game/relics');
 const { RELIC_IDS } = await import('../src/game/defs');
 const { catalog } = await import('../src/folios');
 const { downstairsMarkup } = await import('../src/bellView');
@@ -60,7 +60,7 @@ describe('his lamp', () => {
     expect(F.withHis(undefined)).toBeUndefined();
     expect(named()).not.toContain('The Running Mill');
     win(5); F.takeLamp();
-    expect(new Set(F.withHis(undefined)!.relics)).toEqual(new Set(RELIC_IDS));
+    expect(new Set(F.withHis(undefined)!.relics)).toEqual(new Set(RELIC_IDS.filter(id => !RECEIPT_RELICS.includes(id))));
     const small = { relics: ['chalk'] as RelicId[], inscriptions: [], engravings: [] };
     expect(F.withHis(small)!.relics).toEqual(['chalk', ...HIS_RELICS]);
     expect(named()).toContain('The Running Mill');

@@ -1,3 +1,7 @@
+import { secrets } from './secrets';
+import { pressKey } from './game/receipts';
+import { DEPTHS, ALL_DEPTH_IDS, DEPTH_IDS, type DepthId } from './game/depths';
+import { treasureArt } from './art/treasures';
 import type { Finale } from './finale';
 import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
@@ -141,7 +145,7 @@ import type { NoteKind } from './art/notes';
 import { RING_DIRECTION, BOARD_IDS, activeBoard, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
-import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
+import { DISCARD_RELICS, HIDDEN_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
@@ -190,6 +194,7 @@ export interface RunStats {
   /** Score and target for the last Measure. */
   lastScore: string;
   lastTarget: string;
+  descentEnding?: string;
   /** Why an Attempt that was not won ended: its actions were spent, or nothing more could be done. */
   ending: 'actions' | 'stuck' | null;
   /** Your stones at the close: how many, the most valuable, what was cut into them. */
@@ -200,6 +205,7 @@ export interface RunStats {
 }
 
 export interface Model {
+  treasures?: DepthId[];
   /** What is open to the player. Absent in the complete edition, where nothing is locked. */
   open?: Opened;
   /** The Borrowed Shelf: what has come back, and how many may be chosen now. */
@@ -3438,7 +3444,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (starter.textContent !== caption) starter.textContent = caption;
     starter.hidden = !caption;
     starter.classList.toggle('previewing', active > 0);
-    const key = [next.startingRelic, ...next.relics].join(',');
+    const key = [next.startingRelic, ...next.relics, ...(next.treasures ?? [])].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
@@ -3448,7 +3454,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</${tag}>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
-      if (count) count.textContent = next.relics.length ? String(next.relics.length) : '';
+      if (count) count.textContent = String(next.relics.length + (next.treasures?.length ?? 0) || '');
       fitRelics(host, next.relics.length);
       // On the first paint of the table the rack has no height yet: fit again once it has.
       const held = next.relics.length;
@@ -6174,7 +6180,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIS_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIDDEN_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -6245,8 +6251,10 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Look for the gold marks beside two or three points each Measure. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
+      <p>Look for gold marks beside points on the board. Most Measures begin with two or three. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
       <div class="c-entries">${auspices}</div>
+      <h4 class="codex-sub">The Shopkeeper’s propositions</h4>
+      <p>From Degree I, the Shopkeeper sometimes offers to buy something from you. Read the slip beside the purse. Some offers pay in coins or improve a stone right away. Others give extra actions, hand slots or Auspices for the next Measure. Accept, decline or come back before leaving. Restocking leaves the offer unchanged.</p>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${noted('services', `
       <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}
@@ -6266,6 +6274,9 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
+      <h4 class="codex-sub">The Deeper Measures</h4>
+      <p>From Degree V, after overcoming III or VI, you can risk your Attempt on one extra board. Win its exclusive relic for this Attempt, or lose the Attempt if you fail or concede. A torn receipt stays in the Ledger even after a loss.</p>
+      <div class="c-entries">${(secrets().has(pressKey) ? ALL_DEPTH_IDS : DEPTH_IDS).map(id => codexEntry(treasureArt(id), DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
@@ -6796,7 +6807,8 @@ export function recordMarkup(model: Model, stats: RunStats): string {
 }
 
 /** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
-export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending'>): string {
+export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending' | 'descentEnding'>): string {
+  if (stats.descentEnding) return stats.descentEnding;
   const reason = stats.ending === 'stuck' ? 'You had actions left but could not place, move or discard a stone.' : 'You ran out of actions.';
   const short = toBig(stats.lastTarget) - toBig(stats.lastScore);
   const gap = short > 0n ? `, ${formatPoints(short.toString())} ${short === 1n ? 'point' : 'points'} short` : '';
@@ -6968,7 +6980,11 @@ export function caseMarkup(model: Model): string {
       </div>
     </li>`;
   }).join('');
-  const count = model.relics.length;
+  const exclusive = (model.treasures ?? []).map(id => {
+    const t = DEPTHS[id];
+    return `<li class="case-entry"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
+  }).join('');
+  const count = model.relics.length + (model.treasures?.length ?? 0);
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">${ENGRAVED ? `<div class="case-leaf" aria-hidden="true">${egCaseLeaf()}</div>` : ''}
     <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
@@ -6976,7 +6992,7 @@ export function caseMarkup(model: Model): string {
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
     ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
-    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${exclusive}${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
 }
@@ -8007,7 +8023,7 @@ function toolsMarkup(model: Model, seed: number): string {
     ? `<span class="tool-held" title="Set aside: ${model.reserved.length === 1 ? 'it opens' : 'they open'} Measure ${next} in your hand">${model.reserved.map((stone) => `<span class="tool-stone">${stoneSvg(stone)}</span>`).join('')}<i>in hand</i></span>`
     : '';
   const bag = `<button type="button" class="tool" data-act="bag" aria-label="Bag, ${model.stones.length} stones${model.reserved.length ? `, ${model.reserved.length} set aside to open Measure ${next} in your hand` : ''}"><span class="tool-name">Bag</span><b>${model.stones.length}</b>${held}</button>`;
-  const relics = `<button type="button" class="tool" data-act="case" aria-label="Relics, ${model.relics.length}"><span class="tool-name">Relics</span><b>${model.relics.length}</b></button>`;
+  const relics = `<button type="button" class="tool" data-act="case" aria-label="Relics, ${model.relics.length + (model.treasures?.length ?? 0)}"><span class="tool-name">Relics</span><b>${model.relics.length + (model.treasures?.length ?? 0)}</b></button>`;
   const studies = '<button type="button" class="tool" data-act="ledger"><span class="tool-name">Studies</span></button>';
   const pause = '<button type="button" class="tool" data-act="pause"><span class="tool-name">Pause</span></button>';
   const back = model.recordable

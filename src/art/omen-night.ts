@@ -116,6 +116,13 @@ function impression(id: OmenId, x: number, y: number): string {
   </g>`;
 }
 
+/** The seal on the wager belongs to the Omen just kept. */
+export function omenSeal(id: OmenId): string {
+  return `<svg class="omen-seal" data-engraved aria-hidden="true" viewBox="-64 -54 128 108">
+    ${impression(id, 0, 0)}
+  </svg>`;
+}
+
 function lowerBorder(omens: readonly OmenId[]): string {
   const seals = omens.map((id, index) =>
     impression(id, omens.length === 1 ? 400 : 350 + index * 100, 56)).join('');

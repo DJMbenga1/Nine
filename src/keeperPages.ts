@@ -1,7 +1,10 @@
+import { readReceipts } from './receiptBook';
+import { account } from './game/receipts';
 import { tally } from './firstGame';
 import { drawerLamp } from './art/drawerLamp';
 import { roman } from './art/notebook';
 import { omenSign } from './art/omens';
+import { descentEnding } from './game/depths';
 import { boardOf } from './game/board';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { RELIC_DEFS } from './game/defs';
@@ -50,11 +53,25 @@ function key(el: HTMLDialogElement, label: string, run: () => void) {
 export function showBook(book: Book, saved: boolean, run?: { game: GameState; log: Playlog; retry: () => void }, named: () => void = () => {}, tablet?: { markup: string; look: () => void }) {
   const el = page('The Shopkeeper’s Ledger', run ? 'Seed ' + run.game.seed : 'From the counter');
   if (!saved) write(el,'p','Browser storage unavailable. New entries last only for this session.');
+  const { halves } = account(secrets());
+  if (halves) {
+    const slips = document.createElement('button');
+    slips.type = 'button';
+    slips.className = 'key gilt';
+    write(slips,'span','The Thirteenth Receipt · '+halves+' / 12');
+    slips.onclick = () => readReceipts();
+    el.append(slips);
+  }
   if (run) {
     const {game, log} = run;
     const lost = game.phase === 'defeat';
     if (lost) write(el, 'blockquote', parting(book, game));
-    if (lost) {
+    const descent = descentEnding(game.wager);
+    if (lost && descent) {
+      write(el,'h3','The Deeper Measure');
+      write(el,'p',descent);
+      key(el,'Retry this seed',run.retry);
+    } else if (lost) {
       write(el,'h3','For the next Attempt');
       const gap = toBig(game.targetExact) - toBig(game.scoreExact);
       const best = toBig(game.roundBestExact);

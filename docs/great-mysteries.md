@@ -453,3 +453,41 @@ A person who does should get more from it. That has not been tested with people.
    This is for good. The old game can be played there afterward, and he will say his piece again.
 
 The floor says what The Last School says, the other way round: there he makes the last move for you, and here you leave it for him.
+
+## The Thirteenth Receipt
+
+**Spoilers for the optional Deeper Measures.** From Degree V, open the pencil mark before descending after III or VI. Each table has its own action to discover. The Shopkeeper files a half receipt immediately, including on a losing move. A forecast never writes to the profile. The first half lets the practitioner choose a table at each Omen, within its tier. This thread stands apart from the examination downstairs.
+
+| Torn edge | After III | After VI |
+|---|---|---|
+| Sand | Have a stone at the waist when the glass first turns | Occupy all three rings |
+| Rain | Plant the flower and let four vines grow | Lose a stone to the first flood while another survives |
+| Silver | Slide off the silver divide | Slide to a pale point and stay through the first change |
+| Wax | Occupy all three altar centres | Slide up into the Cathedral altar |
+| Slate | Slide along the bottom step | Ride the outer ring from the first turn through the third |
+| Soot | Occupy the four corners of the opening square | Feed the centre on the third turn and let a second stone burn |
+
+The first joined receipt opens a spare pocket. Before taking an action on a Deeper Measure, exchange one hand stone for the top stone in the bag. After three pairs, choose among the top three. These exchanges stay on the temporary board.
+
+After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 19,000 and 13 base actions.
+
+Make four payments in order, **left → right → left → right**. A mill on the marked page pays ×3. Each scoring action on that page stamps one payment and switches the mark, even if several mills score. The pages keep alternating after the fourth payment.
+
+The fourth stamp opens the brass clasp. Sign on a later action by scoring a mill through it. New clasp lines now pay ×5. Earlier clasp lines and restorations pay the ordinary rate. A restoration through the open clasp can still sign. Reach the target and sign in either order to win. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
+
+### What the Workshop keeps
+
+The Ledger records a discovery as soon as it happens. Each joined slip shows the new ware inside it. A new Attempt draws from the unlocked wares at every Degree. An Attempt already under way keeps its original pool, as does a retry of its seed. The thirteen prizes for winning individual tables stay with that Attempt.
+
+| Discovery | Workshop relic | Rarity | Effect |
+|---|---|---|---|
+| Sand | The Borrowed Minute | Uncommon | If the first slide of a Measure scores a mill, recover the action. |
+| Rain | The Pressed Flower | Uncommon | The first stone discarded each Measure gains 15 base value permanently. |
+| Silver | The Silvered Edge | Rare | A direct mill with a stone that moved at least twice this Measure scores ×2. |
+| Wax | The Third Wick | Rare | Recover an action for every third distinct line scored this Measure. |
+| Slate | The Unfinished Sum | Rare | Each Restoration adds 10 points to its line for later Measures of this Attempt. |
+| Soot | The Cold Ember | Rare | After the first discard each Measure, double the next scoring action. |
+| Solve the punch | The Shopkeeper’s Brass Punch | Legendary | After six distinct lines this Measure, each new line scores ×4. |
+| Win at the Counter | The Shopkeeper’s Next Pupil | Legendary | At the start of a Measure, the weakest stone gains half the strongest stone’s base value permanently, rounded down. |
+
+The trial at `?showcase=press` starts with the six receipts and no solution. It leaves both the ordinary profile and unassisted playtest discoveries alone.

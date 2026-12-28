@@ -10,7 +10,7 @@ import { createRun, grantEngraving, moveStone, placeStone, setTarget } from '../
 import { INSTRUMENT_IDS } from '../src/game/instruments';
 import { INTRINSIC_IDS } from '../src/game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
-import { DISCARD_VALUES, HIS_RELICS, censusBonus } from '../src/game/relics';
+import { DISCARD_VALUES, HIDDEN_RELICS, censusBonus } from '../src/game/relics';
 import { wireRetention } from '../src/game/scoring';
 import type { EngravingId, GameState, MeasureChallenge, OmenId, RelicId, Stone } from '../src/game/types';
 import { noticeMarkup, omenIntroMarkup, plateMarkup, plateTip, recordChallengeMarkup, socketTip } from '../src/omenview';
@@ -299,7 +299,7 @@ describe('labels name the right source, place and count', () => {
 
 describe('the published numbers', () => {
   const counts = {
-    boards: BOARD_IDS.length, devices: INSTRUMENT_IDS.length, Measures: 9, relics: RELIC_IDS.length - HIS_RELICS.length,
+    boards: BOARD_IDS.length, devices: INSTRUMENT_IDS.length, Measures: 9, relics: RELIC_IDS.length - HIDDEN_RELICS.length,
     natures: INTRINSIC_IDS.filter((id) => id !== 'stone').length, inscriptions: SPECIAL_TYPES.length, engravings: ENGRAVING_IDS.length,
     formations: FORMATION_IDS.length, Omens: OMEN_IDS.length, Afflictions: AFFLICTION_KINDS.length,
   };
@@ -307,7 +307,7 @@ describe('the published numbers', () => {
   it('match the game on the press page and in the marketing copy', () => {
     const press = read('press.html');
     for (const [what, n] of Object.entries(counts)) expect(press).toContain(`<li><span>${n}</span>${what}</li>`);
-    const offered = RELIC_IDS.filter((id) => !HIS_RELICS.includes(id));
+    const offered = RELIC_IDS.filter((id) => !HIDDEN_RELICS.includes(id));
     const rarities = (['common', 'uncommon', 'rare', 'legendary'] as const)
       .map((rarity) => `${offered.filter((id) => RELIC_DEFS[id].rarity === rarity).length} ${rarity}`).join(', ');
     expect(read('docs/marketing.md')).toContain(`${counts.relics} relics (${rarities})`);

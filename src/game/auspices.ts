@@ -25,6 +25,7 @@ export const AUSPICE_CONFIG = {
 } as const;
 
 export interface AuspiceInput {
+  extra?: number;
   degree?: number;
   seed: number;
   round: number;
@@ -43,7 +44,7 @@ export interface AuspiceInput {
  * This Measure's Auspices. They fall only on empty points, keep off every point an Affliction
  * touches, and keep off engraved points while anywhere else is free. Each needs a line through it
  * that can still be completed (two of one color for a Confluence, and a stone that can slide in
- * from off the line for a Current), and no two share a line, so a line never answers to two of them
+ * from off the line for a Current), and no two ordinary signs share a line, so a line never answers to two of them
  * at once. The first falls, where it can, on such a line through an engraved point.
  */
 export function drawAuspices(input: AuspiceInput): Auspice[] {
@@ -153,6 +154,14 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
     best = [];
     search(0, []);
     if (best.length === sequence.length) break;
+  }
+  // Additional lights use open points left by the ordinary deal. Avoid a combinatorial
+  // search for six disjoint signs on a small or heavily marked board.
+  for (let i = 0; i < (input.extra ?? 0); i++) {
+    const pos = candidates.find(p => !best.some(a => a.pos === p) && usableLines(p) > 0);
+    if (pos == null) break;
+    const kind = kinds[i%kinds.length];
+    best.push({ pos, kind: kind === 'current' && !slideIn(pos) ? 'lamp' : kind });
   }
   return [...best].sort((a, b) => a.pos - b.pos);
 }

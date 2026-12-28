@@ -36,6 +36,13 @@ export const FLIGHT_LIMIT = 6;
  */
 export const HIS_RELICS: readonly RelicId[] = ['the-ninth-lamp', 'the-running-mill', 'the-taken-men'];
 
+/** Receipt order is the order of the six torn edges, then the punch and the signed page. */
+export const RECEIPT_RELICS: readonly RelicId[] = [
+  'borrowed-minute', 'pressed-flower', 'silvered-edge', 'third-wick',
+  'unfinished-sum', 'cold-ember', 'brass-punch', 'next-pupil',
+];
+export const HIDDEN_RELICS: readonly RelicId[] = [...HIS_RELICS, ...RECEIPT_RELICS];
+
 /** The Shopkeeper’s Lamp counts to this, and multiplies by it. */
 export const LAMP_COUNT = 9;
 /** The most The Running Mill multiplies by. */
@@ -1589,6 +1596,38 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
     name: 'The Taken Men',
     rarity: 'uncommon',
     effect: 'Each mill or replay gains twice the combined base value of the stones on the board that stand in no mill.',
+  },
+  'borrowed-minute': {
+    id: 'borrowed-minute', name: 'The Borrowed Minute', rarity: 'uncommon',
+    effect: 'Your first slide each Measure gives its action back if it scores a mill.',
+  },
+  'pressed-flower': {
+    id: 'pressed-flower', name: 'The Pressed Flower', rarity: 'uncommon',
+    effect: 'The first stone discarded each Measure permanently gains 15 base value.',
+  },
+  'silvered-edge': {
+    id: 'silvered-edge', name: 'The Silvered Edge', rarity: 'rare',
+    effect: 'Each direct mill with a stone that has moved at least twice this Measure scores ×2.',
+  },
+  'third-wick': {
+    id: 'third-wick', name: 'The Third Wick', rarity: 'rare',
+    effect: 'Gain 1 action for every third distinct line you score each Measure.',
+  },
+  'unfinished-sum': {
+    id: 'unfinished-sum', name: 'The Unfinished Sum', rarity: 'rare',
+    effect: 'Each Restoration adds 10 points to that line for later Measures of this Attempt.',
+  },
+  'cold-ember': {
+    id: 'cold-ember', name: 'The Cold Ember', rarity: 'rare',
+    effect: 'After your first discard each Measure, the next scoring action scores ×2.',
+  },
+  'brass-punch': {
+    id: 'brass-punch', name: 'Shopkeeper’s Punch', fullName: 'The Shopkeeper’s Brass Punch', rarity: 'legendary',
+    effect: 'After six distinct lines this Measure, each new line scores ×4.',
+  },
+  'next-pupil': {
+    id: 'next-pupil', name: 'Shopkeeper’s Pupil', fullName: 'The Shopkeeper’s Next Pupil', rarity: 'legendary',
+    effect: 'At the start of each Measure, your weakest stone permanently gains half the base value of your strongest, rounded down.',
   },
 };
 

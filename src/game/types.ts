@@ -328,6 +328,14 @@ export type RelicId =
   | 'the-ninth-lamp'
   | 'the-running-mill'
   | 'the-taken-men'
+  | 'borrowed-minute'
+  | 'pressed-flower'
+  | 'silvered-edge'
+  | 'third-wick'
+  | 'unfinished-sum'
+  | 'cold-ember'
+  | 'brass-punch'
+  | 'next-pupil'
   | 'the-compass'
   | 'the-tripod'
   | 'equilibrium'
@@ -585,6 +593,7 @@ export interface ChallengeReport {
  * thrown away when the Measure ends.
  */
 export interface MeasureChallenge {
+  bargain?: import('./propositions').Term;
   round: number;
   kind: 'clear' | 'affliction' | 'omen';
   tier: OmenTier | null;
@@ -666,6 +675,10 @@ export interface LedgerEntry {
 }
 
 export interface RoundMemory {
+  minuteUsed?: boolean;
+  emberReady?: boolean;
+  silverMoves?: Record<string, number>;
+  sumGains?: Record<number, number>;
   wakeUses?: number;
   /** Smaller endpoint of each Wormhole whose free slide has been used. */
   usedWormholes?: number[];
@@ -1003,6 +1016,7 @@ export interface ShopBay {
 
 /** What a Workshop visit has already allowed. A restock replaces wares, never these. */
 export interface ShopVisit {
+  soldRestock?: boolean;
   /** All restocks this visit, including the free ones. */
   restocks: number;
   /** The extra free restock can be earned partway through a visit. */
@@ -1162,6 +1176,21 @@ export interface LessonEffects {
 }
 
 export interface GameState {
+  /** Restoration bonuses carried between Measures on this board. */
+  lineSums?: Record<number, number>;
+  proposition?: import('./propositions').Proposition;
+  longLoan?: boolean;
+  due?: { round: number; kind: import('./propositions').Term };
+  treasures?: import('./depths').DepthId[];
+  descent?: GameState;
+  depths?: import('./depths').DepthState;
+  wager?: {
+    round: number;
+    id: import('./depths').DepthId;
+    outcome?: 'won' | 'lost' | 'passed';
+    loss?: { reason: 'conceded' | 'actions' | 'stuck'; score: string; target: string; missing?: string };
+  };
+  power?: { first?: Record<number,string>; placed?: boolean; turn?: boolean; fire?: boolean; echo?: boolean; gold?: boolean };
   /** What was open when the Attempt began. Absent when everything is. */
   pool?: Pool;
   ledger?: LedgerEntry[];

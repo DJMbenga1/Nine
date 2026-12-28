@@ -1,4 +1,6 @@
 import { balanceSlot, storage } from './storage';
+import { ALL_DEPTH_IDS, depthBoard } from './game/depths';
+import { TERMS } from './game/propositions';
 import { validDegree } from './game/degrees';
 import { boardOf, isBoardAvailable } from './game/board';
 import { isOrdinaryColor } from './game/color';
@@ -314,6 +316,30 @@ export function loadAttempt(): Attempt | null {
   try { return decodeAttempt(storage().getItem(key())); } catch { return null; }
 }
 
+function validDepths(g: GameState): boolean {
+  const {wager,descent,proposition,treasures,due} = g;
+  if (proposition && (!Object.hasOwn(TERMS,proposition.kind) ||
+      (proposition.accepted !== undefined && typeof proposition.accepted !== 'string') ||
+      (proposition.polished && (proposition.kind !== 'apprentice' || !Number.isFinite(proposition.polished.from) ||
+        !Number.isFinite(proposition.polished.to))) ||
+      (proposition.kind === 'named' ? !proposition.wanted || !RELIC_IDS.includes(proposition.wanted) : proposition.wanted !== undefined))) return false;
+  if (treasures && (!Array.isArray(treasures) || !treasures.every(id => ALL_DEPTH_IDS.includes(id)))) return false;
+  if (due && (!Object.hasOwn(TERMS,due.kind) || !Number.isInteger(due.round))) return false;
+  if (wager && (!ALL_DEPTH_IDS.includes(wager.id) || wager.round !== g.round || g.phase !== 'shop')) return false;
+  if (!descent) return true;
+  const d = descent.depths;
+  if (!d || !wager || wager.outcome || wager.id !== d.id || descent.round !== g.round ||
+      !['playing','defeat','victory'].includes(descent.phase) || !exact(descent.scoreExact) ||
+      !descent.memory || !descent.instrument || !descent.challenge.measure ||
+      !Number.isInteger(descent.actions) || !Number.isInteger(d.turn)) return false;
+  const size = depthBoard(d.id).points.length;
+  return [d.closed,d.lit,d.altars,descent.board,descent.hand,descent.bag,descent.discard,descent.ashes].every(Array.isArray)
+    && descent.board.length === size && descent.engravings.length === size
+    && descent.relics.every(id => RELIC_IDS.includes(id))
+    && descent.board.every(s => s === null || validStone(s))
+    && [...descent.hand,...descent.bag,...descent.discard,...descent.ashes].every(validStone);
+}
+
 function decodeAttempt(text: string | null): Attempt | null {
   try {
     const data = JSON.parse(text ?? 'null', readPoints);
@@ -323,7 +349,7 @@ function decodeAttempt(text: string | null): Attempt | null {
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
-    if (!resumable(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
+    if (!resumable(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
       || !validRings(game) || !validScribe(game) || !validReservation(game)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)

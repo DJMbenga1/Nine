@@ -27,6 +27,7 @@ import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { openNatures, rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { branch, drawOpen } from './rng';
+import { RECEIPT_RELICS } from './relics';
 import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
@@ -69,10 +70,10 @@ export const WORKSHOP_CONFIG = {
 // The Fractured saves $1 on the first paid step only.
 export function restockQuote(shop: Shop | null | undefined, relics: readonly RelicId[] = [], board?: GameState['boardId'], degree = 0) {
   const visit = visitOf(shop);
-  if (!visit.restocks) return { cost: 0 };
+  if (!visit.restocks && !visit.soldRestock) return { cost: 0 };
   const used = visit.favorUses ?? Number(!!visit.favorUsed);
   if (used < copies(relics, 'shopkeepers-favor')) return { cost: 0, favorUses: used + 1 };
-  const index = visit.restocks - 1 - used;
+  const index = visit.restocks - Number(!visit.soldRestock) - used;
   const { base, step } = WORKSHOP_CONFIG.restock;
   const discount = board === 'fractured' && index === 0 ? 1 : 0;
   return { cost: Math.max(0, base + step * index + Number(degree >= 4) - discount) };
@@ -273,7 +274,9 @@ function drawId(rng: Rng, ids: readonly string[], rows: readonly { id: string; w
   return { rng: drawn.rng, id: drawn.item.id };
 }
 
-const relicsOf = (rarity: Rarity) => RELIC_IDS.filter((id) => RELIC_DEFS[id].rarity === rarity);
+// Keep old seeds intact until the new wares have been unlocked.
+const relicsOf = (state: GameState, rarity: Rarity) => RELIC_IDS.filter(id =>
+  RELIC_DEFS[id].rarity === rarity && (!RECEIPT_RELICS.includes(id) || inPool(state, 'relics', id)));
 
 function drawWare(
   rng: Rng,
@@ -288,7 +291,7 @@ function drawWare(
   }
   if (kind === 'relic') {
     const rolled = rollRarity(rng, relicOfferWeights(state.round), new Set(rows.map(row => row.rarity!)));
-    return drawId(rolled.rng, relicsOf(rolled.rarity), weightedOffers(state, kind, rows));
+    return drawId(rolled.rng, relicsOf(state, rolled.rarity), weightedOffers(state, kind, rows));
   }
   if (kind === 'mastery') {
     const rolled = rollStudy(rng, rows);
@@ -462,7 +465,7 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
   let eligible = RELIC_IDS.filter((id) => eligibleRelic(state, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(branch(rng, slot), relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
-    const id = drawId(rolled.rng, relicsOf(rolled.rarity), weightedOffers(state, 'relic', eligible.map(id => ({ id })))).id as RelicId;
+    const id = drawId(rolled.rng, relicsOf(state, rolled.rarity), weightedOffers(state, 'relic', eligible.map(id => ({ id })))).id as RelicId;
     bonus.push({ id, sold: false });
     eligible = eligible.filter((entry) => entry !== id);
   }
