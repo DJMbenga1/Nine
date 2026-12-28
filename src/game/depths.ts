@@ -1,4 +1,5 @@
 import { boardOf, compile, type BoardGeometry, type Point } from './boards';
+import { formatPoints } from './points';
 import { nextInt, streamOf } from './rng';
 import type { GameState, Stone } from './types';
 
@@ -45,6 +46,13 @@ export type DepthState = {
   illuminated?: boolean;
   message?: string;
 };
+
+export function descentEnding(wager: GameState['wager']): string | undefined {
+  if (!wager?.loss) return;
+  const { reason, score, target } = wager.loss;
+  const why = reason === 'conceded' ? 'You conceded' : reason === 'actions' ? 'You ran out of actions' : 'No move remained';
+  return `${DEPTHS[wager.id].name} after Omen ${wager.round === 3 ? 'III' : 'VI'}. ${why} at ${formatPoints(score)} of ${formatPoints(target)} points.`;
+}
 
 export function wagerFor(g: GameState): GameState['wager'] {
   if (!g.degree || g.endless || ![3,6].includes(g.round) || g.challenge.measure?.kind !== 'omen') return;

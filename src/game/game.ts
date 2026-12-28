@@ -5087,10 +5087,15 @@ export function finishDescent(g: GameState, forfeit = false): GameState {
   if (!run || !wager || wager.outcome || !g.shop || (!forfeit && run.phase === 'playing')) return g;
   if (run.phase === 'victory') return { ...g, descent:undefined, wager:{ ...wager, outcome:'won' },
     treasures:[...(g.treasures ?? []),wager.id] };
-  const bonus = (g.shop.bonus ?? []).filter(offer => offer.appraiser);
-  return { ...g, descent:undefined, wager:{ ...wager, outcome:'lost' },
-    money:g.money-g.challenge.lastReward, shop:{ ...g.shop, bonus },
-    challenge:{ ...g.challenge,lastReward:0,extraRelics:0 } };
+  // The numbered Omen was kept. Record the fatal board separately so the ledger
+  // can show both results without importing temporary changes from the descent.
+  return {
+    ...g, phase: 'defeat', shop: null, proposition: undefined, descent: undefined,
+    wager: { ...wager, outcome: 'lost', loss: {
+      reason: run.phase === 'playing' ? 'conceded' : run.actions <= 0 ? 'actions' : 'stuck',
+      score: run.scoreExact, target: run.targetExact,
+    } },
+  };
 }
 
 export function hasTreasure(g: GameState, id: DepthId) {

@@ -2,6 +2,7 @@ import { tally } from './firstGame';
 import { drawerLamp } from './art/drawerLamp';
 import { roman } from './art/notebook';
 import { omenSign } from './art/omens';
+import { descentEnding } from './game/depths';
 import { boardOf } from './game/board';
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { RELIC_DEFS } from './game/defs';
@@ -54,7 +55,12 @@ export function showBook(book: Book, saved: boolean, run?: { game: GameState; lo
     const {game, log} = run;
     const lost = game.phase === 'defeat';
     if (lost) write(el, 'blockquote', parting(book, game));
-    if (lost) {
+    const descent = descentEnding(game.wager);
+    if (lost && descent) {
+      write(el,'h3','The Deeper Measure');
+      write(el,'p',descent);
+      key(el,'Retry this seed',run.retry);
+    } else if (lost) {
       write(el,'h3','For the next Attempt');
       const gap = toBig(game.targetExact) - toBig(game.scoreExact);
       const best = toBig(game.roundBestExact);

@@ -1,9 +1,9 @@
-import { loadAttempt, saveAttempt } from '../src/attempt';
+import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 import type { GameState } from '../src/game/types';
 
 import { expect, it, vi } from 'vitest';
-import { DEPTH_IDS, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
+import { DEPTH_IDS, descentEnding, depthBoard, DEPTHS, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
@@ -26,11 +26,16 @@ it('offers wagers only after the two numbered Omens at Degree I and up',()=>{
     const started = descend(g);
     expect(started.descent?.challenge.measure?.omens).toEqual([]);
     const lost = finishDescent(started,true);
-    expect(lost.money).toBe(g.money-g.challenge.lastReward);
-    expect(lost.shop?.bonus).toEqual([]);
-    expect(lost.shop?.bays).toEqual(g.shop?.bays);
+    expect(lost.phase).toBe('defeat');
+    expect(lost.wager?.loss?.reason).toBe('conceded');
+    expect(lost.shop).toBeNull();
+    expect(lost.proposition).toBeUndefined();
+    expect(lost.challenge.overcome).toEqual(g.challenge.overcome);
+    expect(resumable(lost)).toBe(false);
     expect(descend(lost)).toBe(lost);
-    expect(leaveShop(lost).round).toBe(n+1);
+    expect(leaveShop(lost)).toBe(lost);
+    expect(leaveShop(g).round).toBe(n+1);
+    expect(finishDescent(started)).toBe(started);
     expect(JSON.stringify(g)).toBe(copy);
     const win = finishDescent({...started,descent:{...started.descent!,phase:'victory'}});
     expect(win.money).toBe(g.money);
@@ -164,11 +169,11 @@ it('grants passive and active powers in the main Attempt',()=>{
   expect(leaveShop({...next,treasures:['lantern']}).auspices?.length).toBe(leaveShop(next).auspices!.length+3);
 });
 
-it('lets a player decline and keeps the offer separate from the bonus wager',()=>{
+it('lets a player decline a proposition after winning the wager',()=>{
   const g:GameState={...shop(6),proposition:{kind:'time'}};
   const risked=descend(g);
   expect(answerProposition(risked,true)).toBe(risked);
-  const returned=finishDescent(risked,true);
+  const returned=finishDescent({...risked,descent:{...risked.descent!,phase:'victory'}});
   expect(returned.proposition).toEqual(g.proposition);
   const declined=answerProposition(returned,false);
   expect(declined.money).toBe(returned.money);
@@ -197,4 +202,37 @@ it('applies bonuses for moves, low actions, earlier lines and restorations',()=>
   const echo=again(play({...g,treasures:['serpent']},0,1,2));
   expect(echo.score).toBe(again(line).score+3*line.score);
   expect(again(echo).score-echo.score).toBe(again(again(line)).score-again(line).score);
+});
+
+it.each(DEPTH_IDS)('ends the Attempt immediately when %s runs out of actions',id=>{
+  const round=DEPTH_IDS.indexOf(id)<6?3:6;
+  const parent=descend({...shop(round),wager:{round,id}});
+  const board={...parent.descent!,actions:1};
+  const step=placeStone(board,0,placementTargets(board,0)[0]);
+  expect(step.ok).toBe(true);
+  expect(step.state.phase).toBe('defeat');
+  const lost=finishDescent({...parent,descent:step.state});
+  expect(lost.phase).toBe('defeat');
+  expect(lost.wager?.loss).toEqual({reason:'actions',score:step.state.scoreExact,target:board.targetExact});
+  expect(descentEnding(lost.wager)).toContain(DEPTHS[id].name);
+  expect(lost.descent).toBeUndefined();
+  expect(lost.treasures).toEqual(parent.treasures);
+  expect(finishDescent(lost)).toBe(lost);
+  expect(leaveShop(lost)).toBe(lost);
+});
+
+it('clears a saved descent on defeat and records a blocked board separately from the cleared Omen',()=>{
+  let saved:string|null=null;
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v,removeItem:()=>saved=null});
+  try {
+    const game=descend(shop(6));
+    const attempt={game,playlog:createPlaylog(),actionCount:4,chain:0,chainHeld:false,bestChain:0,purchases:0};
+    expect(saveAttempt(attempt)).toBe(true);
+    const loaded=loadAttempt()!.game;
+    const lost=finishDescent({...loaded,descent:{...loaded.descent!,phase:'defeat',actions:3}});
+    expect(descentEnding(lost.wager)).toContain('No move remained');
+    expect(lost.lastMeasure).toEqual(loaded.lastMeasure);
+    expect(saveAttempt({...attempt,game:lost})).toBe(true);
+    expect(loadAttempt()).toBeNull();
+  } finally { vi.unstubAllGlobals(); }
 });

@@ -266,7 +266,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
           name:t.name,
           mark:(i<6?'After III':'After VI')+' · '+t.actions+' actions · '+t.target+' points',
           rule:t.rule+' Win '+t.relic+'. '+t.power,
-          note:'From Degree I, wager your Omen bonus here. You return to the Workshop whether you win or lose.',
+          note:'From Degree I, you can risk your Attempt here. Win to reach the Workshop. Losing or conceding ends the Attempt.',
           art:()=>`<svg data-engraved="true" viewBox="0 0 100 100" fill="currentColor">${g.connections.map(([a,b])=>`<path stroke="currentColor" d="M${g.points[a].x} ${g.points[a].y}L${g.points[b].x} ${g.points[b].y}"/>`).join('')}${g.points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="2.7"/>`).join('')}</svg>`,
         };
       }),

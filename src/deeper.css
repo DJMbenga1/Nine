@@ -22,6 +22,8 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp-offer {display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:3%;padding:clamp(16px,2.5vw,36px)}
 .dp-offer article,.dp-slip,.dp-power {display:grid;gap:clamp(9px,1.8vh,20px);min-width:0}
 .dp-offer article {align-content:center}
+.dp .dp-risk {color:var(--gilt);font-weight:bold;border-block:1px solid currentColor;padding:8px 0}
+.edition-engraved .dp .dp-risk {color:var(--rubric)}
 .dp-board {
   position:relative;isolation:isolate;aspect-ratio:1;width:min(100%,80dvh);margin:auto;container-type:inline-size;
   border:4px double var(--brass);background-color:var(--verdigris);box-shadow:inset 0 0 0 5px var(--lacquer),0 4px 0 var(--umber)

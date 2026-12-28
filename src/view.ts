@@ -190,6 +190,7 @@ export interface RunStats {
   /** Score and target for the last Measure. */
   lastScore: string;
   lastTarget: string;
+  descentEnding?: string;
   /** Why an Attempt that was not won ended: its actions were spent, or nothing more could be done. */
   ending: 'actions' | 'stuck' | null;
   /** Your stones at the close: how many, the most valuable, what was cut into them. */
@@ -6265,7 +6266,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">The Deeper Measures</h4>
-      <p>From Degree I, after overcoming III or VI, stake the Omen reward to play one extra board. Your Attempt continues either way.</p>
+      <p>From Degree I, after overcoming III or VI, you can risk your Attempt on one extra board. Win its exclusive relic, or lose the Attempt if you fail or concede.</p>
       <div class="c-entries">${DEPTH_IDS.map(id => codexEntry(DEPTHS[id].glyph, DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
@@ -6796,7 +6797,8 @@ export function recordMarkup(model: Model, stats: RunStats): string {
 }
 
 /** Why the Attempt ended, said plainly and kindly: which Measure, what stopped it, how near it came. */
-export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending'>): string {
+export function endingLine(stats: Pick<RunStats, 'round' | 'lastTarget' | 'lastScore' | 'ending' | 'descentEnding'>): string {
+  if (stats.descentEnding) return stats.descentEnding;
   const reason = stats.ending === 'stuck' ? 'You had actions left but could not place, move or discard a stone.' : 'You ran out of actions.';
   const short = toBig(stats.lastTarget) - toBig(stats.lastScore);
   const gap = short > 0n ? `, ${formatPoints(short.toString())} ${short === 1n ? 'point' : 'points'} short` : '';

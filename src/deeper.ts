@@ -21,7 +21,6 @@ const seats: Partial<Record<DepthId,number[]>> = {
 const figures = (id:DepthId, actions=DEPTHS[id].actions) => `<div class="dp-figures"><span><b>${number(DEPTHS[id].target)}</b> Target</span><span><b>${actions}</b> Actions</span><span><b>${depthBoard(id).points.length}</b> Points</span></div>`;
 const prize = (id:DepthId) => `<div class="dp-prize"><i aria-hidden="true">${DEPTHS[id].glyph}</i><div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
 const tier = (id:DepthId) => DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
-const risk = (g:GameState) => [g.challenge.lastReward ? '$'+g.challenge.lastReward : '',g.challenge.extraRelics?'the extra relic offer':''].filter(Boolean).join(' and ');
 
 type Picked = {hand:number} | {point:number} | null;
 
@@ -122,8 +121,9 @@ function offer(g:GameState) {
     <small>${tier(id)} · One attempt</small><h2>${t.name}</h2>
     ${figures(id,rules.descend(g).descent?.actions)}
     <p>${t.rule}</p>${prize(id)}
-    <p>Stake <strong>${risk(g)}</strong>. Win to keep your stake and the relic. Lose only your stake. Changes to your build and purse inside the chamber stay here.</p>
-    <footer>${key('close','Go back')}${key('descend','Descend ↓',true)}</footer></article></section>`;
+    <p>Win to take your Omen reward and this relic to the Workshop. Other changes here stay on this board.</p>
+    <p class="dp-risk">Losing or conceding ends your entire Attempt.</p>
+    <footer>${key('close','Go back')}${key('descend','Risk Attempt ↓',true)}</footer></article></section>`;
 }
 
 type Update = (next:GameState, effect?:ActionResult)=>void;
@@ -187,7 +187,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='')
       }
     }
   }
-  const controls=finished?`<h3>${won?'The table is yours':'The wager is lost'}</h3>${won?prize(id):'<p>The Shopkeeper keeps '+risk(parent)+'. Your Attempt continues.</p>'}${key('return','To the Workshop',true)}`:
+  const controls=finished?`<h3>${won?'The table is yours':'Your Attempt is over'}</h3>${won?prize(id):''}${key('return',won?'To the Workshop':'View record',true)}`:
     `<p class="dp-status">${status(g)}</p><div class="dp-hand">${hand}</div>
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
@@ -197,7 +197,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='')
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
       ${(g.treasures??[]).map(prize).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
-     <footer>${key('quit','Concede wager')}<span>For ${t.relic}</span></footer>`;
+     <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
   const host=open(`<section class="dp-offer"><div>${diagram(id,g,selected,legal)}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
     <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> actions left</span></div>
@@ -243,17 +243,22 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='')
   }
   function commit(result:ActionResult) {
     const next={...parent,descent:result.state};
+    if (result.state.phase === 'defeat') {
+      dismiss();
+      update(rules.finishDescent(next));
+      return;
+    }
     update(next);
     chamber(next,update,null,'+'+number(result.state.score-g.score)+' points');
   }
   host.onclick=e=>{
     const action=(e.target as Element).closest<HTMLElement>('[data-deep]')?.dataset.deep;
     if (!action) return;
-    if (action==='return' || action==='confirm') { dismiss();update(rules.finishDescent(parent,true));return; }
+    if (action==='return' || action==='confirm') { dismiss();update(rules.finishDescent(parent,action==='confirm'));return; }
     if (finished) return;
     const [cmd,n]=action.split('-'), i=Number(n);
     if (action==='quit') {
-      host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Forfeit '+risk(parent));
+      host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
     } else if(action==='cancel') chamber(parent,update,selected,last);
     else if(cmd==='hand') chamber(parent,update,slot===i?null:{hand:i},last);
     else if(cmd==='seat' && legal.includes(i)) take(nextMove(g,selected,i));

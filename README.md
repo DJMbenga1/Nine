@@ -305,7 +305,7 @@ The rules live in `src/game/challenge.ts` (schedule, generation, validation, the
 
 ## The Deeper Measures and the Shopkeeper’s propositions
 
-From Degree I, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The offer shows the layout, target, starting actions, stake and exclusive relic. Accepting starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic. Losing or conceding costs only the displayed stake. Either way the same Workshop awaits. Return to a suspended Attempt to resume the board.
+From Degree I, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The offer shows the layout, target, starting actions and exclusive relic. You can still back out safely. Accepting starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic to the Workshop. **Losing or conceding ends the entire Attempt.** Return to a suspended Attempt to resume the board.
 
 Watch for a proposition beside the Workshop purse. A visit has a 40% chance of an offer, drawn separately from the stock. The slip spells out the payment and cost before you agree. Restocking leaves the offer alone. Once accepted, the receipt records what changed.
 

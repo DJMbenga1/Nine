@@ -52,6 +52,7 @@ import { fetchRelicArt } from './art/sigils';
 import { relicBookFailed } from './art/relics/shelf';
 import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudio, type Feel, type ServiceSound } from './audio';
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
+import { descentEnding } from './game/depths';
 import { deeperControls, previewGame, showTrial } from './deeper';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
@@ -3758,7 +3759,8 @@ function updateDepth(next:GameState, action?:ActionResult) {
   if (session.game?.descent && !next.descent) {
     session.record=null;
     closeSheets();
-    if (next.wager?.outcome==='won') sound.acquire('legendary');
+    if (next.phase === 'defeat') sound.lose();
+    else if (next.wager?.outcome==='won') sound.acquire('legendary');
   } else if (next.proposition?.accepted && !session.game?.proposition?.accepted) sound.coins(4);
   else if (next.descent && !session.game?.descent) sound.page();
   else if (next.descent) sound.lower();
@@ -4956,6 +4958,7 @@ function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
     victory: game.phase === 'victory',
     omens: game.challenge ? overcomeCount(game.challenge, game.seed) : 0,
     finalOmen: !!game.challenge?.overcome.includes(9),
+    descentEnding: descentEnding(game.wager),
     lastScore: game.scoreExact || String(game.score),
     lastTarget: game.targetExact || String(game.target),
     ending: game.phase !== 'defeat' ? null : game.actions <= 0 ? 'actions' : 'stuck',
@@ -5090,7 +5093,7 @@ function challengeOf(game: GameState | null, kept: MeasureRecord | null = null):
     extraRelics: game.phase === 'shop' ? challenge.extraRelics : 0,
     overcome: challenge.overcome.length,
     finalOvercome: challenge.overcome.includes(9),
-    ended: game.phase === 'victory' || game.phase === 'defeat' ? measureOf(game) : null,
+    ended: game.phase === 'victory' || (game.phase === 'defeat' && !game.wager?.loss) ? measureOf(game) : null,
     rules: ruleContext(allStones(game), game.relics, game.engravings, game.mastery, game.instrumentId),
     pale: challenge.pale,
   };
