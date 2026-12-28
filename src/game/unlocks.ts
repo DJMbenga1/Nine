@@ -14,7 +14,7 @@
 import { achieved, tallyOf, type FeatKind } from './feats';
 import { roman } from '../art/notebook';
 import { INTRINSIC_IDS } from './intrinsic';
-import { HIS_RELICS, relicNatureGift } from './relics';
+import { HIDDEN_RELICS, relicNatureGift } from './relics';
 import type { BoardId, EngravingId, GameState, InstrumentId, IntrinsicId, Pool, RelicId, StoneType } from './types';
 
 export const DEEDS = [
@@ -241,4 +241,4 @@ export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'b
 }
 
 export const inPool = (state: Pick<GameState, 'pool'>, kind: WareKind, id: string): boolean =>
-  state.pool ? (state.pool[kind] as readonly string[]).includes(id) : kind !== 'relics' || !(HIS_RELICS as readonly string[]).includes(id);
+  state.pool ? (state.pool[kind] as readonly string[]).includes(id) : kind !== 'relics' || !(HIDDEN_RELICS as readonly string[]).includes(id);

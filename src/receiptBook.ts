@@ -1,14 +1,20 @@
 import { DEPTHS, type DepthId } from './game/depths';
-import { account, fitsPress, halfKey, HINTS, paidKey, pressKey, RECEIPTS } from './game/receipts';
+import { account, fitsPress, halfKey, HINTS, paidKey, pressKey, RECEIPTS, receiptRelics } from './game/receipts';
 import { noteSecrets, secrets } from './secrets';
+import { receiptArt, seal } from './art/accounts';
+import { RELIC_DEFS, RECEIPT_RELICS } from './game/relics';
 
 const rows = ['Top', 'Middle', 'Bottom'];
-const columns = ['Left', 'Centre', 'Right'];
-const numeral = ['I','II','III','IV','V','VI'];
+const columns = ['Left', 'Center', 'Right'];
+export function receiptPrize(index:number) {
+  const relic=RELIC_DEFS[RECEIPT_RELICS[index]];
+  return `<div class="dp-prize dp-ware">${receiptArt(index)}<div><small>${relic.rarity} · Workshop</small>
+    <h3>${relic.fullName ?? relic.name}</h3><p>${relic.effect}</p></div></div>`;
+}
 
 export function receiptLink(id: DepthId, fresh = false) {
   const known = secrets();
-  if (id==='counter' && known.has(paidKey)) return '<div class="tear"><button type="button" data-deep="receipts">Read the last receipt</button><span>The ink is in your hand.</span></div>';
+  if (id==='counter' && known.has(paidKey)) return '<div class="tear"><button type="button" data-deep="receipts">Read the last receipt</button><span>The ink is in your hand. The Shopkeeper’s Next Pupil joins future Workshops.</span></div>';
   const found = known.has(halfKey(id));
   const clue = id === 'counter' ? 'The last line is still blank.' : HINTS[id];
   const label = fresh ? 'A torn receipt · Read it' : found ? 'Filed in the Ledger' : 'A pencil mark';
@@ -22,6 +28,7 @@ export function receiptLink(id: DepthId, fresh = false) {
     else if (joined && pairs === 3) message = 'The spare pocket now holds three stones to choose from.';
     else if (pairs === 6) message = 'Six receipts. The handle of the brass punch comes loose.';
     else if (joined) message = joined.line;
+    if (joined) message += ' New in future Workshops · '+RELIC_DEFS[RECEIPT_RELICS[RECEIPTS.indexOf(joined)]].name+'.';
   }
   return `<div class="tear"><button type="button" data-deep="receipts">${label}</button>
     <span role="status">${message}</span></div>`;
@@ -44,9 +51,9 @@ export function readReceipts(onReturn?: () => void) {
         const found = known.has(halfKey(id));
         return `<span class="rip ${found?'ink':''}"><small>${DEPTHS[id].name}</small><b>${found?at:'· · ·'}</b></span>`;
       }
-      return `<details class="bill"><summary><span class="seal">${numeral[i]}<small>${title}</small></span>
+      return `<details class="bill"><summary><span class="dp-seal">${seal(i)}<small>${title}</small></span>
         ${side(left,rows[Math.floor(hole/3)])}${side(right,columns[hole%3])}</summary>
-        ${both ? '<p class="writ">'+line+'</p>' : ''}
+        ${both ? '<p class="writ">'+line+'</p>'+receiptPrize(i) : ''}
         <p><b>III ·</b> ${HINTS[left]}</p><p><b>VI ·</b> ${HINTS[right]}</p></details>`;
     }).join('');
     const squares = Array.from({length:9},(_,i) => {
@@ -80,6 +87,9 @@ export function readReceipts(onReturn?: () => void) {
             <p>${halves?'✓ Choose any open board at each descent.':'The first half lets you choose your board at each descent.'}</p>
             ${pocket?'<p>✓ Before your first action, exchange one hand stone for '+(pocket===1?'the top stone.':'one of the top three stones.')+'</p>':''}
             <p>${unlock}</p>
+            <p><b>${receiptRelics(known).length} of 8 Workshop relics</b> · Each joined slip reveals a relic for future Attempts at any Degree.</p>
+            ${pressed ? receiptPrize(6) : ''}
+            ${paid ? receiptPrize(7) : ''}
           </div>
         </section>
       </div>`;
@@ -100,7 +110,7 @@ export function readReceipts(onReturn?: () => void) {
         return;
       }
       noteSecrets(pressKey);
-      response = 'A thirteenth table opens.';
+      response = 'A thirteenth table opens. The Shopkeeper’s Brass Punch joins future Workshops.';
       render();
       el.querySelector<HTMLButtonElement>('[data-close]')!.focus();
     };

@@ -1,5 +1,5 @@
 import { suppressionFor } from './challenge';
-import { enhancementsOf, RELIC_DEFS } from './defs';
+import { enhancementsOf, MIN_BAG, RELIC_DEFS } from './defs';
 import { nextInt, streamOf } from './rng';
 import type { GameState, RelicId, Stone } from './types';
 
@@ -33,12 +33,12 @@ export function eligibleTerms(g: GameState, stones: Stone[]): Term[] {
   if (g.relics.length || g.treasures?.length) kinds.push('blind');
   if (g.relics.length) kinds.push('named');
   if (stones.some(s => enhancementsOf(s).length)) kinds.push('apprentice');
-  if (stones.length > 6) kinds.push('collector');
+  if (stones.length > MIN_BAG) kinds.push('collector');
   return kinds;
 }
 
 export function propositionFor(g: GameState, stones: Stone[]): Proposition | undefined {
-  if (g.lesson || g.phase !== 'shop') return;
+  if ((g.degree ?? 0) < 1 || g.lesson || g.phase !== 'shop') return;
   const roll = nextInt(streamOf(g.seed, 0x70726f70, g.round), 100);
   if (roll.value >= 40) return;
   const kinds = eligibleTerms(g, stones);

@@ -44,7 +44,7 @@ import {
   relicPrice,
 } from './game/defs';
 import { spokenOf } from './firstGame';
-import { HIS_RELICS } from './game/relics';
+import { HIDDEN_RELICS } from './game/relics';
 import * as lore from './lore';
 import { UNKNOWN } from './unlockView';
 import { LADDER, type Opened } from './game/unlocks';
@@ -188,7 +188,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
       entries: RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id))
         .flatMap((id) => {
           const d = RELIC_DEFS[id];
-          return lock(HIS_RELICS.includes(id) || open?.pool.relics.includes(id), {
+          return lock(HIDDEN_RELICS.includes(id) || open?.pool.relics.includes(id), {
             name: d.fullName ?? d.name,
             rule: d.effect,
             group: d.rarity,
@@ -267,7 +267,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
           name:t.name,
           mark:(i<6?'After III':'After VI')+' · '+t.actions+' actions · '+t.target+' points',
           rule:t.rule+' Win '+t.relic+'. '+t.power,
-          note:'From Degree I, you can risk your Attempt here. Win to reach the Workshop. Losing or conceding ends the Attempt.',
+          note:'From Degree V, you can risk your Attempt here. Win to reach the Workshop. Losing or conceding ends the Attempt.',
           art:()=>`<svg data-engraved="true" viewBox="0 0 100 100" fill="currentColor">${g.connections.map(([a,b])=>`<path stroke="currentColor" d="M${g.points[a].x} ${g.points[a].y}L${g.points[b].x} ${g.points[b].y}"/>`).join('')}${g.points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="2.7"/>`).join('')}</svg>`,
         };
       }),
@@ -411,7 +411,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
         {
           name: 'The Workshop',
           art: plate('head-inscriptions'),
-          rule: 'Between Measures, buy stones and relics. Inscriptions go on stones. Engravings stay on points. You can buy one study or Breakthrough per visit, even if you restock.',
+          rule: 'Between Measures, buy stones and relics. Inscriptions go on stones. Engravings stay on points. You can buy one study or Breakthrough per visit, even if you restock. From Degree I, the Shopkeeper may offer to pay you for a sacrifice.',
         },
       ],
     },

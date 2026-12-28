@@ -328,6 +328,14 @@ export type RelicId =
   | 'the-ninth-lamp'
   | 'the-running-mill'
   | 'the-taken-men'
+  | 'borrowed-minute'
+  | 'pressed-flower'
+  | 'silvered-edge'
+  | 'third-wick'
+  | 'unfinished-sum'
+  | 'cold-ember'
+  | 'brass-punch'
+  | 'next-pupil'
   | 'the-compass'
   | 'the-tripod'
   | 'equilibrium'
@@ -667,6 +675,10 @@ export interface LedgerEntry {
 }
 
 export interface RoundMemory {
+  minuteUsed?: boolean;
+  emberReady?: boolean;
+  silverMoves?: Record<string, number>;
+  sumGains?: Record<number, number>;
   wakeUses?: number;
   /** Smaller endpoint of each Wormhole whose free slide has been used. */
   usedWormholes?: number[];
@@ -1164,6 +1176,8 @@ export interface LessonEffects {
 }
 
 export interface GameState {
+  /** Restoration bonuses carried between Measures on this board. */
+  lineSums?: Record<number, number>;
   proposition?: import('./propositions').Proposition;
   longLoan?: boolean;
   due?: { round: number; kind: import('./propositions').Term };

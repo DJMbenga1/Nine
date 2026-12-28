@@ -1,8 +1,13 @@
+import { boardPlate, seatMark } from './art/depthBoards';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { stoneSvg } from './art';
+import { treasureArt } from './art/treasures';
+import { termSeal } from './art/accounts';
+import { RECEIPT_RELICS } from './game/relics';
+import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
-import { readReceipts, receiptLink } from './receiptBook';
+import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
 import { account, discovery, halfKey, pocket, tablesFor } from './game/receipts';
 import { DEPTHS, DEPTH_IDS, ALL_DEPTH_IDS, dark, depthBoard, depthFactor, type DepthId } from './game/depths';
 import { enhancementsOf, RELIC_DEFS, STONE_DEFS } from './game/defs';
@@ -22,7 +27,7 @@ const seats: Partial<Record<DepthId,number[]>> = {
   counter:[15], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
 };
 const figures = (id:DepthId, actions=DEPTHS[id].actions) => `<div class="dp-figures"><span><b>${number(DEPTHS[id].target)}</b> Target</span><span><b>${actions}</b> Actions</span><span><b>${depthBoard(id).points.length}</b> Points</span></div>`;
-const prize = (id:DepthId) => `<div class="dp-prize"><i aria-hidden="true">${DEPTHS[id].glyph}</i><div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
+const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
 const tier = (id:DepthId) => ALL_DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
 
 type Picked = {hand:number} | {point:number} | null;
@@ -48,19 +53,21 @@ function diagram(id:DepthId, g?:GameState, chosen:Picked=null, legal:number[]=[]
     const active=chosen && 'point' in chosen && chosen.point===i;
     const status = [active?'selected':'',legal.includes(i)?'legal':'',closed?'closed':'',thorn.includes(i)?'thorn':'',
       mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':''].join(' ');
-    const label = ['Point '+(i+1),stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
-    const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? DEPTHS[id].glyph : thorn.includes(i)?'♧':'';
+    const feature = id==='counter' ? (i===15?'brass clasp':(x<50?'left':'right')+' page') :
+      mark>=0 ? ({hourglass:'waist',garden:'flower',cathedral:'altar',altars:'offering',furnace:'heart',mirror:'silver divide',lantern:'lamp'} as Partial<Record<DepthId,string>>)[id] : '';
+    const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
+    const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? seatMark(id) : thorn.includes(i)?'♧':'';
     const tag = g ? 'button' : 'span';
     return `<${tag} class="dp-spot ${status}" style="left:${x}%;top:${y}%;width:${size}%;--altar:${id==='altars'?['#ed846b','#84bffc','#90d190'][Math.floor(i/9)]:'#f4d48a'}" data-deep="seat-${i}" aria-label="${label}" title="${label}">${stone?stoneSvg(stone):`<i>${icon}</i>`}${stone&&auspice?`<small>${sign[auspice.kind]}</small>`:''}</${tag}>`;
   }).join('');
-  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52"><circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>${rim}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
+  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
 }
 
 function status(g:GameState) {
   const d=g.depths!;
   const n=d.turn;
   switch(d.id) {
-    case 'counter':return (d.rightPage?'Right':'Left')+' page ×3 · Clasp ×5';
+    case 'counter':return (d.rightPage?'Right':'Left')+' page ×3 · New clasp lines ×5';
     case 'altars':return ['Red','Blue','Green'].map((color,i)=>color+' '+d.altars[i]+'/250').join(' · ');
     case 'furnace':return '×'+depthFactor(d)+' heat · '+(3-n%3)+' until the next burn';
     case 'flood':return '×'+depthFactor(d)+' score · '+(n<12?(4-n%4)+' until the next flood':'Last ring');
@@ -102,18 +109,32 @@ function open(content:string, kind='', locked=false) {
 }
 function dismiss() { const host=dialog(); host?.close(); host?.remove(); }
 
+const pitch: Record<Term,string> = {
+  time:'Three turns of your glass would see me through to morning.',
+  blind:'Close your eyes. I’ll close mine. It seems only fair.',
+  hand:'Could you carry a little parcel for me? Just to the next table.',
+  research:'I’d like a closer look at that device. I’ll have it back to you by tomorrow.',
+  apprentice:'My apprentice needs a stone to practice on. He’s very good at the taking off.',
+  collector:'The best stone in your bag. I have a customer who will know what it cost you.',
+  shelf:'Let me leave the shelves as they are next time. I’ve only just dusted.',
+  quiet:'I have a pupil asleep upstairs. Could you play one Measure without the echoes?',
+  loan:'One turn at every table you have left. I’ll pay for the lot now.',
+  everything:'How long has it been since you felt the weight of an empty case?',
+  named:'Oh, goodness. I remember selling that one. Would you let me have it back?',
+};
+
 function proposal(g:GameState) {
   const p=g.proposition!, {name,rule,pay}=terms(p);
   const receipt=!!p.accepted;
   const after=rules.answerProposition(g,true);
   const stone=p.kind==='collector'?collectorStone(rules.allStones(g)):null;
   const next=rules.leaveShop(after);
-  const phrase=p.wanted==='hourglass'?'Oh, goodness. Is that my old Hourglass? I’ve been looking for that for quite some time.':p.wanted?'Oh, goodness. I remember selling that one. Would you let me have it back?':'I wonder if you might be willing to part with something.';
+  const phrase=p.wanted==='hourglass'?'Oh, goodness. Is that my old Hourglass? I’ve been looking for that for quite some time.':pitch[p.kind];
   const detail = receipt ? p.accepted!.replaceAll('&','&amp;').replaceAll('<','&lt;') : rule;
   const warning=p.kind==='blind'?'All copies and exclusive relics are in the draw.':p.kind==='everything'?'Includes every exclusive relic.':'';
   return `<section class="dp-slip"><small>The Shopkeeper’s proposition</small><h2>${name}</h2>
-    <blockquote>“${receipt?'A pleasure, as always.':phrase}”</blockquote><div class="dp-price">+$${pay}</div>
-    <p>${detail}</p>${!receipt && stone?`<div class="dp-sale">${stoneSvg(stone)} ${nameOf(stone)} · ${stone.id}</div>`:''}
+    <blockquote>“${receipt?'A pleasure, as always.':phrase}”</blockquote><div class="dp-price">${termSeal(p.kind)}<span>+$${pay}</span></div>
+    <p>${detail}</p>${!receipt && stone?`<div class="dp-sale">${stoneSvg(stone)} ${nameOf(stone)}</div>`:''}
     ${!receipt && warning?`<p>${warning}</p>`:''}
     <div class="dp-fine">${receipt?'Paid':'Paid immediately'} · Purse $${after.money}<br>Next Measure · ${next.actions} actions · ${rules.handSize(next)} hand slots</div>
     <footer>${receipt?key('close','Back to the Workshop',true):key('close','Think it over')+key('refuse','Decline')+(after===g?'<p>Offer no longer available</p>':key('accept','Accept +$'+pay,true))}</footer></section>`;
@@ -138,6 +159,7 @@ type Update = (next:GameState, effect?:ActionResult)=>void;
 function chamber(parent:GameState, update:Update, selected:Picked=null, last='', fresh=false) {
   const g=parent.descent!, d=g.depths!, id=d.id, t=DEPTHS[id];
   const finished=g.phase!=='playing', won=g.phase==='victory';
+  const caseCount=g.relics.length+(g.treasures?.length??0);
   const legal = !selected ? [] : 'hand' in selected ? rules.placementTargets(g,selected.hand) : rules.moveTargets(g,selected.point);
   const hand = g.hand.map((s,i)=>`<button data-deep="hand-${i}" aria-label="${nameOf(s)}" title="${nameOf(s)}" class="${selected && 'hand' in selected && selected.hand===i?'selected':''}">${stoneSvg(s)}<small>${s.baseValue}</small></button>`).join('');
   const slot=selected && 'hand' in selected ? selected.hand : -1;
@@ -205,14 +227,14 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
      <div class="dp-actions">${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
      ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
-     <details><summary>${g.bag.length} in bag · ${g.relics.length} relics · $${g.money}</summary>
+     <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
       ${(g.treasures??[]).map(prize).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
   const host=open(`<section class="dp-offer"><div>${diagram(id,g,selected,legal)}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
-    <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> actions left</span></div>
+    <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> ${g.actions===1?'action':'actions'} left</span></div>
     <p>${t.rule}</p>${receiptLink(id,fresh)}
     ${width && !finished?'<small>Spare pocket · Choose a hand stone for one free exchange.</small>':''}
     ${controls}</article></section>`,'dp-table',true);
@@ -266,6 +288,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     }
     update(next);
     chamber(next,update,null,'+'+number(result.state.score-g.score)+' points',!!fresh);
+    animateTurn(g,result.state);
   }
   host.onclick=e=>{
     const action=(e.target as Element).closest<HTMLElement>('[data-deep]')?.dataset.deep;
@@ -348,7 +371,8 @@ export function previewIndex() {
   const boards=(ids:DepthId[])=>ids.map(id=>`<a href="?showcase=${id}">${diagram(id)}<strong>${DEPTHS[id].name}</strong><small>${number(DEPTHS[id].target)} · ${DEPTHS[id].actions} actions</small></a>`).join('');
   const deals=Object.entries(TERMS).map(([id,[name,value]])=>`<a href="?showcase=${id}">${name} <b>+$${value}</b></a>`).join('');
   open(`<section class="dp-index"><small>Ninefold · Private playtest</small><h2>The Deeper Measures</h2>
-    <p>Play with a prepared collection. Clues stay in this tab, separate from your regular save.</p>
+    <p>Propositions begin at Degree I. The Deeper Measures open at Degree V. These trials keep their own save in this tab.</p>
+    <a class="try-press" href="?showcase=relics">Illustrated catalogue · All 21 relics</a>
     <a class="try-press" href="?showcase=press">The Thirteenth Receipt · Try the puzzle with all six slips</a>
     <h3>After III · Lesser Depths</h3><nav>${boards(DEPTH_IDS.slice(0,6))}</nav>
     <h3>After VI · Greater Depths</h3><nav>${boards(DEPTH_IDS.slice(6))}</nav>
@@ -356,13 +380,34 @@ export function previewIndex() {
     <a class="dp-exit" href="./">Open the regular game →</a></section>`,'dp-gallery',true);
 }
 
+function relicIndex() {
+  const drawers = (ids:DepthId[])=>ids.map(id=>`<a href="?showcase=${id==='counter'?'press':id}">${prize(id)}</a>`).join('');
+  open(`<section class="dp-index dp-drawer"><small>Ninefold · Illustrated catalogue</small>
+    <h2>The Shopkeeper’s Cabinet</h2><a class="try-press" href="?showcase=all">← All trials</a>
+    <h3>Permanent additions to the Workshop</h3>
+    <p>Join the six receipts, solve the punch and win at the Counter. Choose a relic below to try it.</p>
+    <div class="dp-plates">${RECEIPT_RELICS.map((id,i)=>`<a href="?showcase=${id}">${receiptPrize(i)}</a>`).join('')}</div>
+    <h3>Exclusive to this Attempt · After III</h3>
+    <div class="dp-plates">${drawers(DEPTH_IDS.slice(0,6))}</div>
+    <h3>Exclusive to this Attempt · After VI</h3>
+    <div class="dp-plates">${drawers(ALL_DEPTH_IDS.slice(6))}</div>
+    <a class="try-press" href="?showcase=all">← All trials</a></section>`,'dp-gallery',true);
+}
+
 export function previewGame(choice:string) {
+  if (choice==='relics') { relicIndex();return; }
+  const ware=RECEIPT_RELICS.find(id=>id===choice);
+  if (ware) {
+    const visit=rules.setTarget(rules.createRun(183,{keepsakes:false,challenges:false}),0);
+    const start=rules.leaveShop(rules.grantRelic(visit,ware));
+    return rules.setTarget(rules.setActions(start,24),1200);
+  }
   if (choice==='press') noteSecrets(...DEPTH_IDS.map(halfKey));
   const id=choice==='press'?'observatory':DEPTH_IDS.find(id=>id===choice);
   const term=(Object.keys(TERMS) as Term[]).find(k=>k===choice);
   if (!id && !term) { previewIndex();return; }
   const round=id && ALL_DEPTH_IDS.indexOf(id)>=6?6:3;
-  let g=rules.createRun(183,{degree:1,keepsakes:false});
+  let g=rules.createRun(183,{degree:id ? 5 : 1,keepsakes:false});
   for (let i=1;i<=round;i++) {
     if (i>1) g=rules.leaveShop(g);
     g=rules.setTarget({...g,score:g.target,scoreExact:g.targetExact},g.target);
@@ -382,8 +427,58 @@ export function showTrial(g:GameState,update:Update) {
   const back=document.createElement('a');
   back.className='dp-back';back.href='?showcase=all';back.textContent='← All trials';
   document.body.append(back);
+  if (g.phase==='playing') {
+    const i=RECEIPT_RELICS.indexOf(g.relics[0]);
+    back.href='?showcase=relics';
+    back.textContent='← All relics';
+    const host=open(`<section class="dp-power"><small>Private playtest · Classic</small>
+      ${receiptPrize(i)}
+      <p>Try this relic with 24 actions and a target of 1,200. This practice Attempt leaves your save untouched.</p>
+      ${key('play','Play the Measure',true)}</section>`);
+    host.querySelector<HTMLButtonElement>('[data-deep="play"]')!.onclick=dismiss;
+    return;
+  }
   ask(g,g.wager?'wager':'deal',update);
   if (new URLSearchParams(location.search).get('showcase')==='press') {
     readReceipts(()=>ask(g,'wager',update));
+  }
+}
+
+// Animate the committed positions. A forecast, a redraw or a reload never starts a turn.
+function animateTurn(before:GameState, after:GameState) {
+  const root=dialog()?.querySelector<HTMLElement>('.dp-board');
+  const d=after.depths;
+  if (!root || !d || !before.depths || motionStill()) return;
+  const geo = depthBoard(d.id);
+  const old = d.id==='mirror' ? rules.mirrorBoard(before) : before.board;
+  const board = d.id==='mirror' ? rules.mirrorBoard(after) : after.board;
+  const seat = (i:number)=>root.querySelector<HTMLElement>(`[data-deep="seat-${i}"]`);
+  board.forEach((s,i)=>{
+    if (!s || old[i]?.id===s.id) return;
+    const to=geo.points[i];
+    const from=geo.points[old.findIndex(t=>t?.id===s.id)];
+    const stone=seat(i)?.querySelector('svg');
+    if (!stone) return;
+    if (from) {
+      const dx=(from.x-to.x)*root.clientWidth/100;
+      const dy=(from.y-to.y)*root.clientHeight/100;
+      stone.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:380,easing:'cubic-bezier(.2,.65,.24,1)'});
+    } else stone.animate([{opacity:0,scale:'.6'},{opacity:1,scale:'1.08',offset:.75},{scale:'1'}],{duration:250});
+  });
+  const closed=new Set(before.depths.closed);
+  for (const i of d.closed) if (!closed.has(i)) {
+    const point=seat(i);
+    if (d.id==='flood') {
+      point?.animate([{outline:'1px solid currentColor',scale:'.4',opacity:1},{outline:'1px solid transparent',scale:'1.9',opacity:0}],{duration:570,delay:i%8*32});
+    } else point?.animate([{opacity:1,rotate:d.id==='garden'?'-50deg':'0deg',scale:'1.3'},{opacity:.33,rotate:'0deg',scale:'1'}],{duration:440});
+  }
+  for (const i of closed) if (!d.closed.includes(i)) {
+    seat(i)?.animate([{opacity:.25,scale:'.25'},{opacity:1,scale:'1'}],{duration:400});
+  }
+  if (d.id==='chess' && d.turn!==before.depths.turn && d.turn%5===0) {
+    root.querySelectorAll('.dp-spot i').forEach(el=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],260));
+  }
+  if (d.id==='counter' && d.rightPage!==before.depths.rightPage) {
+    root.querySelector('.paid-page')?.animate([{opacity:0},{opacity:1}],450);
   }
 }

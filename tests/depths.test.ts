@@ -11,14 +11,14 @@ import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposit
 import { TERMS, type Term } from '../src/game/propositions';
 import { restockCost } from '../src/game/workshop';
 
-function shop(round=3,degree=1, seed=147) {
+function shop(round=3,degree=5, seed=147) {
   let g = createRun(seed,{ degree,keepsakes:false });
   while (g.round < round) g = leaveShop(setTarget(g,0));
   return setTarget(g,0);
 }
 
-it('offers wagers only after the two numbered Omens at Degree I and up',()=>{
-  expect(shop(3,0).wager).toBeUndefined();
+it('offers wagers only after the two numbered Omens at Degree V and up',()=>{
+  for (const degree of [0,1,2,3,4]) for (const n of [3,6]) expect(shop(n,degree).wager).toBeUndefined();
   expect(shop(4).wager).toBeUndefined();
   for (const n of [3,6]) {
     const g = shop(n);
@@ -326,4 +326,24 @@ it('alternates the paying page, prizes the clasp and pays the new relic only on 
   const ordinary=play(regular,0,1,2);
   expect(boosted.score).toBe(4*ordinary.score);
   expect(play(boosted,3,4).score-boosted.score).toBe(play(ordinary,3,4).score-ordinary.score);
+});
+
+it('starts propositions at Degree I independently of the Degree V wager',()=>{
+  const seeds = Array.from({length:25},(_,i)=>i+1);
+  for (const seed of seeds) expect(shop(1,0,seed).proposition).toBeUndefined();
+  for (const degree of [1,4,5,9]) {
+    const offers = seeds.map(seed=>shop(1,degree,seed).proposition);
+    expect(offers.some(Boolean)).toBe(true);
+    expect(offers.every(Boolean)).toBe(false);
+  }
+  for (const round of [3,6]) expect(shop(round,9).wager?.round).toBe(round);
+});
+
+it('pays ×5 for each new clasp line and the ordinary rate for restoring an old one',()=>{
+  const first=play(table('counter'),14,15,16);
+  const restored=moveStone(moveStone(first,14,8).state,8,14);
+  expect(restored.ok).toBe(true);
+  expect(restored.score!.mills[0].multipliers.some(p=>p.label===DEPTHS.counter.name)).toBe(false);
+  const next=placeStone(restored.state,0,13);
+  expect(next.score!.mills.some(m=>m.multipliers.some(p=>p.factor===5 && p.label===DEPTHS.counter.name))).toBe(true);
 });

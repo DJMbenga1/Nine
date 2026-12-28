@@ -1,5 +1,6 @@
 import { DEPTH_IDS, type DepthId } from './depths';
-import type { ActionResult, GameState } from './types';
+import { RECEIPT_RELICS } from './relics';
+import type { ActionResult, GameState, RelicId } from './types';
 
 export const pressKey = 'receipt:pressed';
 export const paidKey = 'receipt:paid';
@@ -36,6 +37,14 @@ export const HINTS: Record<Half, string> = {
   serpent: 'Begin on the outer wheel. Let the same stone ride through the third turn.',
   chess: 'Slide to a pale point. Leave the stone there for the first change of shade.',
 };
+
+export function receiptRelics(known: ReadonlySet<string>): RelicId[] {
+  return RECEIPT_RELICS.filter((_,i) => {
+    const pair = RECEIPTS[i];
+    return pair ? known.has(halfKey(pair.left)) && known.has(halfKey(pair.right))
+      : known.has(i === RECEIPTS.length ? pressKey : paidKey);
+  });
+}
 
 export function account(known: ReadonlySet<string>) {
   const halves = DEPTH_IDS.filter(id => known.has(halfKey(id))).length;

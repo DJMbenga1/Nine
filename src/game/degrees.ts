@@ -2,11 +2,11 @@ import { targetExactForRound } from './defs';
 
 export const DEGREES = [
   ['Ordinary', 'Complete the Ninth with any board and device to open Degree I.'],
-  ['The Light Purse', 'Begin with $1 less. Targets from Measure II to IX rise by 5%.'],
+  ['The Light Purse', 'Begin with $1 less. Targets from Measure II to IX rise by 5%. The Shopkeeper may offer a proposition.'],
   ['The Gathering Dark', 'Three kinds of Affliction are more likely in IV (35%) and V (50%).'],
   ['The First Seal', 'Measure III opens at twice the target. Three distinct lines break the Seal.'],
   ["The Shopkeeper’s Due", 'Paid restocks cost $1 more. They start at $3 before discounts and rise by $2 each time.'],
-  ['The Fading Light', 'Two Auspices instead of three in Measures V and VII.'],
+  ['The Fading Light', 'Two Auspices instead of three in Measures V and VII. Deeper Measures open after Omens III and VI.'],
   ['The Second Seal', 'Measure VI opens at twice the target. Four distinct lines break the Seal.'],
   ['The Diminishing Reward', 'Spare actions pay at most $2 per Measure.'],
   ['The Shortening Hour', 'Begin Measure VII with one fewer action.'],

@@ -49,7 +49,6 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp-figures {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-block:1px solid var(--brass);padding:8px 0}
 .dp-figures b {font:700 clamp(23px,2.4vw,34px)/1.2 var(--figure);color:var(--gilt);margin-right:4px}
 .dp-prize {display:flex;align-items:center;gap:15px;background:rgba(179,138,62,.12);border:1px solid var(--brass);padding:14px}
-.dp-prize i {display:grid;place-items:center;flex:0 0 54px;aspect-ratio:1;border:4px double var(--brass);border-radius:50%;font:32px/1 var(--text);color:var(--gilt)}
 .dp-prize h3 {margin:3px 0 5px}
 .dp-prize p {font-size:17px}
 .dp-hand,.dp-actions {display:flex;gap:8px;flex-wrap:wrap}
@@ -169,11 +168,12 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 .dp.receipt-book .writ {text-align:center;font:italic 18px/1.25 var(--text);color:var(--stamp)}
 .receipt-book .accounts {margin-top:18px;border-top:3px double var(--edge);display:grid;grid-template-columns:1.22fr 1fr;gap:24px;padding-top:16px}
 .receipt-book .accounts p {font-size:16px;margin:8px 0}
-.receipt-book .bill {border-bottom:1px dotted var(--edge);padding:5px 0}
-.receipt-book .bill summary {display:grid;grid-template-columns:65px 1fr 1fr;align-items:stretch;cursor:pointer;gap:2px}
+.receipt-book .bill {border-bottom:1px dotted var(--edge);padding:6px 0;margin:0}
+.receipt-book .bill summary {display:grid;min-height:56px;padding:0;margin:0;border:none;grid-template-columns:65px 1fr 1fr;align-items:stretch;cursor:pointer;gap:2px}
 .receipt-book .bill summary:is(:focus-visible,:hover) {outline:2px solid var(--stamp)}
-.receipt-book .seal {border:3px double var(--stamp);border-radius:50%;color:var(--stamp);text-align:center;padding:5px 0;transform:rotate(-6deg);margin-right:7px;font:18px var(--display)}
-.receipt-book .seal small {display:block;color:inherit;font-size:12px}
+.receipt-book .dp-seal {display:grid;justify-items:center;align-content:center;gap:2px;color:var(--stamp);text-align:center;transform:rotate(-5deg);margin-right:5px}
+.receipt-book .dp-seal .dp-stamp {width:40px;height:40px;display:block}
+.receipt-book .dp-seal small {color:inherit;font-size:13px}
 .receipt-book .rip {display:grid;align-content:center;text-align:center;border:1px dashed var(--edge);padding:3px}
 .receipt-book .rip.ink {background:var(--shade-slip);border-style:solid;color:var(--stamp)}
 .receipt-book .rip small {letter-spacing:0;font-size:14px}
@@ -197,3 +197,38 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
 .edition-engraved .dp.receipt-book .die button[data-hole] {color:var(--print)}
 .edition-engraved .dp.receipt-book .die button[aria-pressed=true] {color:var(--rubric)}
 .edition-engraved .dp.receipt-book .die button[aria-pressed=true] svg {color:var(--rubric)}
+
+.dp-prize>svg.relic-object {width:clamp(62px,6vw,84px);height:auto;flex:none}
+.dp-slip .dp-price {display:flex;justify-content:center;align-items:center;gap:15px}
+.dp-slip .dp-stamp {width:58px;transform:rotate(-11deg);height:auto}
+.receipt-book .rip:nth-child(2) {clip-path:polygon(0 0,100% 0,97% 13%,100% 28%,98% 40%,100% 53%,97% 69%,100% 80%,98% 92%,100% 100%,0 100%)}
+.receipt-book .dp-ware {margin:10px 0;padding:10px;gap:11px}
+.receipt-book .dp-ware h3 {font-size:21px}
+.receipt-book .dp-ware p {margin:4px 0}
+.dp .dp-plates {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.dp-plates .dp-prize {display:flex;flex-direction:column;gap:8px;height:100%;padding:12px 9px}
+.dp-plates .dp-prize svg.relic-object {width:min(132px,100%);height:auto}
+.dp-plates .dp-prize h3 {display:block;font-size:23px;line-height:1.04;margin:5px auto}
+.dp-plates .dp-prize :is(p,small) {color:inherit}
+.dp-plates .dp-prize small {font-size:13px}
+.dp-plates .dp-prize p {font-size:16px;margin-bottom:0}
+.dp-plates a {color:inherit}
+.dp-plates a:hover .dp-prize {outline:2px solid currentColor}
+.dp .dp-index a.try-press {display:inline-block;margin:8px 12px}
+@media(max-width:870px) {
+  .dp .dp-plates {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .dp-plates .dp-prize h3 {font-size:20px}
+  .dp-plates .dp-prize svg.relic-object {width:min(104px,100%)}
+}
+@media(max-width:480px) {
+  .dp .dp-prize {padding:8px;gap:7px}
+  .dp .dp-prize h3 {font-size:19px}
+  .dp .dp-prize p {font-size:15px}
+  .receipt-book .bill summary {grid-template-columns:48px 1fr 1fr}
+}
+
+.dp-board .dp-plate {color:var(--gilt);opacity:.74}
+.dp-board .dp-clasp {fill:var(--brass)}
+.dp-board .dp-spot i>svg {width:72%;height:auto;color:inherit}
+.edition-engraved .dp-board .dp-plate {color:var(--rubric);opacity:.68}
+.edition-engraved .dp-board .dp-clasp {fill:var(--brass)}

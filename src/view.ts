@@ -1,6 +1,7 @@
 import { secrets } from './secrets';
 import { pressKey } from './game/receipts';
 import { DEPTHS, ALL_DEPTH_IDS, DEPTH_IDS, type DepthId } from './game/depths';
+import { treasureArt } from './art/treasures';
 import type { Finale } from './finale';
 import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
@@ -143,7 +144,7 @@ import type { NoteKind } from './art/notes';
 import { RING_DIRECTION, BOARD_IDS, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, formationRows, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
-import { DISCARD_RELICS, HIS_RELICS, censusBonus } from './game/relics';
+import { DISCARD_RELICS, HIDDEN_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
@@ -6175,7 +6176,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
     `<span class="codex-point">${auspiceMark(kind)}</span>`, AUSPICE_DEFS[kind].name, AUSPICE_DEFS[kind].effect, AUSPICE_FLAVOR[kind])).join('');
   const services = (Object.keys(SERVICE_DEFS) as ServiceId[]).map((id) => codexEntry(
     serviceSigil(id, {}, 'sigil codex-sigil'), SERVICE_DEFS[id].name, SERVICE_DEFS[id].effect, SERVICE_FLAVOR[id])).join('');
-  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIS_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
+  const relics = RELIC_IDS.filter((id) => availableRelic(id) && spokenOf(id) && (HIDDEN_RELICS.includes(id) || listed('relics', id))).map((id) => codexEntry(collectionMedal(id), RELIC_DEFS[id].fullName ?? RELIC_DEFS[id].name, RELIC_DEFS[id].effect + (stacking() && uniqueRelics.has(id) ? ' Unique.' : ''), RELIC_FLAVOR[id], RELIC_DEFS[id].rarity)).join('');
   const boards = [...open?.boards ?? BOARD_IDS, ...foundBoards()].map((id) => {
     const board = boardOf(id);
     return codexEntry(`<span class="codex-board board-${id}">${miniFace(board, 4)}</span>`, board.name, board.blurb, BOARD_FLAVOR[id]);
@@ -6248,6 +6249,8 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <h4 class="codex-sub">Auspices</h4>
       <p>Look for the gold marks beside two or three points each Measure. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
       <div class="c-entries">${auspices}</div>
+      <h4 class="codex-sub">The Shopkeeper’s propositions</h4>
+      <p>From Degree I, the Shopkeeper sometimes offers to buy something from you. Read the slip beside the purse. Accept for immediate payment, decline or come back to it before leaving. Restocking leaves the offer unchanged.</p>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${noted('services', `
       <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}
@@ -6268,8 +6271,8 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">The Deeper Measures</h4>
-      <p>From Degree I, after overcoming III or VI, you can risk your Attempt on one extra board. Win its exclusive relic, or lose the Attempt if you fail or concede.</p>
-      <div class="c-entries">${(secrets().has(pressKey) ? ALL_DEPTH_IDS : DEPTH_IDS).map(id => codexEntry(DEPTHS[id].glyph, DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
+      <p>From Degree V, after overcoming III or VI, you can risk your Attempt on one extra board. Win its exclusive relic for this Attempt, or lose the Attempt if you fail or concede. A torn receipt stays in the Ledger even after a loss.</p>
+      <div class="c-entries">${(secrets().has(pressKey) ? ALL_DEPTH_IDS : DEPTH_IDS).map(id => codexEntry(treasureArt(id), DEPTHS[id].name, DEPTHS[id].rule, DEPTHS[id].relic + ' · ' + DEPTHS[id].power)).join('')}</div>
       <h4 class="codex-sub">The eighteen Degrees</h4>
       <p>Complete the Ninth to open Degree I. A victory at your highest Degree opens the next for every board and device. The cabinet records each victory, even if you go Beyond.</p>
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
@@ -6974,7 +6977,7 @@ export function caseMarkup(model: Model): string {
   }).join('');
   const exclusive = (model.treasures ?? []).map(id => {
     const t = DEPTHS[id];
-    return `<li class="case-entry"><span class="case-medal dp-case">${t.glyph}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
+    return `<li class="case-entry"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
   }).join('');
   const count = model.relics.length + (model.treasures?.length ?? 0);
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.

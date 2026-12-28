@@ -3,37 +3,37 @@ import { formatPoints } from './points';
 import { nextInt, streamOf } from './rng';
 import type { GameState, Stone } from './types';
 
-function table(name: string, actions: number, target: number, rule: string, relic: string, power: string, glyph: string) {
-  return { name, actions, target, rule, relic, power, glyph };
+function table(name: string, actions: number, target: number, rule: string, relic: string, power: string) {
+  return { name, actions, target, rule, relic, power };
 }
 
 export const DEPTHS = {
   hourglass: table('The Hourglass', 12, 1200, 'Every fourth action the glass turns. Stones fall along the grooves and new mills score. Lines through the waist score ×2.',
-    'The Inverted Glass', 'Recover one action on your fourth and eighth actions each Measure.', '⌛︎'),
+    'The Inverted Glass', 'Recover one action on your fourth and eighth actions each Measure.'),
   garden: table('The Garden', 14, 1500, 'Two empty points grow shut each turn. Mills clear neighboring vines for +50 each. A mill through the flower clears all vines.',
-    'The Garden Eternal', 'Each stone that scores in a direct mill gains 8 base value permanently.', '✿'),
+    'The Garden Eternal', 'Each stone that scores in a direct mill gains 8 base value permanently.'),
   mirror: table('The Mirror', 10, 1800, 'Your stones cast reflections of the same color and base. Slide the original to move both. Lines crossing the silver divide score ×3.',
-    'The Other Hand', 'Your first placement each Measure casts a lasting copy on the opposite point if open.', '◐'),
+    'The Other Hand', 'Your first placement each Measure casts a lasting copy on the opposite point if open.'),
   altars: table('The Three Altars', 15, 1200, 'Earn at least 250 at each altar. Red scores ×2 above, blue below left and green below right. Diagonals count.',
-    'The Trinity of Gold', 'Your first Spectrum each Measure pays $8 and grants two actions.', '∴'),
+    'The Trinity of Gold', 'Your first Spectrum each Measure pays $8 and grants two actions.'),
   stair: table('The Crumbling Stair', 13, 1000, 'Scored lines collapse together. Their stones go to discard. Each earlier collapsed line adds 100 points to the next.',
-    'The Fallen Step', 'Each distinct line scored this Measure adds 60 points to every later direct mill.', '◩'),
+    'The Fallen Step', 'Each distinct line scored this Measure adds 60 points to every later direct mill.'),
   lantern: table('The Lantern', 16, 1400, 'Mills light neighboring points. Every third action the two oldest outer lights fade. Light the whole board for 500 points once.',
-    'The Undying Light', 'Three extra Auspices appear each Measure where space permits.', '✺'),
+    'The Undying Light', 'Three extra Auspices appear each Measure where space permits.'),
   observatory: table('The Observatory', 14, 7500, 'After a scoring action the outer ring moves clockwise and the middle ring counterclockwise. New mills score without another turn.',
-    'The Ninth Planet', 'Once each Measure, turn a ring one step for free. New mills score.', '☉'),
+    'The Ninth Planet', 'Once each Measure, turn a ring one step for free. New mills score.'),
   furnace: table('The Furnace', 15, 8000, 'Every third action consumes the oldest stone. Feed the center to burn a stone immediately. The score multiplier rises through ×1.5, ×2, ×3, ×4 and ×5.',
-    'The Eternal Furnace', 'Once per Measure, burn a hand stone to double all later scoring. It returns next Measure.', '♨'),
+    'The Eternal Furnace', 'Once per Measure, burn a hand stone to double all later scoring. It returns next Measure.'),
   flood: table('The Flood', 15, 6000, 'After actions 4, 8 and 12 the outermost remaining ring sinks with its stones. Scores rise to ×1.5, ×2 and ×4.',
-    'The Rising Tide', 'Score ×3 while you have three or fewer actions left.', '≋'),
+    'The Rising Tide', 'Score ×3 while you have three or fewer actions left.'),
   cathedral: table('The Cathedral', 16, 9000, 'Only mills connected through standing mills to the altar score. Connect waiting lines to score them together. Each step out adds ×1, up to ×5.',
-    'The High Altar', 'Resonance retains at least 100% before Omen penalties.', '✧'),
+    'The High Altar', 'Resonance retains at least 100% before Omen penalties.'),
   serpent: table('The Ouroboros', 12, 6500, 'The outer ring advances each action, the inner reverses every second action. Three consecutive stones on a ring make a line. Score one spoke in all three colors for +2,000.',
-    'The Serpent’s Tail', 'Your first Restoration each Measure adds three times that line’s original direct score.', '⟳'),
+    'The Serpent’s Tail', 'Your first Restoration each Measure adds three times that line’s original direct score.'),
   chess: table('The Chessboard', 14, 5000, 'Place only on dark points. Slide across either shade. Movement mills score ×3. Shades reverse every fifth action. Diagonals count.',
-    'The Ivory King', 'Mills completed by movement score ×3.', '♔'),
-  counter: table('The Counter', 16, 6500, 'The left page pays ×3 first. Each action that scores on the paying page switches the rate to the other page. Lines through the brass clasp always pay ×5.',
-    'The Open Account', 'Every direct mill of your first scoring action each Measure pays ×4.', '✥'),
+    'The Ivory King', 'Mills completed by movement score ×3.'),
+  counter: table('The Counter', 16, 6500, 'The left page pays ×3 first. Each action that scores on the paying page switches the rate to the other page. Each line through the brass clasp pays ×5 the first time.',
+    'The Open Account', 'Every direct mill of your first scoring action each Measure pays ×4.'),
 };
 export type DepthId = keyof typeof DEPTHS;
 export const ALL_DEPTH_IDS = Object.keys(DEPTHS) as DepthId[];
@@ -64,7 +64,7 @@ export function descentEnding(wager: GameState['wager']): string | undefined {
 }
 
 export function wagerFor(g: GameState): GameState['wager'] {
-  if (!g.degree || g.endless || ![3,6].includes(g.round) || g.challenge.measure?.kind !== 'omen') return;
+  if ((g.degree ?? 0) < 5 || g.endless || ![3,6].includes(g.round) || g.challenge.measure?.kind !== 'omen') return;
   const slot = nextInt(streamOf(g.seed, 0x64656570, g.round), 6).value;
   return { round: g.round, id: DEPTH_IDS[(g.round === 6 ? 6 : 0) + slot] };
 }

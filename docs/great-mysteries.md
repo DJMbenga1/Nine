@@ -456,7 +456,7 @@ The floor says what The Last School says, the other way round: there he makes th
 
 ## The Thirteenth Receipt
 
-**Spoilers for the optional Deeper Measures.** From Degree I, open the pencil mark before descending after III or VI. Each table has its own action to discover. The Shopkeeper files a half receipt immediately, including on a losing move. A forecast never writes to the profile. The first half lets the practitioner choose a table at each Omen, within its tier. This thread stands apart from the examination downstairs.
+**Spoilers for the optional Deeper Measures.** From Degree V, open the pencil mark before descending after III or VI. Each table has its own action to discover. The Shopkeeper files a half receipt immediately, including on a losing move. A forecast never writes to the profile. The first half lets the practitioner choose a table at each Omen, within its tier. This thread stands apart from the examination downstairs.
 
 | Torn edge | After III | After VI |
 |---|---|---|
@@ -469,6 +469,21 @@ The floor says what The Last School says, the other way round: there he makes th
 
 The first joined receipt opens a spare pocket. Before taking an action on a Deeper Measure, exchange one hand stone for the top stone in the bag. After three pairs, choose among the top three. These exchanges stay on the temporary board.
 
-After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 6,500 and 16 base actions. Score on the paying page to triple that mill and switch pages. The clasp pays fivefold. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
+After six pairs, punch the row from III and the column from VI for each receipt. The unpunched diagonal reads **YOU**. The Counter now appears among the choices after VI. It has 31 points, a target of 6,500 and 16 base actions. Score on the paying page to triple that mill and switch pages. Each line through the clasp pays fivefold the first time. Restoring the same line pays the ordinary rate. A win opens the signed ending in the Ledger and grants The Open Account for this Attempt. Failure or concession ends the Attempt as on every Deeper Measure.
+
+### What the Workshop keeps
+
+The Ledger records a discovery as soon as it happens. Each joined slip shows the new ware inside it. A new Attempt draws from the unlocked wares at every Degree. An Attempt already under way keeps its original pool, as does a retry of its seed. The thirteen prizes for winning individual tables stay with that Attempt.
+
+| Discovery | Workshop relic | Rarity | Effect |
+|---|---|---|---|
+| Sand | The Borrowed Minute | Uncommon | If the first slide of a Measure scores a mill, recover the action. |
+| Rain | The Pressed Flower | Uncommon | The first stone discarded each Measure gains 15 base value permanently. |
+| Silver | The Silvered Edge | Rare | A direct mill with a stone that moved at least twice this Measure scores ×2. |
+| Wax | The Third Wick | Rare | Recover an action for every third distinct line scored this Measure. |
+| Chalk | The Unfinished Sum | Rare | Each Restoration adds 10 points to its line for later Measures of this Attempt. |
+| Soot | The Cold Ember | Rare | After the first discard each Measure, double the next scoring action. |
+| Solve the punch | The Shopkeeper’s Brass Punch | Legendary | After six distinct lines this Measure, each new line scores ×4. |
+| Win at the Counter | The Shopkeeper’s Next Pupil | Legendary | At the start of a Measure, the weakest stone gains half the strongest stone’s base value permanently, rounded down. |
 
 The trial at `?showcase=press` starts with the six receipts and no solution. It leaves both the ordinary profile and unassisted playtest discoveries alone.

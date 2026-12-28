@@ -1,7 +1,9 @@
 import { tellMystery } from './achievements';
 import { switches } from './desktop';
 import { ENGRAVING_IDS, RELIC_IDS, SPECIAL_TYPES } from './game/defs';
-import { HIS_RELICS } from './game/relics';
+import { receiptRelics } from './game/receipts';
+import { secrets } from './secrets';
+import { HIS_RELICS, HIDDEN_RELICS, RECEIPT_RELICS } from './game/relics';
 import type { Pool, RelicId } from './game/types';
 import { allFires } from './lastSchool';
 import { changedElsewhere, keepStored, storage } from './storage';
@@ -96,13 +98,15 @@ export function tellLamp(): void {
 
 const his = (id: RelicId) => HIS_RELICS.includes(id);
 /** Whether a relic may be spoken of in the Codex: his own are left out of it until they are given. */
-export const spokenOf = (id: RelicId): boolean => !his(id) || hasLamp();
+export const spokenOf = (id: RelicId): boolean =>
+  RECEIPT_RELICS.includes(id) ? receiptRelics(secrets()).includes(id) : !his(id) || hasLamp();
 
-/** What the next Attempt is dealt from. His relics are only ever in a pool that names them, so with the lamp even the full edition carries one. */
+/** A new Attempt snapshots the lamp and receipt unlocks. A retry uses its saved pool. */
 export function withHis(pool?: Pool): Pool | undefined {
-  if (!hasLamp()) return pool;
+  const earned = [...(hasLamp() ? HIS_RELICS : []), ...receiptRelics(secrets())];
+  if (!earned.length) return pool;
   const all = pool ?? { relics: RELIC_IDS, inscriptions: SPECIAL_TYPES, engravings: ENGRAVING_IDS };
-  return { ...all, relics: [...all.relics.filter((id) => !his(id)), ...HIS_RELICS] };
+  return { ...all, relics: [...all.relics.filter(id => !HIDDEN_RELICS.includes(id)), ...earned] };
 }
 
 export const firstGameNews = (): string => (allFires() && !firstGame().played ? 'There is a green stone on the board that was not there before. It is warm.' : '');
