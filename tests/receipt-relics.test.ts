@@ -1,12 +1,18 @@
 import { loadAttempt, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
-import { ALL_DEPTH_IDS } from '../src/game/depths';
+import { ALL_DEPTH_IDS, DEPTHS } from '../src/game/depths';
+import { boardOf, BOARD_IDS, HIDDEN_BOARD_IDS } from '../src/game/boards';
+import { AUSPICE_DEFS, ENGRAVING_DEFS, FORMATION_DEFS, SERVICE_DEFS, STONE_DEFS } from '../src/game/defs';
+import { DEGREES } from '../src/game/degrees';
+import { INSTRUMENT_DEFS } from '../src/game/instruments';
+import { INTRINSIC_DEFS } from '../src/game/intrinsic';
+import { OMEN_DEFS } from '../src/game/omens';
 import { treasureArt } from '../src/art/treasures';
 import { termSeal } from '../src/art/accounts';
 import { TERMS, type Term } from '../src/game/propositions';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { allStones, buyRelic, createRun, discardStone, leaveShop, moveStone, placeStone, previewMove, previewPlace, restartRound, setTarget } from '../src/game/game';
-import { HIDDEN_RELICS, RECEIPT_RELICS } from '../src/game/relics';
+import { HIDDEN_RELICS, RECEIPT_RELICS, RELIC_DEFS } from '../src/game/relics';
 import { halfKey, paidKey, pressKey, RECEIPTS, receiptRelics } from '../src/game/receipts';
 import { inPool } from '../src/game/unlocks';
 import { noteSecrets, resetSecrets, secrets } from '../src/secrets';
@@ -14,6 +20,31 @@ import { spokenOf, withHis } from '../src/firstGame';
 import { reckon, totalOf } from '../src/reckoning';
 import type { GameState, RelicId } from '../src/game/types';
 import { asOrdinary } from './helpers';
+
+it('gives every new board, relic, receipt and proposition a distinct name, even without its article',()=>{
+  const normalize=(name:string)=>name.toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]/g,'');
+  const existing=[
+    ...[...BOARD_IDS,...HIDDEN_BOARD_IDS].map(id=>boardOf(id).name),
+    ...DEGREES.map(([name])=>name),
+    ...[AUSPICE_DEFS,ENGRAVING_DEFS,FORMATION_DEFS,SERVICE_DEFS,STONE_DEFS,INSTRUMENT_DEFS,
+      INTRINSIC_DEFS,OMEN_DEFS].flatMap(defs=>Object.values(defs).map(def=>def.name)),
+    ...Object.values(RELIC_DEFS).filter(r=>!RECEIPT_RELICS.includes(r.id)).flatMap(r=>[r.name,r.fullName ?? r.name]),
+  ];
+  const taken=new Set(existing.map(normalize));
+  const additions=[
+    ...Object.values(DEPTHS).flatMap(d=>[d.name,d.relic]),
+    ...RECEIPTS.map(r=>r.title),
+    ...Object.values(TERMS).map(t=>t.name),
+    ...RECEIPT_RELICS.flatMap(id=>{
+      const {name,fullName}=RELIC_DEFS[id];
+      return fullName && normalize(fullName)!==normalize(name) ? [name,fullName] : [name];
+    }),
+  ];
+  for (const name of additions) {
+    expect(taken.has(normalize(name)),name+' is already in use').toBe(false);
+    taken.add(normalize(name));
+  }
+});
 
 beforeEach(() => {
   const map = new Map<string,string>();

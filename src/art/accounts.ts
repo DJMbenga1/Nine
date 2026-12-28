@@ -53,3 +53,13 @@ const rewards = {
   base: 'M5 21L14 12H26L35 21L26 33H14ZM5 21H35M14 12L11 21L17 33M26 12L29 21L23 33M16 7H24M20 3V11',
 };
 export const rewardSeal = (kind:keyof typeof rewards) => stamp(rewards[kind]);
+
+// The glass runs out once. The crack and spilled sand stay legible at the size of a relic.
+export const brokenGlass = `<svg viewBox="0 0 64 64" aria-hidden="true" data-engraved="true"
+  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M10 6H54V10H10ZM10 53H54V57H10ZM14 10V27L12 32M17 10V27L12 32M14 37L17 34V53H14ZM47 10V53H50V10"/>
+  <path d="M20 10C20 22 23 26 30 30V33Q18 39 20 53H44Q45 43 39 38L42 36L36 35L39 32L34 33V30Q45 23 44 10Z"/>
+  <path d="M23 16Q25 24 32 27Q39 23 41 16Q33 20 23 16ZM21 52Q26 50 31 45Q37 50 43 52Z" fill="currentColor" stroke="none"/>
+  <path d="M32 30V32M32 35V36M32 39V41M34 33L29 37L25 36L23 42M7 26L3 24M7 34L2 36M4 47L10 41L9 48ZM56 51L60 46L61 52Z"/>
+  <path d="M4 60H42M46 60H57M20 13H44M23 44L22 48M39 41L41 46M52 28L56 25L55 32Z" stroke-width=".9"/>
+</svg>`;

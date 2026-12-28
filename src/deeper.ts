@@ -3,7 +3,7 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { stoneSvg } from './art';
 import { treasureArt } from './art/treasures';
-import { rewardSeal, termSeal } from './art/accounts';
+import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
 import { RECEIPT_RELICS } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
@@ -29,13 +29,13 @@ const sign: Record<string,string> = { tide:'↻',lamp:'×2',seed:'+15',purse:'$3
 const seats: Partial<Record<DepthId,number[]>> = {
   counter:[CLASP], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
 };
-const figures = (id:DepthId, actions=DEPTHS[id].actions) => `<div class="dp-figures"><span><b>${number(DEPTHS[id].target)}</b> Target</span><span><b>${actions}</b> Actions</span><span><b>${depthBoard(id).points.length}</b> Points</span></div>`;
 const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
 const tier = (id:DepthId) => ALL_DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
 
 type Picked = {hand:number} | {point:number} | null;
 
-function diagram(id:DepthId, g?:GameState, chosen:Picked=null, legal:number[]=[]) {
+function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}) {
+  const {chosen,legal=[]}=play??{};
   const geo = depthBoard(id);
   const board = g && (id==='mirror' ? rules.mirrorBoard(g) : g.board);
   const thorn = g ? rules.thorns(g).slice(0,2) : [];
@@ -60,7 +60,7 @@ function diagram(id:DepthId, g?:GameState, chosen:Picked=null, legal:number[]=[]
       mark>=0 ? ({hourglass:'waist',garden:'flower',cathedral:'altar',altars:'offering',furnace:'heart',mirror:'silver divide',lantern:'lamp'} as Partial<Record<DepthId,string>>)[id] : '';
     const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
     const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? seatMark(id) : thorn.includes(i)?'♧':'';
-    const tag = g ? 'button' : 'span';
+    const tag = play ? 'button' : 'span';
     return `<${tag} class="dp-spot ${status}" style="left:${x}%;top:${y}%;width:${size}%;--altar:${id==='altars'?['#ed846b','#84bffc','#90d190'][Math.floor(i/9)]:'#f4d48a'}" data-deep="seat-${i}" aria-label="${label}" title="${label}">${stone?stoneSvg(stone):`<i>${icon}</i>`}${stone&&auspice?`<small>${sign[auspice.kind]}</small>`:''}</${tag}>`;
   }).join('');
   return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
@@ -149,7 +149,7 @@ function proposal(g:GameState) {
   const available=receipt || rules.answerProposition(g,true)!==g;
   const side=(heading:string,seal:string,value:string,when:string,note:string)=>
     `<div><small>${heading}</small>${seal}<strong>${value}</strong>${when?`<span>${when}</span>`:''}${note?`<em>${note}</em>`:''}</div>`;
-  return `<section class="dp-slip">
+  return `<section class="dp-sheet dp-slip">
     ${receipt || !available?'':'<button class="dp-later" data-deep="close" aria-label="Decide later" title="Decide later">×</button>'}
     <header><h2>${receipt?'Trade accepted':name}</h2>${cash?'':'<p>'+duration+'</p>'}</header>
     <div class="dp-trade">
@@ -162,21 +162,37 @@ function proposal(g:GameState) {
   </section>`;
 }
 
-function offer(g:GameState) {
-  const id=g.wager!.id, t=DEPTHS[id];
-  const known=secrets();
-  const actions=rules.descend(g).descent?.actions ?? t.actions;
-  const quote=id==='counter' ? `<blockquote class="dp-terms">“Four payments. One signature. ${actions===13?'Thirteen':actions} actions.<br>Let us see what you owe me.”</blockquote>` : '';
+export function wagerMarkup(g:GameState) {
+  const id=g.wager!.id, t=DEPTHS[id], known=secrets();
+  // Preview the same opening the player would get, including modifiers to the action count.
+  const opening=rules.descend(g).descent!;
+  const goal=remainingGoal(opening.depths!);
   const choices=tablesFor(g,known).filter(other=>other!==id);
-  const menu = choices.length ? `<details class="tables"><summary>Choose another table</summary>
-    ${choices.map(other=>key('choose-'+other, DEPTHS[other].name+(known.has(halfKey(other))?' ✓':''))).join('')}</details>` : '';
-  return `<section class="dp-offer"><div>${diagram(id)}${quote}</div><article>
-    <small>${tier(id)} · One attempt</small><h2>${t.name}</h2>
-    ${menu}${figures(id,actions)}
-    <p>${t.rule}</p>${receiptLink(id)}${prize(id)}
-    <p>Win to take your Omen reward and this relic to the Workshop. Other changes here stay on this board.</p>
-    <p class="dp-risk">Losing or conceding ends your entire Attempt.</p>
-    <footer>${key('close','Go back')}${key('descend','Risk Attempt ↓',true)}</footer></article></section>`;
+  const notes=[
+    {id:'rules', label:'Rules', text:`<p>${t.rule}</p>
+      <p>Win to keep your Omen reward and take the relic to the Workshop. Other changes stay on this board.</p>`},
+    {id:'clue', label:known.has(halfKey(id))?'Receipt':'Pencil mark', text:receiptLink(id,false,'Open Ledger')},
+  ];
+  if (choices.length) notes.push({id:'tables', label:'Boards', text:choices.map(other=>
+    key('choose-'+other, DEPTHS[other].name+(known.has(halfKey(other))?' ✓':''))).join('')});
+
+  return `<section class="dp-sheet dp-wager">
+    <h2 id="dp-wager-name" tabindex="-1" autofocus>${t.name}</h2>
+    ${diagram(id,opening)}
+    <div class="dp-counts">
+      <div><small>Target</small><b>${number(opening.target)}</b></div>
+      <div><small>Actions</small><b>${opening.actions}</b></div>
+    </div>
+    ${goal?`<p class="dp-required"><b>Also required</b> · ${goal}</p>`:''}
+    <div class="dp-stakes">
+      <div class="dp-loss">${brokenGlass}<div><small>Risk</small><p>Losing or conceding ends your Attempt.</p></div></div>
+      <div class="dp-win">${treasureArt(id)}<div><small>Reward · Exclusive relic</small>
+        <h3>${t.relic}</h3><p>${t.power}</p></div></div>
+    </div>
+    <div class="dp-more">${notes.map(n=>`<button type="button" data-deep="note" aria-expanded="false" aria-controls="dp-${n.id}">${n.label}</button>`).join('')}</div>
+    ${notes.map(n=>`<div class="dp-insert ${n.id}" id="dp-${n.id}" hidden>${n.text}</div>`).join('')}
+    <footer>${key('close','Go back')}${key('descend','Accept wager',true)}</footer>
+  </section>`;
 }
 
 type Update = (next:GameState, effect?:ActionResult)=>void;
@@ -256,7 +272,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       ${(g.treasures??[]).map(prize).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
-  const host=open(`<section class="dp-offer"><div>${diagram(id,g,selected,legal)}${id==='counter'?ledger(d):''}</div><article>
+  const host=open(`<section class="dp-offer"><div>${diagram(id,g,{chosen:selected,legal})}${id==='counter'?ledger(d):''}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
     <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> ${g.actions===1?'action':'actions'} left</span></div>
     ${finished?'':progress(g)}
@@ -339,12 +355,23 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
 }
 
 function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
-  const content = kind==='wager' ? offer(g) : kind==='deal' ? proposal(g) :
+  const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) :
     `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.suppressionOfState(g).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
   const host=open(content,kind==='deal'?'dp-paper':'');
+  if (kind==='wager') host.setAttribute('aria-labelledby','dp-wager-name');
   host.onclick=event=>{
-    const action=(event.target as Element).closest<HTMLElement>('[data-deep]')?.dataset.deep;
+    const button=(event.target as Element).closest<HTMLElement>('[data-deep]');
+    const action=button?.dataset.deep;
     if (!action || action.startsWith('seat-')) return;
+    if (action==='note') {
+      for (const toggle of host.querySelectorAll<HTMLButtonElement>('.dp-more button')) {
+        const note=host.querySelector<HTMLElement>('#'+toggle.getAttribute('aria-controls'))!;
+        note.hidden=toggle!==button || !note.hidden;
+        toggle.setAttribute('aria-expanded',String(!note.hidden));
+      }
+      host.querySelector('.dp-insert:not([hidden])')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     if (kind==='wager' && action==='receipts') {
       readReceipts(()=>ask(g,kind,update));
       return;

@@ -17,7 +17,7 @@ export const RECEIPTS: { title: string; left: Half; right: Half; hole: number; l
     line: 'The name on the back is yours. He has spelt it correctly on the second try.' },
   { title: 'Wax', left: 'altars', right: 'cathedral', hole: 2,
     line: 'A thumbprint in the wax. Under it, in very small letters, “I was taught here for nothing.”' },
-  { title: 'Chalk', left: 'stair', right: 'serpent', hole: 3,
+  { title: 'Slate', left: 'stair', right: 'serpent', hole: 3,
     line: 'A column of fees. Each pupil has paid the fee on the line below their own.' },
   { title: 'Soot', left: 'lantern', right: 'furnace', hole: 7,
     line: '“One seat still owing,” says the oldest hand. “Keep the lamp lit.”' },

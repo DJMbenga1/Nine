@@ -1,5 +1,6 @@
 import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
+import { wagerMarkup } from '../src/deeper';
 import type { GameState } from '../src/game/types';
 
 import { expect, it, vi } from 'vitest';
@@ -43,6 +44,26 @@ it('offers wagers only after the two numbered Omens at Degree V and up',()=>{
     expect(win.treasures).toEqual([g.wager!.id]);
     expect(leaveShop(win).round).toBe(n+1);
   }
+});
+
+it.each(ALL_DEPTH_IDS)('previews the actual opening and every win condition for %s without committing',id=>{
+  const round=ALL_DEPTH_IDS.indexOf(id)<6?3:6;
+  const g={...grantRelic(shop(round),'borrowed-time'),wager:{id,round}};
+  const original=structuredClone(g);
+  const slip=wagerMarkup(g);
+  expect(g).toEqual(original);
+  const opening=descend(g).descent!;
+  const goal=remainingGoal(opening.depths!);
+  expect(opening.actions).not.toBe(DEPTHS[id].actions);
+  expect(slip).toContain(`<small>Actions</small><b>${opening.actions}</b>`);
+  expect(slip).toContain(`<small>Target</small><b>${opening.target.toLocaleString('en-US')}</b>`);
+  expect(slip.match(/class="dp-spot /g)).toHaveLength(opening.board.length);
+  expect(slip).not.toContain('<button class="dp-spot');
+  expect(slip).toContain(DEPTHS[id].relic);
+  expect(slip).toContain(DEPTHS[id].power);
+  expect(slip).toContain('Losing or conceding ends your Attempt');
+  expect(slip.includes('Also required')).toBe(!!goal);
+  if (goal) expect(slip).toContain(goal);
 });
 
 it('offers the agreed base action counts and targets in each tier',()=>{

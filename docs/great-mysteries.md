@@ -464,7 +464,7 @@ The floor says what The Last School says, the other way round: there he makes th
 | Rain | Plant the flower and let four vines grow | Lose a stone to the first flood while another survives |
 | Silver | Slide off the silver divide | Slide to a pale point and stay through the first change |
 | Wax | Occupy all three altar centres | Slide up into the Cathedral altar |
-| Chalk | Slide along the bottom step | Ride the outer ring from the first turn through the third |
+| Slate | Slide along the bottom step | Ride the outer ring from the first turn through the third |
 | Soot | Occupy the four corners of the opening square | Feed the centre on the third turn and let a second stone burn |
 
 The first joined receipt opens a spare pocket. Before taking an action on a Deeper Measure, exchange one hand stone for the top stone in the bag. After three pairs, choose among the top three. These exchanges stay on the temporary board.
@@ -485,7 +485,7 @@ The Ledger records a discovery as soon as it happens. Each joined slip shows the
 | Rain | The Pressed Flower | Uncommon | The first stone discarded each Measure gains 15 base value permanently. |
 | Silver | The Silvered Edge | Rare | A direct mill with a stone that moved at least twice this Measure scores ×2. |
 | Wax | The Third Wick | Rare | Recover an action for every third distinct line scored this Measure. |
-| Chalk | The Unfinished Sum | Rare | Each Restoration adds 10 points to its line for later Measures of this Attempt. |
+| Slate | The Unfinished Sum | Rare | Each Restoration adds 10 points to its line for later Measures of this Attempt. |
 | Soot | The Cold Ember | Rare | After the first discard each Measure, double the next scoring action. |
 | Solve the punch | The Shopkeeper’s Brass Punch | Legendary | After six distinct lines this Measure, each new line scores ×4. |
 | Win at the Counter | The Shopkeeper’s Next Pupil | Legendary | At the start of a Measure, the weakest stone gains half the strongest stone’s base value permanently, rounded down. |

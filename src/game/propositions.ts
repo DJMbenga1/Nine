@@ -4,12 +4,12 @@ import { nextInt, streamOf } from './rng';
 import type { GameState, RelicId, Stone } from './types';
 
 export const TERMS = {
-  time: { name: 'Borrowed Time', reward: { money: 6 }, cost: '3 actions', duration: 'Next Measure' },
+  time: { name: 'Time for Sale', reward: { money: 6 }, cost: '3 actions', duration: 'Next Measure' },
   blind: { name: 'The Blind Purchase', reward: { money: 9 }, cost: '1 random relic', duration: 'Permanently' },
   hand: { name: 'A Smaller Hand', reward: { actions: 3 }, cost: '1 hand slot', duration: 'Next Measure only' },
   research: { name: 'A Little Research', reward: { slots: 2 }, cost: 'Your device', duration: 'Next Measure only' },
   apprentice: { name: 'The Apprentice’s Fee', reward: { base: 15 }, cost: '1 random inscription', duration: 'Rest of this Attempt' },
-  collector: { name: 'The Collector', reward: { money: 8 }, cost: 'Your best stone', duration: 'Permanently' },
+  collector: { name: 'The Highest Bid', reward: { money: 8 }, cost: 'Your best stone', duration: 'Permanently' },
   shelf: { name: 'An Empty Shelf', reward: { money: 3 }, cost: '1 free restock', duration: 'Next Workshop' },
   quiet: { name: 'A Quiet Evening', reward: { auspices: 3 }, cost: 'Resonance', duration: 'Next Measure only' },
   loan: { name: 'The Long Loan', reward: { money: 12 }, cost: '1 action', duration: 'Every remaining Measure' },

@@ -305,9 +305,9 @@ The rules live in `src/game/challenge.ts` (schedule, generation, validation, the
 
 ## The Deeper Measures and the Shopkeeper’s propositions
 
-From Degree V, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The offer shows the layout, target, starting actions and exclusive relic. You can still back out safely. Accepting starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic to the Workshop. **Losing or conceding ends the entire Attempt.** Return to a suspended Attempt to resume the board.
+From Degree V, keeping Omen III or VI opens a choice on the Measure record. Take the usual winnings to the Workshop or choose **Descend** to inspect one of six boards for that Omen. The slip shows the opening board, target, starting actions, any extra win condition and the exclusive relic’s effect. Open **Rules** for the full board rules or **Go back** to leave safely. **Accept wager** starts a separate board with a copy of the collection. Win to keep the Omen bonus and take the relic to the Workshop. **Losing or conceding ends the entire Attempt.** Return to a suspended Attempt to resume the board.
 
-Some wagers require more than the target. The Three Altars needs 200 at each altar. The Ouroboros needs one spoke across all three rings, including a spoke made by rotation. The Chessboard needs a mill completed by sliding. The wager lists these conditions before you commit, and the board tracks what remains.
+Some wagers require more than the target. The Three Altars needs 200 at each altar. The Triple Coil needs one spoke across all three rings, including a spoke made by rotation. The Chessboard needs a mill completed by sliding. The wager lists these conditions before you commit, and the board tracks what remains.
 
 Look for a pencil mark on the wager slip. The Shopkeeper keeps what you uncover in his Ledger across Attempts, even after a loss. The first discovery lets you choose among the boards for that Omen. Eight hidden relics can join the regular Workshop in future Attempts at any Degree. The Ledger shows what you have earned. [The Thirteenth Receipt](docs/great-mysteries.md#the-thirteenth-receipt) covers every solution and reward.
 

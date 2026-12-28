@@ -22,8 +22,6 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp-offer {display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:3%;padding:clamp(16px,2.5vw,36px)}
 .dp-offer article,.dp-slip,.dp-power {display:grid;gap:clamp(9px,1.8vh,20px);min-width:0}
 .dp-offer article {align-content:center}
-.dp .dp-risk {color:var(--gilt);font-weight:bold;border-block:1px solid currentColor;padding:8px 0}
-.edition-engraved .dp .dp-risk {color:var(--rubric)}
 .dp-board {
   position:relative;isolation:isolate;aspect-ratio:1;width:min(100%,80dvh);margin:auto;container-type:inline-size;
   border:4px double var(--brass);background-color:var(--verdigris);box-shadow:inset 0 0 0 5px var(--lacquer),0 4px 0 var(--umber)
@@ -64,12 +62,12 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp button[data-deep^="fire-"] svg {width:40px;vertical-align:middle}
 dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 .dp-power {padding:clamp(18px,3vw,36px)}
-/* A single slip, read from the cost on the left to the reward on the right. */
-.dp-slip {
+/* The Shopkeeper prints both offers on the same paper. */
+.dp-sheet {
   --cost:var(--oxblood);--gain:var(--verdigris);--ink:var(--lacquer);--rule:var(--brass);
-  position:relative;text-align:center;color:var(--ink);background-color:var(--bone);background-image:var(--tex-paper);
-  gap:22px;padding:28px clamp(15px,4vw,28px)
+  position:relative;text-align:center;color:var(--ink);background-color:var(--bone);background-image:var(--tex-paper)
 }
+.dp-slip {gap:22px;padding:28px clamp(15px,4vw,28px)}
 .dp-slip h2 {color:var(--ink);font-size:clamp(24px,6.5vw,38px);padding-inline:32px;text-wrap:balance}
 .dp-slip header p {font:italic 18px var(--text);margin-top:5px}
 .dp .dp-slip button.dp-later {position:absolute;right:4px;top:4px;border:0;background:none;color:var(--ink);box-shadow:none;font:28px/1 var(--text);padding:6px 12px;outline-offset:-4px}
@@ -83,10 +81,10 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 .dp-trade :is(span,em) {color:var(--ink);line-height:1.1;text-wrap:balance}
 .dp-trade em {font-size:16px}
 .dp-arrow {width:100%;height:18px;margin-top:57px}
-.dp-slip footer {flex-wrap:nowrap;justify-content:center;gap:14px}
-.dp .dp-slip footer button {flex:1;padding:11px 4px;min-height:46px}
-.dp .dp-slip footer button:not(.deep-main) {border:1px solid var(--rule);box-shadow:none;background:none;color:var(--ink)}
-.dp .dp-slip footer button.deep-main {background:var(--gain);border:3px double var(--bone);color:#fff4d9}
+.dp-sheet footer {flex-wrap:nowrap;justify-content:center;gap:14px}
+.dp .dp-sheet footer button {flex:1;padding:11px 4px;min-height:46px}
+.dp .dp-sheet footer button:not(.deep-main) {border:1px solid var(--rule);box-shadow:none;background:none;color:var(--ink)}
+.dp .dp-sheet footer button.deep-main {background:var(--gain);border:3px double var(--bone);color:#fff4d9}
 @media(max-width:480px) {
   .dp-slip {gap:17px;padding-block:22px}
   .dp-trade {grid-template-columns:1fr 23px 1fr;padding-block:16px}
@@ -105,6 +103,104 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
   .dp-arrow {margin-top:34px}
 }
 .dp #dp-forecast,.dp a {color:var(--gilt)}
+/* The wager is a choice. Keep the playable table and its controls separate. */
+dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
+.dp-wager {
+  display:grid;align-items:center;grid-template-columns:1fr 1.08fr;
+  grid-template-areas:"board title" "board counts" "board goal" "board stakes" "more buttons" "extra extra";
+  padding:clamp(16px,2.2vw,30px);column-gap:clamp(16px,2.6vw,36px)
+}
+.dp-wager h2 {grid-area:title;color:var(--ink);font-size:clamp(31px,4vw,43px);text-wrap:balance;outline:none}
+.dp-wager .dp-board {grid-area:board;max-width:58dvh}
+.dp-counts {grid-area:counts;display:flex;padding:12px 0;border-block:1px solid var(--rule);margin-top:13px}
+.dp-counts>div {display:grid;gap:4px;flex:1}
+.dp-counts>div+div {border-left:1px solid var(--rule)}
+.dp-counts b {font:700 clamp(30px,3.5vw,40px)/1 var(--figure)}
+.dp-wager small {font:18px/1 var(--label);color:inherit;letter-spacing:.04em}
+.dp-wager .dp-required {grid-area:goal;padding-top:10px;text-wrap:balance;font-size:18px}
+.dp-required b {font-weight:700}
+.dp-stakes {grid-area:stakes;text-align:left}
+.dp-stakes>div {display:flex;align-items:center;gap:16px;padding:14px 0}
+.dp-stakes>div>svg {width:clamp(56px,6vw,72px);height:auto;flex:none}
+.dp-stakes .dp-loss {color:var(--cost);border-bottom:1px solid var(--rule)}
+.dp-stakes .dp-win {color:var(--gain)}
+.dp-stakes h3 {font-size:clamp(23px,2.3vw,28px);color:inherit;line-height:1.05;margin:3px 0}
+.dp-stakes p {color:var(--ink);font-size:18px;text-wrap:pretty}
+.dp-loss p {font-weight:700;font-size:21px;color:inherit;margin-top:3px;text-wrap:balance}
+.dp-more {grid-area:more;display:flex;align-items:center;justify-content:space-evenly;gap:4px;flex-wrap:wrap}
+.dp .dp-more button:not(.dp-spot) {background:none;color:var(--ink);font:17px var(--label);border:0;box-shadow:none;padding:8px 3px}
+.dp-more button:before {content:'▸';margin-right:5px}
+.dp-more button[aria-expanded=true]:before {content:'▾'}
+.dp-more button[aria-expanded=true] {text-decoration:underline;text-underline-offset:3px}
+.dp-wager footer {grid-area:buttons}
+.dp-wager footer,.dp-wager .dp-more {margin-top:15px}
+.dp-insert {grid-area:extra;padding-top:14px;margin-top:14px;border-top:1px solid var(--rule);text-wrap:pretty}
+.dp-insert p+p {margin-top:6px;font-style:italic}
+.dp-insert .tear {justify-content:center}
+.dp .dp-insert button:not(.dp-spot) {color:var(--ink);background:none;border:1px solid var(--rule);font-size:17px;padding:8px;box-shadow:none}
+.dp-insert.tables:not([hidden]) {display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@media(max-width:720px) and (orientation:portrait) {
+  .dp-wager {
+    grid-template-columns:1.6fr 1fr;column-gap:14px;padding:16px;
+    grid-template-areas:"title title" "board counts" "goal goal" "stakes stakes" "more more" "extra extra" "buttons buttons"
+  }
+  .dp-wager h2 {font-size:clamp(25px,7vw,34px);margin-bottom:12px}
+  .dp-wager .dp-board {max-width:32dvh}
+  .dp-counts {display:grid;border:0;padding:0;margin:0}
+  .dp-counts>div {padding-block:10px}
+  .dp-counts>div+div {border-left:none;border-top:1px solid var(--rule)}
+  .dp-counts b {font-size:clamp(26px,7.5vw,35px)}
+  .dp-wager .dp-required {font-size:16px}
+  .dp-stakes {margin-top:12px;border-block:1px solid var(--rule)}
+  .dp-stakes>div {gap:12px;padding:11px 0}
+  .dp-stakes>div>svg {width:54px}
+  .dp-stakes p {font-size:16px}
+  .dp-loss p {font-size:18px}
+  .dp-wager footer,.dp-wager .dp-more {margin-top:7px}
+  .dp .dp-more button:not(.dp-spot) {font-size:16px}
+}
+@media(max-height:680px), (max-width:810px) and (orientation:landscape) {
+  .dp-wager {padding:12px;column-gap:14px}
+  .dp-wager h2 {font-size:26px}
+  .dp-wager small,.dp-stakes p,.dp-wager .dp-required {font-size:16px}
+  .dp-stakes>div {gap:9px;padding:7px 0}
+  .dp-stakes>div>svg {width:45px}
+  .dp-stakes h3 {font-size:21px}
+  .dp-loss p {font-size:17px}
+  .dp-wager footer,.dp-wager .dp-more {margin-top:5px}
+  .dp .dp-more button:not(.dp-spot) {font-size:15px}
+}
+@media(orientation:portrait) and (max-height:610px) {
+  .dp-wager .dp-board {max-width:25dvh}
+  .dp-wager h2 {margin-bottom:6px}
+  .dp-stakes {margin-top:6px}
+  .dp-wager .dp-required {padding-top:6px}
+}
+@media(max-width:360px), (orientation:landscape) and (max-width:760px) {
+  .dp .dp-more button:not(.dp-spot) {font-size:14px;padding-inline:0}
+  .dp-more button:before {margin-right:2px}
+  .dp .dp-wager footer button {font-size:16px}
+}
+@media(orientation:landscape) and (max-height:550px) {
+  .dp-wager {grid-template-columns:.88fr 1.12fr;padding:8px 12px}
+  .dp-wager .dp-board {max-width:65dvh}
+  .dp-counts {margin-top:5px;padding:6px 0}
+  .dp-counts>div {display:flex;align-items:center;justify-content:center;gap:6px}
+  .dp-counts b {font-size:23px}
+  .dp-wager .dp-required {padding-top:4px}
+  .dp-stakes>div {padding-block:4px}
+  .dp .dp-wager footer button {min-height:38px;padding-block:5px;font-size:16px}
+}
+@media(orientation:landscape) and (max-height:380px) {
+  .dp-wager {column-gap:10px;padding-block:6px}
+  .dp-wager:has(.dp-required) {grid-template-areas:"board title" "board counts" "board stakes" "goal stakes" "more buttons" "extra extra"}
+  .dp-wager .dp-board {max-width:58dvh}
+  .dp-wager h2 {font-size:23px}
+  .dp-counts {margin-top:3px;padding:4px 0}
+  .dp-stakes :is(p,small),.dp-wager .dp-required {font-size:15px}
+  .dp-stakes h3 {margin:1px 0}
+  .dp-stakes>div>svg {width:38px}
+}
 .dp-button#dp-deal {background:var(--bone);color:var(--umber);font:700 23px/1 var(--hand);transform:rotate(-2deg);order:0;margin-right:auto;white-space:nowrap}
 .dp-button#dp-powers {position:relative;z-index:5;padding:4px 8px;font-size:15px}
 .dp-button#dp-wager {order:-1}
@@ -165,9 +261,9 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
   .edition-engraved .dp-index nav.dp-offers a {background:var(--leaf);color:var(--print)}
   .edition-engraved .dp-index nav.dp-offers b,.edition-engraved .dp-index h3,.edition-engraved .dp-prize h3,.edition-engraved .dp-figures b {color:var(--rubric)}
   .edition-engraved .dp button.deep-main, .edition-engraved #dp-wager {background:var(--rubric);color:var(--leaf);border:3px double var(--leaf)}
-  .edition-engraved .dp-slip {--cost:var(--rubric);--gain:#235f49;--ink:var(--print);--rule:var(--plate-edge)}
-  .edition-engraved .dp-trade>div:last-child {color:var(--gain)}
-  .edition-engraved .dp .dp-slip footer button.deep-main {background:var(--gain);color:var(--leaf);border:3px double var(--leaf)}
+  .edition-engraved .dp-sheet {--cost:var(--rubric);--gain:#235f49;--ink:var(--print);--rule:var(--plate-edge)}
+  .edition-engraved .dp-trade>div:last-child,.edition-engraved .dp-win {color:var(--gain)}
+  .edition-engraved .dp .dp-sheet footer button.deep-main {background:var(--gain);color:var(--leaf);border:3px double var(--leaf)}
   .edition-engraved dialog.dp::backdrop {background:rgba(29,22,16,.58)}
   .edition-engraved .dp button:focus-visible,.edition-engraved .dp a:focus-visible,.edition-engraved .dp button:not(.dp-spot):hover,.edition-engraved .dp-button:hover,.edition-engraved .dp .dp-hand button.selected,.edition-engraved .dp-index nav a:hover {outline:2px solid var(--rubric)}
   .edition-engraved .dp .dp-hand button.selected {background:var(--plate-edge)}
@@ -192,10 +288,7 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 
 /* The duplicate account, folded into the binding. */
 .dp .tear {display:flex;gap:12px;align-items:center;font:italic 16px/1.18 var(--text)}
-.dp .tear button:not(.dp-spot),.dp .tables button:not(.dp-spot) {font-size:15px;padding:5px 9px;box-shadow:none}
-.dp .tear button {flex:none}
-.dp .tables summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;font:17px var(--label)}
-.dp .tables button {margin:7px 5px 0 0}
+.dp .tear button:not(.dp-spot) {font-size:15px;padding:5px 9px;box-shadow:none;flex:none}
 .dp.receipt-book {width:min(930px,96vw);padding:clamp(16px,3vw,36px);--stamp:var(--gilt);--edge:var(--brass);--shade-slip:rgba(248,202,131,.08)}
 .edition-engraved .dp.receipt-book {--stamp:var(--rubric);--edge:var(--print);--shade-slip:rgba(148,84,27,.08)}
 .receipt-book header {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:8px}
@@ -267,7 +360,6 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
 .edition-engraved .dp-board .dp-clasp {fill:var(--brass)}
 
 /* The account is stamped on committed payments. Keep it visible after signing. */
-.dp .dp-terms {margin:14px auto 0;text-align:center;font:clamp(20px,2vw,27px)/1.05 var(--hand);transform:rotate(-1deg)}
 .dp-progress strong {display:block;font:600 18px/1.15 var(--text);margin-bottom:4px}
 .dp .dp-hand:empty {display:none}
 .dp-ledger {display:flex;justify-content:center;gap:5%;margin:14px auto 0;font:16px/1.2 var(--label);text-align:center}

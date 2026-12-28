@@ -12,7 +12,7 @@ export function receiptPrize(index:number) {
     <h3>${relic.fullName ?? relic.name}</h3><p>${relic.effect}</p></div></div>`;
 }
 
-export function receiptLink(id: DepthId, fresh = false) {
+export function receiptLink(id: DepthId, fresh = false, actionLabel?: string) {
   const known = secrets();
   if (id==='counter' && known.has(paidKey)) return '<div class="tear"><button type="button" data-deep="receipts">Read the last receipt</button><span>The ink is in your hand. The Shopkeeper’s Next Pupil joins future Workshops.</span></div>';
   const found = known.has(halfKey(id));
@@ -30,7 +30,7 @@ export function receiptLink(id: DepthId, fresh = false) {
     else if (joined) message = joined.line;
     if (joined) message += ' New in future Workshops · '+RELIC_DEFS[RECEIPT_RELICS[RECEIPTS.indexOf(joined)]].name+'.';
   }
-  return `<div class="tear"><button type="button" data-deep="receipts">${label}</button>
+  return `<div class="tear"><button type="button" data-deep="receipts">${actionLabel ?? label}</button>
     <span role="status">${message}</span></div>`;
 }
 
