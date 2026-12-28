@@ -46,7 +46,7 @@ import {
   targetExactForRound,
   targetForRound,
 } from './defs';
-import { collectorStone, eligibleTerms, propositionFor, terms } from './propositions';
+import { collectorStone, eligibleTerms, propositionFor, terms, TERMS } from './propositions';
 import { clearMeasure } from './challenge';
 import {
   DEPTHS, CLASP, COUNTER_PAYMENTS, LANTERN_THRESHOLD, STAIR_BONUS,
@@ -2388,7 +2388,8 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   const actions = Math.max(1, (state.depths ? DEPTHS[state.depths.id].actions - actionsForRound(state.round) : 0) + extra + plainActions + allowance(instrumentId, relics, state.round) - Number((state.degree ?? 0) >= 8 && state.round === 7) - Number((state.degree ?? 0) >= 12 && state.round === 8) + (rules.relics ? 0 : dividend) + rules.actions - Number(!!state.longLoan));
   const targetExact = state.depths ? String(DEPTHS[state.depths.id].target) : targetNow({ ...state, challenge }, []);
   const auspices = drawAuspices({
-    extra: !rules.relics && state.treasures?.includes('lantern') ? 3 : 0,
+    extra: (!rules.relics && state.treasures?.includes('lantern') ? 3 : 0)
+      + (prepared.bargain === 'quiet' ? TERMS.quiet.reward.auspices : 0),
     degree: state.degree,
     seed: state.seed,
     round: state.round,
@@ -5084,7 +5085,9 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
   if (!['everything','loan'].includes(p.kind) && !eligibleTerms(state,stones).includes(p.kind)) return state;
   const pick = (n: number) => nextInt(streamOf(state.seed, 0x74726164, state.round), n).value;
   let next = state;
-  let accepted = terms(p).rule;
+  const { cost, reward } = terms(p);
+  let accepted = cost;
+  let polished: typeof p.polished;
   const relics = [...state.relics], treasures = [...(state.treasures ?? [])];
   switch (p.kind) {
     case 'everything':
@@ -5098,7 +5101,7 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
         if (index < 0) return state;
         const name = index < relics.length ? RELIC_DEFS[relics.splice(index,1)[0]].name
           : DEPTHS[treasures.splice(index-relics.length,1)[0]].relic;
-        accepted = 'Sold ' + name + '.';
+        accepted = name;
       }
       const relicGrowth = { ...state.relicGrowth };
       for (const id of state.relics) if (!relics.includes(id)) delete relicGrowth[id];
@@ -5112,15 +5115,17 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
       const s = collectorStone(stones);
       next = { ...dropStone(state,s.id), reserved: state.reserved?.filter(id => id !== s.id),
         anchored: state.anchored?.filter(id => id !== s.id) };
-      accepted = 'Sold the ' + s.color + ' stone · base ' + s.baseValue + '.';
+      accepted = s.color + ' stone · base ' + s.baseValue;
       break;
     }
     case 'apprentice': {
       const cuts = stones.flatMap(s => enhancementsOf(s).map((_,i) => ({s,i})));
       const {s,i} = cuts[pick(cuts.length)];
       const marks = enhancementsOf(s);
-      accepted = 'Erased ' + STONE_DEFS[marks.splice(i,1)[0]].name + ' from the ' + s.color + ' stone.';
-      next = replaceStone(state,{ ...s, type: marks.shift() ?? 'ordinary', enhancements: marks });
+      const baseValue = s.baseValue + TERMS.apprentice.reward.base;
+      accepted = STONE_DEFS[marks.splice(i,1)[0]].name + ' on the ' + s.color + ' stone';
+      polished = { from: s.baseValue, to: baseValue };
+      next = replaceStone(state,{ ...s, baseValue, type: marks.shift() ?? 'ordinary', enhancements: marks });
       break;
     }
     case 'loan': next = { ...state, longLoan: true }; break;
@@ -5129,7 +5134,7 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
   if (next.due?.round === state.round+1 && next.challenge.upcoming) {
     next = {...next,challenge:{...next.challenge,upcoming:{...next.challenge.upcoming,bargain:next.due.kind}}};
   }
-  return { ...next, money: state.money + terms(p).pay, proposition: { ...p, accepted } };
+  return { ...next, money: state.money + ('money' in reward ? reward.money : 0), proposition: { ...p, accepted, polished } };
 }
 
 export function descend(g: GameState): GameState {

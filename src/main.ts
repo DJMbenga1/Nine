@@ -54,6 +54,7 @@ import { createSounds, liveVoices, setEffectsMuted, setEffectsVolume, unlockAudi
 import { TEMPOS, applyMotion, loadSettings, motionStill, saveSettings, type Settings, type Tempo } from './settings';
 import { descentEnding } from './game/depths';
 import { deeperControls, previewGame, showTrial } from './deeper';
+import { TERMS as PROPOSITIONS } from './game/propositions';
 import { playPrelude, wantsPrelude } from './prelude';
 import { createMusic, type MusicScene } from './music';
 import { boardOf, emptyEngravings, millCenter, wildAtPoint, type BoardGeometry } from './game/board';
@@ -3761,8 +3762,10 @@ function updateDepth(next:GameState, action?:ActionResult) {
     closeSheets();
     if (next.phase === 'defeat') sound.lose();
     else if (next.wager?.outcome==='won') sound.acquire('legendary');
-  } else if (next.proposition?.accepted && !session.game?.proposition?.accepted) sound.coins(4);
-  else if (next.descent && !session.game?.descent) sound.page();
+  } else if (next.proposition?.accepted && !session.game?.proposition?.accepted) {
+    if ('money' in PROPOSITIONS[next.proposition.kind].reward) sound.coins(4);
+    else sound.page();
+  } else if (next.descent && !session.game?.descent) sound.page();
   else if (next.descent) sound.lower();
   clearSelection();
   adopt(next);

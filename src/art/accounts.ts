@@ -44,3 +44,12 @@ function stamp(d:string) {
 }
 export const seal = (i:number) => stamp(edges[i]);
 export const termSeal = (kind:Term) => stamp(stamps[kind]);
+
+const rewards = {
+  money: 'M6 24V31C6 37 30 37 30 31V26M6 27C6 33 30 33 30 27M6 23C6 29 30 29 30 23M6 24Q6 21 12 20M34 15A11 11 0 1 1 12 15A11 11 0 1 1 34 15ZM31 15A8 8 0 1 1 15 15A8 8 0 1 1 31 15ZM23 9V21M20 12H25M20 18H25',
+  actions: stamps.time,
+  slots: stamps.hand,
+  auspices: 'M20 4L23 16L36 20L23 23L20 36L17 23L4 20L17 16ZM9 9L14 14M31 9L26 14M9 31L14 26M31 31L26 26M20 18V22M18 20H22',
+  base: 'M5 21L14 12H26L35 21L26 33H14ZM5 21H35M14 12L11 21L17 33M26 12L29 21L23 33M16 7H24M20 3V11',
+};
+export const rewardSeal = (kind:keyof typeof rewards) => stamp(rewards[kind]);

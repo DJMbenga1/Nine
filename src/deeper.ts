@@ -3,7 +3,7 @@ import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { stoneSvg } from './art';
 import { treasureArt } from './art/treasures';
-import { termSeal } from './art/accounts';
+import { rewardSeal, termSeal } from './art/accounts';
 import { RECEIPT_RELICS } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
@@ -134,35 +134,32 @@ function open(content:string, kind='', locked=false) {
 }
 function dismiss() { const host=dialog(); host?.close(); host?.remove(); }
 
-const pitch: Record<Term,string> = {
-  time:'Three turns of your glass would see me through to morning.',
-  blind:'Close your eyes. I’ll close mine. It seems only fair.',
-  hand:'Could you carry a little parcel for me? Just to the next table.',
-  research:'I’d like a closer look at that device. I’ll have it back to you by tomorrow.',
-  apprentice:'My apprentice needs a stone to practice on. He’s very good at the taking off.',
-  collector:'The best stone in your bag. I have a customer who will know what it cost you.',
-  shelf:'Let me leave the shelves as they are next time. I’ve only just dusted.',
-  quiet:'I have a pupil asleep upstairs. Could you play one Measure without the echoes?',
-  loan:'One turn at every table you have left. I’ll pay for the lot now.',
-  everything:'How long has it been since you felt the weight of an empty case?',
-  named:'Oh, goodness. I remember selling that one. Would you let me have it back?',
-};
-
 function proposal(g:GameState) {
-  const p=g.proposition!, {name,rule,pay}=terms(p);
+  const p=g.proposition!, {name,cost,icon,duration,label}=terms(p);
   const receipt=!!p.accepted;
-  const after=rules.answerProposition(g,true);
-  const stone=p.kind==='collector'?collectorStone(rules.allStones(g)):null;
-  const next=rules.leaveShop(after);
-  const phrase=p.wanted==='hourglass'?'Oh, goodness. Is that my old Hourglass? I’ve been looking for that for quite some time.':pitch[p.kind];
-  const detail = receipt ? p.accepted!.replaceAll('&','&amp;').replaceAll('<','&lt;') : rule;
-  const warning=p.kind==='blind'?'All copies and exclusive relics are in the draw.':p.kind==='everything'?'Includes every exclusive relic.':'';
-  return `<section class="dp-slip"><small>The Shopkeeper’s proposition</small><h2>${name}</h2>
-    <blockquote>“${receipt?'A pleasure, as always.':phrase}”</blockquote><div class="dp-price">${termSeal(p.kind)}<span>+$${pay}</span></div>
-    <p>${detail}</p>${!receipt && stone?`<div class="dp-sale">${stoneSvg(stone)} ${nameOf(stone)}</div>`:''}
-    ${!receipt && warning?`<p>${warning}</p>`:''}
-    <div class="dp-fine">${receipt?'Paid':'Paid immediately'} · Purse $${after.money}<br>Next Measure · ${next.actions} actions · ${rules.handSize(next)} hand slots</div>
-    <footer>${receipt?key('close','Back to the Workshop',true):key('close','Think it over')+key('refuse','Decline')+(after===g?'<p>Offer no longer available</p>':key('accept','Accept +$'+pay,true))}</footer></section>`;
+  const cash=icon==='money';
+  const stone=!receipt && p.kind==='collector' ? collectorStone(rules.allStones(g)) : undefined;
+  const price=p.accepted ? p.accepted.replaceAll('&','&amp;').replaceAll('<','&lt;')
+    : stone ? stone.color+' '+INTRINSIC_DEFS[intrinsicOf(stone)].name : cost;
+  const includesExclusive=!!g.treasures?.length && ['blind','everything'].includes(p.kind);
+  const costNote=stone ? ['Base '+stone.baseValue,...enhancementsOf(stone).map(t=>STONE_DEFS[t].name)].join(' · ')
+    : !receipt && includesExclusive ? 'Includes exclusive relics' : '';
+  const rewardNote=p.polished ? 'Base '+p.polished.from+' → '+p.polished.to
+    : icon==='base' ? 'On that same stone' : icon==='auspices' ? 'If space permits' : '';
+  const available=receipt || rules.answerProposition(g,true)!==g;
+  const side=(heading:string,seal:string,value:string,when:string,note:string)=>
+    `<div><small>${heading}</small>${seal}<strong>${value}</strong>${when?`<span>${when}</span>`:''}${note?`<em>${note}</em>`:''}</div>`;
+  return `<section class="dp-slip">
+    ${receipt || !available?'':'<button class="dp-later" data-deep="close" aria-label="Decide later" title="Decide later">×</button>'}
+    <header><h2>${receipt?'Trade accepted':name}</h2>${cash?'':'<p>'+duration+'</p>'}</header>
+    <div class="dp-trade">
+      ${side('You give up',stone?stoneSvg(stone):termSeal(p.kind),price,cash?duration:'',costNote)}
+      <svg class="dp-arrow" viewBox="0 0 40 18" aria-hidden="true" data-engraved="true"><path d="M1 9H38M28 2L38 9L28 16" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+      ${side('You get',rewardSeal(icon),label,cash?'Now':'',rewardNote)}
+    </div>
+    ${available?'':'<p>Offer no longer available</p>'}
+    <footer>${receipt || !available ? key('close','Back to the Workshop',true) : key('refuse','Decline')+key('accept','Accept trade',true)}</footer>
+  </section>`;
 }
 
 function offer(g:GameState) {
@@ -392,7 +389,7 @@ export function deeperControls(g:GameState|null,record:boolean,update:Update) {
   };
   const p=g?.proposition;
   attach('wager','.kept-keys','Descend ↓',!!g?.wager && !g.wager.outcome && record);
-  attach('deal','#den-purse',p?.accepted?'Receipt · +$'+terms(p).pay:'Proposition +$'+(p?terms(p).pay:0),
+  attach('deal','#den-purse',p ? (p.accepted?'Receipt · ':'Proposition ')+terms(p).label : '',
     !!p && !p.declined && !record && g?.phase==='shop');
   attach('powers','.relic-rack','✧ Depths · '+(g?.treasures?.length??0),!!g?.treasures?.length && g.phase==='playing');
   if (g?.descent && !dialog()) chamber(g,update);
@@ -400,7 +397,10 @@ export function deeperControls(g:GameState|null,record:boolean,update:Update) {
 
 export function previewIndex() {
   const boards=(ids:DepthId[])=>ids.map(id=>`<a href="?showcase=${id}">${diagram(id)}<strong>${DEPTHS[id].name}</strong><small>${number(DEPTHS[id].target)} · ${DEPTHS[id].actions} actions</small></a>`).join('');
-  const deals=Object.entries(TERMS).map(([id,[name,value]])=>`<a href="?showcase=${id}">${name} <b>+$${value}</b></a>`).join('');
+  const deals=(Object.keys(TERMS) as Term[]).map(kind=>{
+    const { name, label }=terms({kind});
+    return `<a href="?showcase=${kind}">${name} <b>${label}</b></a>`;
+  }).join('');
   open(`<section class="dp-index"><small>Ninefold · Private playtest</small><h2>The Deeper Measures</h2>
     <p>Propositions begin at Degree I. The Deeper Measures open at Degree V. These trials keep their own save in this tab.</p>
     <a class="try-press" href="?showcase=relics">Illustrated catalogue · All 21 relics</a>

@@ -6,9 +6,9 @@ import { expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
-  mirrorBoard, turnPlanet, planetTurns, feedFurnace,
+  mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
-import { TERMS, type Term } from '../src/game/propositions';
+import { eligibleTerms, TERMS, type Term } from '../src/game/propositions';
 import { restockCost } from '../src/game/workshop';
 
 function shop(round=3,degree=5, seed=147) {
@@ -83,20 +83,84 @@ it.each(Object.keys(TERMS) as Term[])('pays just once for %s and keeps the slip 
   const offered=restockShop(g).state;
   expect(offered.proposition).toEqual(g.proposition);
   const paid = answerProposition(offered,true);
-  expect(paid.money).toBe(offered.money+TERMS[kind][1]);
+  const cash:Partial<Record<Term,number>>={time:6,blind:9,collector:8,shelf:3,loan:12,everything:20,named:14};
+  expect(paid.money).toBe(offered.money+(cash[kind] ?? 0));
+  expect(paid.proposition?.accepted).toBeTruthy();
   expect(answerProposition(paid,true)).toBe(paid);
   const before=leaveShop(offered), after=leaveShop(paid);
   if (kind==='time') expect(after.actions).toBe(before.actions-3);
   if (kind==='loan') expect(after.actions).toBe(before.actions-1);
-  if (kind==='hand') expect(after.hand.length).toBe(before.hand.length-1);
-  if (kind==='research') expect(suppressionOfState(after).instrument).toBe('closed');
-  if (kind==='quiet') expect(suppressionOfState(after).resonance).toBe(true);
+  if (kind==='hand') {
+    expect(after.hand.length).toBe(before.hand.length-1);
+    expect(after.actions).toBe(before.actions+3);
+    expect(after.openingActions).toBe(before.openingActions+3);
+  }
+  if (kind==='research') {
+    expect(suppressionOfState(after).instrument).toBe('closed');
+    expect(handSize(after)).toBe(handSize(before)+2);
+    expect(after.hand.length).toBe(before.hand.length+2);
+    expect(placeStone(after,0,placementTargets(after,0)[0]).state.hand.length).toBe(after.hand.length);
+  }
+  if (kind==='quiet') {
+    expect(suppressionOfState(after).resonance).toBe(true);
+    expect(after.auspices).toHaveLength(before.auspices!.length+3);
+    expect(after.auspices).toEqual(expect.arrayContaining(before.auspices!));
+  }
   if (kind==='collector') expect(allStones(after).length).toBe(11);
-  if (kind==='apprentice') expect(allStones(after).some(s=>s.type==='ruby')).toBe(false);
+  if (kind==='apprentice') {
+    const stone=allStones(before).find(s=>s.type==='ruby')!;
+    expect(allStones(after).find(s=>s.id===stone.id)).toMatchObject({type:'ordinary',baseValue:stone.baseValue+15});
+    expect(paid.proposition?.polished).toEqual({from:stone.baseValue,to:stone.baseValue+15});
+  }
   if (['blind','named','everything'].includes(kind)) expect(after.relics.length).toBe(0);
   const next=setTarget(after,0);
   if (kind==='shelf') expect(restockCost(next.shop)).toBe(2);
   expect(leaveShop(next).challenge.measure?.bargain).toBeUndefined();
+});
+
+it.each(['hand','research','quiet','apprentice'] as const)('keeps the %s trade through a save and restart without paying twice',kind=>{
+  let saved='';
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v});
+  try {
+    const visit=shop(1);
+    const game:GameState={...upgradeStone(visit,visit.bag[0].id,'ruby'),proposition:{kind}};
+    const baseline=leaveShop(game);
+    const declined=answerProposition(game,false);
+    expect(answerProposition(declined,true)).toBe(declined);
+    expect(leaveShop(declined)).toEqual(baseline);
+    const paid=answerProposition(game,true);
+    const restocked=restockShop(paid).state;
+    expect(restocked.proposition).toEqual(paid.proposition);
+    expect(saveAttempt({game:restocked,playlog:createPlaylog(),actionCount:0,chain:0,chainHeld:false,bestChain:0,purchases:0})).toBe(true);
+    const resume=loadAttempt()!.game;
+    expect(answerProposition(resume,true)).toBe(resume);
+    const first=leaveShop(resume);
+    const replay=restartRound(first);
+    expect(replay.actions).toBe(first.actions);
+    expect(replay.hand.length).toBe(first.hand.length);
+    expect(replay.auspices).toEqual(first.auspices);
+    expect(replay.actions).toBe(baseline.actions+(kind==='hand'?3:0));
+    expect(handSize(replay)).toBe(handSize(baseline)+(kind==='hand'?-1:kind==='research'?2:0));
+    expect(replay.auspices).toHaveLength(baseline.auspices!.length+(kind==='quiet'?3:0));
+    const onward=leaveShop(setTarget(replay,0));
+    const ordinary=leaveShop(setTarget(baseline,0));
+    expect(onward.actions).toBe(ordinary.actions);
+    expect(handSize(onward)).toBe(handSize(ordinary));
+    expect(onward.auspices).toEqual(ordinary.auspices);
+    expect(suppressionOfState(onward)).toEqual(suppressionOfState(ordinary));
+    const stone=visit.bag[0];
+    expect(allStones(onward).find(s=>s.id===stone.id)?.baseValue).toBe(stone.baseValue+(kind==='apprentice'?15:0));
+  } finally {vi.unstubAllGlobals();}
+});
+
+it('stacks the extra signs with The Undying Light and avoids trading away a silenced ability',()=>{
+  const g:GameState={...shop(1),treasures:['lantern'],proposition:{kind:'quiet'}};
+  const signs=leaveShop(answerProposition(g,true)).auspices!;
+  expect(signs.length).toBe(leaveShop(g).auspices!.length+3);
+  expect(new Set(signs.map(s=>s.pos)).size).toBe(signs.length);
+  const closed:GameState={...g,challenge:{...g.challenge,upcoming:{...g.challenge.upcoming!,omens:['dissonance']}}};
+  expect(eligibleTerms(closed,allStones(closed))).not.toContain('research');
+  expect(answerProposition(closed,true)).toBe(closed);
 });
 
 function plain(g:GameState): GameState {

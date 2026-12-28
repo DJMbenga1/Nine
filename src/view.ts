@@ -6247,10 +6247,10 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Look for the gold marks beside two or three points each Measure. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
+      <p>Look for gold marks beside points on the board. Most Measures begin with two or three. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">The Shopkeeper’s propositions</h4>
-      <p>From Degree I, the Shopkeeper sometimes offers to buy something from you. Read the slip beside the purse. Accept for immediate payment, decline or come back to it before leaving. Restocking leaves the offer unchanged.</p>
+      <p>From Degree I, the Shopkeeper sometimes offers to buy something from you. Read the slip beside the purse. Some offers pay in coins or improve a stone right away. Others give extra actions, hand slots or Auspices for the next Measure. Accept, decline or come back before leaving. Restocking leaves the offer unchanged.</p>
       <h4 class="codex-sub">Services of the Workshop</h4>
       ${noted('services', `
       <p>A service is one job on one stone, done at the counter while you wait. A cull is offered at every visit, and another service only now and then. Each can be bought once a visit, and no cull can leave you with fewer than ${spelled(MIN_BAG)} stones.</p>`)}

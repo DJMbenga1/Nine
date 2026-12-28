@@ -1,4 +1,5 @@
 import { figureLines } from './ash';
+import { TERMS } from './propositions';
 import { boardOf, type BoardGeometry } from './boards';
 import { ORDINARY_COLORS, alternationColor, effectiveColor, isWildStone } from './color';
 import { COMBINED_OMENS, OMEN_DEFS, OMEN_POOLS, PALE_TYPES, suppressionOf } from './omens';
@@ -908,10 +909,16 @@ export function omenMarked(challenge: MeasureChallenge | null | undefined): bool
 export function suppressionFor(challenge: MeasureChallenge | null | undefined): Suppression {
   const rules = suppressionOf(challenge?.omens ?? [], challenge?.pale ?? null);
   switch (challenge?.bargain) {
-    case 'research': rules.instrument = 'closed'; break;
+    case 'research':
+      rules.instrument = 'closed';
+      rules.hand += TERMS.research.reward.slots;
+      break;
     case 'quiet': rules.resonance = true; break;
     case 'time': rules.actions -= 3; break;
-    case 'hand': rules.hand--; break;
+    case 'hand':
+      rules.hand--;
+      rules.actions += TERMS.hand.reward.actions;
+      break;
   }
   return rules;
 }

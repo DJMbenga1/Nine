@@ -1,31 +1,45 @@
-import { suppressionFor } from './challenge';
+import { suppressionOf } from './omens';
 import { enhancementsOf, MIN_BAG, RELIC_DEFS } from './defs';
 import { nextInt, streamOf } from './rng';
 import type { GameState, RelicId, Stone } from './types';
 
 export const TERMS = {
-  time: ['Borrowed Time', 6, 'Begin the next Measure with 3 fewer actions.'],
-  blind: ['The Blind Purchase', 9, 'Give up one random relic permanently. Each copy has an equal chance.'],
-  hand: ['A Smaller Hand', 5, 'Lose one hand slot for the next Measure.'],
-  research: ['A Little Research', 6, 'Leave your device with me for the next Measure.'],
-  apprentice: ['The Apprentice’s Fee', 4, 'Erase one random inscription permanently.'],
-  collector: ['The Collector', 8, 'Give up your most valuable stone permanently.'],
-  shelf: ['An Empty Shelf', 3, 'Give up the first free restock at the next Workshop.'],
-  quiet: ['A Quiet Evening', 7, 'Silence resonance for the next Measure.'],
-  loan: ['The Long Loan', 12, 'Begin every remaining Measure with one fewer action.'],
-  everything: ['Everything Must Go', 20, 'Give up every relic in your case permanently.'],
-  named: ['An Old Acquaintance', 14, ''],
+  time: { name: 'Borrowed Time', reward: { money: 6 }, cost: '3 actions', duration: 'Next Measure' },
+  blind: { name: 'The Blind Purchase', reward: { money: 9 }, cost: '1 random relic', duration: 'Permanently' },
+  hand: { name: 'A Smaller Hand', reward: { actions: 3 }, cost: '1 hand slot', duration: 'Next Measure only' },
+  research: { name: 'A Little Research', reward: { slots: 2 }, cost: 'Your device', duration: 'Next Measure only' },
+  apprentice: { name: 'The Apprentice’s Fee', reward: { base: 15 }, cost: '1 random inscription', duration: 'Rest of this Attempt' },
+  collector: { name: 'The Collector', reward: { money: 8 }, cost: 'Your best stone', duration: 'Permanently' },
+  shelf: { name: 'An Empty Shelf', reward: { money: 3 }, cost: '1 free restock', duration: 'Next Workshop' },
+  quiet: { name: 'A Quiet Evening', reward: { auspices: 3 }, cost: 'Resonance', duration: 'Next Measure only' },
+  loan: { name: 'The Long Loan', reward: { money: 12 }, cost: '1 action', duration: 'Every remaining Measure' },
+  everything: { name: 'Everything Must Go', reward: { money: 20 }, cost: 'All your relics', duration: 'Permanently' },
+  named: { name: 'An Old Acquaintance', reward: { money: 14 }, cost: '1 relic', duration: 'Permanently' },
 } as const;
 export type Term = keyof typeof TERMS;
-export interface Proposition { kind: Term; wanted?: RelicId; accepted?: string; declined?: boolean }
+type RewardKind = { [K in Term]: keyof typeof TERMS[K]['reward'] }[Term];
+export interface Proposition {
+  kind: Term;
+  wanted?: RelicId;
+  accepted?: string;
+  declined?: boolean;
+  polished?: { from: number; to: number };
+}
 
 export function terms(p: Proposition) {
-  const [name, pay, rule] = TERMS[p.kind];
-  return { name, pay, rule: p.wanted ? 'Sell one copy of ' + RELIC_DEFS[p.wanted].name + ' permanently.' : rule };
+  const { name, reward, cost, duration } = TERMS[p.kind];
+  const [icon,label]: [RewardKind,string] = 'money' in reward ? ['money','+$' + reward.money]
+    : 'actions' in reward ? ['actions','+' + reward.actions + ' actions']
+    : 'slots' in reward ? ['slots','+' + reward.slots + ' hand slots']
+    : 'base' in reward ? ['base','+' + reward.base + ' base value']
+    : ['auspices','+' + reward.auspices + ' Auspices'];
+  return { name, reward, icon, label, duration, cost: p.wanted ? '1 × ' + RELIC_DEFS[p.wanted].name : cost };
 }
 
 export function eligibleTerms(g: GameState, stones: Stone[]): Term[] {
-  const rules = suppressionFor(g.challenge.upcoming);
+  // Eligibility depends on the Omen before the player has made a bargain.
+  const upcoming = g.challenge.upcoming;
+  const rules = suppressionOf(upcoming?.omens ?? [], upcoming?.pale);
   const kinds: Term[] = ['time', 'hand'];
   if (rules.instrument !== 'closed') kinds.push('research');
   if (!rules.resonance) kinds.push('quiet');

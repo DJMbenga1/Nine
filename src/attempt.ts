@@ -319,6 +319,8 @@ function validDepths(g: GameState): boolean {
   const {wager,descent,proposition,treasures,due} = g;
   if (proposition && (!Object.hasOwn(TERMS,proposition.kind) ||
       (proposition.accepted !== undefined && typeof proposition.accepted !== 'string') ||
+      (proposition.polished && (proposition.kind !== 'apprentice' || !Number.isFinite(proposition.polished.from) ||
+        !Number.isFinite(proposition.polished.to))) ||
       (proposition.kind === 'named' ? !proposition.wanted || !RELIC_IDS.includes(proposition.wanted) : proposition.wanted !== undefined))) return false;
   if (treasures && (!Array.isArray(treasures) || !treasures.every(id => ALL_DEPTH_IDS.includes(id)))) return false;
   if (due && (!Object.hasOwn(TERMS,due.kind) || !Number.isInteger(due.round))) return false;

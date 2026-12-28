@@ -9,7 +9,7 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp :is(h2,h3,p,blockquote) { margin:0; padding:0; line-height:1.16; text-transform:none; letter-spacing:normal }
 .dp h2 {font:normal clamp(32px,4.4vw,62px)/1.04 var(--display);color:var(--gilt)}
 .dp h3 {font:normal 24px/1.1 var(--display);color:var(--gilt)}
-.dp small,.dp-figures,.dp-fine {font:15px/1.25 var(--label);letter-spacing:.06em;color:var(--vellum)}
+.dp small,.dp-figures {font:15px/1.25 var(--label);letter-spacing:.06em;color:var(--vellum)}
 .dp strong {color:var(--gilt)}
 .dp button:not(.dp-spot),.dp-button,.dp-back {
   background-color:var(--umber);background-image:var(--tex-wood);color:var(--bone);font:18px/1.12 var(--label);
@@ -61,16 +61,49 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp .dp-note {text-transform:capitalize;color:var(--vellum)}
 .dp #dp-forecast {font-style:italic;min-height:24px}
 .dp .dp-actions:empty {display:none}
-.dp button[data-deep^="fire-"] svg,.dp-sale svg {width:40px;vertical-align:middle}
+.dp button[data-deep^="fire-"] svg {width:40px;vertical-align:middle}
 dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
-.dp-slip,.dp-power {padding:clamp(18px,3vw,36px)}
-.dp-slip {text-align:center;background-color:var(--bone);color:var(--lacquer);background-image:var(--tex-paper)}
-.dp-slip h2,.dp-slip small,.dp-slip .dp-fine {color:var(--umber)}
-.dp-slip blockquote {font:26px/1.1 var(--hand);transform:rotate(-2deg)}
-.dp-slip p {font-size:22px}
-.dp-slip .dp-price {font:700 42px var(--figure);color:var(--oxblood)}
-.dp-slip .dp-fine {border-block:1px solid var(--brass);padding-block:10px;font-size:17px}
-.dp-slip footer {justify-content:center}
+.dp-power {padding:clamp(18px,3vw,36px)}
+/* A single slip, read from the cost on the left to the reward on the right. */
+.dp-slip {
+  --cost:var(--oxblood);--gain:var(--verdigris);--ink:var(--lacquer);--rule:var(--brass);
+  position:relative;text-align:center;color:var(--ink);background-color:var(--bone);background-image:var(--tex-paper);
+  gap:22px;padding:28px clamp(15px,4vw,28px)
+}
+.dp-slip h2 {color:var(--ink);font-size:clamp(24px,6.5vw,38px);padding-inline:32px;text-wrap:balance}
+.dp-slip header p {font:italic 18px var(--text);margin-top:5px}
+.dp .dp-slip button.dp-later {position:absolute;right:4px;top:4px;border:0;background:none;color:var(--ink);box-shadow:none;font:28px/1 var(--text);padding:6px 12px;outline-offset:-4px}
+.dp-trade {display:grid;grid-template-columns:1fr 32px 1fr;align-items:start;border-block:1px solid var(--rule);padding:20px 0;gap:4px}
+.dp-trade>div {display:grid;justify-items:center;align-content:start;gap:6px;min-width:0;color:var(--cost)}
+.dp-trade>div:last-child {color:var(--gain)}
+.dp-trade small {font:18px/1.2 var(--label);color:inherit;letter-spacing:.04em}
+.dp-trade>div>svg {width:60px;height:60px;margin:4px auto}
+.dp-trade strong {font:700 clamp(19px,4.6vw,24px)/1.1 var(--text);color:inherit;text-wrap:balance;overflow-wrap:anywhere}
+.dp-trade strong::first-letter {text-transform:uppercase}
+.dp-trade :is(span,em) {color:var(--ink);line-height:1.1;text-wrap:balance}
+.dp-trade em {font-size:16px}
+.dp-arrow {width:100%;height:18px;margin-top:57px}
+.dp-slip footer {flex-wrap:nowrap;justify-content:center;gap:14px}
+.dp .dp-slip footer button {flex:1;padding:11px 4px;min-height:46px}
+.dp .dp-slip footer button:not(.deep-main) {border:1px solid var(--rule);box-shadow:none;background:none;color:var(--ink)}
+.dp .dp-slip footer button.deep-main {background:var(--gain);border:3px double var(--bone);color:#fff4d9}
+@media(max-width:480px) {
+  .dp-slip {gap:17px;padding-block:22px}
+  .dp-trade {grid-template-columns:1fr 23px 1fr;padding-block:16px}
+  .dp-trade small {font-size:16px}
+  .dp-trade>div>svg {width:48px;height:48px}
+  .dp-arrow {margin-top:48px}
+  .dp-trade :is(span,em) {font-size:16px}
+}
+@media(max-height:450px) {
+  .dp-slip {gap:10px;padding-block:12px}
+  .dp-slip h2 {font-size:25px}
+  .dp-trade {gap:4px;padding-block:9px}
+  .dp-trade>div {gap:3px}
+  .dp-trade>div>svg {width:38px;height:38px;margin:0}
+  .dp-trade strong {font-size:19px}
+  .dp-arrow {margin-top:34px}
+}
 .dp #dp-forecast,.dp a {color:var(--gilt)}
 .dp-button#dp-deal {background:var(--bone);color:var(--umber);font:700 23px/1 var(--hand);transform:rotate(-2deg);order:0;margin-right:auto;white-space:nowrap}
 .dp-button#dp-powers {position:relative;z-index:5;padding:4px 8px;font-size:15px}
@@ -132,12 +165,14 @@ dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
   .edition-engraved .dp-index nav.dp-offers a {background:var(--leaf);color:var(--print)}
   .edition-engraved .dp-index nav.dp-offers b,.edition-engraved .dp-index h3,.edition-engraved .dp-prize h3,.edition-engraved .dp-figures b {color:var(--rubric)}
   .edition-engraved .dp button.deep-main, .edition-engraved #dp-wager {background:var(--rubric);color:var(--leaf);border:3px double var(--leaf)}
+  .edition-engraved .dp-slip {--cost:var(--rubric);--gain:#235f49;--ink:var(--print);--rule:var(--plate-edge)}
+  .edition-engraved .dp-trade>div:last-child {color:var(--gain)}
+  .edition-engraved .dp .dp-slip footer button.deep-main {background:var(--gain);color:var(--leaf);border:3px double var(--leaf)}
   .edition-engraved dialog.dp::backdrop {background:rgba(29,22,16,.58)}
   .edition-engraved .dp button:focus-visible,.edition-engraved .dp a:focus-visible,.edition-engraved .dp button:not(.dp-spot):hover,.edition-engraved .dp-button:hover,.edition-engraved .dp .dp-hand button.selected,.edition-engraved .dp-index nav a:hover {outline:2px solid var(--rubric)}
   .edition-engraved .dp .dp-hand button.selected {background:var(--plate-edge)}
   .edition-engraved .dp .dp-hand small {color:var(--leaf);background:var(--print)}
   .edition-engraved .dp .dp-spot small {color:var(--leaf);background:var(--print)}
-  .edition-engraved .dp .dp-slip .dp-price {color:var(--rubric)}
   .edition-engraved #dp-deal {color:var(--rubric);background:var(--leaf);border:3px double var(--rubric)}
   .edition-engraved #dp-powers {color:var(--rubric);background:var(--leaf)}
   @media(min-width:880px) and (min-aspect-ratio:5/4) {
@@ -199,8 +234,6 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
 .edition-engraved .dp.receipt-book .die button[aria-pressed=true] svg {color:var(--rubric)}
 
 .dp-prize>svg.relic-object {width:clamp(62px,6vw,84px);height:auto;flex:none}
-.dp-slip .dp-price {display:flex;justify-content:center;align-items:center;gap:15px}
-.dp-slip .dp-stamp {width:58px;transform:rotate(-11deg);height:auto}
 .receipt-book .rip:nth-child(2) {clip-path:polygon(0 0,100% 0,97% 13%,100% 28%,98% 40%,100% 53%,97% 69%,100% 80%,98% 92%,100% 100%,0 100%)}
 .receipt-book .dp-ware {margin:10px 0;padding:10px;gap:11px}
 .receipt-book .dp-ware h3 {font-size:21px}
