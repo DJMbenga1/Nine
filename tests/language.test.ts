@@ -173,6 +173,7 @@ describe('the language of the table', () => {
       'brass-punch': 'Shopkeeper',
       'next-pupil': 'Shopkeeper',
       'the-ninth-lamp': 'Shopkeeper',
+      'the-first-stone': 'Imhotep',
       'the-red-king': 'Maier',
       'the-blue-hour': 'Agrippa',
       'the-merchant-king': 'Newton',

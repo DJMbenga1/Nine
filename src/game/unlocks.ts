@@ -118,7 +118,10 @@ export type FindKey = `${WareKind}:${string}`;
  * bot Attempts on the starting hundred (docs/unlocks.md).
  */
 const FEATS: Partial<Record<FeatKind, readonly (readonly [number, RelicId | `inscriptions:${StoneType}` | `engravings:${EngravingId}`])[]>> = {
-  simple: [[9, 'the-plumb-line'], [12, 'bookends'], [15, 'the-plain-habit'], [19, 'understudy']],
+  simple: [[6, 'honest-work'], [9, 'the-plumb-line'], [12, 'bookends'], [15, 'the-plain-habit'],
+    [16, 'the-masons-oath'], [19, 'understudy']],
+  plainMills: [[4, 'the-riverbed'], [9, 'the-journeyman']],
+  bareSimple: [[8, 'the-first-stone']],
   linked: [[3, 'the-golden-chain'], [6, 'resonant-wire'], [8, 'the-grafting-knife'], [10, 'aftershock'],
     [12, 'engravings:crossroads'], [15, 'harmonic-crown'], [18, 'the-long-road'], [22, 'the-invisible-thread']],
   restoration: [[5, 'the-mended-vessel'], [8, 'the-wake'], [10, 'the-second-draft'], [13, 'ouroboric-echo'],

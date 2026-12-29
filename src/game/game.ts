@@ -66,7 +66,7 @@ import { branch, deal, drawOpen, nextInt, shuffle } from './rng';
 import { lessonAllowsDiscard, lessonPlacements, lessonStep } from './lessonSteps';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
-import { butcherShares, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
+import { butcherShares, drawRelic, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
 import type {
   ActionResult,
   ActionScore,
@@ -1645,7 +1645,7 @@ function gift(state: GameState, rarity: 'common' | 'rare'): GameState {
     id, weight: 1, open: Number(!state.relics.includes(id) && !displayed.includes(id) && eligibleRelic(state, id)),
   }));
   if (!rows.some(row => row.open)) return state;
-  return grantRelic(state, drawOpen(branch(state.rng, GIFT_STREAM, state.round), rows).item.id);
+  return grantRelic(state, drawRelic(branch(state.rng, GIFT_STREAM, state.round), rows));
 }
 
 export function buyRelic(state: GameState, offerIndex: number, bonus = false): ActionResult {
@@ -1918,6 +1918,7 @@ export function restartRound(state: GameState): GameState {
     // What the Measure taught is given back with its completions.
     ...forget(bankStones(state)),
     ledger: state.memory.ledgerAtStart,
+    plainWork: state.memory.workAtStart,
     ...(state.lampMills ? { lampMills: state.lampMills - (state.memory.lampMills ?? 0) } : {}),
     runScore: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).n,
     runExact: exactSub(state.runExact || state.runScore, state.scoreExact || state.score).exact,
@@ -2434,7 +2435,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
     actions,
     openingActions: actions,
     memory: {
-      ...emptyMemory(geometry), dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
+      ...emptyMemory(geometry), workAtStart: state.plainWork, dividend, carry, wildColor, ...(moon ? { moon } : {}), ledgerAtStart: state.ledger,
       ...(state.reserved?.length ? { reserved: state.reserved } : {}), ...(state.anchored?.length ? { anchored: state.anchored } : {}),
       lastSpent: state.phase === 'shop' ? state.memory.spent : state.memory.lastSpent,
     },
@@ -2624,7 +2625,7 @@ function nextChalk(state: GameState): Stone {
 
 // These play the stones and their abilities, without another direct formation.
 function replayedMills(score: ActionScore) {
-  return [...(score.principles ?? []), ...(score.opposition ?? []), ...(score.diptych ?? [])];
+  return [...(score.principles ?? []), ...(score.opposition ?? []), ...(score.diptych ?? []), ...(score.firstStone ?? [])];
 }
 
 // Check the position too. Older saves gave all drawings the same identity.
@@ -3521,6 +3522,8 @@ function commit(
     memory = { ...memory, minuteUsed: true };
     if (cost && score.mills.length) extraActions.push({ relic: 'borrowed-minute', count: 1 });
   }
+  const work = countPlainMills(state, score, relics);
+  if (work?.actions) extraActions.push({ relic: 'the-journeyman', count: work.actions });
   const wicks = wickActions(state, score);
   if (wicks) extraActions.push({ relic: 'third-wick', count: wicks });
   if (clock && slid && formed && relics.includes('backstage') && !memory.backstage) {
@@ -3629,6 +3632,7 @@ function commit(
   if (ink) boardBeforeUpgrades[ink.pos] = ink.stone;
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, receipt);
+  if (work) next.plainWork = work.progress;
   if (relics.includes('the-ninth-lamp') && score.mills.length) {
     const counted = score.mills.length;
     next = { ...next, lampMills: (state.lampMills ?? 0) + counted, memory: { ...next.memory, lampMills: (next.memory.lampMills ?? 0) + counted } };
@@ -4188,6 +4192,19 @@ function applyStoneGrowth(state: GameState, score: ActionScore): GameState {
   });
 }
 
+// A turning board can close direct lines too. Replays never enter these counters.
+function countPlainMills(state: GameState, score: ActionScore, relics: readonly RelicId[]) {
+  const count = score.aftermath.plainMills;
+  if (!count) return;
+  const work = state.plainWork ?? { mills: 0, bareSimple: 0, journey: 0 };
+  const n = copies(relics, 'the-journeyman');
+  const journey = work.journey + (n ? count : 0);
+  return {
+    progress: { mills: work.mills + count, bareSimple: work.bareSimple + (score.aftermath.bareSimple ?? 0), journey: journey % 3 },
+    actions: Math.floor(journey / 3) * n,
+  };
+}
+
 function wickActions(state: GameState, score: ActionScore) {
   if (!score.mills.length || !activeRelics(state).includes('third-wick')) return 0;
   const lines = new Set([...state.scoredLines, ...score.mills.map(m => m.millId)]);
@@ -4699,6 +4716,8 @@ function scoreQuery(
     seen: memory.seen,
     echo: memory.echo,
     harvested: memory.harvested,
+    simpleThisMeasure: state.roundFormationCounts.simple,
+    riverbed: memory.riverbed,
     equilibriumActive: memory.equilibriumActive,
     undertow: memory.undertow,
     lastSpent: memory.lastSpent,
@@ -4995,6 +5014,7 @@ function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly
     ...(after.nailed ? { nailed: after.nailed } : {}),
     ...(after.sandal ? { sandal: after.sandal } : {}),
     ...(after.harvested ? { harvested: after.harvested } : {}),
+    ...(after.riverbed ? { riverbed: after.riverbed } : {}),
     ...(after.equilibriumActive ? { equilibriumActive: true } : {}),
     ...(after.undertow ? {
       undertow: [...(memory.undertow ?? []), ...after.undertow],
@@ -5123,6 +5143,7 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
       const relicGrowth = { ...state.relicGrowth };
       for (const id of state.relics) if (!relics.includes(id)) delete relicGrowth[id];
       next = { ...state, relics, treasures, relicGrowth,
+        plainWork: state.plainWork && !relics.includes('the-journeyman') ? { ...state.plainWork, journey: 0 } : state.plainWork,
         lineSums: relics.includes('unfinished-sum') ? state.lineSums : undefined,
         startingRelic: state.startingRelic && relics.includes(state.startingRelic) ? state.startingRelic : undefined,
         living: relics.includes('the-living-board') ? state.living : undefined };
@@ -5398,7 +5419,9 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     if (automatic.mills.length) {
       if (d.id === 'serpent') bonus += scoreSpokes(d,automatic);
       let paid = applyScore(g,automatic);
-      paid.actions += wickActions(g, automatic);
+      const work = countPlainMills(g, automatic, activeRelics(g));
+      if (work) paid.plainWork = work.progress;
+      paid.actions += wickActions(g, automatic) + (work?.actions ?? 0);
       paid = learn(paid,automatic).state;
       paid = settleDepartures(paid,automatic);
       Object.assign(g,treasureEffects(g,paid,automatic,false,false));

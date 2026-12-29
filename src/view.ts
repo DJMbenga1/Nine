@@ -2036,7 +2036,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(slip, !show);
       if (show && last) {
         const mills = last.beats.filter(beat => beat.kind === 'mill');
-        const label = ENGRAVED && mills.length > 1 && mills.every(m => m.formation === 'double' && m.name === mills[0].name)
+        const echoed = mills.length > 1 && mills[0].formation === 'simple' &&
+          mills.slice(1).every(m => m.millId === mills[0].millId && m.relics.includes('the-first-stone'));
+        const label = echoed ? `${mills[0].name} ×${mills.length}`
+          : ENGRAVED && mills.length > 1 && mills.every(m => m.formation === 'double' && m.name === mills[0].name)
           ? mills[0].name : mills.length > 1 ? mills.length + ' mills'
           : mills[0] && BOARD_FORMATIONS.includes(mills[0].formation) ? FORMATION_DEFS[mills[0].formation].name
           : mills[0]?.name ?? 'last action';
@@ -7642,6 +7645,9 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
+    else if (id === 'honest-work') effect = effect.replace('$1', '$' + n);
+    else if (id === 'the-journeyman') effect = effect.replace('1 action', n + ' actions');
+    else if (id === 'the-riverbed') effect = effect.replace('5 base value', 5*n + ' base value');
     else if (id === 'the-grand-census') effect = stackedPoints(effect, n);
     else if (id === 'hourglass') effect = `Begin each Measure with ${2*n} extra actions.`;
     else if (id === 'the-turnstile' || id === 'the-abutments' || id === 'the-twin-cupels') effect = effect.replace('2 actions', 2*n + ' actions');

@@ -64,6 +64,7 @@ export const TABLE_RELICS = ([
   'low-tide', 'backstage', 'architect', 'the-ashen-coin', 'the-worn-sandal', 'the-invisible-thread', 'the-empty-seat', 'the-crooked-rule',
   'the-turnstile', 'the-silver-diptych', 'the-dichroscope', 'the-peacocks-tail', 'solomons-circle', 'the-golden-chain', 'the-plumb-line',
   'the-twin-cupels', 'the-plain-habit', 'funeral-urn',
+  'the-riverbed', 'the-journeyman', 'the-masons-oath', 'the-first-stone',
 ] as const) satisfies readonly RelicId[];
 
 export const BOARDS_ALL: readonly BoardId[] = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];

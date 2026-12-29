@@ -26,8 +26,8 @@ import { ENGRAVING_IDS, FORMATION_IDS, MIN_BAG, PRICES, RELIC_DEFS, RELIC_IDS, S
 import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { openNatures, rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
-import { branch, drawOpen } from './rng';
-import { RECEIPT_RELICS } from './relics';
+import { branch, drawOpen, nextRng } from './rng';
+import { RECEIPT_RELICS, STONEWORK_RELICS } from './relics';
 import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
@@ -278,6 +278,26 @@ function drawId(rng: Rng, ids: readonly string[], rows: readonly { id: string; w
 const relicsOf = (state: GameState, rarity: Rarity) => RELIC_IDS.filter(id =>
   RELIC_DEFS[id].rarity === rarity && (!RECEIPT_RELICS.includes(id) || inPool(state, 'relics', id)));
 
+// Draw the expansion's share separately. The old draw survives whenever a new
+// relic doesn't win the slot, including every Attempt saved with the old pool.
+const stonework = new Set<RelicId>(STONEWORK_RELICS);
+export function drawRelic(rng: Rng, rows: readonly { id: RelicId; weight: number; open: number }[]): RelicId {
+  let added = 0, total = 0;
+  for (const row of rows) {
+    total += row.open;
+    if (stonework.has(row.id)) added += row.open;
+  }
+  const fresh = added > 0 && nextRng(branch(rng, 0x73746f6e)).value * total < added;
+  return drawOpen(rng, rows.filter(row => stonework.has(row.id) === fresh)).item.id;
+}
+
+function offerRelic(rng: Rng, state: GameState, rarity: Rarity, rows: readonly { id: string; weight: number }[]) {
+  const weights = new Map(rows.map(row => [row.id, row.weight]));
+  return drawRelic(rng, relicsOf(state, rarity).map(id => ({
+    id, weight: COPY_WEIGHTS[0], open: weights.get(id) ?? 0,
+  })));
+}
+
 function drawWare(
   rng: Rng,
   kind: ShopWareKind,
@@ -291,7 +311,7 @@ function drawWare(
   }
   if (kind === 'relic') {
     const rolled = rollRarity(rng, relicOfferWeights(state.round), new Set(rows.map(row => row.rarity!)));
-    return drawId(rolled.rng, relicsOf(state, rolled.rarity), weightedOffers(state, kind, rows));
+    return { id: offerRelic(rolled.rng, state, rolled.rarity, weightedOffers(state, kind, rows)) };
   }
   if (kind === 'mastery') {
     const rolled = rollStudy(rng, rows);
@@ -465,7 +485,7 @@ export function rollBonus(state: GameState, rng: Rng, count: number, shop: Shop)
   let eligible = RELIC_IDS.filter((id) => eligibleRelic(state, id) && !shop.relics.some((offer) => offer.id === id));
   for (let slot = 0; slot < count && eligible.length > 0; slot++) {
     const rolled = rollRarity(branch(rng, slot), relicOfferWeights(state.round), new Set(eligible.map((id) => RELIC_DEFS[id].rarity)));
-    const id = drawId(rolled.rng, relicsOf(state, rolled.rarity), weightedOffers(state, 'relic', eligible.map(id => ({ id })))).id as RelicId;
+    const id = offerRelic(rolled.rng, state, rolled.rarity, weightedOffers(state, 'relic', eligible.map(id => ({ id }))));
     bonus.push({ id, sold: false });
     eligible = eligible.filter((entry) => entry !== id);
   }

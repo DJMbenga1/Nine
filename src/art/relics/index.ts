@@ -1,3 +1,4 @@
+import { stonework } from './stonework';
 import { accounts } from './accounts';
 import { ENGRAVED } from '../../edition';
 import { ENGRAVED_COLORS } from './engraved-colors';
@@ -31,7 +32,7 @@ import { DRAWINGS as duplication } from './duplication';
 import { drawRelic, relicMarkup, type RelicDraw } from './kit';
 
 /** Every relic drawn so far, drawer by drawer. */
-export const RELIC_DRAWINGS: Partial<Record<RelicId, RelicDraw>> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I, ...J, ...K, ...L, ...M, ...N, ...O, ...chromatic, ...duplication, ...ledger, ...formations, ...activators, ...builds, ...oldGame, ...accounts, ...legacy, ...(ENGRAVED ? ENGRAVED_COLORS : {}) };
+export const RELIC_DRAWINGS: Partial<Record<RelicId, RelicDraw>> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I, ...J, ...K, ...L, ...M, ...N, ...O, ...chromatic, ...duplication, ...ledger, ...formations, ...activators, ...builds, ...oldGame, ...accounts, ...stonework, ...legacy, ...(ENGRAVED ? ENGRAVED_COLORS : {}) };
 
 const drawn = new Map<RelicId, string>();
 

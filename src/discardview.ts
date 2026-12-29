@@ -200,6 +200,22 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       const sum = (state.ledger ?? []).reduce((total, row) => total + toBig(row.exact), 0n);
       marks[id] = { figure: `${n}/9`, note: `${n} of 9 entries · ${formatPoints(String(sum))} points recorded.` };
     }
+    if (id === 'honest-work') {
+      const paid = Math.min(state.roundFormationCounts.simple, 3);
+      marks[id] = { coins: { paid, cap: 3 }, note: `${paid} of 3 Simple Mills this Measure.` };
+    }
+    if (id === 'the-riverbed') {
+      const n = memory.riverbed?.length ?? 0;
+      marks[id] = { note: `${n} plain ${n === 1 ? 'Stone' : 'Stones'} polished this Measure.` };
+    }
+    if (id === 'the-journeyman') {
+      const n = state.plainWork?.journey ?? 0;
+      marks[id] = { figure: `${n}/3`, note: `${n} of 3 mills toward the next action.` };
+    }
+    if (id === 'the-masons-oath') {
+      const n = Math.min(5, state.roundFormationCounts.simple + 1);
+      marks[id] = { figure: `×${n}`, note: `Next Simple Mill ×${n}.` };
+    }
     if (id === 'ninth-notch') {
       const n = memory.notched?.length ?? 0;
       marks[id] = { note: `${n} ${n === 1 ? 'stone' : 'stones'} counted this Measure.` };

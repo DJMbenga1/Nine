@@ -2,10 +2,12 @@ import { boardPlate, seatMark } from './art/depthBoards';
 import { omenSeal } from './art/omen-night';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
-import { stoneSvg } from './art';
+import { relicMedallion, stoneSvg } from './art';
+import { FINDS } from './game/unlocks';
+import { featWords } from './game/feats';
 import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
-import { RECEIPT_RELICS } from './game/relics';
+import { RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
@@ -433,7 +435,8 @@ export function previewIndex() {
   }).join('');
   open(`<section class="dp-index"><small>Ninefold · Private playtest</small><h2>The Deeper Measures</h2>
     <p>Propositions begin at Degree I. The Deeper Measures open at Degree V. These trials keep their own save in this tab.</p>
-    <a class="try-press" href="?showcase=relics">Illustrated catalogue · All 21 relics</a>
+    <a class="try-press" href="?showcase=stonework">The mason’s tools · Five new relics</a>
+    <a class="try-press" href="?showcase=relics">The Deeper Measures · All 21 relics</a>
     <a class="try-press" href="?showcase=press">The Thirteenth Receipt · Try the puzzle with all six slips</a>
     <h3>After III · Lesser Depths</h3><nav>${boards(DEPTH_IDS.slice(0,6))}</nav>
     <h3>After VI · Greater Depths</h3><nav>${boards(DEPTH_IDS.slice(6))}</nav>
@@ -456,7 +459,36 @@ function relicIndex() {
     <a class="try-press" href="?showcase=all">← All trials</a></section>`,'dp-gallery',true);
 }
 
+// Development gallery and a repeatable hand for comparing the same mill with different relics.
+function stoneworkIndex() {
+  const cards = stonework.map(id => {
+    const { name, rarity, effect } = RELIC_DEFS[id];
+    const { feat, n } = FINDS.find(find => find.kind === 'relics' && find.id === id)!;
+    return `<a href="?showcase=${id}"><span class="sw-object">${relicMedallion(id)}</span>
+      <small>${rarity}</small><strong>${name}</strong><p>${effect}</p>
+      <div><small>Unlock</small>${featWords(feat,n).replace(/^scoring /, 'Score ')}${feat === 'simple' ? ' in one Attempt' : ''}.</div></a>`;
+  }).join('');
+  open(`<section class="dp-index sw-index">
+    <small>Ninefold · Private playtest</small><h2>The Mason’s Tools</h2>
+    <nav>${cards}</nav>
+    <a class="dp-button" href="?showcase=stonework-all">Play with all five</a>
+    <p>Choose a relic to try it alone. Start with three red Stones. Trial play leaves your regular save untouched.</p>
+  </section>`, 'sw-gallery', true);
+}
+
 export function previewGame(choice:string) {
+  if (choice === 'stonework') { stoneworkIndex(); return; }
+  const sample = stonework.find(id => id === choice);
+  if (sample || choice === 'stonework-all') {
+    let g = rules.createRun(183, { keepsakes:false, challenges:false });
+    for (const id of sample ? [sample] : stonework) g = rules.grantRelic(g,id);
+    const colors = ['red','blue','green','red','blue','green'] as const;
+    const stones: Stone[] = colors.flatMap((color,i) => [1,2,3].map(n => ({
+      id: 'trial-'+i+'-'+n, intrinsic: 'stone', type: 'ordinary', color, baseValue: 10,
+    })));
+    const count = g.hand.length;
+    return rules.setTarget(rules.setActions({ ...g, hand:stones.slice(0,count), bag:stones.slice(count), auspices:[] },24),sample ? 400 : 1800);
+  }
   if (choice==='relics') { relicIndex();return; }
   const ware=RECEIPT_RELICS.find(id=>id===choice);
   if (ware) {
@@ -497,6 +529,11 @@ export function showTrial(g:GameState,update:Update) {
   back.className='dp-back';back.href='?showcase=all';back.textContent='← All trials';
   document.body.append(back);
   if (g.phase==='playing') {
+    if (stonework.some(id => id === g.relics[0])) {
+      back.href='?showcase=stonework';
+      back.textContent='← Five relics';
+      return;
+    }
     const i=RECEIPT_RELICS.indexOf(g.relics[0]);
     back.href='?showcase=relics';
     back.textContent='← All relics';

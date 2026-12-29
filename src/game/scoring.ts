@@ -97,6 +97,8 @@ export interface ScoreQuery {
   relicCounts?: ReadonlyMap<RelicId, number>;
   /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
   lampMills?: number;
+  simpleThisMeasure?: number;
+  riverbed?: readonly string[];
   running?: number;
   millUpgrade: number;
   firstMillScored: boolean;
@@ -673,6 +675,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     planEternalRepeats(query, geometry, [...groups.values()], owner);
   }
   const formedSet = new Set(formed);
+  let simpleCount = query.simpleThisMeasure ?? 0;
   // A replay shares the action's spent effects and stone aftermath, but it is
   // neither another placement nor a newly formed line.
   const scoreMill = (millId: number, query: ScoreQuery, plan?: typeof plans[number]): MillBreakdown => {
@@ -766,6 +769,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (rosetta && bonus !== bonusOf(query, formation)) relics.add('the-rosetta-stone');
     }
     const multipliers = multiplierList(query, peers, line, occupied, reformed, alone, !!reflected, formation, wilds, collection.length, color);
+    if (formation === 'simple') {
+      if (!replay) simpleCount++;
+      if (simpleCount > 1 && owns(query, 'the-masons-oath')) {
+        multipliers.push({ label: RELIC_DEFS['the-masons-oath'].name, factor: Math.min(5, simpleCount), relic: 'the-masons-oath' });
+      }
+    }
     if (query.silverMoves && owns(query, 'silvered-edge') &&
         line.some(p => (query.silverMoves?.[query.board[p]?.id ?? ''] ?? 0) >= 2)) {
       multipliers.push({ label: RELIC_DEFS['silvered-edge'].name, factor: 2, relic: 'silvered-edge' });
@@ -995,6 +1004,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const principles: MillBreakdown[] = [];
   const opposition: MillBreakdown[] = [];
   const diptych: MillBreakdown[] = [];
+  const firstStone: MillBreakdown[] = [];
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
     ...query, replay: true, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
@@ -1048,6 +1058,21 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
 
+  // Count real stones on the scoring board, before removals, swaps or new inscriptions.
+  // Only direct lines qualify. The two repeats share the usual replay restrictions.
+  let plainMills = 0, bareSimple = 0;
+  for (const mill of mills) {
+    const stones = peersOf(query, geometry.mills[mill.millId]);
+    if (!plainTrio(stones)) continue;
+    plainMills++;
+    if (mill.formation !== 'simple' || stones.some(stone => enhancementsOf(stone).length)) continue;
+    bareSimple++;
+    if (canReplay && owns(query, 'the-first-stone')) {
+      firstStone.push(replayMill(mill.millId), replayMill(mill.millId));
+      relics.add('the-first-stone');
+    }
+  }
+
   const pay = (relic: RelicId, amount: number) => {
     if (amount <= 0 || !query.relics.includes(relic)) return;
     money.push({ source: RELIC_DEFS[relic].name, amount: amount * relicCount(query, relic), relic });
@@ -1065,6 +1090,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       }
     }
   }
+  pay('honest-work', Math.min(simpleCount, 3) - Math.min(query.simpleThisMeasure ?? 0, 3));
   pay('the-moneychanger', 2 * mills.filter(mill => mill.formation === 'exchange').length);
   const directGreen = mills.filter(mill => mill.color === 'green').length;
   pay('emerald-ledger', directGreen);
@@ -1155,11 +1181,12 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
     }
   }
+  const repeats = [...principles, ...opposition, ...diptych, ...firstStone, ...altar];
   // The receipt belongs to the bought stone, even under a borrowed face.
   // A Double, retriggers and replays can all score that stone in one action.
   if (query.tithes && owns(query, 'tax-rebate')) {
     const paid = new Set<string>();
-    const parts = [...mills, ...principles, ...opposition, ...diptych, ...altar].flatMap(mill => mill.parts);
+    const parts = [...mills, ...repeats].flatMap(mill => mill.parts);
     if (returning) parts.push(returning);
     for (const { stoneId, position } of parts) {
       const amount = query.tithes[stoneId] * relicCount(query, 'tax-rebate');
@@ -1272,6 +1299,17 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const firstLoss = query.funeralUrn == null && owns(query, 'funeral-urn')
     ? split.removed.find(id => burnt.has(id) || taken.includes(id)) : undefined;
   const urnStone = firstLoss == null ? null : query.board.find(stone => stone?.id === firstLoss && !stone.spectral);
+  const riverbed = owns(query, 'the-riverbed') ? new Set(query.riverbed) : null;
+  if (riverbed) {
+    const polish = ({ stoneId, position }: StonePart) => {
+      const stone = stoneAt(query, position);
+      if (!stone || stone.id !== stoneId || intrinsicOf(stone) !== 'stone' || riverbed.has(stoneId) || dormantAt(query, position)) return;
+      riverbed.add(stoneId);
+      share(stone, 5, 'the-riverbed');
+    };
+    for (const mill of [...mills, ...repeats]) mill.parts.forEach(polish);
+    if (returning) polish(returning);
+  }
   const harvested = owns(query, 'crimson-harvest') ? new Set(query.harvested) : null;
   for (const mill of mills) {
     const line = geometry.mills[mill.millId];
@@ -1330,7 +1368,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       // A supporting Ember is credited to the closing line on the receipt,
       // but its partners are on the line that supplied the stone.
       const millId = owner.get(position)?.id
-        ?? [...principles, ...opposition, ...diptych, ...altar].find(m => geometry.mills[m.millId].includes(position))?.millId
+        ?? repeats.find(m => geometry.mills[m.millId].includes(position))?.millId
         ?? (returning?.stoneId === id ? resonance[0].millId : null);
       if (millId == null) continue;
       const peers = geometry.mills[millId].flatMap(pos => query.board[pos] ?? []).filter(stone => stone.id !== id);
@@ -1402,6 +1440,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (ashen && !query.ashen) aftermath.ashen = true;
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
+  if (plainMills) aftermath.plainMills = plainMills;
+  if (bareSimple) aftermath.bareSimple = bareSimple;
+  if (riverbed?.size) aftermath.riverbed = [...riverbed];
   if (harvested?.size) aftermath.harvested = [...harvested];
   if (owns(query, 'the-undertow')) {
     const lines = mills.filter(mill => mill.color === 'blue' && !query.undertow?.includes(mill.millId));
@@ -1442,6 +1483,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(principles.length ? { principles } : {}),
     ...(opposition.length ? { opposition } : {}),
     ...(diptych.length ? { diptych } : {}),
+    ...(firstStone.length ? { firstStone } : {}),
     points: packed.n,
     exact: packed.exact,
     money,
@@ -2956,6 +2998,10 @@ function threeStones(stones: readonly Stone[]): boolean {
   return stones.length === 3 && stones.every(stone => !stone.spectral);
 }
 
+function plainTrio(stones: readonly Stone[]): boolean {
+  return threeStones(stones) && stones.every(stone => intrinsicOf(stone) === 'stone');
+}
+
 function flatBonuses(
   query: ScoreQuery,
   stones: Stone[],
@@ -3129,8 +3175,8 @@ function multiplierList(
     return stone && !stone.spectral && (query.tenure?.[pos] ?? 0) >= STYLITE_ACTIONS;
   })) multipliers.push({ label: RELIC_DEFS['the-stylite'].name, factor: 2, relic: 'the-stylite' });
   // A ghost or a reflection has no nature: it is no plain Stone.
-  if (owns(query, 'the-plain-habit') && threeStones(stones)
-      && stones.every(stone => intrinsicOf(stone) === 'stone' && !enhancementsOf(stone).length)) {
+  if (owns(query, 'the-plain-habit') && plainTrio(stones)
+      && stones.every(stone => !enhancementsOf(stone).length)) {
     multipliers.push({ label: RELIC_DEFS['the-plain-habit'].name, factor: 2, relic: 'the-plain-habit' });
   }
   if (owns(query, 'the-illuminated-page')

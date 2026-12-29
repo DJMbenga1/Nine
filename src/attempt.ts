@@ -316,6 +316,15 @@ export function loadAttempt(): Attempt | null {
   try { return decodeAttempt(storage().getItem(key())); } catch { return null; }
 }
 
+function validPlainWork(game: GameState): boolean {
+  const ids = game.memory.riverbed;
+  if (ids !== undefined && (!Array.isArray(ids) || !ids.every(id => typeof id === 'string'))) return false;
+  return [game.plainWork, game.memory.workAtStart].every(work => work === undefined || (
+    work != null && [work.mills, work.bareSimple, work.journey].every(n => Number.isSafeInteger(n) && n >= 0)
+    && work.bareSimple <= work.mills && work.journey <= work.mills && work.journey < 3
+  ));
+}
+
 function validDepths(g: GameState): boolean {
   const {wager,descent,proposition,treasures,due} = g;
   if (proposition && (!Object.hasOwn(TERMS,proposition.kind) ||
@@ -330,7 +339,7 @@ function validDepths(g: GameState): boolean {
   const d = descent.depths;
   if (!d || !wager || wager.outcome || wager.id !== d.id || descent.round !== g.round ||
       !['playing','defeat','victory'].includes(descent.phase) || !exact(descent.scoreExact) ||
-      !descent.memory || !descent.instrument || !descent.challenge.measure ||
+      !descent.memory || !validPlainWork(descent) || !descent.instrument || !descent.challenge.measure ||
       !Number.isInteger(descent.actions) || !Number.isInteger(d.turn)) return false;
   const size = depthBoard(d.id).points.length;
   return [d.closed,d.lit,d.altars,descent.board,descent.hand,descent.bag,descent.discard,descent.ashes].every(Array.isArray)
@@ -349,7 +358,7 @@ function decodeAttempt(text: string | null): Attempt | null {
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
-    if (!resumable(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
+    if (!resumable(game) || !validPlainWork(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
       || !validRings(game) || !validScribe(game) || !validReservation(game)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)

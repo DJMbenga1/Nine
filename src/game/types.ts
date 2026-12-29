@@ -328,6 +328,11 @@ export type RelicId =
   | 'the-ninth-lamp'
   | 'the-running-mill'
   | 'the-taken-men'
+  | 'honest-work'
+  | 'the-riverbed'
+  | 'the-journeyman'
+  | 'the-masons-oath'
+  | 'the-first-stone'
   | 'borrowed-minute'
   | 'pressed-flower'
   | 'silvered-edge'
@@ -674,7 +679,16 @@ export interface LedgerEntry {
   color: Color;
 }
 
+/** Direct mills of three plain Stones. Replays never advance these counts. */
+export interface PlainWork {
+  mills: number;
+  bareSimple: number;
+  journey: number;
+}
+
 export interface RoundMemory {
+  workAtStart?: PlainWork;
+  riverbed?: string[];
   minuteUsed?: boolean;
   emberReady?: boolean;
   silverMoves?: Record<string, number>;
@@ -1206,6 +1220,7 @@ export interface GameState {
   reservation?: Reservation;
   /** Lamplight: missing until he has given up his lamp. */
   lamplight?: { used: boolean };
+  plainWork?: PlainWork;
   /** The Shopkeeper’s Lamp: direct mills formed since it was gained. */
   lampMills?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
@@ -1518,6 +1533,9 @@ export interface ResonanceAward {
 
 /** State changes a scoring action asks the round to remember. Applied after the snapshot. */
 export interface ScoreAftermath {
+  plainMills?: number;
+  bareSimple?: number;
+  riverbed?: string[];
   /** A newly completed mill stands in a separate group from another mill. */
   separateMills?: boolean;
   echo: number[];
@@ -1594,6 +1612,7 @@ export interface ActionScore {
   opposition?: MillBreakdown[];
   /** The Silver Diptych replays the older mill of the awarded Reflection. */
   diptych?: MillBreakdown[];
+  firstStone?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];

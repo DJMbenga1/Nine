@@ -1,6 +1,6 @@
 /**
  * What an Attempt has done, as plain figures. The ladder (unlocks.ts) sets each hidden ware against one of
- * them. Everything is read from the state as the Attempt ends, so nothing has to be counted as it is played.
+ * them. Most figures come from the final state. Plain trios are counted when they score, before the stones can change.
  */
 import { collection } from './affinity';
 import { FORMATION_DEFS, RELIC_DEFS, enhancementsOf } from './defs';
@@ -8,7 +8,7 @@ import { roman } from '../art/notebook';
 import { INTRINSIC_DEFS, intrinsicOf, unmask } from './intrinsic';
 import type { FormationId, GameState, IntrinsicId, Stone } from './types';
 
-export type FeatKind = FormationId | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
+export type FeatKind = FormationId | 'plainMills' | 'bareSimple' | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
   | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree' | 'name'
   | `own-${Exclude<IntrinsicId, 'stone'>}`;
 
@@ -29,6 +29,8 @@ export function tallyOf(game: GameState): Tally {
     ...game.formationCounts,
     kept,
     mills: game.totalMills,
+    plainMills: game.plainWork?.mills ?? 0,
+    bareSimple: game.plainWork?.bareSimple ?? 0,
     lines: game.pilgrimLines?.length ?? 0,
     best: Number(game.highestExact),
     money: game.money,
@@ -50,6 +52,8 @@ export function tallyOf(game: GameState): Tally {
 
 const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
   kept: n => n === 9 ? 'completing the Ninth' : `completing Measure ${roman(n)}`,
+  plainMills: n => `scoring ${n} direct mills of three plain Stones in one Attempt`,
+  bareSimple: n => `scoring ${n} Simple Mills of three uninscribed plain Stones in one Attempt`,
   mills: n => `${n} mills in one Attempt`,
   lines: n => `scoring ${n} different lines`,
   best: n => `${n.toLocaleString('en-US')} points in one action`,

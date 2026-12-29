@@ -39,16 +39,28 @@ Rooms are earned in every edition, on the ladder or off it. The rules are in `sr
 
 ## Relics, inscriptions and engravings
 
-Each of the other 162 wares waits on a feat of its own: so many Bridges, so many points in one action, so many inscriptions cut, a win at some Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
+Each of the other 167 regular wares has its own feat, such as a number of Bridges, points in one action, inscriptions cut or a win at a particular Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
 
 The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they read are in `src/game/feats.ts`. A new relic needs a feat there, or a player on the ladder can never be offered it. A test fails until it has one.
+
+### The Mason’s Tools
+
+Each feat counts direct scoring lines in one Attempt. A Double can contribute two lines to the plain Stone feats. Replays never add a line. Inscriptions leave the Stone’s nature unchanged.
+
+| Relic | Rarity | Feat |
+|---|---|---|
+| Honest Work | Common | Score 6 Simple Mills. |
+| The Riverbed | Uncommon | Score 4 mills of three plain Stones. |
+| The Journeyman | Uncommon | Score 9 mills of three plain Stones. |
+| The Mason’s Oath | Rare | Score 16 Simple Mills. |
+| Imhotep’s First Stone | Legendary | Score 8 Simple Mills of three uninscribed plain Stones. |
 
 ## How it works
 
 - **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. Whatever the file holds that this version does not know, it keeps, so an older copy of the game can save after a newer one.
 - **Once each.** Before anything is counted as new, the file is read again. Another tab, the other edition or a page the browser brought back may have earned it already. A write that fails is made good by the next, which takes along everything the first had to say, and it is tried again whenever an Attempt ends or begins. An Attempt continued in two tabs is entered in the Shopkeeper's record once, as it ended first, and has one share of finds. `src/copies.ts` does the same for the Great Mysteries' own files.
 - **Older saves.** `ninefold-degrees-v1` and `ninefold-workshops` are still read and no longer written. Earlier wins and rooms are credited with their deeds. The first time a file without finds is read, each Attempt in the Shopkeeper's record is credited with three, the easiest first. Neither is announced.
-- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything, so web seeds and older saves are unchanged. An Attempt saved before natures were locked has none listed, and is dealt them all.
+- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything. A Workshop slot still draws from the original wares unless one of the five new relics wins that slot. An Attempt saved before natures were locked has none listed, and is dealt them all.
 - **Seeds.** The same seed deals differently from different pools. A seed shared between two players matches only if they have opened the same things.
 
 Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and The Master Engraver) are off under the standard balance. They have feats like the rest, so finding one changes nothing until that preset does.

@@ -43,6 +43,10 @@ export const RECEIPT_RELICS: readonly RelicId[] = [
 ];
 export const HIDDEN_RELICS: readonly RelicId[] = [...HIS_RELICS, ...RECEIPT_RELICS];
 
+export const STONEWORK_RELICS = [
+  'honest-work', 'the-riverbed', 'the-journeyman', 'the-masons-oath', 'the-first-stone',
+] as const satisfies readonly RelicId[];
+
 /** The Shopkeeper’s Lamp counts to this, and multiplies by it. */
 export const LAMP_COUNT = 9;
 /** The most The Running Mill multiplies by. */
@@ -1628,6 +1632,26 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'next-pupil': {
     id: 'next-pupil', name: 'Shopkeeper’s Pupil', fullName: 'The Shopkeeper’s Next Pupil', rarity: 'legendary',
     effect: 'At the start of each Measure, your weakest stone permanently gains half the base value of your strongest, rounded down.',
+  },
+  'honest-work': {
+    id: 'honest-work', name: 'Honest Work', rarity: 'common',
+    effect: 'Earn $1 for each of your first 3 Simple Mills each Measure.',
+  },
+  'the-riverbed': {
+    id: 'the-riverbed', name: 'The Riverbed', rarity: 'uncommon',
+    effect: 'The first time each plain Stone scores each Measure, it permanently gains 5 base value. Inscriptions are allowed.',
+  },
+  'the-journeyman': {
+    id: 'the-journeyman', name: 'The Journeyman', rarity: 'uncommon',
+    effect: 'Gain 1 action for every 3 direct mills of three plain Stones, inscribed or not. Your count carries between Measures.',
+  },
+  'the-masons-oath': {
+    id: 'the-masons-oath', name: 'The Mason’s Oath', rarity: 'rare',
+    effect: 'Each Measure, Simple Mills score ×1, ×2, ×3, ×4, then ×5. Replays do not advance the count.',
+  },
+  'the-first-stone': {
+    id: 'the-first-stone', name: 'Imhotep’s First Stone', fullName: 'The First Stone of Imhotep', rarity: 'legendary',
+    effect: 'When three uninscribed plain Stones form a Simple Mill, replay it twice.',
   },
 };
 

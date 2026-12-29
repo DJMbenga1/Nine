@@ -190,11 +190,13 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Moonstone (Rare)** gathers a charge, two at most, each time a slide forms no mill; its next direct mill scores ×2 with one charge and ×4 with two, and uses them all. Charges show as small moons at its foot and last until the Measure ends. **Eclipse (Legendary)** permanently gains 100% of the combined base value of the partners it absorbs when placed or slid to form a mill. They return to the bag at the end of the Measure with their base values intact.
 
-**Geode (Rare)** keeps its nature hidden until the third action in which it scores in a direct mill. It then opens for good: it gains +20 base value and becomes a rare or legendary nature, fixed by the seed. **Chimera (Rare)** takes a different nature each Measure and has that nature's ability until the Measure ends. On the desktop ladder a win at Degree XIII opens the Geode and one at Degree XVI the Chimera. See [the 250 relics](docs/relic-250.md) and [the ladder](docs/unlocks.md).
+**Geode (Rare)** keeps its nature hidden until the third action in which it scores in a direct mill. It then opens for good: it gains +20 base value and becomes a rare or legendary nature, fixed by the seed. **Chimera (Rare)** takes a different nature each Measure and has that nature's ability until the Measure ends. On the desktop ladder a win at Degree XIII opens the Geode and one at Degree XVI the Chimera. See [the original 250 relics](docs/relic-250.md) and [the ladder](docs/unlocks.md).
 
 **Flying.** The Winged Sandals are a rare Workshop relic. While you own six or fewer stones, you can fly a stone to any legal, nonadjacent empty point for the usual move cost. Each direct mill formed by flying scores ×2, including a mill you form again. A flight never spends The Ferryman's crossing.
 
-**Color builds.** The Workshop now offers 250 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Simple Mills and plain Stones.** Honest Work pays for the first three Simple Mills of each Measure. The Mason’s Oath raises their multiplier to ×5. The Riverbed grows individual plain Stones, and The Journeyman rewards lines of three of them in any formation. Imhotep’s First Stone replays a Simple Mill twice when all three Stones are plain and uninscribed. See [the five unlocks](docs/unlocks.md#the-masons-tools).
+
+**Color builds.** The Workshop now offers 255 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |

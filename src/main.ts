@@ -4875,6 +4875,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   for (const [name, replays] of [
     ['Three Principles', score.principles],
     ['The Opposition', score.opposition],
+    [RELIC_DEFS['the-first-stone'].name, score.firstStone],
     [RELIC_DEFS['the-silver-diptych'].name, score.diptych],
   ] as const) {
     if (!replays) continue;

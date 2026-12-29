@@ -461,3 +461,40 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
     .dp-night .omen-seal {display:none}
   }
 }
+
+/* A specimen sheet for the five playable Workshop proofs. */
+@supports (--engraved: 1) {
+  dialog.dp.sw-gallery {
+    --sw-ink:var(--print,var(--lacquer));--sw-red:var(--rubric,var(--oxblood));
+    width:min(1240px,96vw);color:var(--sw-ink);background-color:var(--leaf,var(--bone));background-image:var(--tex-paper,none);
+    border:5px double var(--sw-ink);box-shadow:none
+  }
+  .sw-index :is(h2,p),.sw-index nav a,.sw-index nav strong {color:var(--sw-ink)}
+  .sw-index h2 {margin:5px 0 18px;font-size:clamp(35px,4vw,52px)}
+  .sw-index small,.sw-index nav small {display:block;font:17px/1.2 var(--label);letter-spacing:.075em;color:var(--sw-red)}
+  .sw-index nav {grid-template-columns:repeat(5,1fr);gap:0;border-block:1px solid currentColor;margin:16px 0 20px}
+  .sw-index nav a {display:flex;flex-direction:column;padding:15px;align-items:center;text-wrap:pretty}
+  .sw-index nav a+a {border-left:1px solid var(--sw-ink)}
+  .sw-index nav a:is(:hover,:focus-visible) {outline:2px solid var(--sw-red);outline-offset:-3px;color:var(--sw-ink)}
+  .sw-index nav strong {font-size:clamp(19px,1.64vw,23px);margin:5px 0;letter-spacing:-.02em}
+  .sw-index nav p {font:17px/1.16 var(--text);margin:6px 0 18px}
+  .sw-index .sw-object {display:block;width:90%;max-width:156px;aspect-ratio:1;margin:0 0 10px}
+  .sw-object svg {width:100%;height:100%}
+  .sw-index nav div {border-top:1px solid var(--sw-red);margin-top:auto;padding-top:9px;width:100%;font:italic 16px/1.2 var(--text);text-wrap:balance}
+  @media(min-width:961px) {
+    .sw-index nav div {min-height:94px}
+    .sw-index nav a:last-child strong {font-size:clamp(18px,1.48vw,20px);line-height:1.14;letter-spacing:-.03em}
+  }
+  .sw-index nav div small {margin-bottom:3px}
+  .sw-index a.dp-button {display:inline-block;background:var(--sw-red);color:var(--leaf,var(--bone));border:3px double var(--leaf,var(--bone));box-shadow:0 0 0 1px var(--sw-red)}
+  .sw-index>p {margin:14px 0 0;font-size:17px}
+  @media(max-width:960px) {
+    .sw-index nav {grid-template-columns:1fr}
+    .sw-index nav a {display:grid;grid-template-columns:min(27vw,130px) 1fr;gap:3px 12px;padding:14px 4px;text-align:left}
+    .sw-index nav a+a {border-left:none;border-top:1px solid var(--sw-ink)}
+    .sw-index .sw-object {grid-row:1/5;width:100%;margin:0}
+    .sw-index nav :is(p,strong,div) {margin:0;text-wrap:pretty}
+    .sw-index nav div {padding-top:5px}
+    .sw-index nav div small {display:none}
+  }
+}
