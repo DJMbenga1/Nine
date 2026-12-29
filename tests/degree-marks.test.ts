@@ -141,6 +141,15 @@ describe('the new marks in play', () => {
     expect(moveTargets(table({ ratchet: [[1, 0]] }, [1]), 1)).toContain(0);
   });
 
+  it('centres the Ratchet between the Labyrinth’s closest sockets and turns it with the groove', () => {
+    const labyrinth = boardOf('labyrinth');
+    const draw = (a: number, b: number) => boardLayer(
+      table({ ratchet: [[a, b]] }, []).challenge.measure, labyrinth, emptyBoard(labyrinth),
+    );
+    expect(draw(24, 25)).toContain('translate(46.5 43) scale(0.5)');
+    expect(draw(25, 24)).toContain('translate(46.5 43) rotate(180) scale(0.5)');
+  });
+
   it('Fading Glass resolves the mill first, then changes the standing lines without dyeing the stone', () => {
     const g = table({ stained: [{ pos: 1, color: 'red', fading: true }] }, [0, 2], stone({ id:'jade', color:'green' }));
     const action = placeStone(g, 0, 1);
@@ -163,7 +172,15 @@ describe('the new marks in play', () => {
   it('Pilgrim counts distinct stones even on quiet slides', () => {
     const g = table({ seals: [{ pos: 7, kind: 'pilgrim', open: false }] }, [1, 3, 5]);
     let moving = g;
-    for (const [a, b] of [[1, 9], [9, 1], [3, 11]]) moving = moveStone(moving, a, b).state;
+    const artwork = (game: GameState) => {
+      const m = game.challenge.measure;
+      return [layerKey(m, game.board), boardLayer(m, geometry, game.board), legend(m)[0].icon];
+    };
+    for (const [a, b, distinct] of [[1, 9, true], [9, 1, false], [3, 11, true]] as const) {
+      const before = artwork(moving);
+      moving = moveStone(moving, a, b).state;
+      artwork(moving).forEach((value, i) => expect(value !== before[i]).toBe(distinct));
+    }
     expect(closedNow(moving).has(7)).toBe(true);
     expect(moving.challenge.measure.pilgrims).toEqual(['s1','s3']);
     const last = moveStone(moving, 5, 13);

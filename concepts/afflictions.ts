@@ -44,6 +44,8 @@ const marks: Mark[] = [
     name: AFFLICTION_DEFS[kind].name, link: kind === 'ratchet', draw: () => afflictionMark(kind, 50, 50),
   })),
   { name: 'Wet Ash (closed)', draw: () => afflictionMark('ash', 50, 50, { closed: true }) },
+  ...(['blue', 'green'] as const).map(color => ({ name: `Fading Glass ${color}`, draw: () => afflictionMark('fading', 50, 50, { color }) })),
+  ...[1, 2].map(count => ({ name: `Pilgrim’s Seal (${count}/3)`, draw: () => sealMark('pilgrim', 50, 50, false, 15, sealShape('pilgrim'), count) })),
   ...SEAL_KINDS.map((kind: SealKind) => ({ name: `${kind} Seal`, draw: () => sealMark(kind, 50, 50, false, 15, sealShape(kind)) })),
   ...SEAL_KINDS.map((kind: SealKind) => ({ name: `${kind} (opened)`, draw: () => sealMark(kind, 50, 50, true, 16, sealShape(kind)) })),
 ];

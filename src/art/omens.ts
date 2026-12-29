@@ -243,8 +243,13 @@ const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   royal: () => 'M-4 2.6 L-4 -1 L-2 1 L0 -3 L2 1 L4 -1 L4 2.6 Z',
   ancient: (r) => `${roughArc(0, 0, 3.6, 20, 340, r, 0.08)}M3.4 -1.2 L4.6 0.6 L2.4 0.8`,
   celestial: () => 'M0 -4.4 L1.1 -1.1 L4.4 0 L1.1 1.1 L0 4.4 L-1.1 1.1 L-4.4 0 L-1.1 -1.1 Z',
-  pilgrim: () => 'M-4 3L-2-2L0 1L2-3L4 3 M-1 3H1',
-  sacrificial: () => 'M0-4C0-1-3-1-3 1A3 3 0 0 0 3 1C3-1 1-1 0-4Z M0 3V1',
+  // The impressions of two hobnailed boots, a pace apart. The heels are separate cuts.
+  pilgrim: () => 'M-2.72 .98C-4.87-3.9-.25-4.98-.56 .49ZM-2.45 1.75L-.48 1.32L-.25 2.89Q-.91 3.86-2.07 3.32Z'
+    + 'M.56-1.02C.05-5.79 4.83-5.61 2.74-.51ZM.45-.22L2.49 .24L2.12 1.88Q.98 2.32 .26 1.3Z',
+  // A flame bent by the draught, with its own dark heart and a low brazier beneath.
+  sacrificial: () => 'M-2.12 1.6C-3.95 .28-2.86-1.69-1.87-2.63Q-2-1.51-1.22-1.27Q.22-2.91-.62-4.89Q2.2-3.39 1.69-1.09L2.71-2.02Q3.73 .49 2.04 1.6Z'
+    + 'M-.84 1.31Q-1.15 .52 .42-1.13Q.25-.37 .91 .44Q1.12 .91 .76 1.31Z'
+    + 'M-3.51 2.13H3.51L2.07 3.52H-2.07Z',
   resonant: (r) => `${roughCircle(0, 0, 1.3, r, 0.05, 6)}${roughArc(0, 0, 3, 210, 330, r, 0.05)}${roughArc(0, 0, 3, 30, 150, r, 0.05)}${roughArc(0, 0, 4.6, 220, 320, r, 0.05)}${roughArc(0, 0, 4.6, 40, 140, r, 0.05)}`,
 };
 
@@ -254,8 +259,8 @@ export function sealShape(kind: SealKind): string {
 }
 
 export function sealGlyph(kind: SealKind, x: number, y: number, open = false, className = 'seal-glyph'): string {
-  const r = rand(hash(`seal${kind}`));
-  return `<g class="${className} ${kind}${open ? ' open' : ''}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><path d="${SEAL_SHAPE[kind](r)}"/></g>`;
+  const relief = kind === 'pilgrim' || kind === 'sacrificial' ? ' fill-rule="evenodd" style="fill:var(--ash);stroke:none"' : '';
+  return `<g class="${className} ${kind}${open ? ' open' : ''}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><path d="${sealShape(kind)}"${relief}/></g>`;
 }
 
 /** A Seal glyph on its own, for tooltips and the Workshop notice. */
@@ -378,9 +383,14 @@ export function discordMark(ax: number, ay: number, bx: number, by: number, seed
 }
 
 export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; occupied?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
-  if (kind === 'fading') return stainedMark(state.color ?? 'red', x, y, seed) + Drawn.fittingMark(kind, x, y);
-  if (kind === 'vigil' || kind === 'offering' || kind === 'capstone' || kind === 'undercroft'
-      || kind === 'weir' || kind === 'ratchet' || kind === 'ash') return Drawn.fittingMark(kind, x, y, 0, state.closed);
+  if (kind === 'vigil') return Drawn.vigilMark(x, y, seed);
+  if (kind === 'offering') return Drawn.offeringMark(x, y);
+  if (kind === 'ash') return Drawn.ashMark(x, y, !!state.closed, seed);
+  if (kind === 'capstone') return Drawn.capstoneMark(x, y, seed);
+  if (kind === 'undercroft') return Drawn.undercroftMark(x, y);
+  if (kind === 'weir') return Drawn.weirMark(x, y);
+  if (kind === 'ratchet') return Drawn.ratchetMark(x - 7, y, x + 7, y);
+  if (kind === 'fading') return Drawn.fadingMark(state.color ?? 'red', x, y, seed);
   if (LOOK_NEW) return drawnMark(kind, x, y, state, seed);
   if (kind === 'stained') return stainedMark(state.color ?? 'red', x, y, seed);
   if (kind === 'locked') return lockMark(state.color ?? 'green', x, y, seed);

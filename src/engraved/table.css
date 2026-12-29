@@ -236,6 +236,15 @@
     stroke: var(--mark) !important;
     stroke-width: 1.1px !important;
   }
+  /* Leave breathing room between the finer cuts and reserve solid paper
+     for the Ratchet's direction and the figures struck in lead. */
+  :root.edition-engraved .challenge-plate .plate-icons svg [data-fitting] path {
+    stroke-width: .44px !important;
+  }
+  :root.edition-engraved .challenge-plate .plate-icons svg [data-fitting] .relief {
+    fill: var(--mark) !important;
+    stroke: none !important;
+  }
 
   /* A score made toward the peal is a pip inked in. */
   :root.edition-engraved .peal i.rung { background: var(--hand-ink); }
