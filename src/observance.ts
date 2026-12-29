@@ -106,7 +106,7 @@ export function showObservance(begin?: (day: string) => void) {
       }
       const mine = data.rows.find(row => row.mine);
       status.textContent = mine ? `Your rank · ${mine.place} of ${mine.players}` :
-        data.rows.length ? `${data.rows[0].players} practitioners` : 'No results yet.';
+        data.rows.length ? `${data.rows[0].players} ${data.rows[0].players === 1 ? 'practitioner' : 'practitioners'}` : 'No results yet.';
       submit.hidden = !receipt || !!mine || scope !== 'today';
       for (const row of data.rows) {
         const tr = document.createElement('tr');
