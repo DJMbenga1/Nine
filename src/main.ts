@@ -157,7 +157,7 @@ import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TrayS
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
-import { AFFLICTION_DEFS, SEAL_DEFS, cracksBy, drawSchedule, omensAt, overcomeCount, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
+import { AFFLICTION_DEFS, POINT_MARKS, SEAL_DEFS, recordSlides, cracksBy, drawSchedule, omensAt, overcomeCount, sealsOpenedBy, suppressionFor, tierAt } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { NO_CHALLENGE, tableMeasure, type ChallengeModel, type OmenSocket } from './omenview';
 import { rosettaDoubles, ruleContext } from './omens';
@@ -4932,7 +4932,12 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     const penalties = new Set(score.mills.flatMap((mill) => mill.penalties ?? []));
     for (const penalty of penalties) names.push(penalty);
     if (score.suppressed.length) names.push(score.suppressed.length === 1 ? 'A mill the Omen stops from scoring' : `${score.suppressed.length} mills the Omen stops from scoring`);
-    for (const seal of sealsOpenedBy(measure, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
+    const slides = step.kind === 'move' ? [step.from, step.to] : step.kind === 'procession' ? [step.step.lead, step.step.follow] : [];
+    const future = recordSlides(measure, slides.flatMap(pos => {
+      const stone = game.board[pos];
+      return stone && !stone.spectral ? [stone.id] : [];
+    }));
+    for (const seal of sealsOpenedBy(future, score)) names.push(`Opens the ${SEAL_DEFS[seal.kind].name}`);
     const cracks = cracksBy(measure, score, geometry()).length;
     if (cracks) names.push(cracks === 1 ? 'Cracks a Fracture' : `Cracks ${cracks} Fractures`);
     // One point a mill, while an empty point is left to seal once the step has resolved.
@@ -5137,7 +5142,8 @@ function challengeDump(game: GameState | null): string {
     const counts = [
       ['sealed', m.sealed.length], ['severed', m.severed.length], ['dormant', m.dormant.length], ['bound', m.bound.length],
       ['insulated', m.insulated.length], ['fracture', m.fracture.length], ['seals', m.seals.length], ['unstable', m.unstable.length],
-      ['stained', m.stained?.length ?? 0], ['locked', m.locked?.length ?? 0], ['discord', m.discord?.length ?? 0], ['alternating', m.alternating?.length ?? 0],
+      ...POINT_MARKS.map(k => [k, m[k]?.length ?? 0]), ['weir', m.weir?.length], ['ratchet', m.ratchet?.length],
+      ['fading', m.stained?.filter(p => p.fading).length], ['stained', m.stained?.filter(p => !p.fading).length], ['locked', m.locked?.length ?? 0], ['discord', m.discord?.length ?? 0], ['alternating', m.alternating?.length ?? 0],
     ].filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(' ');
     const sup = suppressionFor(m);
     const flags = Object.entries(sup).filter(([, v]) => v && v !== 0).map(([k, v]) => (v === true ? k : `${k}=${v}`)).join(' ');
@@ -5214,36 +5220,49 @@ function debugChallenge(command: DebugChallenge) {
         const has = m.seals.some((seal) => seal.pos === command.pos);
         return { ...marked(m, 'seal'), seals: has ? m.seals.filter((seal) => seal.pos !== command.pos) : [...m.seals, { pos: command.pos, kind, open: false }] };
       });
-    } else if (command.mark === 'stained' || command.mark === 'locked') {
+    } else if (command.mark === 'weir') {
+      const lines = geometry().millsAt[command.pos];
+      if (lines.length !== 2) return;
+      next = editMeasure(game, m => {
+        const other = m.weir?.filter(w => w.pos !== command.pos) ?? [];
+        const here = m.weir?.find(w => w.pos === command.pos);
+        const to = here ? lines[lines.indexOf(here.to) + 1] : lines[0];
+        return { ...marked(m, 'weir'), weir: to == null ? other : [...other, { pos: command.pos, to }] };
+      });
+    } else if (command.mark === 'stained' || command.mark === 'locked' || command.mark === 'fading') {
       // A color mark toggles off when it is already there in this color, and repaints when it is there in another.
       const kind = command.mark;
       const color = command.color;
       if (!ORDINARY_COLORS.includes(color)) return;
       next = editMeasure(game, (m) => {
-        const list = m[kind] ?? [];
+        const field = kind === 'fading' ? 'stained' : kind;
+        const list = m[field] ?? [];
         const here = list.find((point) => point.pos === command.pos);
         const rest = list.filter((point) => point.pos !== command.pos);
-        return { ...marked(m, kind), [kind]: here?.color === color ? rest : [...rest, { pos: command.pos, color }] };
+        const fading = kind === 'fading';
+        return { ...marked(m, kind), [field]: here?.color === color && !!here.fading === fading
+          ? rest : [...rest, { pos: command.pos, color, fading }] };
       });
     } else if (command.mark === 'alternating') {
       next = editMeasure(game, (m) => ({ ...marked(m, 'alternating'), alternating: toggle(m.alternating ?? [], command.pos) }));
     } else {
       const kind = command.mark as AfflictionKind;
-      const field = fieldOf[kind];
+      const point = POINT_MARKS.find(k => k === kind);
+      const field = point ?? fieldOf[kind];
       if (!field || !AFFLICTION_DEFS[kind]) return;
-      next = editMeasure(game, (m) => ({ ...marked(m, kind), [field]: toggle(m[field], command.pos) }));
+      next = editMeasure(game, (m) => ({ ...marked(m, kind), [field]: toggle(m[field] ?? [], command.pos) }));
     }
   } else if (command.kind === 'sever') {
     const [a, b] = [Math.min(command.a, command.b), Math.max(command.a, command.b)];
     // Either way round: a mark laid before connections were stored low id first is still found.
     const same = ([x, y]: readonly [number, number]) => (x === a && y === b) || (x === b && y === a);
     if (!geometry().connections.some(same)) return;
-    const field = command.mark === 'discord' ? 'discord' : 'severed';
-    const kind: AfflictionKind = command.mark === 'discord' ? 'discord' : 'severance';
+    const kind = command.mark;
+    const field = kind === 'severance' ? 'severed' : kind;
     next = editMeasure(game, (m) => {
       const list = m[field] ?? [];
       const has = list.some(same);
-      return { ...marked(m, kind), [field]: has ? list.filter((edge) => !same(edge)) : [...list, [a, b]] };
+      return { ...marked(m, kind), [field]: has ? list.filter((edge) => !same(edge)) : [...list, [command.a, command.b]] };
     });
   } else if (command.kind === 'step') {
     next = editMeasure(game, (m) => ({ ...m, steps: m.steps + 1 }));

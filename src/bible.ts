@@ -266,7 +266,7 @@ function omens(): string {
       }).join('');
     return `<h4 class="omen-tier">${OMEN_TIERS[tier]}s</h4><div class="omen-signs">${signs}</div>`;
   }).join('');
-  const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable'] as const;
+  const kinds = ['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable', 'vigil', 'offering', 'ash', 'capstone', 'undercroft', 'weir', 'ratchet', 'fading'] as const;
   const card = (body: string, name: string, note = '') => `<figure class="omen-card aff-card"><svg class="aff-plate" viewBox="40 40 20 20" aria-hidden="true">${body}</svg><figcaption><b>${name}</b>${note ? `<span>${note}</span>` : ''}</figcaption></figure>`;
   const marks = kinds.map((kind) => card(afflictionMark(kind, 50, 50, kind === 'fracture' ? { cracked: true } : {}), AFFLICTION_DEFS[kind].name)).join('')
     + card(`<path class="groove" d="M41 50 L59 50"/>${severanceMark(41, 50, 59, 50)}`, AFFLICTION_DEFS.severance.name);

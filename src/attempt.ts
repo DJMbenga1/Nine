@@ -304,9 +304,16 @@ function validMeasure(measure: MeasureChallenge, board: GameState['boardId']): b
     && measure.afflictions.every(id => Object.hasOwn(AFFLICTION_DEFS, id))
     && [measure.sealed, measure.dormant, measure.bound, measure.insulated, measure.fracture,
       measure.unstable, measure.alternating, measure.cracked, measure.vanished].every(list => list.every(point))
-    && [measure.discord, measure.severed].every(list => list.every(edge =>
+    && [measure.vigil, measure.ash, measure.wet, measure.offering, measure.capstone, measure.undercroft]
+      .every(list => list === undefined || (Array.isArray(list) && list.every(point)))
+    && (measure.pilgrims === undefined || (Array.isArray(measure.pilgrims) && measure.pilgrims.length <= 3
+      && measure.pilgrims.every(id => typeof id === 'string') && new Set(measure.pilgrims).size === measure.pilgrims.length))
+    && (measure.offered === undefined || typeof measure.offered === 'boolean')
+    && (measure.weir === undefined || (Array.isArray(measure.weir) && measure.weir.every(w =>
+      point(w.pos) && Number.isInteger(w.to) && !!geometry.mills[w.to])))
+    && [measure.discord, measure.severed, measure.ratchet ?? []].every(list => Array.isArray(list) && list.every(edge =>
       Array.isArray(edge) && edge.length === 2 && edge.every(point) && edge[0] !== edge[1]))
-    && [measure.stained, measure.locked].every(list => list.every(mark => point(mark.pos) && isOrdinaryColor(mark.color)))
+    && [measure.stained, measure.locked].every(list => list.every(mark => point(mark.pos) && isOrdinaryColor(mark.color) && (mark.fading === undefined || typeof mark.fading === 'boolean')))
     && measure.seals.every(seal => point(seal.pos) && Object.hasOwn(SEAL_DEFS, seal.kind))
     && (measure.figure === undefined || (Array.isArray(measure.figure) && measure.figure.length === 4
       && measure.figure.every(line => Number.isInteger(line) && !!geometry.mills[line])));

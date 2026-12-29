@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_IDS, boardOf, emptyBoard } from '../src/game/board';
 import {
-  AFFLICTION_KINDS,
+  AFFLICTION_KINDS, MARK_DEGREE,
   CHALLENGE_CONFIG,
   COLOR_KINDS,
   colorCapFor,
@@ -430,7 +430,7 @@ describe('board-aware generation', () => {
         for (const kind of afflictions) seen.add(kind);
         mixes.add([...afflictions].sort().join(','));
       }
-      expect([...seen].sort()).toEqual([...AFFLICTION_KINDS].sort());
+      expect([...seen].sort()).toEqual(AFFLICTION_KINDS.filter(kind => !MARK_DEGREE[kind]).sort());
       expect(mixes.size).toBeGreaterThan(30);
       expect(mixes).toContain('binding,dormant');
     }

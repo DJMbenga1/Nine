@@ -14,7 +14,7 @@ import { ENGRAVED } from './edition';
 import { egDevice } from './art/engraved/devices';
 import { omenSign, sealIcon, unknownSign } from './art/omens';
 import { kindIcon } from './omenview';
-import { OMEN_DEFS, OMEN_IDS, omenRule } from './omens';
+import { OMEN_DEFS, OMEN_IDS, degreeNote, omenRule } from './omens';
 import { OMEN_POOLS } from './game/omens';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, SEAL_KINDS, SEAL_DEFS } from './game/challenge';
 import { BOARD_IDS, boardOf } from './game/board';
@@ -347,7 +347,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
       entries: AFFLICTION_KINDS.filter((id) => id !== 'seal')
         .map((id) => ({
           name: AFFLICTION_DEFS[id].name,
-          rule: AFFLICTION_DEFS[id].effect,
+          rule: AFFLICTION_DEFS[id].effect + degreeNote(id),
           note: lore.AFFLICTION_FLAVOR[id],
           art: () => kindIcon(id, 'crimson', { color: id === 'locked' ? 'blue' : 'red' }),
         }))
@@ -357,7 +357,7 @@ export function catalog(met: readonly string[], open?: Opened): Record<string, C
       name: 'Seals',
       entries: SEAL_KINDS.map((id) => ({
         name: SEAL_DEFS[id].name,
-        rule: SEAL_DEFS[id].condition,
+        rule: SEAL_DEFS[id].condition + degreeNote(id),
         mark: 'Opens for this Measure',
         art: () => sealIcon(id),
       })).sort(order),

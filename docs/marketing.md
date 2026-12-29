@@ -57,7 +57,7 @@ The long description, for a store page or a press kit:
 - **Nine Measures to an Attempt**, with a Lesser, a Greater and a Final Omen on the Third, the Sixth and the Ninth, and Beyond the Ninth for anyone who wants to go on.
 - **Six boards and six devices**, chosen together at the start of every Attempt.
 - **A deep engine to build**: 255 relics, 14 natures, 13 inscriptions, 13 engravings and 9 formations to study and master.
-- **A board that resists**: 29 Omens and 12 kinds of Affliction, each with its rule in plain words.
+- **A board that resists**: 29 Omens and 20 kinds of Affliction, each with its rule in plain words.
 - **Engraved, and a little odd.** Each of the 29 Omens has a plate of its own, tipped into its page, and each of the 255 relics is drawn as the object it is, with one thing about it that nobody mentions.
 - **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
@@ -83,7 +83,7 @@ The long description, for a store page or a press kit:
 | Developer | [Studio name] |
 | Press contact | [press email] |
 
-**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 255 relics (64 common, 93 uncommon, 73 rare, 25 legendary), 14 natures, 13 inscriptions, 13 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 12 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
+**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 255 relics (64 common, 93 uncommon, 73 rare, 25 legendary), 14 natures, 13 inscriptions, 13 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 20 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
 
 ## Social posts
 

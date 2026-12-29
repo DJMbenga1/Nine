@@ -91,10 +91,15 @@ describe('the Degrees', () => {
     }
   });
 
-  it('only changes the scheduled Affliction rolls in IV and V at II', () => {
+  it('changes the chance of three kinds only in IV and V at II, while expanding the pool', () => {
     const before = createRun(1, { degree: 1 });
     const after = { ...before, degree: 2 };
-    for (const r of [2, 7, 8]) expect(challengeFor(after, r)).toEqual(challengeFor(before, r));
+    for (const r of [2, 7, 8]) {
+      const base = challengeFor(before, r);
+      const expanded = challengeFor(after, r);
+      expect(expanded.report.budget).toBe(base.report.budget);
+      expect(expanded.afflictions).toHaveLength(base.afflictions.length);
+    }
     for (const r of [4, 5]) {
       const triples = (degree: number) => Array.from({ length: 100 }, (_, seed) =>
         challengeFor({ ...before, degree, seed }, r)).filter(m => m.afflictions.length === 3).length;

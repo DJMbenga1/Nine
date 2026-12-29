@@ -11,8 +11,8 @@ import { sealMark } from '../src/art/afflictions';
 import { seatArt } from '../src/art/face';
 import { stoneSvg } from '../src/art/stones';
 import { kindIcon } from '../src/omenview';
-import { SEAL_KINDS } from '../src/game/challenge';
-import type { AfflictionKind, Color, OrdinaryColor, SealKind, StoneType } from '../src/game/types';
+import { AFFLICTION_DEFS, AFFLICTION_KINDS, MARK_DEGREE, SEAL_KINDS } from '../src/game/challenge';
+import type { Color, OrdinaryColor, SealKind, StoneType } from '../src/game/types';
 
 const params = new URLSearchParams(location.search);
 const unit = Number(params.get('u') ?? 6.6);
@@ -40,6 +40,10 @@ const marks: Mark[] = [
   ...[0, 1, 2].map((steps) => ({ name: `Alternation ${steps}`, draw: () => afflictionMark('alternating', 50, 50, { steps }, 12) })),
   { name: 'Severance', link: true, draw: () => severanceMark(40, 50, 60, 50, 13) },
   { name: 'Discord', link: true, draw: () => discordMark(40, 50, 60, 50, 14) },
+  ...AFFLICTION_KINDS.filter(k => MARK_DEGREE[k]).map(kind => ({
+    name: AFFLICTION_DEFS[kind].name, link: kind === 'ratchet', draw: () => afflictionMark(kind, 50, 50),
+  })),
+  { name: 'Wet Ash (closed)', draw: () => afflictionMark('ash', 50, 50, { closed: true }) },
   ...SEAL_KINDS.map((kind: SealKind) => ({ name: `${kind} Seal`, draw: () => sealMark(kind, 50, 50, false, 15, sealShape(kind)) })),
   ...SEAL_KINDS.map((kind: SealKind) => ({ name: `${kind} (opened)`, draw: () => sealMark(kind, 50, 50, true, 16, sealShape(kind)) })),
 ];
@@ -55,7 +59,7 @@ function cell(mark: Mark, size: number, withStone: boolean, span = 20): string {
   return `<svg width="${size}" height="${size}" viewBox="${box} ${box} ${span} ${span}" style="background:#e3d3ae;display:block">${groove}<g>${seats}</g>${piece}<g class="challenge-layer">${mark.draw()}</g></svg>`;
 }
 
-const legend: string[] = (['sealed', 'dormant', 'binding', 'insulated', 'fracture', 'unstable', 'stained', 'locked', 'alternating', 'severance', 'discord', 'seal'] as AfflictionKind[]).map((kind) => `<span style="display:inline-block;width:30px;height:30px;background:#e8dbbd;margin:2px">${kindIcon(kind, 'royal', { color: 'blue' })}</span>`);
+const legend: string[] = AFFLICTION_KINDS.map((kind) => `<span style="display:inline-block;width:30px;height:30px;background:#e8dbbd;margin:2px">${kindIcon(kind, 'royal', { color: 'blue' })}</span>`);
 
 main.innerHTML = `<div>legend 30px</div><div style="grid-column:span 5">${legend.join('')}</div>`
   + marks.map((mark) => `<div style="font-size:14px">${mark.name}</div>`

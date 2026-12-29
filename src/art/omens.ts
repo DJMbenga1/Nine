@@ -234,7 +234,7 @@ export function unknownSign(className = 'omen-sign unknown'): string {
 
 /* ───────────── marks laid on the board ───────────── */
 
-/** The eight Seals: each a distinct outline, so they read without color. */
+/** The Seals: each a distinct outline, so they read without color. */
 const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   crimson: (r) => roughPoly(polygon(0, 0, 4.2, 3, -90), r, 0.1),
   azure: (r) => roughPoly(polygon(0, 0, 4, 4, 45), r, 0.1),
@@ -243,6 +243,8 @@ const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   royal: () => 'M-4 2.6 L-4 -1 L-2 1 L0 -3 L2 1 L4 -1 L4 2.6 Z',
   ancient: (r) => `${roughArc(0, 0, 3.6, 20, 340, r, 0.08)}M3.4 -1.2 L4.6 0.6 L2.4 0.8`,
   celestial: () => 'M0 -4.4 L1.1 -1.1 L4.4 0 L1.1 1.1 L0 4.4 L-1.1 1.1 L-4.4 0 L-1.1 -1.1 Z',
+  pilgrim: () => 'M-4 3L-2-2L0 1L2-3L4 3 M-1 3H1',
+  sacrificial: () => 'M0-4C0-1-3-1-3 1A3 3 0 0 0 3 1C3-1 1-1 0-4Z M0 3V1',
   resonant: (r) => `${roughCircle(0, 0, 1.3, r, 0.05, 6)}${roughArc(0, 0, 3, 210, 330, r, 0.05)}${roughArc(0, 0, 3, 30, 150, r, 0.05)}${roughArc(0, 0, 4.6, 220, 320, r, 0.05)}${roughArc(0, 0, 4.6, 40, 140, r, 0.05)}`,
 };
 
@@ -376,6 +378,9 @@ export function discordMark(ax: number, ay: number, bx: number, by: number, seed
 }
 
 export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; occupied?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
+  if (kind === 'fading') return stainedMark(state.color ?? 'red', x, y, seed) + Drawn.fittingMark(kind, x, y);
+  if (kind === 'vigil' || kind === 'offering' || kind === 'capstone' || kind === 'undercroft'
+      || kind === 'weir' || kind === 'ratchet' || kind === 'ash') return Drawn.fittingMark(kind, x, y, 0, state.closed);
   if (LOOK_NEW) return drawnMark(kind, x, y, state, seed);
   if (kind === 'stained') return stainedMark(state.color ?? 'red', x, y, seed);
   if (kind === 'locked') return lockMark(state.color ?? 'green', x, y, seed);

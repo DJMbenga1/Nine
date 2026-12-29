@@ -591,3 +591,23 @@ export function sealMark(kind: SealKind, x: number, y: number, open: boolean, se
     + `<g transform="translate(${n2(x)} ${n2(y)}) scale(0.56)">${S(glyph, INK.bone, 0.85)}</g>`;
   return `<g class="aff seal ${kind}">${markup}${rim}${sign}</g>`;
 }
+
+/** Small lead fittings around the stone. The raised edge keeps the silhouette
+ * legible both on bare board and over the lines of a standing mill. */
+const fittings = {
+  vigil: 'M-4.8 0Q0-7.4 4.8 0Q0 7.4-4.8 0Z M0-4.4V-5.7 M-3.2-3.4L-4-4.5 M3.2-3.4L4-4.5',
+  offering: 'M-4-1Q0 5 4-1Z M0 2V4 M-2.6 4H2.6 M0-4.2L1.1-3L0-1.8L-1.1-3Z',
+  ash: 'M-4.5 2Q-3 1-1 2T2 2T4.5 2 M-4 3.7Q-3 2.7-1 3.7T2 3.7T4 3.7 M-3-2L-2-3 M0-3V-4 M3-2L4-3',
+  capstone: 'M-4 2V-1Q-4-2.8-2-3 M4 2V-1Q4-2.8 2-3 M-1.8-4.8H1.8L1-2.4H-1Z M-5 2H-3 M3 2H5',
+  undercroft: 'M-4 2V-1A4 4 0 0 1 4-1V2 M-3 2H-1V3.4H1V4.8H3',
+  weir: 'M-3 2.4Q-5 0-3-2.4 M-2.5-3.1Q0-4.5 2-3 M-2.5 3.1Q0 4.5 2 3 M2.8 0H5.7 M4-1.7L5.7 0L4 1.7',
+  ratchet: 'M-2.6-1.7L-.5 0L-2.6 1.7 M0-1.7L2.1 0L0 1.7',
+  fading: 'M-3.8-4.6Q0-7.4 4-4.5L4.8-3.6 M2.4-3.5L4.8-3.6L4.7-6',
+};
+
+export function fittingMark(kind: keyof typeof fittings, x: number, y: number, angle = 0, closed = false): string {
+  const d = fittings[kind];
+  const wax = closed || kind === 'offering' ? FS(circle(0, 0, 3.5), INK.ash, INK.lacquer, 0.35) : '';
+  const drying = closed ? S('M-2 -2L2 2M2 -2L-2 2', INK.bone, 0.52) : '';
+  return `<g class="aff ${kind}" transform="translate(${n2(x)} ${n2(y)}) rotate(${n2(angle)})" stroke-linejoin="round" stroke-linecap="round">${wax}${S(d, INK.lacquer, 1.24)}${S(d, INK.ash, 0.88)}${S(d, INK.bone, 0.24, ' transform="translate(0 -.18)"')}${drying}</g>`;
+}

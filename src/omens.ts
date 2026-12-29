@@ -1,4 +1,4 @@
-import { AFFLICTION_DEFS, SEAL_DEFS, instability, isSevered, suppressionFor } from './game/challenge';
+import { AFFLICTION_DEFS, SEAL_DEFS, MARK_DEGREE, POINT_MARKS, instability, suppressionFor } from './game/challenge';
 import { alternationColor, effectiveColor, stainAt, wildAt, type EntryContext } from './game/color';
 import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_TYPES, copies, enhancementsOf, stackName } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
@@ -332,6 +332,11 @@ export function masteryNote(measure: MeasureChallenge | null | undefined, level:
   return null;
 }
 
+export function degreeNote(kind: keyof typeof MARK_DEGREE): string {
+  const degree = MARK_DEGREE[kind];
+  return degree ? ` From Degree ${roman(degree)}.` : '';
+}
+
 /** What one Affliction kind does, with its name. */
 export function afflictionRule(kind: AfflictionKind): { name: string; effect: string } {
   return AFFLICTION_DEFS[kind];
@@ -382,7 +387,17 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
       : `Open now. It seals ${turn}.`;
     add('unstable', now);
   }
-  const cut = neighbors.filter((to) => isSevered(measure, pos, to));
+  for (const kind of POINT_MARKS) {
+    if (!measure[kind]?.includes(pos)) continue;
+    if (kind === 'offering' && measure.offered) notes.push({ name: AFFLICTION_DEFS[kind].name, text: 'Opened by a discard.' });
+    else add(kind, kind === 'ash' && measure.wet?.includes(pos) ? 'Closed now.' : '');
+  }
+  const weir = measure.weir?.find(w => w.pos === pos);
+  if (weir) add('weir', `Toward line ${roman(weir.to + 1)}.`);
+  for (const [a, b] of measure.ratchet ?? []) {
+    if (a === pos || b === pos) add('ratchet', `From ${roman(a + 1)} to ${roman(b + 1)}.`);
+  }
+  const cut = neighbors.filter(to => measure.severed.some(([a,b]) => a === pos && b === to || b === pos && a === to));
   if (cut.length) notes.push({ name: 'Severance', text: `${AFFLICTION_DEFS.severance.effect} (${cut.length === 1 ? 'one groove here' : `${cut.length} grooves here`})` });
   const rules = suppressionFor(measure);
   notes.push(...colorNotes(measure, pos, {
@@ -413,7 +428,7 @@ export function colorRule(kind: 'stained' | 'locked', color: OrdinaryColor): str
 export function colorMarksLine(measure: MeasureChallenge | null | undefined, label: (pos: number) => string): string {
   if (!measure) return '';
   const parts: string[] = [];
-  for (const [kind, points] of [['stained', measure.stained ?? []], ['locked', measure.locked ?? []]] as const) {
+  for (const [kind, points] of [['stained', (measure.stained ?? []).filter(p => !p.fading)], ['fading', (measure.stained ?? []).filter(p => p.fading)], ['locked', measure.locked ?? []]] as const) {
     for (const color of ['red', 'blue', 'green'] as const) {
       const here = points.filter((point) => point.color === color).map((point) => label(point.pos));
       if (here.length) parts.push(`${AFFLICTION_DEFS[kind].name}, ${color} at ${here.join(', ')}`);
@@ -458,7 +473,8 @@ function colorNotes(measure: MeasureChallenge, pos: number, context: EntryContex
     // Wild as scoring reads it: by nature, a Tourmaline inscription, the Prismatic engraving or a grant for now.
     else if (stone && wildAt(stone, pos, context)) now = ` The ${stone.color} stone here is tinted ${glass} and stays wild.`;
     else if (stone) now = ` The ${stone.color} stone here counts as ${glass} while it stands here.`;
-    notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });
+    if (stain.some(p => p.pos === pos && p.fading)) notes.push({ name: 'Fading Glass', text: `Now ${glass}. ${AFFLICTION_DEFS.fading.effect}${now}` });
+    else notes.push({ name: 'Stained Glass', text: `${colorRule('stained', glass)}${now}` });
   }
   const lock = (measure.locked ?? []).find((point) => point.pos === pos);
   if (lock) notes.push({ name: 'Color Lock', text: colorRule('locked', lock.color) });
@@ -511,7 +527,11 @@ export function challengeSummary(measure: MeasureChallenge, ctx: RuleContext | n
       });
     }
     counted('unstable', measure.unstable.length);
-    counted('stained', measure.stained?.length ?? 0);
+    for (const kind of POINT_MARKS) counted(kind, measure[kind]?.length ?? 0);
+    counted('weir', measure.weir?.length ?? 0);
+    counted('ratchet', measure.ratchet?.length ?? 0);
+    counted('stained', measure.stained?.filter(p => !p.fading).length ?? 0);
+    counted('fading', measure.stained?.filter(p => p.fading).length ?? 0);
     counted('locked', measure.locked?.length ?? 0);
     counted('discord', measure.discord?.length ?? 0);
     counted('alternating', measure.alternating?.length ?? 0);

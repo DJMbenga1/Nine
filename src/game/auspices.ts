@@ -73,6 +73,7 @@ export function drawAuspices(input: AuspiceInput): Auspice[] {
   // not locked to a color the line refuses.
   const slideIn = (pos: number) => geometry.millsAt[pos].some(id => openLines[id] && (geometry.neighbors[pos] ?? []).some(n =>
     !geometry.mills[id].includes(n) && !closed.has(n) && !bound.has(n) && !severed.has(edge(pos, n))
+    && !measure?.ratchet?.some(([a, b]) => a === pos && b === n)
     && ORDINARY_COLORS.some(color => accepts(id, color) && !measure?.locked?.some(lock => lock.pos === n && lock.color !== color))));
   const quiet = (pos: number) => !affected.has(pos) && !closed.has(pos) && !occupied.has(pos);
   const plain = (pos: number) => (input.engravings[pos]?.length ?? 0) === 0;

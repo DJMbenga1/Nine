@@ -3,6 +3,11 @@ import { RING_DIRECTION, activeBoard, areAdjacent, boardOf, canHostEngraving, ca
 import { matchesHandColor, entryBlock, wildAtPoint, type EntryBlock, type EntryContext } from './color';
 import {
   CHALLENGE_CONFIG,
+  AFFLICTION_DEFS,
+  POINT_MARKS,
+  MARK_DEGREE,
+  canSacrifice,
+  wetAsh,
   closedPoints,
   inactivePoints,
   isBound,
@@ -371,7 +376,7 @@ export function turnedFor(state: GameState, stone: Stone, pos: number): GameStat
   return {
     ...state,
     turns,
-    ...(measure ? { challenge: { ...state.challenge, measure: { ...measure, severed: carry(measure.severed), discord: carry(measure.discord) } } } : {}),
+    ...(measure ? { challenge: { ...state.challenge, measure: { ...measure, severed: carry(measure.severed), discord: carry(measure.discord), ratchet: carry(measure.ratchet) } } } : {}),
   };
 }
 
@@ -418,7 +423,7 @@ function inkOn(state: GameState, board: readonly (Stone | null)[]): { pos: numbe
     id: `ink-${mark.pos}`, type: 'ordinary', color: mark.color, baseValue: BASE_VALUE,
     spectral: true, reflection: true, ink: true,
   };
-  return entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
+  return spatialBlock(state, mark.pos, stone, false, board) || entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
 }
 
 /** An action as the scorer reads it, with the Scribe's ink on the board. Only the Measure's own actions are answered. */
@@ -427,6 +432,9 @@ function inked(state: GameState, query: ScoreQuery): ScoreQuery {
   if (!drawn) return query;
   const board = query.board.slice();
   board[drawn.pos] = drawn.stone;
+  if (measureOf(state)?.vigil?.includes(drawn.pos) && query.challenge) {
+    return { ...query, board, challenge: { ...query.challenge, vigil: [...(query.challenge.vigil ?? []), drawn.pos] } };
+  }
   return { ...query, board };
 }
 
@@ -483,6 +491,7 @@ export function closedNow(state: GameState): Set<number> {
 function challengeSource(state: GameState) {
   return {
     degree: state.degree,
+    stones: (state.degree ?? 0) >= MARK_DEGREE.sacrificial! ? allStones(state) : undefined,
     seed: state.seed,
     boardId: state.boardId,
     enabled: state.challenge.enabled,
@@ -574,8 +583,25 @@ function springBlocked(state: GameState, stone: Stone, pos: number) {
   return state.memory.springBlocks?.some(block => block.id === stone.id && block.pos === pos);
 }
 
+type SpatialBlock = { kind: 'capstone' | 'undercroft'; text: string };
+
+/** Read the destination board, including the vacated origin and any swapped stone.
+ * A standing mill is enough even if an Omen prevents it from paying. */
+function spatialBlock(state: GameState, to: number, stone: Stone, sliding: boolean,
+  board: readonly (Stone | null)[] = state.board): SpatialBlock | null {
+  const measure = measureOf(state);
+  if (!sliding && measure?.undercroft?.includes(to)) return { kind: 'undercroft', text: AFFLICTION_DEFS.undercroft.effect };
+  if (!measure?.capstone?.includes(to)) return null;
+  const landed = board.slice();
+  landed[to] = stone;
+  const settled = sliding ? state : turnedFor(state, stone, to);
+  const lines = playGeometry(settled).millsAt[to];
+  if (standing(settled, landed).some(id => lines.includes(id) && !state.completedMills.includes(id))) return null;
+  return { kind: 'capstone', text: AFFLICTION_DEFS.capstone.effect };
+}
+
 /** Why the stone in hand may not be placed at `pos`, or null. */
-export function placeBlock(state: GameState, handIndex: number, pos: number): EntryBlock | { kind: 'spring' | 'lesson'; text: string } | null {
+export function placeBlock(state: GameState, handIndex: number, pos: number): EntryBlock | SpatialBlock | { kind: 'spring' | 'lesson'; text: string } | null {
   const stone = state.hand[handIndex];
   if (!stone) return null;
   if (state.depths?.id === 'chess' && !dark(state.depths,pos)) return { kind:'spring', text:'Place on a dark point.' };
@@ -587,20 +613,22 @@ export function placeBlock(state: GameState, handIndex: number, pos: number): En
       ? 'Place your Growth stone on a ring first.' : 'Follow the lesson and place blue stones on the rings.' };
   }
   if (springBlocked(state, stone, pos)) return { kind: 'spring', text: 'The Spring · take another action before returning here.' };
-  return entryBlock(entryContext(state), arrival(state, stone, pos), pos);
+  return spatialBlock(state, pos, stone, false) ?? entryBlock(entryContext(state), arrival(state, stone, pos), pos);
 }
 
 /** Why the stone at `from` may not move to `to` by the color rules, or null. */
-export function moveEntryBlock(state: GameState, from: number, to: number): EntryBlock | null {
+export function moveEntryBlock(state: GameState, from: number, to: number): EntryBlock | SpatialBlock | null {
   const stone = state.board[from];
   if (!stone) return null;
   const other = state.board[to];
-  if (!other && !activeNature(state, from, 'phantom')) return entryBlock(entryContext(state), arrival(state, stone, to), to, from);
+  if (!other && !measureOf(state)?.capstone?.includes(to) && !activeNature(state, from, 'phantom')) return entryBlock(entryContext(state), arrival(state, stone, to), to, from);
   // Discord must see both occupants after the move, including a new ghost. A ghost enters nothing:
   // only the stone a Trickster swaps back must be allowed onto the point it returns to.
   const board = arrivals(state, movedBoard(state, from, to));
   const ctx = entryContext(state, board);
-  return entryBlock(ctx, board[to]!, to) ?? (other ? entryBlock(ctx, board[from]!, from) : null);
+  return spatialBlock(state, to, board[to]!, true, board)
+    ?? (other ? spatialBlock(state, from, board[from]!, true, board) : null)
+    ?? entryBlock(ctx, board[to]!, to) ?? (other ? entryBlock(ctx, board[from]!, from) : null);
 }
 
 /** Whether the practitioner has any legal action at all. A board with none falls quiet. */
@@ -669,7 +697,8 @@ export function placementTargets(state: GameState, handIndex?: number): number[]
   for (let i = 0; i < state.board.length; i++) {
     if (state.depths && (mirrorBlocked(state,i) || (state.depths.id === 'chess' && !dark(state.depths,i)))) continue;
     if (state.board[i] || closed.has(i) || (marked && !marked.includes(i))) continue;
-    if (stone && ctx && (springBlocked(state, stone, i) || entryBlock(ctx, arrival(state, stone, i), i))) continue;
+    if (stone && ctx && (springBlocked(state, stone, i) || spatialBlock(state, i, stone, false)
+        || entryBlock(ctx, arrival(state, stone, i), i))) continue;
     open.push(i);
   }
   return open;
@@ -1447,7 +1476,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
   next.memory = bumpTenure(state, { ...next.memory, actionNumber: (state.memory.actionNumber ?? 0) + 1 }, state.board, null);
   const measure = measureOf(state);
   if (measure) {
-    const settled = settleMeasure(measure, playGeometry(state), next.board, null);
+    const settled = settleMeasure(measure, playGeometry(state), next.board, null, true, { before: state.board, landed: state.board, discard: true });
     next.challenge = { ...state.challenge, measure: settled.challenge };
     if (closureShifted(measure, settled.challenge, next.board)) next = { ...next, completedMills: standing(next, next.board) };
   }
@@ -1498,7 +1527,12 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
 
   // 12. Kept or lost, after every refund.
   next = spendRelicTriggers(next, [...outcomes.flatMap(item => item.relics), ...extraActions.map(b => b.relic), ...score.relics, ...relicGrowth.map(({ relic }) => relic)]);
-  const finished = conclude(afterDepthAction(state,fadeGhosts(state, next),score,true,false));
+  next = fadeGhosts(state, next);
+  if (measure?.ash?.length) {
+    const current = next.challenge.measure;
+    next = { ...next, challenge: { ...next.challenge, measure: wetAsh(current, next.board, state.board, state.board, true) } };
+  }
+  const finished = conclude(afterDepthAction(state, next, score, true, false));
   return {
     ok: true,
     state: finished.state,
@@ -2347,6 +2381,11 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   let prepared = state.challenge.upcoming?.round === state.round
     ? state.challenge.upcoming
     : challengeFor(state, state.round);
+  // If the last eligible stone was culled in the Workshop, release the
+  // promised point rather than replacing the preview with a different draw.
+  if (prepared.seals.some(s => s.kind === 'sacrificial') && !canSacrifice(allStones(state), suppressionFor(prepared))) {
+    prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'sacrificial' ? { ...s, open: true } : s) };
+  }
   if (!state.depths && state.due?.round === state.round) prepared = { ...prepared, bargain: state.due.kind };
   // A second deal of the same Measure (Last Rites or a restart) owes no second lesson.
   if (state.phase === 'shop' && state.relics.includes('next-pupil') && !openingRules(prepared).relics) {
@@ -2373,6 +2412,10 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
     ? kept.map(id => pool.find(s => s.id === id)!)
     : mixed.filter(stone => kept.includes(stone.id));
   const order = kept.length ? [...priority, ...mixed.filter(stone => !kept.includes(stone.id))] : mixed;
+  const rules = openingRules(prepared);
+  const { capacity, hold } = handLimits(state.relics, rules);
+  // A small bag can fit entirely in hand. There would be no legal discard.
+  if (prepared.offering?.length && order.length <= hold) prepared = { ...prepared, offered: true };
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,
@@ -2383,10 +2426,8 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
       : state.challenge.revealed,
     extraRelics: 0,
   };
-  const rules = openingRules(prepared);
   const relics = rules.relics ? [] : state.relics;
   const instrumentId = rules.instrument === 'closed' ? null : state.instrumentId;
-  const { capacity, hold } = handLimits(state.relics, rules);
   const dealt = state.round === 1 && !state.endless && BALANCE.openingRedraw
     ? redrawOpening(state.seed, order, kept, hold)
     : order;
@@ -2494,7 +2535,7 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   const board: (Stone | null)[] = emptyBoard(boardNow(state));
   option.positions.forEach((pos, index) => { board[pos] = present[index]; });
   const closed = closedPoints(prepared, board);
-  if (option.positions.some((pos) => closed.has(pos))) return null;
+  if (option.positions.some((pos) => closed.has(pos) || prepared.undercroft?.includes(pos))) return null;
   for (let index = 0; index < present.length; index++) {
     const pos = option.positions[index];
     const vacated = board.slice();
@@ -2640,7 +2681,7 @@ export function chalkTargets(state: GameState): number[] {
   if (!relicReady(state, 'chalk')) return [];
   const ctx = entryContext(state);
   const chalk = nextChalk(state);
-  return placementTargets(state).filter(pos => !entryBlock(ctx, chalk, pos));
+  return placementTargets(state).filter(pos => !spatialBlock(state, pos, chalk, false) && !entryBlock(ctx, chalk, pos));
 }
 
 export function drawChalk(state: GameState, pos: number): ActionResult {
@@ -2761,7 +2802,11 @@ function takeBack(state: GameState, pos: number, source: 'spring' | 'chalcedony'
   const broken = state.completedMills.filter((id) => !after.includes(id));
   if (broken.length && relicReady(state, 'the-unfinished-work')) memory.unfinished = broken;
   const snapshot = capture(state);
-  const finished = conclude({ ...state, board, hand: [...state.hand, stone], memory, completedMills: after });
+  const measure = measureOf(state);
+  const challenge = measure?.ash?.includes(pos)
+    ? { ...state.challenge, measure: wetAsh(measure, board, state.board, state.board, false) }
+    : state.challenge;
+  const finished = conclude({ ...state, challenge, board, hand: [...state.hand, stone], memory, completedMills: after });
   return {
     ok: true,
     ...finished,
@@ -2780,6 +2825,10 @@ export function keyTargets(state: GameState): KeyTarget[] {
   if (state.phase !== 'playing' || !relicReady(state, 'the-black-key')) return [];
   const measure = measureOf(state);
   if (!measure || omenMarked(measure)) return [];
+  return keyTargetsOf(measure);
+}
+
+function keyTargetsOf(measure: MeasureChallenge): KeyTarget[] {
   const targets: KeyTarget[] = [];
   const points = (affliction: KeyTarget['affliction'], list: readonly number[]) => {
     for (const pos of list) targets.push({ affliction, pos });
@@ -2791,7 +2840,10 @@ export function keyTargets(state: GameState): KeyTarget[] {
   points('insulated', measure.insulated);
   points('fracture', measure.fracture);
   points('unstable', measure.unstable);
-  points('stained', (measure.stained ?? []).map((point) => point.pos));
+  for (const kind of POINT_MARKS) if (kind !== 'offering' || !measure.offered) points(kind, measure[kind] ?? []);
+  points('weir', (measure.weir ?? []).map(w => w.pos));
+  for (const edge of measure.ratchet ?? []) targets.push({ affliction: 'ratchet', edge });
+  for (const mark of measure.stained ?? []) points(mark.fading ? 'fading' : 'stained', [mark.pos]);
   points('locked', (measure.locked ?? []).map((point) => point.pos));
   points('alternating', measure.alternating ?? []);
   for (const edge of measure.severed) targets.push({ affliction: 'severance', edge: [edge[0], edge[1]] });
@@ -2831,6 +2883,16 @@ export function unlockAffliction(state: GameState, target: KeyTarget): ActionRes
       next.cracked = measure.cracked.filter((p) => p !== pos);
       break;
     case 'unstable': next.unstable = measure.unstable.filter((p) => p !== pos); break;
+    case 'weir': next.weir = measure.weir?.filter(w => w.pos !== pos); break;
+    case 'ratchet': next.ratchet = edge(measure.ratchet ?? []); break;
+    case 'ash':
+      next.wet = measure.wet?.filter(p => p !== pos);
+      next.ash = measure.ash?.filter(p => p !== pos);
+      break;
+    case 'vigil': case 'offering': case 'capstone': case 'undercroft':
+      next[target.affliction] = measure[target.affliction]?.filter(p => p !== pos);
+      break;
+    case 'fading':
     case 'stained': next.stained = (measure.stained ?? []).filter((point) => point.pos !== pos); break;
     case 'locked': next.locked = (measure.locked ?? []).filter((point) => point.pos !== pos); break;
     case 'alternating': next.alternating = (measure.alternating ?? []).filter((p) => p !== pos); break;
@@ -2846,24 +2908,6 @@ export function unlockAffliction(state: GameState, target: KeyTarget): ActionRes
   return { ok: true, ...finished, score: emptyScore() };
 }
 
-function keyTargetsOf(measure: MeasureChallenge): KeyTarget[] {
-  const kinds: KeyTarget[] = [];
-  const any = (affliction: KeyTarget['affliction'], present: boolean) => { if (present) kinds.push({ affliction }); };
-  any('sealed', measure.sealed.length > 0);
-  any('seal', measure.seals.some((seal) => !seal.open));
-  any('dormant', measure.dormant.length > 0);
-  any('binding', measure.bound.length > 0);
-  any('insulated', measure.insulated.length > 0);
-  any('fracture', measure.fracture.length > 0);
-  any('unstable', measure.unstable.length > 0);
-  any('stained', (measure.stained ?? []).length > 0);
-  any('locked', (measure.locked ?? []).length > 0);
-  any('alternating', (measure.alternating ?? []).length > 0);
-  any('severance', measure.severed.length > 0);
-  any('discord', (measure.discord ?? []).length > 0);
-  return kinds;
-}
-
 /** Points where The Lodestone may set the stone in hand, trading it for the stone there. */
 export function exchangeTargets(state: GameState, handIndex: number): number[] {
   if (state.phase !== 'playing' || state.actions <= 0 || !relicReady(state, 'the-lodestone')) return [];
@@ -2873,7 +2917,7 @@ export function exchangeTargets(state: GameState, handIndex: number): number[] {
     if (!stone || stone.spectral || moveBlock(state, pos) || springBlocked(state, incoming, pos)) return [];
     const vacated = state.board.slice();
     vacated[pos] = null;
-    return entryBlock(entryContext(state, vacated), arrival(state, incoming, pos), pos) ? [] : [pos];
+    return spatialBlock(state, pos, incoming, false) || entryBlock(entryContext(state, vacated), arrival(state, incoming, pos), pos) ? [] : [pos];
   });
 }
 
@@ -2945,7 +2989,7 @@ function wheelPosition(state: GameState, turn: WheelTurn, planet = false) {
   for (const { to } of convoy) {
     const other = landed.slice();
     other[to] = null;
-    if (closed.has(to) || entryBlock(entryContext(state, other), landed[to]!, to)) return null;
+    if (closed.has(to) || spatialBlock(state, to, landed[to]!, true, landed) || entryBlock(entryContext(state, other), landed[to]!, to)) return null;
   }
   return { board, convoy };
 }
@@ -3001,6 +3045,7 @@ export function processionSteps(state: GameState): ProcessionStep[] {
         if (!straightRun(geometry, follow, lead, to)) continue;
         const board = arrivals(state, processionBoard(state, { lead, follow, to }));
         const without = (pos: number) => { const copy = board.slice(); copy[pos] = null; return entryContext(state, copy); };
+        if (spatialBlock(state, to, board[to]!, true, board) || spatialBlock(state, lead, board[lead]!, true, board)) continue;
         if (entryBlock(without(to), board[to]!, to) || entryBlock(without(lead), board[lead]!, lead)) continue;
         steps.push({ lead, follow, to });
       }
@@ -3164,7 +3209,7 @@ export function previewInvert(state: GameState): InversionPreview {
   const colors = moving.map((pos) => map[pos]).filter((to) => {
     const vacated = board.slice();
     vacated[to] = null;
-    return !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
+    return !!spatialBlock(state, to, board[to]!, false, board) || !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
   });
   if (colors.length) return refuse('color', colors);
   const query = offTheClock(scoreQuery(state, board, 'place', null, state.hand, null));
@@ -3733,7 +3778,11 @@ function commit(
   const measure = measureOf(next);
   if (measure) {
     // An event turns no clock: it is not one of the Measure's actions.
-    const settledMeasure = settleMeasure(measure, playGeometry(state), next.board, score, clock);
+    const slides = slid && measure.seals.some(s => s.kind === 'pilgrim' && !s.open)
+      ? state.board.flatMap((s, p) => s && !s.spectral && board[p]?.id !== s.id && board.some(t => t?.id === s.id) ? [s.id] : [])
+      : undefined;
+    const settledMeasure = settleMeasure(measure, playGeometry(state), next.board, score, clock,
+      { before: state.board, landed: board, slides });
     next = { ...next, challenge: { ...next.challenge, measure: settledMeasure.challenge } };
     if (settledMeasure.opened.length) opened = settledMeasure.opened;
     if (settledMeasure.vanished.length) vanished = settledMeasure.vanished;
@@ -4052,7 +4101,9 @@ function pullSources(state: GameState, to: number, magnetId: string, whirlpool =
     if (!stone || stone.spectral || stone.id === magnetId) return false;
     if (moveBlock(state, pos) || isSevered(measure, pos, to)) return false;
     // A pull leaves no ghost, so a Phantom is judged as it is pulled: by the point it enters alone.
-    return !entryBlock(entryContext(state), arrival(state, stone, to), to, pos);
+    const landed = state.board.slice();
+    landed[pos] = null;
+    return !spatialBlock(state, to, stone, true, landed) && !entryBlock(entryContext(state), arrival(state, stone, to), to, pos);
   }).sort((a, b) => a - b);
 }
 
@@ -4143,6 +4194,7 @@ function standing(state: GameState, board: readonly (Stone | null)[]): number[] 
  * when it is next formed; a line it closes stands no more.
  */
 function closureShifted(before: MeasureChallenge, after: MeasureChallenge, board: readonly (Stone | null)[]): boolean {
+  if (before.stained !== after.stained) return true;
   const was = closedPoints(before, board);
   const now = closedPoints(after, board);
   return was.size !== now.size || [...now].some((pos) => !was.has(pos));
@@ -4744,6 +4796,8 @@ function scoreQuery(
         suppression: suppressionFor(measure),
         dormant: measure.dormant,
         insulated: measure.insulated,
+        weir: measure.weir,
+        vigil: measure.vigil?.filter(p => natural[p] && natural[p]?.id !== state.board[p]?.id),
         stain: measure.stained ?? [],
         closed: [...closedPoints(measure, natural)],
         ...(rackNow(state).includes('the-ashen-coin') ? { marked: markedBy(measure) } : {}),
@@ -4784,13 +4838,15 @@ export function markedBy(measure: MeasureChallenge): { points: number[]; edges: 
     ...measure.dormant,
     ...measure.bound,
     ...measure.insulated,
+    ...POINT_MARKS.flatMap(kind => kind === 'offering' && measure.offered ? [] : measure[kind] ?? []),
+    ...(measure.weir ?? []).map(w => w.pos),
     ...measure.fracture,
     ...measure.unstable,
     ...(measure.stained ?? []).map((point) => point.pos),
     ...(measure.locked ?? []).map((point) => point.pos),
     ...(measure.alternating ?? []),
   ]);
-  return { points: [...points].sort((a, b) => a - b), edges: [...measure.severed, ...(measure.discord ?? [])] };
+  return { points: [...points].sort((a, b) => a - b), edges: [...measure.severed, ...(measure.discord ?? []), ...(measure.ratchet ?? [])] };
 }
 
 /** The Measure's base actions, with Flamel's Hourglass and the Automaton. Omens and The Piece of Eight are added by beginRound. */
