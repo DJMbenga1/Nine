@@ -912,6 +912,7 @@ export function availableRelic(id: RelicId): boolean {
 
 // A switch or a single choice cannot fire twice. Don't sell a second copy with no benefit.
 export const uniqueRelics = new Set<RelicId>([
+  'camera-obscura', 'still-point', 'green-lion', 'ariadnes-spool', 'promissory-note', 'brass-hinge', 'millwrights-axle', 'eurydices-farewell',
   'last-tessera', 'trestle', 'divining-rod', 'picos-chameleon', 'tide-clock',
   'the-masons-oath', 'the-first-stone',
   'borrowed-minute', 'third-wick', 'unfinished-sum', 'cold-ember', 'brass-punch', 'next-pupil',

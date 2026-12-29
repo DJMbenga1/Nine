@@ -6435,3 +6435,7 @@ button.investment-stone:disabled { opacity: .55; }
 }
 .update-notice span { display: block; margin-bottom: 10px; }
 .update-notice button + button { margin-left: 10px; }
+
+.spool-choice .spool-object svg { width: 94px; height: 94px; }
+.spool-choice footer button small { display: block; margin-top: 4px; font: 16px/1.1 var(--text); overflow-wrap: anywhere; }
+.malachite-choice.spool-choice footer { grid-template-columns: repeat(2, minmax(0,1fr)); }

@@ -43,6 +43,19 @@ export const RECEIPT_RELICS: readonly RelicId[] = [
 ];
 export const HIDDEN_RELICS: readonly RelicId[] = [...HIS_RELICS, ...RECEIPT_RELICS];
 
+export const LION_RELICS = [
+  'brass-hinge',
+  'millwrights-axle',
+  'ariadnes-spool',
+  'camera-obscura',
+  'promissory-note',
+  'green-lion',
+  'eurydices-farewell',
+  'croesus-stater',
+  'still-point',
+] as const satisfies readonly RelicId[];
+export type LionId = typeof LION_RELICS[number];
+
 export const VIRTUE_RELICS = [
   'carpenters-square',
   'last-tessera',
@@ -1701,6 +1714,42 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'ovids-metamorphoses': {
     id: 'ovids-metamorphoses', name: 'Ovid’s Metamorphoses', rarity: 'rare', natureGift: 'chimera',
     effect: 'Each different nature your Chimeras have scored as this Attempt adds +25 points to every later mill and replay. Earlier Measures count too. When you gain this relic, choose a plain Stone to become a Chimera.',
+  },
+  'brass-hinge': {
+    id: 'brass-hinge', name: 'The Brass Hinge', rarity: 'common',
+    effect: 'Gain 1 action when you score a Linked Mill through a new shared point. Twice a Measure.',
+  },
+  'millwrights-axle': {
+    id: 'millwrights-axle', name: 'The Millwright’s Axle', rarity: 'uncommon',
+    effect: 'The shared stone of your first Linked Mill each Measure becomes the axle. Until it moves or leaves, each mill and replay in its connected group gains three times its base value.',
+  },
+  'ariadnes-spool': {
+    id: 'ariadnes-spool', name: 'Ariadne’s Spool', rarity: 'legendary',
+    effect: 'Once a Measure, after scoring a Linked Mill, you may replay its entire connected group. Replay each mill twice if the group has at least 4 mills.',
+  },
+  'camera-obscura': {
+    id: 'camera-obscura', name: 'The Camera Obscura', rarity: 'uncommon',
+    effect: 'Once a Measure, place a stone from your bag for free on the line opposite a standing mill of the same ordinary color.',
+  },
+  'promissory-note': {
+    id: 'promissory-note', name: 'The Promissory Note', rarity: 'uncommon', natureGift: 'malachite',
+    effect: 'Invest in a Malachite, then score it on a later action in the same Measure to earn $5 and gain 1 action. Once a Measure. When you gain this relic, choose a plain Stone to become Malachite.',
+  },
+  'green-lion': {
+    id: 'green-lion', name: 'The Green Lion', rarity: 'rare', natureGift: 'malachite',
+    effect: 'Investing in a Malachite permanently triples its base value instead of doubling it. When you gain this relic, choose a plain Stone to become Malachite.',
+  },
+  'eurydices-farewell': {
+    id: 'eurydices-farewell', name: 'Eurydice’s Farewell', rarity: 'rare', natureGift: 'phantom',
+    effect: 'Just before a Phantom’s ghost fades, replay each standing mill through it once. When you gain this relic, choose a plain Stone to become a Phantom.',
+  },
+  'croesus-stater': {
+    id: 'croesus-stater', name: 'Croesus’ Stater', rarity: 'rare', natureGift: 'gold',
+    effect: 'Gold scores +10 points per $1 in your purse at the start of the action, up to +200. Spend nothing. When you gain this relic, choose a plain Stone to become Gold.',
+  },
+  'still-point': {
+    id: 'still-point', name: 'The Still Point', rarity: 'rare', natureGift: 'eternal',
+    effect: 'Once a Measure, replace a movable stone in a standing mill with an Eternal from hand or bag for free. It takes that color for the Measure. Return the other stone to hand. The swap scores nothing. When you gain this relic, choose a plain Stone to become an Eternal.',
   },
 };
 

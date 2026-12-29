@@ -1,6 +1,7 @@
 import { virtueKeys, virtueMenu, type VirtueMode } from './relictray';
 import { boardPlate, seatMark } from './art/depthBoards';
 import { omenSeal } from './art/omen-night';
+import { offerSpool } from './spool';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { relicMedallion, stoneSvg } from './art';
@@ -8,7 +9,7 @@ import { FINDS } from './game/unlocks';
 import { featWords } from './game/feats';
 import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
-import { VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
+import { LION_RELICS, type LionId, VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
@@ -339,8 +340,9 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       if (step.investment) chooseInvestment(step.investment,step,commit);
       else commit(step);
     };
-    if (result.pyre) chooseOffering(g,result,invest);
-    else invest(result);
+    const replay = (step:ActionResult) => offerSpool(step, invest);
+    if (result.pyre) chooseOffering(g,result,replay);
+    else replay(result);
   }
   function commit(result:ActionResult) {
     const discoveryId=discovery(g,result);
@@ -452,6 +454,7 @@ export function previewIndex() {
   }).join('');
   open(`<section class="dp-index"><small>Ninefold · Private playtest</small><h2>The Deeper Measures</h2>
     <p>Propositions begin at Degree I. The Deeper Measures open at Degree V. These trials keep their own save in this tab.</p>
+    <a class="try-press" href="?showcase=lion">The Green Lion · Nine new relics</a>
     <a class="try-press" href="?showcase=virtues">The Hidden Virtues · Nine new relics</a>
     <a class="try-press" href="?showcase=stonework">The Mason’s Tools · Five relics</a>
     <a class="try-press" href="?showcase=relics">The Deeper Measures · All 21 relics</a>
@@ -494,7 +497,16 @@ function stoneworkIndex() {
   </section>`, 'sw-gallery', true);
 }
 
-const trialHints:Record<VirtueId,string> = {
+const trialHints:Record<VirtueId | LionId,string> = {
+  'brass-hinge':'Complete the right edge, then the right spoke. Each new junction refunds an action.',
+  'millwrights-axle':'Finish the right edge. Its top corner is a Pearl worth 40. Then finish the right spoke.',
+  'ariadnes-spool':'Finish the right spoke for three mills. Save the spool and finish the top spoke for eight replays.',
+  'camera-obscura':'Choose the Camera and a red stone from the bag. Fill the gap on the bottom edge for free.',
+  'promissory-note':'Place Malachite at top right. Invest, then complete the right edge to recoup $5 and an action.',
+  'green-lion':'Place the green-banded Malachite at top right. Invest $5 to turn 40 into 120, then finish the right edge.',
+  'eurydices-farewell':'Slide the top Phantom inward one step. Place red at the top of the inner ring to replay both mills.',
+  'croesus-stater':'Place Gold at top right. The Eternal beside it makes the Gold score again.',
+  'still-point':'Use The Still Point to put the blue Eternal in the top right corner, then complete the right edge.',
   'carpenters-square':'Finish the red side at top right. Place again on that ring for free.',
   'last-tessera':'Choose the Tessera, then a blue stone for the last gap.',
   trestle:'Choose the Trestle and a red stone for the middle of the left spoke.',
@@ -506,11 +518,11 @@ const trialHints:Record<VirtueId,string> = {
   'ovids-metamorphoses':'Three natures already scored. Complete the two sides with different Chimeras.',
 };
 
-function virtueIndex() {
-  const cards = VIRTUE_RELICS.map(id => {
+function virtueIndex(lion = false) {
+  const cards = (lion ? LION_RELICS : VIRTUE_RELICS).map(id => {
     const { name, rarity, effect } = RELIC_DEFS[id];
     const { feat, n } = FINDS.find(find => find.kind === 'relics' && find.id === id)!;
-    const unlock = featWords(feat,n) + (feat === 'bridge' ? ' in one Attempt' : '');
+    const unlock = featWords(feat,n) + (['bridge','linked','reflection'].includes(feat) ? ' in one Attempt' : '');
     return `<a href="?showcase=${id}" title="${trialHints[id]}">
       <span class="sw-object">${relicMedallion(id)}</span>
       <div><small>${rarity}</small><strong>${name}</strong></div>
@@ -518,7 +530,7 @@ function virtueIndex() {
       <footer><b>Unlock by</b> ${unlock}.</footer></a>`;
   }).join('');
   open(`<section class="dp-index hv-index">
-    <small>Ninefold · Private playtest</small><h2 tabindex="-1" autofocus>The Hidden Virtues</h2>
+    <small>Ninefold · Private playtest</small><h2 tabindex="-1" autofocus>${lion ? 'The Green Lion' : 'The Hidden Virtues'}</h2>
     <nav>${cards}</nav>
     <p>Choose a relic to play a prepared Measure. Your regular save stays untouched.</p>
   </section>`, 'sw-gallery hv-gallery', true).setAttribute('aria-label','Nine playable relics');
@@ -570,7 +582,42 @@ function virtueTrial(id: VirtueId): GameState {
   return rules.setTarget(rules.setActions(g,24),99_999);
 }
 
+function lionTrial(id: LionId): GameState {
+  const g = rules.createRun(897, { keepsakes: false, challenges: false });
+  g.relics = [id];
+  g.pendingNatures = [];
+  g.auspices = [];
+  g.money = 20;
+  let serial = 0;
+  const stone = (intrinsic: Stone['intrinsic'] = 'stone', baseValue = 10): Stone => ({
+    id: 'trial-' + ++serial, color: 'red', type: 'ordinary', intrinsic, rarity: rarityOf(intrinsic), baseValue,
+  });
+  const points: Record<LionId, number[]> = {
+    'brass-hinge': [0,1,2,3,11], 'millwrights-axle': [0,1,2,3,11],
+    'ariadnes-spool': [0,1,2,3,4,11,9], 'camera-obscura': [0,1,2,4,6],
+    'promissory-note': [0,1,3], 'green-lion': [0,1,3], 'eurydices-farewell': [0,1,2],
+    'croesus-stater': [0,1], 'still-point': [0,1,2,3],
+  };
+  for (const pos of points[id]) g.board[pos] = stone();
+  g.hand = [stone(), stone(), stone(), stone()];
+  g.bag = [stone(), ...(['blue','green','blue','green'] as const).map(color => ({...stone(), color}))];
+  if (id === 'millwrights-axle') g.board[2] = stone('ruby', 40);
+  if (id === 'promissory-note' || id === 'green-lion') g.hand[0] = stone('malachite', 40);
+  if (id === 'eurydices-farewell') g.board[1] = stone('phantom');
+  if (id === 'croesus-stater') {
+    g.board[1] = stone('eternal');
+    g.hand[0] = stone('gold');
+  }
+  if (id === 'still-point') g.bag[0] = { ...stone('eternal'), color: 'blue' };
+  g.completedMills = rules.standingLineColors(g).map(l => l.millId);
+  g.scoredLines = g.completedMills.slice();
+  return rules.setTarget(rules.setActions(g, 16), 99_999);
+}
+
 export function previewGame(choice:string) {
+  if (choice === 'lion') { virtueIndex(true); return; }
+  const lion = LION_RELICS.find(id => id === choice);
+  if (lion) return lionTrial(lion);
   if (choice === 'virtues') { virtueIndex(); return; }
   const virtue = VIRTUE_RELICS.find(id => id === choice);
   if (virtue) return virtueTrial(virtue);
@@ -625,9 +672,10 @@ export function showTrial(g:GameState,update:Update) {
   const back=document.createElement('a');
   back.className='dp-back';back.href='?showcase=all';back.textContent='← All trials';
   document.body.append(back);
-  const sample = VIRTUE_RELICS.find(id => id === g.relics[0] || id === g.shop?.relics[0]?.id && id === 'divining-rod');
+  const lion = LION_RELICS.find(id => id === g.relics[0]);
+  const sample = lion ?? VIRTUE_RELICS.find(id => id === g.relics[0] || id === g.shop?.relics[0]?.id && id === 'divining-rod');
   if (sample) {
-    back.href='?showcase=virtues';
+    back.href=lion ? '?showcase=lion' : '?showcase=virtues';
     back.textContent='← Nine relics';
     const hint=document.createElement('span');
     hint.className='hv-hint';

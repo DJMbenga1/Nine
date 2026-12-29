@@ -7,6 +7,7 @@ import type { ActionResult, InvestmentOffer } from './game/types';
 export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, play: (choice: ActionResult) => void) {
   const { stones, money } = offer;
   const many = stones.length > 1;
+  const verb = offer.factor === 3 ? 'triple' : 'double';
   const selected = new Set<string>(many ? [] : [stones[0].stone.id]);
   const dialog = document.createElement('dialog');
   dialog.className = 'malachite-choice';
@@ -15,8 +16,8 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
   dialog.innerHTML = `
     <header><span>Once per stone per Measure</span><h2 id="investment-title">Malachite</h2></header>
     <p id="investment-rule">${many
-      ? 'Permanently double the selected base values for $' + offer.price + ' per stone.'
-      : 'Permanently double this stone’s base value?'}</p>
+      ? 'Permanently ' + verb + ' the selected base values for $' + offer.price + ' per stone.'
+      : 'Permanently ' + verb + ' this stone’s base value?'}</p>
     <div class="investment-stones"></div>
     <div class="investment-income" hidden></div>
     <div class="investment-purse" aria-live="polite"></div>
@@ -41,7 +42,7 @@ export function chooseInvestment(offer: InvestmentOffer, result: ActionResult, p
     card.className = 'investment-stone';
     card.innerHTML = `${stoneSvg(stone, 'investment-gem', true)}
       <span><small>${name} · Point ${roman(position + 1)}</small>
-      <b>${formatPoints(stone.baseValue)} <i>→</i> <em>${formatPoints(stone.baseValue * 2)}</em></b></span>`;
+      <b>${formatPoints(stone.baseValue)} <i>→</i> <em>${formatPoints(stone.baseValue * offer.factor)}</em></b></span>`;
     if (card instanceof HTMLButtonElement) {
       card.type = 'button';
       card.onclick = () => {

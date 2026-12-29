@@ -100,6 +100,11 @@ export interface ScoreQuery {
   /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
   lampMills?: number;
   lastExchange?: boolean;
+  axle?: { pos: number; id: string };
+  linkedAlready?: boolean;
+  expiring?: number[];
+  unwind?: boolean;
+  invested?: readonly string[];
   simpleThisMeasure?: number;
   riverbed?: readonly string[];
   running?: number;
@@ -682,6 +687,24 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   if (!rules.retriggers && (plans.length > 1 || plans[0]?.support.length)) {
     planEternalRepeats(query, geometry, [...groups.values()], owner);
   }
+
+  // A junction is the point shared with the same standing line that supplies
+  // the Linked Mill's support. Only occupied intersections connect groups.
+  const linked = plans.filter(plan => plan.formation === 'linked');
+  const junctions = linked.flatMap(plan => {
+    const line = plan.primary.id;
+    const support = formed.find(other => other !== line && previous.has(other) && touch(line, other));
+    if (support === undefined) return [];
+    return geometry.mills[line].filter(pos => query.board[pos] && geometry.mills[support].includes(pos)).slice(0, 1);
+  });
+  const clusters = formed.length >= 4 || linked.length || query.axle
+    ? clustersOf(formed, touch) : undefined;
+  const groupOf = (id: number) => formed.filter(line => clusters?.get(line) === clusters?.get(id));
+  const connectedFour = formed.length >= 4 && [...new Set(clusters!.values())].some(id => groupOf(id).length >= 4);
+  const axle = query.axle ? (query.board[query.axle.pos]?.id === query.axle.id ? query.axle.pos : undefined)
+    : !query.linkedAlready ? junctions[0] : undefined;
+  const hub = axle !== undefined && owns(query, 'millwrights-axle')
+    ? formed.find(id => geometry.mills[id].includes(axle)) : undefined;
   const formedSet = new Set(formed);
   let simpleCount = query.simpleThisMeasure ?? 0;
   // A replay shares the action's spent effects and stone aftermath, but it is
@@ -729,6 +752,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
+    if (hub !== undefined && axle !== undefined && clusters!.get(hub) === clusters!.get(millId)) {
+      const amount = 3n * BigInt(query.board[axle]!.baseValue);
+      flats.push({ label: RELIC_DEFS['millwrights-axle'].name, relic: 'millwrights-axle', amount: publish(amount), exact: String(amount) });
+    }
     if (formation === 'exchange' && owns(query, 'weavers-shuttle')) {
       flats.push({ label: RELIC_DEFS['weavers-shuttle'].name, relic: 'weavers-shuttle', amount: 60 });
     }
@@ -1110,6 +1137,23 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
 
+  const spool: MillBreakdown[] = [], farewell: MillBreakdown[] = [];
+  const thread = canReplay && linked.length && owns(query, 'ariadnes-spool') ? groupOf(linked[0].primary.id) : [];
+  if (query.unwind && thread.length) {
+    for (let pass = 0; pass < (thread.length >= 4 ? 2 : 1); pass++) {
+      for (const id of thread) spool.push(replayMill(id));
+    }
+    relics.add('ariadnes-spool');
+  }
+  if (canReplay && !query.offClock && query.expiring?.length && owns(query, 'eurydices-farewell')) {
+    for (const pos of query.expiring) {
+      const ghost = query.board[pos];
+      if (!ghost?.spectral || ghost.reflection || ghost.chalk) continue;
+      for (const id of formed) if (geometry.mills[id].includes(pos)) farewell.push(replayMill(id));
+    }
+    if (farewell.length) relics.add('eurydices-farewell');
+  }
+
   const pay = (relic: RelicId, amount: number) => {
     if (amount <= 0 || !query.relics.includes(relic)) return;
     money.push({ source: RELIC_DEFS[relic].name, amount: amount * relicCount(query, relic), relic });
@@ -1218,7 +1262,11 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
     }
   }
-  const repeats = [...principles, ...opposition, ...diptych, ...firstStone, ...shuttle, ...altar];
+  const repeats = [...principles, ...opposition, ...diptych, ...firstStone, ...shuttle, ...spool, ...farewell, ...altar];
+  if (query.invested?.length && owns(query, 'promissory-note')) {
+    const paid = (p: StonePart) => p.malachite && query.invested!.includes(p.stoneId);
+    if ([...mills, ...repeats].some(m => m.parts.some(paid)) || (returning && paid(returning))) pay('promissory-note', 5);
+  }
   // The receipt belongs to the bought stone, even under a borrowed face.
   // A Double, retriggers and replays can all score that stone in one action.
   if (query.tithes && owns(query, 'tax-rebate')) {
@@ -1525,6 +1573,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(opposition.length ? { opposition } : {}),
     ...(diptych.length ? { diptych } : {}),
     ...(shuttle.length ? { shuttle } : {}),
+    ...(junctions.length ? { junctions } : {}),
+    ...([...groups.values()].some(slices => slices.reduce((n, s) => n + s.owned.length, 0) >= 5
+      && slices.some(s => s.owned.some(pos => intrinsicOf(query.board[pos]!) === 'eternal')))
+      ? { largeEternal: true } : {}),
+    ...(connectedFour ? { connectedFour } : {}),
+    ...(thread.length && !query.unwind ? { spoolSize: thread.length } : {}),
+    ...(spool.length ? { spool } : {}),
+    ...(farewell.length ? { farewell } : {}),
     ...(firstStone.length ? { firstStone } : {}),
     points: packed.n,
     exact: packed.exact,
@@ -2755,6 +2811,9 @@ function contribute(
     const bonus = Math.min(75, 25 + 10 * (masteryLevel(query, context.formation) - 1));
     add(bonus, named('sapphire', `New line +${bonus}`), count('sapphire'));
   }
+  if (context.ability === 'gold' && owns(query, 'croesus-stater') && query.money) {
+    addRelic('croesus-stater', 10 * Math.min(20, query.money));
+  }
   // A ghost or a reflection has no nature: it is no plain Stone.
   if (!stone.spectral && intrinsicOf(stone) === 'stone' && owns(query, 'the-unremarkable') && base > 0) {
     // Its own base value again: an untouched Stone gains 10, a polished one more.
@@ -2904,6 +2963,7 @@ function contribute(
   return {
     part: {
       ...(!context.retrigger && !stone.spectral && has('chalcedony') ? { chalcedony: true } : {}),
+      ...(context.ability === 'gold' ? { gold: true } : {}),
       ...(context.ability === 'malachite' ? { malachite: true } : {}),
       stoneId: stone.id,
       position,

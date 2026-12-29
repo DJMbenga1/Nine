@@ -442,10 +442,10 @@ export function reckon(result: ActionResult): Beat[] {
     const from = result.practice?.find((gain) => gain.id === id)?.from;
     return from == null ? null : forgotten ? 1 : from;
   };
-  if (score && score.mills.length > 0) {
+  if (score && (score.mills.length || score.farewell?.length)) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => !mill.crooked).length;
-    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych' | 'the-first-stone' | 'weavers-shuttle' | 'the-sacrificial-altar') => {
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych' | 'the-first-stone' | 'weavers-shuttle' | 'ariadnes-spool' | 'eurydices-farewell' | 'the-sacrificial-altar') => {
       const names = formationName(mill.formation, count);
       const bonusIndex = mill.flats.findIndex(flat => !flat.relic && flat.label === names.name);
       const bonus = mill.flats[bonusIndex];
@@ -511,6 +511,8 @@ export function reckon(result: ActionResult): Beat[] {
     for (const mill of score.diptych ?? []) readMill(mill, 'the-silver-diptych');
     for (const mill of score.firstStone ?? []) readMill(mill, 'the-first-stone');
     for (const mill of score.shuttle ?? []) readMill(mill, 'weavers-shuttle');
+    for (const mill of score.spool ?? []) readMill(mill, 'ariadnes-spool');
+    for (const mill of score.farewell ?? []) readMill(mill, 'eurydices-farewell');
 
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
@@ -575,12 +577,12 @@ export function reckon(result: ActionResult): Beat[] {
   }
 
   if (score?.aftermath.equilibriumActive) beats.push({ kind: 'equilibrium', relics: ['equilibrium'] });
-  if (score?.mills.length) {
+  if (score?.mills.length || score?.farewell?.length) {
     const bonus = score.bonuses.find(entry => entry.relic === 'equilibrium');
     if (bonus) beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: ['equilibrium'] });
   }
 
-  if (score && (score.mills.length || score.aftermath.amber.length)) {
+  if (score && (score.mills.length || score.farewell?.length || score.aftermath.amber.length)) {
     // Growth the rules apply after the snapshot: the Pearl, Infusion, Amber, Jasper, the Crucible.
     const grown = new Map<string, Growth>();
     const sources = [
@@ -593,7 +595,7 @@ export function reckon(result: ActionResult): Beat[] {
       ...score.aftermath.jasper.map((gain) => ({ ...gain, label: 'Jasper' })),
       ...score.aftermath.crucible.map((gain) => ({ ...gain, label: 'Crucible' })),
     ];
-    // Investments double the value after the Forge and every other change.
+    // Investments multiply the value after the Forge and every other change.
     if (result.investmentPaid) sources.sort((a, b) => Number(a.label === 'Malachite') - Number(b.label === 'Malachite'));
     for (const gain of sources) {
       if (!gain.amount || (score.shattered?.includes(gain.stoneId) && !score.relics.includes('black-testament'))) continue;
@@ -622,7 +624,7 @@ export function reckon(result: ActionResult): Beat[] {
         entry.before = entry.after - entry.sources.reduce((sum, source) => sum + source.amount, 0);
       }
     }
-    const relicGains = score.mills.length ? result.relicGrowth ?? [] : [];
+    const relicGains = score.mills.length || score.farewell?.length ? result.relicGrowth ?? [] : [];
     if (grown.size > 0 || relicGains.length > 0 || result.investmentPaid) {
       const growth = growthBeat([...grown.values()], [], relicGains);
       if (result.investmentPaid) growth.investmentPaid = result.investmentPaid;
@@ -630,7 +632,7 @@ export function reckon(result: ActionResult): Beat[] {
     }
   }
 
-  if (score && score.mills.length > 0) {
+  if (score && (score.mills.length || score.farewell?.length)) {
     if (score.money.length > 0) {
       const relics = [...new Set(score.money.map((gain) => gain.relic).filter((id): id is RelicId => !!id))];
       beats.push({
@@ -676,7 +678,7 @@ export function reckon(result: ActionResult): Beat[] {
   }
 
   // A score with no line of its own (The Broken Circle paying for a mill it breaks) is its bonuses alone.
-  if (score && score.mills.length === 0) {
+  if (score && !score.farewell?.length && score.mills.length === 0) {
     for (const bonus of score.bonuses) {
       beats.push({ kind: 'bonus', label: bonus.label, points: toBig(bonus.exact ?? bonus.amount), count: 1, position: null, relics: bonus.relic ? [bonus.relic] : [] });
     }

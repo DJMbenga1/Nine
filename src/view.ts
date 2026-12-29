@@ -5460,7 +5460,7 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
   }
   // Stones in the hand or the bag answer to the Measure in play as well.
   const live = host.closest('.den, .overlay.tray-mode .ware') ? null : measure;
-  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource, !!model && hammerReady(model)) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
+  return stoneBlock(stone, color, Number(host.dataset.base), host.dataset.wild as WildSource, !!model && hammerReady(model), !!model && natureRelicReady(model, 'green-lion')) + stoneNotes(stone, live) + chargeNote(Number(host.dataset.charges ?? 0));
 }
 
 /**
@@ -5481,8 +5481,10 @@ function stoneNotes(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic'>, m
   return notes.map((note) => `<p class="omen-note">${note}</p>`).join('');
 }
 
-function stoneAbility(innate: IntrinsicId, color: Color): string {
-  const ability = INTRINSIC_DEFS[innate].ability;
+function stoneAbility(innate: IntrinsicId, color: Color, lion = false): string {
+  const ability = lion && innate === 'malachite'
+    ? INTRINSIC_DEFS.malachite.ability.replace('permanently double', 'permanently triple')
+    : INTRINSIC_DEFS[innate].ability;
   if (color !== 'prismatic') return ability;
   const wild = 'Counts as any color.';
   return innate === 'stone' ? wild : `${wild} ${ability}`;
@@ -5510,7 +5512,7 @@ export function wildSource(model: Model, stone: Stone, pos?: number, rules = sup
   return 'point';
 }
 
-function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = '', hammer = false): string {
+function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | 'chimera' | 'cracks'>, color: Color, base: number, wild: WildSource = '', hammer = false, lion = false): string {
   const innate = intrinsicOf(stone);
   const def = INTRINSIC_DEFS[innate];
   const cuts = enhancementsOf(stone);
@@ -5523,7 +5525,7 @@ function stoneBlock(stone: Pick<Stone, 'type' | 'enhancements' | 'intrinsic' | '
         return `<p><b>${stackName(STONE_DEFS[id].name, count)}.</b> ${cutRule(id, count)}</p>`;
       }).join('')}</div>`
     : '';
-  const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color);
+  const ability = grant && innate === 'stone' ? 'Scores its base value.' : stoneAbility(innate, color, lion);
   const mystery = stone.chimera ? `<p>This Chimera is ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name} until the Measure ends.</p>`
     : hammer && innate === 'geode' ? `<p>${RELIC_DEFS['the-assayers-hammer'].name} opens it the next time it scores, for +${GEODE.hammered.growth} base value.</p>`
     : stone.cracks ? `<p>It has scored ${stone.cracks} of ${GEODE.cracks} times.</p>` : '';
@@ -5596,7 +5598,7 @@ export function positionTip(model: Model, pos: number): string {
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
-    ? stoneBlock(stone, stone.color, stone.baseValue, closed ? '' : wildSource(model, stone, pos), !stone.borrowed && hammerReady(model)) + silence
+    ? stoneBlock(stone, stone.color, stone.baseValue, closed ? '' : wildSource(model, stone, pos), !stone.borrowed && hammerReady(model), natureRelicReady(model, 'green-lion')) + silence
       + (stone.borrowed ? `<p>${stone.borrowed.mask ? RELIC_DEFS['the-doppelganger'].name : 'Doppelgänger'} · returns to ${colorName(stone.borrowed.original.color)} ${stoneLabel(stone.borrowed.original)}, base ${stone.borrowed.original.baseValue + (stone.baseValue - stone.borrowed.base)}, when it leaves.</p>` : '')
       + (model.swaps.includes(pos) ? '<p>Swap with the selected Trickster.</p>' : '')
     : `<div class="meta">${status || (closed ? 'sealed for now' : 'empty')}</div>`;
@@ -5753,8 +5755,11 @@ function moonMark(charges: number): string {
 
 /** Whether The Assayer's Hammer opens the next Geode to score. An Omen can silence it, lend it out or let it answer once. */
 function hammerReady(model: Partial<Pick<Model, 'relics' | 'loan' | 'relicsSpent' | 'phase' | 'challenge'>>): boolean {
+  return natureRelicReady(model, 'the-assayers-hammer');
+}
+
+function natureRelicReady(model: Parameters<typeof hammerReady>[0], id: RelicId): boolean {
   const { relics, loan, relicsSpent, phase, challenge } = model;
-  const id = 'the-assayers-hammer';
   return !!relics && atWork({ relics, loan }).includes(id) && !relicsSpent?.includes(id)
     && !(phase === 'playing' && challenge && relicsQuiet({ phase, challenge }));
 }
@@ -7122,11 +7127,12 @@ export function reckoningMarkup(record: Reckoned): string {
             if (record.motion.kind !== 'discard') who = `Hand slot ${grown.slot + 1}`;
             else who = grown.stoneId === record.motion.stoneId ? 'The returned stone' : 'The drawn stone';
           }
-          const doubled = grown.sources.find(source => source.label === 'Malachite');
-          const intermediate = doubled && doubled.amount !== grown.before ? `${doubled.amount} → ` : '';
-          const changes = grown.sources.filter(source => source !== doubled)
+          const invested = grown.sources.find(source => source.label === 'Malachite');
+          const base = grown.after - (invested?.amount ?? 0);
+          const intermediate = invested && base !== grown.before ? `${base} → ` : '';
+          const changes = grown.sources.filter(source => source !== invested)
             .map(source => `${source.label} ${source.amount > 0 ? '+' : ''}${source.amount}`);
-          if (doubled) changes.push('Malachite ×2');
+          if (invested) changes.push(invested.amount === base ? 'Malachite ×2' : 'Malachite ×3');
           const gains = stoneById(grown.stoneId)?.spectral ? temporary : kept;
           gains.push(`<li><span>${who}: base ${grown.before} → ${intermediate}<b>${grown.after}</b></span><i>${changes.join(' · ')}</i></li>`);
         }
@@ -7724,7 +7730,7 @@ function plainFacts(model: Model, kind: WareKind, offer: number): WareFacts | nu
       kind, offer, name: color === 'prismatic' && innate === 'stone' ? 'Prismatic Stone' : def.name, rarity: item.stone.rarity ?? def.rarity,
       motionId: `stock:${innate}`, motionVariant: color,
       art: `<span class="cushioned">${cushion(seed + offer)}${stoneSvg(item.stone, 'stone-art', true)}</span>`,
-      rule: `${colorSwatch(color, true)}, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color)}`,
+      rule: `${colorSwatch(color, true)}, base ${item.stone.baseValue + whet + inherited}${parts.length > 1 ? ` (${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]})` : ''}. ${stoneAbility(innate, color, natureRelicReady(model, 'green-lion'))}`,
       price: item.price, sold: item.sold, why: short(item.price), verb: 'Buy', placard: 'joins your bag',
     };
   }

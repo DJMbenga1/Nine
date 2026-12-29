@@ -916,9 +916,10 @@ export type ForecastStep =
  */
 export function previewVanishing(state: GameState, step: ForecastStep, score: ActionScore): number {
   if (step.kind === 'virtue') {
+    if (step.pick.relic === 'still-point') return 0;
     const plan = virtuePlan(state, step.pick, step.to);
     if (!plan) return 0;
-    const staged = step.pick.relic === 'picos-chameleon' ?
+    const staged = step.pick.relic === 'picos-chameleon' || step.pick.relic === 'camera-obscura' ?
       { ...plan.game, memory: { ...plan.game.memory, compassStone: step.pick.stoneId } } : plan.game;
     return previewVanishing(staged, { kind: 'place', hand: plan.index, to: step.to }, score);
   }
@@ -1050,7 +1051,7 @@ export function moveBlock(state: GameState, from: number): 'fixed' | 'bound' | '
 function overfullHand(state: GameState): boolean {
   const { springUsed, used } = state.memory;
   return state.hand.length > handSize(state) &&
-    !!(springUsed || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal') || used?.includes('the-circlet') || used?.includes('the-compass'));
+    !!(springUsed || used?.includes('still-point') || used?.includes('the-retort') || used?.includes('the-pelican') || used?.includes('the-wax-seal') || used?.includes('the-circlet') || used?.includes('the-compass'));
 }
 
 export function previewPlace(state: GameState, handIndex: number, pos: number): ActionScore | null {
@@ -1103,10 +1104,10 @@ export function placeStone(state: GameState, handIndex: number, pos: number): Ac
 
 function placeFrom(state: GameState, handIndex: number, pos: number, source?: VirtueKey, fromBag = false): ActionResult {
   if (state.phase !== 'playing') return fail(state, 'not-playing');
-  const pico = source === 'picos-chameleon';
-  const compass = !pico && !fromBag && compassPlacement(state, handIndex);
-  const square = !pico && !compass && source !== 'trestle' && squarePlacement(state, pos);
-  const free = pico || compass || square;
+  const gifted = source === 'picos-chameleon' || source === 'camera-obscura';
+  const compass = !gifted && !fromBag && compassPlacement(state, handIndex);
+  const square = !gifted && !compass && source !== 'trestle' && squarePlacement(state, pos);
+  const free = gifted || compass || square;
   if (state.actions <= 0 && !free) return fail(state, 'no-actions');
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= state.hand.length) return fail(state, 'bad-hand');
   if (!Number.isInteger(pos) || pos < 0 || pos >= state.board.length || state.board[pos]) return fail(state, 'occupied');
@@ -1145,7 +1146,7 @@ function placeFrom(state: GameState, handIndex: number, pos: number, source?: Vi
   }, free ? { cost: 0, free: true } : {});
 }
 
-export type VirtueKey = 'picos-chameleon' | 'trestle' | 'last-tessera';
+export type VirtueKey = 'camera-obscura' | 'still-point' | 'picos-chameleon' | 'trestle' | 'last-tessera';
 export interface VirtuePick {
   relic: VirtueKey;
   stoneId?: string;
@@ -1168,6 +1169,8 @@ export function virtueStones(state: GameState, relic: VirtueKey): Stone[] {
       !s.borrowed && !state.memory.picoUsed?.includes(s.id));
   }
   if (!relicReady(state, relic)) return [];
+  if (relic === 'camera-obscura') return state.completedMills.length ? state.bag.filter(s => isOrdinaryColor(s.color)) : [];
+  if (relic === 'still-point') return state.completedMills.length ? [...state.hand, ...state.bag].filter(s => intrinsicOf(s) === 'eternal' && !s.borrowed) : [];
   if (relic === 'trestle') return state.actions > 0 && state.completedMills.length >= 2 ? state.bag : [];
   return state.hand.filter(s => isOrdinaryColor(s.color) && !s.borrowed);
 }
@@ -1177,7 +1180,7 @@ export function virtueStones(state: GameState, relic: VirtueKey): Stone[] {
 function virtuePlan(state: GameState, pick: VirtuePick, pos: number) {
   const { relic, stoneId, color, nature } = pick;
   const stone = virtueStones(state, relic).find(s => s.id === stoneId);
-  if (!stone || !Number.isInteger(pos) || !boardNow(state).points[pos] || state.board[pos]) return;
+  if (!stone || !Number.isInteger(pos) || !boardNow(state).points[pos] || (relic !== 'still-point' && state.board[pos])) return;
   const fromBag = state.bag.includes(stone);
   const index = fromBag ? state.hand.length : state.hand.indexOf(stone);
   const hand = state.hand.slice();
@@ -1199,6 +1202,27 @@ function virtuePlan(state: GameState, pick: VirtuePick, pos: number) {
     return;
   }
   memory = useRelic(memory, relic);
+  if (relic === 'camera-obscura') {
+    const geometry = playGeometry(state);
+    if (!standingLineColors(state).some(line => {
+      const opposite = oppositeMill(geometry, line.millId);
+      return line.color === stone.color && opposite != null && geometry.mills[opposite].includes(pos);
+    })) return;
+    const p = plan(stone);
+    if (!closedNow(p.game).has(pos) && !placeBlock(p.game, index, pos)) return p;
+    return;
+  }
+  if (relic === 'still-point') {
+    const target = state.board[pos];
+    if (!target || target.spectral || moveBlock(state, pos) || closedNow(state).has(pos) ||
+        !state.completedMills.some(id => playGeometry(state).mills[id]?.includes(pos))) return;
+    const incoming = { ...stone, color: target.color };
+    const vacated = state.board.slice();
+    vacated[pos] = null;
+    if (springBlocked(state, incoming, pos) || spatialBlock(state, pos, incoming, false) ||
+        entryBlock(entryContext(state, vacated), arrival(state, incoming, pos), pos)) return;
+    return plan(incoming);
+  }
   if (relic === 'trestle') {
     const p = plan(stone);
     if (previewPlace(p.game, index, pos)?.mills.some(m => m.formation === 'bridge')) return p;
@@ -1217,12 +1241,23 @@ function virtuePlan(state: GameState, pick: VirtuePick, pos: number) {
 
 export function virtueTargets(state: GameState, pick: VirtuePick): number[] {
   if (!pick.stoneId) return [];
-  return state.board.flatMap((s, pos) => !s && virtuePlan(state, pick, pos) ? [pos] : []);
+  return state.board.flatMap((_, pos) => virtuePlan(state, pick, pos) ? [pos] : []);
 }
 
 export function placeVirtue(state: GameState, pick: VirtuePick, pos: number): ActionResult {
   const p = virtuePlan(state, pick, pos);
   if (!p) return fail(state, 'invalid-placement');
+  if (pick.relic === 'still-point') {
+    // A substitution, not a placement. Neither the clock nor the rings turn.
+    const { board, hand, incoming, outgoing } = exchanged(p.game, p.index, pos);
+    board[pos] = arrival(p.game, incoming, pos);
+    const tenure = p.game.memory.tenure.slice();
+    tenure[pos] = 1;
+    const memory = { ...p.game.memory, tenure };
+    const next = checkAxle(spendRelicTriggers({ ...p.game, hand, board, memory, completedMills: standing(p.game, board) }, [pick.relic]));
+    return { ok: true, ...conclude(next), snapshot: capture(next), score: emptyScore(),
+      motion: { kind: 'exchange', stoneId: incoming.id, to: pos, partnerId: outgoing.id, partnerFrom: pos, placementRelic: pick.relic } };
+  }
   return placeFrom(p.game, p.index, pos, pick.relic, p.fromBag);
 }
 
@@ -1232,7 +1267,7 @@ function hasVirtuePlacement(state: GameState): boolean {
       if (virtueTargets(state, { relic: 'picos-chameleon', stoneId: s.id, color, nature: 'gold' }).length) return true;
     }
   }
-  for (const relic of ['last-tessera', 'trestle'] as const) {
+  for (const relic of ['last-tessera', 'trestle', 'camera-obscura', 'still-point'] as const) {
     if (!state.relics.includes(relic) || (relic === 'last-tessera' && state.actions <= 0 && !state.memory.squareFree?.length)) continue;
     if (virtueStones(state, relic).some(s => virtueTargets(state, { relic, stoneId: s.id }).length)) return true;
   }
@@ -1615,14 +1650,28 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
   const snapshot = capture(next);
 
   // Discards advance the Measure even when the Reed Basket refunds the cost.
-  const score = emptyScore();
-  if (state.board.some(stone => stone && hasEnhancement(stone, 'amber'))) {
+  // A discard can be the action on which a ghost fades. Let the ordinary
+  // replay scorer handle its partners, cuts, income and Sundial together.
+  const canFade = activeRelics(state).includes('eurydices-farewell') &&
+    state.board.some(s => s?.ghostActions === 1);
+  const fading = canFade ? evaluateTransition({
+    ...scoreQuery(state, state.board, 'place', null, next.hand, null),
+    forced: [], money: state.money,
+  }) : null;
+  const score = fading?.farewell ? fading : emptyScore();
+  if (score.farewell) {
+    next = applyScore(next, score);
+    next = settleDepartures(next, score);
+    if (score.relics.includes('promissory-note')) next.memory = useRelic(next.memory, 'promissory-note');
+    snapshot.score = next.score;
+    next = rewardSurvivor(state, next);
+  } else if (state.board.some(stone => stone && hasEnhancement(stone, 'amber'))) {
     score.aftermath.amber = amberGrowth(scoreQuery(state, state.board, 'place', null, next.hand, null));
     next = applyStoneGrowth(next, score);
   }
 
   const due = sundialDue(state);
-  if (due) {
+  if (due && !score.farewell) {
     score.exact = due;
     score.points = publish(toBig(due));
     score.bonuses.push({ label: RELIC_DEFS.sundial.name, amount: score.points, exact: due, relic: 'sundial' });
@@ -1645,6 +1694,7 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
   const relicGrowth = relicsGrown(state, next);
 
   const extraActions: NonNullable<ActionResult['extraActions']> = [];
+  if (score.relics.includes('promissory-note')) extraActions.push({ relic: 'promissory-note', count: 1 });
   next.memory = countQuietActions(next.memory, score, activeRelics(state), extraActions);
   if (next.memory.running) next.memory = { ...next.memory, running: 0 };
   for (const bonus of extraActions) next.actions += bonus.count;
@@ -1659,13 +1709,14 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
 
   // 12. Kept or lost, after every refund.
   next = spendRelicTriggers(next, [...outcomes.flatMap(item => item.relics), ...extraActions.map(b => b.relic), ...score.relics, ...relicGrowth.map(({ relic }) => relic)]);
-  next = fadeGhosts(state, next);
+  next = checkAxle(fadeGhosts(state, next));
   if (measure?.ash?.length) {
     const current = next.challenge.measure;
     next = { ...next, challenge: { ...next.challenge, measure: wetAsh(current, next.board, state.board, state.board, true) } };
   }
-  const finished = conclude(afterDepthAction(state, next, score, true, false));
-  return {
+  next = afterDepthAction(state, next, score, true, false);
+  const finished = conclude(next);
+  const result: ActionResult = {
     ok: true,
     state: finished.state,
     outcome: finished.outcome,
@@ -1679,6 +1730,11 @@ function discardBatch(state: GameState, slots: readonly number[], picks: readonl
     ...(risen.phoenix ? { phoenix: risen.phoenix } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
   };
+  if (score.farewell && !finished.replayed && finished.outcome !== 'lose') {
+    const offer = malachiteOffer(next, score, result, activeRelics(state));
+    if (offer) result.investment = offer;
+  }
+  return result;
 }
 
 /**
@@ -2817,7 +2873,7 @@ function nextChalk(state: GameState): Stone {
 
 // These play the stones and their abilities, without another direct formation.
 function replayedMills(score: ActionScore) {
-  return [...(score.principles ?? []), ...(score.opposition ?? []), ...(score.diptych ?? []), ...(score.firstStone ?? []), ...(score.shuttle ?? [])];
+  return [...(score.principles ?? []), ...(score.opposition ?? []), ...(score.diptych ?? []), ...(score.firstStone ?? []), ...(score.shuttle ?? []), ...(score.spool ?? []), ...(score.farewell ?? [])];
 }
 
 // Check the position too. Older saves gave all drawings the same identity.
@@ -2957,7 +3013,7 @@ function takeBack(state: GameState, pos: number, source: 'spring' | 'chalcedony'
   const challenge = measure?.ash?.includes(pos)
     ? { ...state.challenge, measure: wetAsh(measure, board, state.board, state.board, false) }
     : state.challenge;
-  const finished = conclude({ ...state, challenge, board, hand: [...state.hand, stone], memory, completedMills: after });
+  const finished = conclude(checkAxle({ ...state, challenge, board, hand: [...state.hand, stone], memory, completedMills: after }));
   return {
     ok: true,
     ...finished,
@@ -3491,6 +3547,7 @@ export function relocateEngraving(state: GameState, from: number, to: number, en
 
 /** How a step reads to the scorer and the Measure, when it is not a plain placement, slide or discard. */
 interface CommitOptions {
+  unwind?: boolean;
   whirlpool?: number;
   movementRelic?: 'the-wake' | 'the-reversal';
   /** One offering per chosen direct mill. Re-evaluate from the same pre-action state. */
@@ -3653,6 +3710,7 @@ function commit(
   if (ink) motion = { ...motion, ink: { pos: ink.pos, color: ink.stone.color } };
   const receipt = evaluateTransition({
     ...(clock ? query : offTheClock(query)),
+    unwind: options.unwind,
     action,
     ...(motion.flying ? { flying: true } : {}),
     ...(action === 'event' ? { movedStoneId: null, movedFrom: null, placedStoneId: null } : {}),
@@ -3747,6 +3805,22 @@ function commit(
     if (via && !glides(state, motion.from).includes(motion.to)) {
       if (via === 'ferryman') memory = { ...memory, crossingSpentUses: (memory.crossingSpentUses ?? Number(!!memory.crossingSpent)) + 1, crossingSpent: true };
       if (via === 'springboard' || via === 'ferryman') permissions.push(via);
+    }
+  }
+  if (score.spool) memory = useRelic(memory, 'ariadnes-spool');
+  if (score.relics.includes('promissory-note')) {
+    memory = useRelic(memory, 'promissory-note');
+    extraActions.push({ relic: 'promissory-note', count: 1 });
+  }
+  if (score.junctions?.length) {
+    const seen = memory.junctions ?? [];
+    const junctions = [...new Set([...seen, ...score.junctions])];
+    const count = Math.min(2, junctions.length) - Math.min(2, seen.length);
+    if (count && relics.includes('brass-hinge')) extraActions.push({ relic: 'brass-hinge', count });
+    memory = { ...memory, junctions };
+    if (!seen.length && relics.includes('millwrights-axle')) {
+      const pos = junctions[0];
+      memory.axle = { pos, id: query.board[pos]!.id };
     }
   }
   // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
@@ -3995,6 +4069,7 @@ function commit(
     ...(motion.kind === 'transmute' ? ['the-great-transmutation' as const] : []),
   ]);
   next = { ...next, memory: offersAfter(state, next, score, action, motion, !!options.free) };
+  next = checkAxle(next);
   next = afterDepthAction(state,next,receipt,clock,placed,motion);
   const finished = conclude(next);
   const result: ActionResult = {
@@ -4020,17 +4095,29 @@ function commit(
     ...(learned.granted.length ? { granted: learned.granted } : {}),
     ...(relicGrowth.length ? { relicGrowth } : {}),
   };
-  const price = relics.includes('moneylenders-stone') ? 3 : MALACHITE_PRICE;
-  if (!finished.replayed && finished.outcome !== 'lose' && next.money >= price) {
-    const offer = malachiteOffer(next, receipt, result, price);
+  if (receipt.spoolSize && relicReady(state, 'ariadnes-spool')) {
+    result.spool = { size: receipt.spoolSize, unwind: () =>
+      commit(state, initialBoard, refilledHand, remainingBag, discard, unplayed, motion, { ...options, unwind: true }) };
+  }
+  if (!finished.replayed && finished.outcome !== 'lose') {
+    const offer = malachiteOffer(next, receipt, result, relics);
     if (offer) result.investment = offer;
   }
   return result;
 }
 
+function checkAxle(state: GameState): GameState {
+  const axle = state.memory.axle;
+  return axle && state.board[axle.pos]?.id !== axle.id
+    ? { ...state, memory: { ...state.memory, axle: undefined } } : state;
+}
+
 // Resolve after all scoring growth and income, before clear rewards and interest.
 // A Double, Echo or Returning Note can score one stone several times in a step.
-function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult, price: number): ActionResult['investment'] {
+function malachiteOffer(next: GameState, score: ActionScore, result: ActionResult, relics: readonly RelicId[]): ActionResult['investment'] {
+  const price = relics.includes('moneylenders-stone') ? 3 : MALACHITE_PRICE;
+  if (next.money < price) return;
+  const factor = relics.includes('green-lion') ? 3 : 2;
   const positions = new Map<string, number>();
   for (const mill of [...score.mills, ...replayedMills(score)]) for (const part of mill.parts) {
     if (part.malachite) positions.set(part.stoneId, part.position);
@@ -4040,27 +4127,35 @@ function malachiteOffer(next: GameState, score: ActionScore, result: ActionResul
   const invested = next.memory.invested ?? [];
   const stones = allStones(next).flatMap(stone => {
     const position = positions.get(stone.id);
-    if (position == null || stone.spectral || invested.includes(stone.id) || !Number.isSafeInteger(stone.baseValue * 2)) return [];
+    if (position == null || stone.spectral || invested.includes(stone.id) || !Number.isSafeInteger(stone.baseValue * factor)) return [];
     return [{ stone, position }];
   }).sort((a, b) => a.position - b.position);
   if (!stones.length) return;
   return {
-    money: next.money, stones, price,
+    money: next.money, stones, price, factor,
     invest(ids) {
       const chosen = new Set(ids);
       const cost = price * ids.length;
       if (!ids.length || chosen.size !== ids.length || cost > next.money ||
           ids.some(id => !stones.some(entry => entry.stone.id === id))) return null;
+      const investments = { ...next.virtues?.investments };
+      let malachiteBase = next.virtues?.malachiteBase ?? 0;
+      for (const { stone } of stones) if (chosen.has(stone.id)) {
+        const rounds = investments[stone.id] ?? [];
+        if (rounds.length < 2 && !rounds.includes(next.round)) investments[stone.id] = [...rounds, next.round];
+        malachiteBase = Math.max(malachiteBase, stone.baseValue * factor);
+      }
       const paid = remap(next, stone => chosen.has(stone.id)
-        ? { ...stone, baseValue: stone.baseValue * 2 } : stone, {
+        ? { ...stone, baseValue: stone.baseValue * factor } : stone, {
+        virtues: { ...next.virtues, investments, malachiteBase },
         money: next.money - cost,
         memory: { ...next.memory, invested: [...invested, ...ids] },
       });
       const gains = stones.filter(({ stone }) => chosen.has(stone.id))
-        .map(({ stone }) => ({ stoneId: stone.id, amount: stone.baseValue, label: 'Malachite' }));
+        .map(({ stone }) => ({ stoneId: stone.id, amount: stone.baseValue * (factor - 1), label: 'Malachite' }));
       const settled = conclude(paid);
       return {
-        ...result, investment: undefined, pyre: undefined,
+        ...result, investment: undefined, pyre: undefined, spool: undefined,
         investmentPaid: { count: ids.length, cost, before: next.money, after: paid.money },
         state: settled.state, outcome: settled.outcome,
         snapshot: result.snapshot && { ...result.snapshot, money: result.snapshot.money - cost },
@@ -4491,6 +4586,25 @@ function wickActions(state: GameState, score: ActionScore) {
 }
 
 function applyScore(state: GameState, score: ActionScore, discard = false): GameState {
+  if (score.connectedFour || score.largeEternal || score.junctions || score.mills.length || score.farewell?.length) {
+    const old = state.virtues;
+    const geometry = playGeometry(state);
+    const ghosts = score.altarReplay ? 0 : score.mills.filter(m => geometry.mills[m.millId].some(pos => {
+      const stone = state.board[pos];
+      return stone?.spectral && !stone.chalk && !stone.reflection;
+    })).length;
+    const richGold = state.money >= 20 && ([...score.mills, ...replayedMills(score)].some(m => m.parts.some(p => p.gold)) || score.returning?.gold);
+    if (ghosts || richGold || score.connectedFour || score.largeEternal || score.junctions) {
+      state = { ...state, virtues: {
+        ...old,
+        ...(score.junctions ? { junctions: Math.max(old?.junctions ?? 0, state.memory.junctions?.length ?? 0) } : {}),
+        ...(score.connectedFour ? { network: true } : {}),
+        ...(score.largeEternal ? { largeEternal: true } : {}),
+        ...(richGold ? { richGold: true } : {}),
+        ...(ghosts ? { ghostMills: (old?.ghostMills ?? 0) + ghosts } : {}),
+      } };
+    }
+  }
   if (score.mills.length) state = noteVirtues(state, score);
   if (state.tithes && score.relics.includes('tax-rebate')) {
     const tithes = { ...state.tithes };
@@ -4515,7 +4629,7 @@ function applyScore(state: GameState, score: ActionScore, discard = false): Game
   const roundBest = state.roundBestExact ?? '0';
   const roundBestExact = cmpExact(score.exact || score.points, roundBest) > 0 ? String(score.exact || score.points) : roundBest;
   if (score.altarReplay || score.mills.length === 0) {
-    if (!discard && (score.altarReplay || score.aftermath.amber.length)) state = applyStoneGrowth(state, score);
+    if (!discard && (score.altarReplay || score.farewell?.length || score.aftermath.amber.length)) state = applyStoneGrowth(state, score);
     // Points with no mill scored, such as The Broken Circle's: the score and the largest action rise,
     // and nothing else is counted.
     const loose = toBig(score.exact || score.points);
@@ -5000,6 +5114,11 @@ function scoreQuery(
     echo: memory.echo,
     harvested: memory.harvested,
     lastExchange: memory.lastExchange,
+    axle: memory.axle,
+    linkedAlready: !!memory.junctions?.length,
+    invested: memory.used?.includes('promissory-note') ? undefined : memory.invested,
+    expiring: state.relics.includes('eurydices-farewell') ? state.board.flatMap((s, p) =>
+      s?.spectral && !s.chalk && !s.reflection && (s.ghostActions ?? 1) <= 1 && board[p]?.id === s.id ? [p] : []) : undefined,
     simpleThisMeasure: state.roundFormationCounts.simple,
     riverbed: memory.riverbed,
     equilibriumActive: memory.equilibriumActive,
@@ -5290,7 +5409,7 @@ function bumpTenure(state: GameState, memory: RoundMemory, board: readonly (Ston
 function rememberScore(memory: RoundMemory, score: ActionScore, relics: readonly RelicId[]): RoundMemory {
   const after = score.aftermath;
   // What the relics remember: each field is written only when its relic answered the action.
-  const replays = score.altarReplay ? score.mills : replayedMills(score);
+  const replays = score.altarReplay ? [...score.mills, ...replayedMills(score)] : replayedMills(score);
   const kept: Partial<RoundMemory> = {
     ...(replays.length ? { replayedLines: [...new Set([...(memory.replayedLines ?? []), ...replays.map(m => m.millId)])] } : {}),
     ...(score.polymath ? { polymath: score.polymath } : {}),

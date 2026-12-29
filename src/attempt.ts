@@ -323,9 +323,11 @@ export function loadAttempt(): Attempt | null {
   try { return decodeAttempt(storage().getItem(key())); } catch { return null; }
 }
 
-function validVirtues({ memory, virtues }: GameState): boolean {
-  if (!memory || (memory.lastExchange !== undefined && typeof memory.lastExchange !== 'boolean')) return false;
-  const { picoUsed, squareRings, squareFree } = memory;
+function validVirtues({ memory, virtues, board }: GameState): boolean {
+  if (!Array.isArray(board) || !memory || (memory.lastExchange !== undefined && typeof memory.lastExchange !== 'boolean')) return false;
+  const { picoUsed, squareRings, squareFree, junctions, axle } = memory;
+  if (junctions !== undefined && (!Array.isArray(junctions) || !junctions.every(n => Number.isSafeInteger(n) && n >= 0 && n < board.length))) return false;
+  if (axle !== undefined && (!axle || !Number.isSafeInteger(axle.pos) || axle.pos < 0 || axle.pos >= board.length || typeof axle.id !== 'string')) return false;
   if (picoUsed !== undefined && (!Array.isArray(picoUsed) || picoUsed.length > 2 || !picoUsed.every(id => typeof id === 'string'))) return false;
   for (const rings of [squareRings,squareFree]) {
     if (rings !== undefined && (!Array.isArray(rings) || !rings.every(n => Number.isInteger(n) && n >= 0))) return false;
@@ -333,8 +335,12 @@ function validVirtues({ memory, virtues }: GameState): boolean {
   if (virtues === undefined) return true;
   if (!virtues || typeof virtues !== 'object' || Array.isArray(virtues)) return false;
   const { corner, seven, exchanges, crowns, tides, geodes, faces } = virtues;
-  return [corner,seven].every(b => b === undefined || typeof b === 'boolean')
-    && [exchanges,crowns,tides,geodes].every(n => n === undefined || (Number.isSafeInteger(n) && n >= 0))
+  const investments = virtues.investments;
+  if (investments !== undefined && (!investments || Array.isArray(investments) || typeof investments !== 'object'
+    || !Object.values(investments).every(rounds => Array.isArray(rounds) && rounds.length > 0 && rounds.length <= 2
+      && new Set(rounds).size === rounds.length && rounds.every(n => Number.isSafeInteger(n) && n > 0)))) return false;
+  return [corner,seven,virtues.network,virtues.richGold,virtues.largeEternal].every(b => b === undefined || typeof b === 'boolean')
+    && [exchanges,crowns,tides,geodes,virtues.junctions,virtues.malachiteBase,virtues.ghostMills].every(n => n === undefined || (Number.isSafeInteger(n) && n >= 0))
     && (faces === undefined || (!!faces && typeof faces === 'object' && !Array.isArray(faces)
       && Object.values(faces).every(list => Array.isArray(list) && new Set(list).size === list.length && list.every(face => WONDERS.includes(face)))));
 }

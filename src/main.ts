@@ -31,6 +31,7 @@ import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/grenze-gotisch/600.css';
+import { offerSpool } from './spool';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
 import { installTextures } from './art';
@@ -2025,10 +2026,10 @@ function resolve(result: ActionResult) {
   if (result.pyre && session.game) {
     const game = session.game;
     return chooseOffering(game, result, chosen => {
-      if (session.game === game && !session.animating) void offerInvestment(chosen);
+      if (session.game === game && !session.animating) offerSpool(chosen, offerInvestment);
     });
   }
-  return offerInvestment(result);
+  return offerSpool(result, offerInvestment);
 }
 
 function offerInvestment(result: ActionResult) {
@@ -4369,6 +4370,8 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       settle(result, 'The Silver Purse · +1 action');
       return;
     }
+    case 'camera-obscura':
+    case 'still-point':
     case 'picos-chameleon':
     case 'last-tessera':
     case 'trestle':
@@ -4515,6 +4518,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
 function relicPiece(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
   if (!mode) return false;
+  if (mode.kind === 'virtue' && mode.relic === 'still-point') return relicSeat(game, pos);
   // A stone the mode cannot use sets the mode aside, like any other mode below.
   if (mode.kind === 'copy' && copySources(game).includes(pos)) {
     relicKey(game, 'cut', 'face:' + pos);
@@ -4899,6 +4903,7 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
     ['The Opposition', score.opposition],
     [RELIC_DEFS['the-first-stone'].name, score.firstStone],
     [RELIC_DEFS['weavers-shuttle'].name, score.shuttle],
+    [RELIC_DEFS['eurydices-farewell'].name, score.farewell],
     [RELIC_DEFS['the-silver-diptych'].name, score.diptych],
   ] as const) {
     if (!replays) continue;

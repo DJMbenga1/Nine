@@ -53,7 +53,7 @@ import { RING_NAMES } from './ringview';
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
 export type VirtueMode = VirtuePick & { kind: 'virtue'; page: number };
-export const virtueKeys: readonly VirtueKey[] = ['last-tessera', 'trestle', 'picos-chameleon'];
+export const virtueKeys: readonly VirtueKey[] = ['last-tessera', 'trestle', 'picos-chameleon', 'camera-obscura', 'still-point'];
 
 /** What the board is waiting for after a relic key was pressed. */
 export type RelicMode =
@@ -131,9 +131,16 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['carpenters-square'] = { figure: String(rings.length), note: rings.length
       ? 'Free placement · ' + rings.map(r => ringName(state,r)).join(', ') : 'Complete a side to earn a free placement.' };
   }
+  if (has('brass-hinge')) marks['brass-hinge'] = { figure: String(Math.max(0, 2 - (memory.junctions?.length ?? 0))), note: 'New junctions that can still earn an action.' };
+  if (has('millwrights-axle') && memory.junctions?.length) {
+    const axle = memory.axle, stone = axle && state.board[axle.pos];
+    marks['millwrights-axle'] = axle && stone?.id === axle.id
+      ? { figure: '+' + 3 * stone.baseValue, note: 'Axle at point ' + roman(axle.pos + 1) + '. Connected mills and replays gain this bonus.' }
+      : { figure: '–', note: 'The axle has left its point for this Measure.' };
+  }
   if (has('weavers-shuttle')) marks['weavers-shuttle'] = memory.lastExchange ?
     { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
-  for (const id of ['last-tessera','trestle'] as const) if (has(id) && !relicReady(state, id)) {
+  for (const id of ['last-tessera','trestle','camera-obscura','still-point','ariadnes-spool','promissory-note'] as const) if (has(id) && !relicReady(state, id)) {
     marks[id] = { state: 'spent', note: 'Used this Measure.' };
   }
   if (has('the-winged-sandals')) {
@@ -321,14 +328,16 @@ export function virtueMenu(state: GameState, mode: VirtueMode) {
   const pico = relic === 'picos-chameleon';
   let prompt = RELIC_DEFS[relic].name + ' · ';
   if (!selected) {
-    prompt += pico ? 'Choose a Chimera' : relic === 'trestle' ? 'Choose from your bag' : 'Choose from your hand';
+    prompt += pico ? 'Choose a Chimera' : relic === 'still-point' ? 'Choose an Eternal' : relic === 'trestle' || relic === 'camera-obscura' ? 'Choose from your bag' : 'Choose from your hand';
     for (const stone of stones) {
       const next = { ...mode, stoneId: stone.id, page: 0 };
       if (!pico && !virtueTargets(state, next).length) continue;
-      const zone = pico ? (state.hand.includes(stone) ? 'Hand · ' : 'Bag · ') : '';
+      const zone = pico || relic === 'still-point' ? (state.hand.includes(stone) ? 'Hand · ' : 'Bag · ') : '';
       options.push({ label: choiceName(stone), note: zone + stone.baseValue, next });
     }
     if (!options.length) prompt = relic === 'last-tessera' ? 'Leave one gap in a ring to change the last stone’s color.'
+      : relic === 'camera-obscura' ? 'No matching stone can be placed opposite a mill yet.'
+      : relic === 'still-point' ? 'No standing mill has a movable stone yet.'
       : 'No stone in your bag can complete a Bridge yet.';
   } else if (pico && !mode.color) {
     prompt += 'Choose a color';
@@ -381,8 +390,8 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
     return { keys, choices, prompt: menu.prompt, pages: [], order: [], arranging: false };
   }
   for (const relic of virtueKeys) if (has(relic) && virtueStones(state, relic).length) {
-    if (relic === 'last-tessera' && !state.hand.some(stone => virtueTargets(state, { relic, stoneId: stone.id }).length)) continue;
-    keys.push({ relic, arg: 'mode', label: name(relic), note: relic === 'picos-chameleon' ? 'Free' : undefined,
+    if (relic !== 'picos-chameleon' && !virtueStones(state, relic).some(stone => virtueTargets(state, { relic, stoneId: stone.id }).length)) continue;
+    keys.push({ relic, arg: 'mode', label: name(relic), note: ['picos-chameleon','camera-obscura','still-point'].includes(relic) ? 'Free' : undefined,
       title: RELIC_DEFS[relic].effect });
   }
   // Only a wild stone has a choice of ring. Each ring always turns its own way.

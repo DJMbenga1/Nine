@@ -180,6 +180,8 @@ At the preparation ("Preparation: Pick a board and a device.") you choose one of
 
 **Malachite (Rare)** lets you spend $5 when it scores to permanently double its base value. You can invest once per stone each Measure. Passing keeps the option open. The current mill keeps its score. **The Moneylender's Stone (Rare)** reduces the price to $3 per stone and lets you turn an eligible plain Stone of your choice into Malachite.
 
+**The Green Lion (Rare)** makes each paid investment triple a Malachite’s base value. A stone worth 40 becomes worth 120, including when The Moneylender’s Stone reduces the price to $3. **The Promissory Note (Uncommon)** pays $5 and returns an action the first time an invested Malachite scores on a later action in that Measure. See [the nine relics and their unlocks](docs/unlocks.md#the-green-lion).
+
 **The Penumbra (Rare)** lets the first Eclipse that would absorb partners each Measure gain 100% of their combined base value while leaving them on the board at full value. Other effects such as Ember burnout or Unstable shattering still resolve. **The Funeral Urn (Uncommon)** stores twice the base value of the first real stone lost to burnout or absorption each Measure, at least 120 points, and adds it to the next direct mill that Measure, before multipliers.
 
 **The Resonant Wire (Common)** adds 15 percentage points of retention per standing mill after the first, up to 30 per copy.
@@ -196,7 +198,7 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Simple Mills and plain Stones.** Honest Work pays for the first three Simple Mills of each Measure. The Mason’s Oath raises their multiplier to ×5. The Riverbed grows individual plain Stones, and The Journeyman rewards lines of three of them in any formation. Imhotep’s First Stone replays a Simple Mill twice when all three Stones are plain and uninscribed. See [the five unlocks](docs/unlocks.md#the-masons-tools).
 
-**Color builds.** The Workshop now offers 264 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 273 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |

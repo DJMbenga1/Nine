@@ -336,6 +336,15 @@ export type RelicId =
   | 'regents-seal'
   | 'divining-rod'
   | 'picos-chameleon'
+  | 'brass-hinge'
+  | 'millwrights-axle'
+  | 'ariadnes-spool'
+  | 'camera-obscura'
+  | 'promissory-note'
+  | 'green-lion'
+  | 'eurydices-farewell'
+  | 'croesus-stater'
+  | 'still-point'
   | 'ovids-metamorphoses'
   | 'honest-work'
   | 'the-riverbed'
@@ -715,6 +724,14 @@ export interface PlainWork {
 }
 
 export interface VirtueRecord {
+  junctions?: number;
+  network?: boolean;
+  /** First two distinct Measures with a paid investment, keyed by stone. */
+  investments?: Record<string, number[]>;
+  malachiteBase?: number;
+  ghostMills?: number;
+  richGold?: boolean;
+  largeEternal?: boolean;
   corner?: boolean;
   seven?: boolean;
   exchanges?: number;
@@ -725,6 +742,8 @@ export interface VirtueRecord {
 }
 
 export interface RoundMemory {
+  junctions?: number[];
+  axle?: { pos: number; id: string };
   squareRings?: number[];
   squareFree?: number[];
   picoUsed?: string[];
@@ -1440,6 +1459,7 @@ export interface StonePart {
   scales?: { label: string; factor: string }[];
   /** This stone actually scored with the Malachite ability. */
   malachite?: boolean;
+  gold?: boolean;
   chalcedony?: boolean;
   stoneId: string;
   position: number;
@@ -1642,6 +1662,12 @@ export interface RubyGain {
 
 /** Full scoring result for one action. Empty mills mean the action scored nothing. */
 export interface ActionScore {
+  junctions?: number[];
+  connectedFour?: boolean;
+  largeEternal?: boolean;
+  spoolSize?: number;
+  spool?: MillBreakdown[];
+  farewell?: MillBreakdown[];
   ledger?: { page: LedgerEntry[]; closed: LedgerEntry[][] };
   notched?: string[];
   resonantLines?: number[];
@@ -1771,6 +1797,7 @@ export interface InversionPreview {
 }
 
 export interface InvestmentOffer {
+  factor: 2 | 3;
   price: number;
   money: number;
   stones: { stone: Stone; position: number }[];
@@ -1779,6 +1806,7 @@ export interface InvestmentOffer {
 }
 
 export interface ActionResult {
+  spool?: { size: number; unwind: () => ActionResult };
   investment?: InvestmentOffer;
   /** Paid after growth and mill income, before any Measure rewards. */
   investmentPaid?: { count: number; cost: number; before: number; after: number };

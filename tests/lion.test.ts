@@ -1,0 +1,238 @@
+import { describe, expect, it, vi } from 'vitest';
+import { loadAttempt, saveAttempt } from '../src/attempt';
+import { createPlaylog } from '../src/playlog';
+import { boardOf, completeMillIds } from '../src/game/board';
+import { canOwn, RELIC_DEFS, relicPrice } from '../src/game/defs';
+import {
+  allStones, createRun, discardStone, grantRelic, leaveShop, moveStone, placeStone,
+  placeVirtue, previewPlace, setActions, setTarget, virtueTargets,
+} from '../src/game/game';
+import { LION_RELICS } from '../src/game/relics';
+import { tallyOf } from '../src/game/feats';
+import { FINDS, findsIn, openedBy, STARTING_POOL } from '../src/game/unlocks';
+import type { ActionResult, RelicId } from '../src/game/types';
+import { reckon, totalOf } from '../src/reckoning';
+import { asOrdinary, stone } from './helpers';
+
+function board(points: number[], ...relics: RelicId[]) {
+  const g = asOrdinary(createRun(39, { challenges: false, keepsakes: false }));
+  g.relics = relics;
+  g.money = 22;
+  g.auspices = [];
+  g.hand = [0,1,2,3].map(i => stone({ id: 'h'+i }));
+  g.bag = [0,1,2,3].map(i => stone({ id: 'r'+i }));
+  for (const pos of points) g.board[pos] = stone({ id: 'b'+pos });
+  g.completedMills = completeMillIds(g.board, g.engravings, boardOf('classic'));
+  g.scoredLines = g.completedMills.slice();
+  return setTarget(setActions(g, 20), 1_000_000);
+}
+function check(a: ActionResult) {
+  expect(a.ok, a.reason).toBe(true);
+  expect(totalOf(reckon(a))).toBe(BigInt(a.score!.exact!));
+  return a.state;
+}
+
+describe('the millwright', () => {
+  it('pays for two different junctions and reads the growing axle even several lines away', () => {
+    const g = board([0,1,2,3,11,9], 'brass-hinge','millwrights-axle');
+    g.board[2]!.intrinsic = 'ruby';
+    const forecast = previewPlace(g, 0, 4)!;
+    const a = placeStone(g, 0, 4);
+    expect(a.score!.exact).toBe(forecast.exact);
+    const linked = check(a);
+    expect(linked.actions).toBe(g.actions);
+    expect(linked.memory.axle).toEqual({ pos:2, id:'b2' });
+    expect(a.score!.mills[0].flats).toContainEqual(expect.objectContaining({relic:'millwrights-axle',amount:30}));
+    const b = placeStone(linked, 0, 19);
+    const next = check(b);
+    expect(next.actions).toBe(g.actions);
+    expect(b.score!.mills[0].flats).toContainEqual(expect.objectContaining({relic:'millwrights-axle',amount:60}));
+    expect(tallyOf(next).junctions).toBe(2);
+    const last = check(placeStone(next,0,17));
+    expect(last.actions).toBe(g.actions-1);
+    expect(tallyOf(last).network).toBe(1);
+    expect(findsIn(last,new Set(),999)).toEqual(expect.arrayContaining(['relics:brass-hinge','relics:millwrights-axle','relics:ariadnes-spool']));
+  });
+
+  it('chooses the whole group, skips isolated lines and never grants practice on replays', () => {
+    const g = board([0,1,2,3,12,13,14], 'ariadnes-spool');
+    const step = placeStone(g,0,4);
+    expect(step.spool?.size).toBe(2);
+    const saved = check(step);
+    const replay = step.spool!.unwind();
+    const taken = check(replay);
+    expect(replay.score!.spool).toHaveLength(2);
+    expect(taken.totalMills).toBe(saved.totalMills);
+    expect(taken.progress).toEqual(saved.progress);
+    expect(taken.score).toBeGreaterThan(saved.score);
+    expect(replay.spool).toBeUndefined();
+    expect(placeStone(placeStone(taken,0,11).state,0,19).spool).toBeUndefined();
+    expect(placeStone(placeStone(saved,0,11).state,0,19).spool?.size).toBe(3);
+    const four = board([0,1,2,3,4,11,19,9], 'ariadnes-spool');
+    const twice = placeStone(four,0,17).spool!.unwind();
+    expect(twice.score!.spool).toHaveLength(8);
+    check(twice);
+  });
+});
+
+it('the camera uses a matching bag stone opposite a mill, even without actions', () => {
+  const g = board([0,1,2,4,5], 'camera-obscura');
+  g.bag[1].color = 'blue';
+  const pick = {relic:'camera-obscura',stoneId:'r0'} as const;
+  expect(virtueTargets(g,pick)).toEqual([6]);
+  expect(virtueTargets(g,{...pick,stoneId:'r1'})).toEqual([]);
+  const next = check(placeVirtue({...g, actions:0},pick,6));
+  expect(next.hand).toEqual(g.hand);
+  expect(next.bag).toHaveLength(3);
+  expect(next.actions).toBe(0);
+  expect(next.formationCounts.reflection).toBe(1);
+  expect(virtueTargets(next,{...pick,stoneId:'r2'})).toEqual([]);
+});
+
+describe('the two investments', () => {
+  it('triples only once, preserves the discount, and pays the Note on a later action only', () => {
+    const g = board([0,1,3,11], 'green-lion','green-lion','moneylenders-stone','promissory-note');
+    g.hand[0].intrinsic='malachite';
+    g.hand[0].baseValue=30;
+    const step = placeStone(g,0,2);
+    expect(step.investment).toMatchObject({factor:3,price:3});
+    expect(check(step).board[2]?.baseValue).toBe(30);
+    const paid = step.investment!.invest(['h0'])!;
+    const next = check(paid);
+    expect(next.board[2]?.baseValue).toBe(90);
+    expect(next.money).toBe(19);
+    expect(tallyOf(next).malachiteBase).toBe(90);
+    expect(paid.score?.rubyGains).toContainEqual(expect.objectContaining({stoneId:'h0',amount:60}));
+    const repeat = placeStone(next,0,4);
+    const again = check(repeat);
+    expect(repeat.investment).toBeUndefined();
+    expect(again.actions).toBe(next.actions);
+    expect(again.money).toBe(24);
+    expect(check(placeStone(again,0,19)).money).toBe(24);
+    expect(relicPrice('green-lion')).toBe(10);
+    expect(canOwn(['green-lion'],'green-lion')).toBe(false);
+  });
+
+  it('earns the unlocks with ordinary investments across Measures', () => {
+    const g = board([0,1]);
+    g.hand[0].intrinsic='malachite';
+    g.hand[0].baseValue=20;
+    const first = placeStone(g,0,2).investment!.invest(['h0'])!.state;
+    const next = leaveShop(setTarget(first,0));
+    expect(next.memory.invested?.length ?? 0).toBe(0);
+    const table = board([0,1]);
+    table.virtues = next.virtues;
+    table.hand[0] = first.board[2]!;
+    const restart = placeStone(table,0,2).investment!.invest(['h0'])!.state;
+    expect(tallyOf(restart).investments).toBe(1);
+    table.round = next.round;
+    const second = placeStone(table,0,2).investment!.invest(['h0'])!.state;
+    expect(tallyOf(second)).toMatchObject({investments:2,malachiteBase:80});
+    expect(findsIn(second,new Set(),999)).toEqual(expect.arrayContaining(['relics:green-lion','relics:promissory-note']));
+  });
+});
+
+describe('Eurydice', () => {
+  it('replays each mill through a fading ghost after direct scoring', () => {
+    const g = board([0,1,2,9], 'eurydices-farewell');
+    g.board[1] = stone({id:'ghost',spectral:true,ghostActions:1});
+    const a = placeStone(g,0,17);
+    const after = check(a);
+    expect(a.score?.farewell).toHaveLength(2);
+    expect(after.board[1]).toBeNull();
+    expect(after.totalMills).toBe(1);
+    expect(tallyOf(after).ghostMills).toBe(1);
+  });
+  it('waits for expiry, even on quiet steps and discards', () => {
+    const g = board([0,1,2], 'eurydices-farewell','haunted-ground');
+    g.board[1]!.intrinsic='phantom';
+    const slide=moveStone(g,1,9);
+    const early=placeStone(check(slide),0,14);
+    expect(early.score?.farewell).toBeUndefined();
+    const ready=check(placeStone(check(early),0,16));
+    ready.relics.push('equilibrium');
+    ready.memory.equilibriumActive = true;
+    for (const a of [discardStone(ready,0),placeStone(ready,0,20)]) {
+      expect(a.score?.farewell).toHaveLength(1);
+      expect(check(a).board[1]).toBeNull();
+    }
+  });
+});
+
+it('values Gold on each activation at the opening balance, including Eternal repeats', () => {
+  const g = board([0,1], 'croesus-stater');
+  g.board[1]!.intrinsic='eternal';
+  g.hand[0].intrinsic='gold';
+  for (const money of [3,25]) {
+    const step=placeStone({...g,money},0,2);
+    const after=check(step);
+    expect(step.score?.mills[0].parts.filter(p=>p.gold).map(p=>p.amount)).toEqual(money===3 ? [40,40] : [210,210]);
+    expect(tallyOf(after).richGold).toBe(Number(money===25));
+    expect(after.money).toBe(money+4);
+  }
+});
+
+it('The Still Point swaps from hand or bag without scoring, then supports a five-stone formation', () => {
+  for (const source of ['hand','bag'] as const) {
+    const g=board([0,1,2,3], 'still-point');
+    const s=g[source][0];
+    s.intrinsic='eternal';
+    s.color='blue';
+    const pick={relic:'still-point',stoneId:s.id} as const;
+    expect(virtueTargets(g,pick)).toEqual([0,1,2]);
+    const after=check(placeVirtue(g,pick,2));
+    expect(after.board[2]).toMatchObject({color:'red',intrinsic:'eternal'});
+    expect(after.hand.some(c=>c.id==='b2')).toBe(true);
+    expect(after.score).toBe(0);
+    expect(after.actions).toBe(g.actions);
+    expect(allStones(after).length).toBe(allStones(g).length);
+    expect(virtueTargets(after,pick)).toEqual([]);
+    const linked=check(placeStone(after,0,4));
+    expect(linked.hand).toHaveLength(g.hand.length);
+    expect(tallyOf(linked).largeEternal).toBe(1);
+    expect(allStones(setTarget(linked,0)).find(c=>c.id===s.id)?.color).toBe('blue');
+  }
+});
+
+it('retires the axle when its stone returns to the hand', () => {
+  const g = board([0,1,2,3], 'millwrights-axle','still-point');
+  g.bag[1].intrinsic = 'eternal';
+  const linked = check(placeStone(g,0,4));
+  expect(linked.memory.axle?.id).toBe('b2');
+  const swap = check(placeVirtue(linked,{relic:'still-point',stoneId:'r1'},2));
+  expect(swap.memory.axle).toBeUndefined();
+  expect(swap.memory.junctions).toEqual([2]);
+});
+
+it('resumes a paid axle and rejects duplicate investment Measures', () => {
+  const saved = new Map<string,string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k:string) => saved.get(k) ?? null, setItem: (k:string,v:string) => saved.set(k,v),
+    removeItem: (k:string) => saved.delete(k),
+  });
+  try {
+    const g = board([0,1,2,3], 'green-lion','millwrights-axle');
+    g.board[2]!.intrinsic = 'malachite';
+    const game = placeStone(g,0,4).investment!.invest(['b2'])!.state;
+    const save = () => saveAttempt({game,playlog:createPlaylog(),actionCount:1,chain:0,chainHeld:false,bestChain:0,purchases:1});
+    expect(save()).toBe(true);
+    expect(loadAttempt()?.game).toMatchObject({
+      virtues:{investments:{b2:[1]}}, memory:{axle:{id:'b2',pos:2},junctions:[2],invested:['b2']},
+    });
+    game.virtues!.investments!.b2.push(1);
+    save();
+    expect(loadAttempt()).toBeNull();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('offers nine distinct finds and the five nature gifts', () => {
+  const names = Object.values(RELIC_DEFS).map(r=>r.name);
+  for (const id of LION_RELICS) {
+    expect(names.filter(n=>n===RELIC_DEFS[id].name)).toHaveLength(1);
+    expect(STARTING_POOL.relics).not.toContain(id);
+    expect(FINDS.filter(f=>f.id===id)).toHaveLength(1);
+    expect(openedBy(new Set(),new Set(['relics:'+id])).pool.relics).toContain(id);
+    const gift=RELIC_DEFS[id].natureGift;
+    if (gift) expect(allStones(grantRelic(board([]),id)).some(s=>s.intrinsic===gift)).toBe(true);
+  }
+});

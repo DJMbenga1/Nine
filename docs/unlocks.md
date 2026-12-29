@@ -39,7 +39,7 @@ Rooms are earned in every edition, on the ladder or off it. The rules are in `sr
 
 ## Relics, inscriptions and engravings
 
-Each of the other 176 regular wares has its own feat, such as a number of Bridges, points in one action, inscriptions cut or a win at a particular Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
+Each of the other 185 regular wares has its own feat, such as a number of Bridges, points in one action, inscriptions cut or a win at a particular Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
 
 The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they read are in `src/game/feats.ts`. A new relic needs a feat there, or a player on the ladder can never be offered it. A test fails until it has one.
 
@@ -71,12 +71,30 @@ Each deed belongs to one Attempt. Both ring relics can be found before the first
 | Pico’s Chameleon | Legendary | Score with the same Chimera as three different natures. |
 | Ovid’s Metamorphoses | Rare | Score with Chimeras as two different natures. |
 
+### The Green Lion
+
+All nine feats are earned within one Attempt. A junction is the shared point of a Linked Mill and its supporting line. Each investment counts once per stone per Measure.
+
+| Relic | Rarity | Feat |
+|---|---|---|
+| The Brass Hinge | Common | Score two Linked Mills. |
+| The Millwright’s Axle | Uncommon | Score Linked Mills through two different junctions in a single Measure. |
+| Ariadne’s Spool | Legendary | Have four connected mills standing at once. |
+| The Camera Obscura | Uncommon | Score two Reflections. |
+| The Promissory Note | Uncommon | Invest in the same Malachite in two different Measures. |
+| The Green Lion | Rare | Raise a Malachite to at least 80 base value by investing. |
+| Eurydice’s Farewell | Rare | Score two direct mills through Phantom ghosts. |
+| Croesus’ Stater | Rare | Score Gold with at least $20 in your purse at the start of the action. |
+| The Still Point | Rare | Score a formation of at least five distinct stones including an Eternal. |
+
+In the development server, open `?showcase=lion` in either edition to try the nine prepared Measures.
+
 ## How it works
 
 - **Profile.** `ninefold-profile` holds deeds, finds, Degree marks and Workshop rooms, with a version number. Two copies merge by keeping the better of each. Whatever the file holds that this version does not know, it keeps, so an older copy of the game can save after a newer one.
 - **Once each.** Before anything is counted as new, the file is read again. Another tab, the other edition or a page the browser brought back may have earned it already. A write that fails is made good by the next, which takes along everything the first had to say, and it is tried again whenever an Attempt ends or begins. An Attempt continued in two tabs is entered in the Shopkeeper's record once, as it ended first, and has one share of finds. `src/copies.ts` does the same for the Great Mysteries' own files.
 - **Older saves.** `ninefold-degrees-v1` and `ninefold-workshops` are still read and no longer written. Earlier wins and rooms are credited with their deeds. The first time a file without finds is read, each Attempt in the Shopkeeper's record is credited with three, the easiest first. Neither is announced.
-- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything. A Workshop slot still draws from the original wares unless one of the five new relics wins that slot. An Attempt saved before natures were locked has none listed, and is dealt them all.
+- **Pool.** `GameState.pool` holds the wares open when the Attempt began. It is saved with the Attempt, and a retry uses it again. Workshop offers, gift relics, Omen rewards and the starting relic all draw from it. A game without a pool deals from everything. Each new group of relics has a separate draw. If none of them wins a Workshop slot, the original draw stands. An Attempt saved before natures were locked has none listed, and is dealt them all.
 - **Seeds.** The same seed deals differently from different pools. A seed shared between two players matches only if they have opened the same things.
 
 Four relics (Della Porta's Treasury, Huygens's Iceland Spar, Multiplication and The Master Engraver) are off under the standard balance. They have feats like the rest, so finding one changes nothing until that preset does.
