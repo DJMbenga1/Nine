@@ -236,12 +236,13 @@
     stroke: var(--mark) !important;
     stroke-width: 1.1px !important;
   }
-  /* Leave breathing room between the finer cuts and reserve solid paper
-     for the Ratchet's direction and the figures struck in lead. */
+  /* Print the sockets, direction arrows and seal impressions in solid paper.
+     The Ratchet's gap cuts through the groove only on the board. */
   :root.edition-engraved .challenge-plate .plate-icons svg [data-fitting] path {
-    stroke-width: .44px !important;
+    stroke-width: .55px !important;
   }
-  :root.edition-engraved .challenge-plate .plate-icons svg [data-fitting] .relief {
+  :root.edition-engraved .challenge-plate .plate-icons svg .ratchet .gap { display: none; }
+  :root.edition-engraved .challenge-plate .plate-icons svg .relief {
     fill: var(--mark) !important;
     stroke: none !important;
   }

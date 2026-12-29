@@ -213,9 +213,14 @@ export function kindIcon(kind: AfflictionKind, seal: SealKind = 'crimson', optio
     return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true"><path class="groove" d="M41.5 50 L58.5 50"/>${severanceMark(41.5, 50, 58.5, 50)}</svg>`;
   }
   if (kind === 'seal') {
-    const box = seal === 'pilgrim' || seal === 'sacrificial' ? '43.5 44.5 13 13' : '41 41 18 18';
+    const box = seal === 'pilgrim' ? '44 44.75 12 12' : seal === 'sacrificial' ? '44 44 12 12' : '41 41 18 18';
     return `<svg class="aff-icon" viewBox="${box}" aria-hidden="true">${sealMark(seal, 50, 50, false, 1, options.pilgrims)}</svg>`;
   }
+  // These marks use the socket as part of the drawing, e.g. the pupil of Vigil.
+  if (kind === 'vigil' || kind === 'ash' || kind === 'capstone' || kind === 'undercroft' || kind === 'weir') {
+    return `<svg class="aff-icon" viewBox="42 42 16 16" aria-hidden="true"><circle class="relief" cx="50" cy="50" r="2.45" fill="var(--lacquer)"/>${afflictionMark(kind, 50, 50)}</svg>`;
+  }
+  if (kind === 'offering') return `<svg class="aff-icon" viewBox="44 44 12 12" aria-hidden="true">${afflictionMark(kind, 50, 50)}</svg>`;
   if (kind === 'ratchet') return `<svg class="aff-icon" viewBox="45 45 10 10" aria-hidden="true"><path class="groove" d="M45 50H47.3M52.7 50H55"/>${afflictionMark(kind, 50, 50)}</svg>`;
   if (kind === 'discord') {
     return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true"><path class="groove" d="M41.5 50 L58.5 50"/>${discordMark(41.5, 50, 58.5, 50)}</svg>`;

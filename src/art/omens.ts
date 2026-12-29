@@ -246,10 +246,8 @@ const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   // The impressions of two hobnailed boots, a pace apart. The heels are separate cuts.
   pilgrim: () => 'M-2.72 .98C-4.87-3.9-.25-4.98-.56 .49ZM-2.45 1.75L-.48 1.32L-.25 2.89Q-.91 3.86-2.07 3.32Z'
     + 'M.56-1.02C.05-5.79 4.83-5.61 2.74-.51ZM.45-.22L2.49 .24L2.12 1.88Q.98 2.32 .26 1.3Z',
-  // A flame bent by the draught, with its own dark heart and a low brazier beneath.
-  sacrificial: () => 'M-2.12 1.6C-3.95 .28-2.86-1.69-1.87-2.63Q-2-1.51-1.22-1.27Q.22-2.91-.62-4.89Q2.2-3.39 1.69-1.09L2.71-2.02Q3.73 .49 2.04 1.6Z'
-    + 'M-.84 1.31Q-1.15 .52 .42-1.13Q.25-.37 .91 .44Q1.12 .91 .76 1.31Z'
-    + 'M-3.51 2.13H3.51L2.07 3.52H-2.07Z',
+  sacrificial: () => 'M0 3.9C-3.4 3.9-4.29 .84-2.4-1.55Q-2.18-.38-1.38-.12Q.51-2.37-.26-4.2C4.13-1.13 4.46 3.9 0 3.9Z'
+    + 'M0 3.1Q-2.25 2.37 .29-.74Q2.51 2.7 0 3.1Z',
   resonant: (r) => `${roughCircle(0, 0, 1.3, r, 0.05, 6)}${roughArc(0, 0, 3, 210, 330, r, 0.05)}${roughArc(0, 0, 3, 30, 150, r, 0.05)}${roughArc(0, 0, 4.6, 220, 320, r, 0.05)}${roughArc(0, 0, 4.6, 40, 140, r, 0.05)}`,
 };
 

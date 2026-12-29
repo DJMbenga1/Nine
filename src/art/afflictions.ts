@@ -574,7 +574,6 @@ export function sealMark(kind: SealKind, x: number, y: number, open: boolean, se
       ? F(glyph, INK.lacquer, ' fill-rule="evenodd"') : S(glyph, INK.bone, 0.9, op(0.85));
     return `<g class="aff seal ${kind} open">${half(1)}${half(-1)}<g transform="translate(${n2(cx)} ${n2(cy)}) scale(0.3)">${sign}</g></g>`;
   }
-  if (kind === 'pilgrim' || kind === 'sacrificial') return impressedSeal(kind, x, y, glyph, pilgrims);
   let body: string;
   let markup: string;
   if (wax) {
@@ -590,6 +589,16 @@ export function sealMark(kind: SealKind, x: number, y: number, open: boolean, se
   void body;
   // The die's own rim, pressed in, and the sign standing up from the field: its shadow, then its face.
   const rim = S(circle(x, y, 2.75), INK.lacquer, 0.16, op(0.55)) + S(curve(Array.from({ length: 8 }, (_, i) => at(x, y, 2.75, 10 + i * 12))), INK.bone, 0.16, op(0.4));
+  // Each distinct stone slid fills a dot below the boot prints.
+  if (kind === 'pilgrim' || kind === 'sacrificial') {
+    const tally = kind === 'pilgrim' ? [-1, 0, 1].map((side, i) =>
+      FS(circle(side * 1.85, 4.42 - Math.abs(side) * 0.39, 0.58), i < pilgrims ? INK.lacquer : INK.bone,
+        INK.lacquer, 0.23, i < pilgrims ? ' class="relief"' : '')
+    ).join('') : '';
+    const stamp = FS(glyph, INK.bone, INK.lacquer, 0.36, ' class="relief" fill-rule="evenodd"');
+    return `<g class="aff seal ${kind}" data-fitting="">${markup}${rim}`
+      + `<g transform="translate(${n2(x)} ${n2(y)})">${tally}<g transform="scale(.59)">${stamp}</g></g></g>`;
+  }
   const sign = `<g transform="translate(${n2(x + 0.18)} ${n2(y + 0.22)}) scale(0.56)">${S(glyph, INK.lacquer, 0.95, op(0.7))}</g>`
     + `<g transform="translate(${n2(x)} ${n2(y)}) scale(0.56)">${S(glyph, INK.bone, 0.85)}</g>`;
   return `<g class="aff seal ${kind}">${markup}${rim}${sign}</g>`;
@@ -604,184 +613,80 @@ function fitting(name: string, x: number, y: number, art: string, turn = 0, scal
   return `<g class="aff ${name}" data-fitting="" transform="${transform}" stroke-linejoin="round" stroke-linecap="round">${art}</g>`;
 }
 
-const shadow = (d: string) => F(d, INK.umber, ' opacity="0.42" transform="translate(0.18 0.28)"');
-const lead = (d: string, width = 0.24) => FS(d, INK.ash, INK.lacquer, width);
-const pin = (x: number, y: number) => F(circle(x, y, 0.36), INK.lacquer) + F(circle(x - 0.08, y - 0.1, 0.13), INK.bone);
+const lead = (d: string) => FS(d, INK.ash, INK.lacquer, 0.25);
 
-/** A deeper strike in lead leaves the design in relief. The pilgrim has three
- * counters on a cord, the brazier a pair of singed streamers. */
-function impressedSeal(kind: 'pilgrim' | 'sacrificial', x: number, y: number, glyph: string, pilgrims: number): string {
-  const disc = circle(0, 0, 3.92);
-  const edge = S(circle(0, 0, 3.45), INK.lacquer, .25, ' stroke-dasharray=".13 .56"')
-    + S('M-3.56-.82A3.65 3.65 0 0 1 -.62-3.61', INK.bone, .2);
-  let ties = '';
-  if (kind === 'pilgrim') {
-    const cord = 'M-3.85 .13C-6.33 6.81 6.07 6.81 3.85 .13';
-    ties = S(cord, INK.lacquer, .52) + S(cord, INK.bone, .17, ' stroke-dasharray=".35 .2"');
-    for (let i = 0; i < 3; i++) {
-      const cx = (i - 1) * 2.42;
-      const cy = i === 1 ? 5.11 : 4.54;
-      ties += FS(circle(cx, cy, .89), INK.bone, INK.lacquer, .27);
-      if (i < pilgrims) ties += F(circle(cx, cy, .61), INK.lacquer);
-    }
-  } else {
-    const tape = 'M.94 2.7L2.11 5.95L2.5 5.27L2.83 5.49L2.92 4.91L4.52 5.24L3.11 1.44Z';
-    const tail = lead(tape) + S('M2.05 3.07L2.47 4.43M2.51 2.93L3.17 4.55M2.91 2.57L3.25 3.35', INK.lacquer, .16);
-    ties = tail + `<g transform="scale(-1 1)">${tail}</g>`;
-  }
-  return fitting(`seal ${kind}`, x, y, ties + shadow(disc) + lead(disc, .3) + edge
-    + F(circle(0, 0, 3.04), INK.lacquer)
-    + `<g transform="translate(0 .21) scale(.65)">${F(glyph, INK.bone, ' class="relief" fill-rule="evenodd"')}</g>`);
-}
-
-/** Vigil. Two tapers in their own pools of wax, one burning lower than the other. */
+/** Vigil. The socket itself is the pupil. */
 export function vigilMark(x: number, y: number, seed = 1): string {
   const r = rand(hash(`vigil${seed}`));
-  function taper(left: boolean): string {
-    const height = (left ? 1.86 : 0.65) + jit(r, 0.12);
-    const foot = blob(lobes(0, 0, 1, 10, r, 0.16).map(p => P(p.x * 1.25, 3 + height + p.y * 0.5)));
-    const wax = `M-.84 0Q0 .48 .84 0V${n2(height + 2.57)}Q.93 ${n2(height + 3.1)} 1.2 ${n2(height + 3.1)}Q.2 ${n2(height + 3.53)} -.84 ${n2(height + 3)}Z`;
-    const flame = 'M0-.43C-1.75-.8-.67-2.22.38-3.83C.12-2.29 1.33-2.04 1-1.08Q.77-.45 0-.43Z';
-    const drip = 'M-.85 0Q-.25-.25 .84 0L.91 1.27Q.68 1.76 .48 1L.4 .79Q.14 .38 .04 1.22V2.02C.05 2.65-.48 2.5-.47 2.03L-.53 .93Q-1 .87-.85 0Z';
-    return `<g transform="translate(${left ? -4.62 : 4.62} ${n2(-height)}) scale(${left ? 1 : -1} 1)">`
-      + shadow(foot) + lead(foot, 0.16) + lead(wax)
-      + S(`M.56 1.1V${n2(height + 2.95)}M.31 2.2V${n2(height + 3)}`, INK.lacquer, 0.12)
-      + FS(drip, INK.bone, INK.lacquer, 0.16) + S('M0 0Q-.24-.45 0-1', INK.lacquer, 0.25)
-      + F(flame, INK.lacquer) + F('M0-.71Q-.81-1.03 .11-2.39Q.95-1.12 0-.71Z', INK.gilt)
-      + S('M-.97-2.1l-.31-.38M1.18-2.47l.49-.51M1.43-1.67l.53-.14', INK.lacquer, 0.16)
-      + '</g>';
-  }
-  return fitting('vigil', x, y, taper(true) + taper(false));
+  const lid = n2(5.32 + jit(r, 0.13));
+  const eye = `M-5.48 0C-2.6 -${lid} 2.6 -${lid} 5.48 0C2.6 ${lid} -2.6 ${lid} -5.48 0Z`;
+  const brow = 'M-5.48 0Q0-6.36 5.48 0';
+  return fitting('vigil', x, y, S(eye, INK.lacquer, 0.42) + S(brow, INK.ash, 0.35)
+    + S('M-2.76-3.13L-3.65-4.36M0-3.96V-5.44M2.76-3.13L3.65-4.36', INK.lacquer, 0.38));
 }
 
-/** The Offering Bowl. A struck coin falls between the two ears of a fluted cup. */
+/** The Offering Bowl. One coin above a shallow dish across the point. */
 export function offeringMark(x: number, y: number): string {
-  const ears = 'M-3.6 1.93C-6.83 .77-6.02-2.46-4.78-1.39Q-4.4-1.07-4.89-.58M3.6 1.93C6.83 .77 6.02-2.46 4.78-1.39Q4.4-1.07 4.89-.58';
-  const foot = 'M-.69 2H.69Q.29 3.6 2.45 3.97L2.7 4.57H-2.7L-2.45 3.97Q-.29 3.6-.69 2Z';
-  const bowl = 'M-4.48-.93C-4.17 1.6-2.23 2.69 0 2.69S4.17 1.6 4.48-.93Z';
-  const cuts = [-3.65, -2.5, -1.28, 0, 1.28, 2.5, 3.65].map(a =>
-    `M${a} .18Q${a * .88} 1.32 ${a * .46} 2.18`).join('');
-  const lip = 'M-4.54-.83C-4.54-1.91 4.54-1.91 4.54-.83C4.54 .29-4.54 .29-4.54-.83Z';
-  const coin = circle(0, 0, 1.56);
-  return fitting('offering', x, y, shadow(foot + bowl)
-    + S(ears, INK.lacquer, 0.78) + S(ears, INK.bone, 0.27)
-    + lead(foot) + S('M-2.3 4H2.3M-.72 3H.72', INK.lacquer, 0.23)
-    + lead(bowl, 0.32) + S(cuts, INK.lacquer, 0.19) + S(cuts, INK.bone, 0.13, ' transform="translate(-.25 0)"')
-    + FS(lip, INK.lacquer, INK.bone, 0.2) + S('M-4.5-.8C-4.55-1.97 4.55-1.97 4.5-.8', INK.lacquer, 0.3)
-    + '<g transform="translate(.25 -3.1) rotate(23) scale(.85 1)">'
-    + FS(coin, INK.brass, INK.lacquer, 0.28, ' transform="translate(.33 .14)"')
-    + FS(coin, INK.gilt, INK.lacquer, 0.25) + S(circle(0, 0, 1.19), INK.umber, 0.13, ' stroke-dasharray=".12 .32"')
-    + F('M0-1L.27-.26L.97 0L.27 .26L0 1L-.27 .26L-.97 0L-.27-.26Z', INK.lacquer)
-    + '</g>' + S('M-1.83-4.69L-1.61-3.39M2.48-4.85L2-3.8M2.8-3.56L2.41-3.02', INK.lacquer, 0.18));
+  const bowl = 'M-4.08-.25H4.08Q3.32 2.56 0 2.56T-4.08-.25Z';
+  return fitting('offering', x, y, F(circle(0, 0, 3.01), INK.lacquer)
+    + FS(circle(0, -2.17, 1.31), INK.gilt, INK.lacquer, 0.3)
+    + lead(bowl) + S('M-3.85 .02H3.85', INK.bone, 0.33)
+    + S('M-1.98 2.88H1.98', INK.lacquer, 0.5));
 }
 
-/** Wet Ash. Charcoal washed out in a ragged tide, with a bead still hanging from the rim.
- * When the stone leaves, the slurry floods the hole and catches the reflection of the lamp. */
+/** Wet Ash. A single drop hangs from a damp crescent. When wet, the
+ * dark plug and pale drop replace the open socket. */
 export function ashMark(x: number, y: number, closed: boolean, seed = 1): string {
   const r = rand(hash(`ash${seed}`));
-  const bank = lobes(0, 0, 4.94, 19, r, 0.16);
-  const puddle = blob(bank);
-  const socket = circle(0, 0, 3.55);
-  let grit = '';
-  let chips = '';
-  for (let i = 0; i < 32; i++) {
-    const p = at(0, 0, 4.55 + r() * 1.25, i * 137);
-    if (i % 4 === 0) chips += poly([p, P(p.x - .47, p.y - .16), P(p.x - .26, p.y + .38)], true);
-    else grit += circle(p.x, p.y, .07 + r() * .19);
-  }
-  const bead = 'M-.19 6.04C-2 5.83-.86 4.3 .06 3.17C.31 4.03 1.33 4.61 1.12 5.35Q.88 6.22-.19 6.04Z';
-  const tide = 'M-4.48 1.47Q-3.94 3.36-1.54 3.94M1.42 3.96Q3.2 3.56 3.99 2.01M-3.71-2.64Q-2.82-4.08-1.13-4.29';
-  const flooded = closed ? F(blob(lobes(0, 0, 3.82, 15, r, .06)), INK.lacquer)
-    + S('M-2.64 .28C-2.41-1.27 2.8-1.25 2.6 .21S-2.81 1.85-2.64 .28ZM-1.76 1.97Q0 2.6 1.86 1.9', INK.bone, .22)
-    + F('M.01-3.3C-.44-1.98-1.27-1.35-1-.62C-.58 .54 .81 .42 1.03-.64Q1.14-1.26 .01-3.3Z', INK.bone)
-    + S('M-.64-1.06Q-.73-.59-.32-.41', INK.ash, .23) : '';
-  return fitting(closed ? 'ash closed' : 'ash', x, y,
-    F(puddle + socket, INK.ash, ' fill-rule="evenodd"') + S(puddle, INK.lacquer, .17)
-    + F(chips + grit, INK.lacquer) + S(socket, INK.lacquer, .26) + S(tide, INK.bone, .24)
-    + flooded + FS(bead, INK.lacquer, INK.bone, .18) + S('M-.59 5.07Q-.68 5.6-.15 5.69', INK.bone, .31));
+  const drop = 'M0-2.12C-.44-1.02-1.51-.15-1.51 .73A1.51 1.51 0 0 0 1.51 .73C1.51-.15 .44-1.02 0-2.12Z';
+  const wet = blob(lobes(0, 0, 3.65, 12, r, 0.06));
+  const tide = 'M-5.27 .48Q-3.14 4.34 0 4.04Q3.14 4.34 5.27 .48C4.49 6.73-4.49 6.73-5.27 .48Z';
+  const flecks = [-1, 1].map(side => circle(side * 4.82, 3.72 + jit(r, 0.32), 0.33)).join('');
+  const bead = closed ? F(wet, INK.lacquer) + F(drop, INK.bone)
+    : `<g transform="translate(0 4.24) scale(.73 .66)">${FS(drop, INK.lacquer, INK.bone, 0.27)}</g>`;
+  return fitting(closed ? 'ash closed' : 'ash', x, y, lead(tide) + F(flecks, INK.ash) + bead);
 }
 
-/** Capstone. Tapered blocks bedded against one another. The last stone still
- * stands proud of the arch, with a diamond cut into its face. */
+/** Capstone. Two shoulders and a single wedge where the mill closes. */
 export function capstoneMark(x: number, y: number, seed = 1): string {
-  const r = rand(hash(`voussoir${seed}`));
-  let arch = '';
-  for (let i = -3; i <= 3; i++) {
-    const crown = i === 0;
-    const angle = 270 + i * 26;
-    const height = crown ? 6.54 : 5.56 + jit(r, .16);
-    const a = at(0, 0, height, angle - 13);
-    const b = at(0, 0, height, angle + 13);
-    const c = at(0, 0, 3.78, angle + 13);
-    const d = at(0, 0, 3.78, angle - 13);
-    const block = poly([a, b, c, d], true);
-    const bevel = poly([at(0, 0, height - .27, angle - 10), at(0, 0, height - .27, angle + 10)]);
-    const cuts = [-8, -3, 2, 7].map(t => poly([at(0, 0, 3.82, angle + t), at(0, 0, 4 + r() * .6, angle + t + 2)])).join('');
-    arch += FS(block, crown ? INK.lacquer : INK.ash, INK.lacquer, .28)
-      + S(bevel, INK.bone, .16) + (crown ? F('M0-5.96L.71-5.16L0-4.31L-.71-5.16Z', INK.gilt) : S(cuts, INK.lacquer, .14));
-  }
-  const feet = 'M-6.02 0H-3.38V.7H-3.72V1.8H-5.67V.7H-6.02ZM6.02 0H3.38V.7H3.72V1.8H5.67V.7H6.02Z';
-  return fitting('capstone', x, y, arch + shadow(feet) + lead(feet)
-    + S('M-5.6 .69H-3.7M3.7 .69H5.6', INK.lacquer, .21)
-    + S('M-5.72 .26H-3.63M3.63 .26H5.72', INK.bone, .16));
+  const r = rand(hash(`capstone${seed}`));
+  const h = n2(5.64 + jit(r, 0.1));
+  const blocks = 'M-5.55-2.15L-2.08-5.39L-1.32-3.67L-4.31-1.1ZM5.55-2.15L2.08-5.39L1.32-3.67L4.31-1.1Z';
+  const wedge = `M-1.79 -${h}H1.79L.96-3.39H-.96Z`;
+  return fitting('capstone', x, y, lead(blocks) + FS(wedge, INK.lacquer, INK.bone, 0.22, ' class="relief"'));
 }
 
-/** Undercroft. A stair cut into the side of a cellar. Only the leading
- * edges of the steps and the two hinges catch the light. */
+/** Undercroft. Three steps cut into the lower edge of the point. */
 export function undercroftMark(x: number, y: number): string {
-  const pit = 'M-5.1 1.01H-3.32A3.48 3.48 0 0 0 3.32 1.01H5.1V5.83H-5.1Z';
-  const stairs = 'M-5.02 1.6H-3.81V2.68H-2.71V3.77H-1.51V4.68H-.23V5.41H1.2';
-  const rib = 'M3.54 5.47V4.06A.71 .71 0 0 0 2.12 4.06V5.47M4.57 1.72V5.43H3.93';
-  const hinge = 'M3.88 .57H5.59V1.64H3.88Z';
-  return fitting('undercroft', x, y, shadow(pit) + FS(pit, INK.lacquer, INK.lacquer, .23)
-    + F(stairs + 'V5.77H-5.02Z', INK.ash) + S(stairs, INK.bone, .4) + S(rib, INK.bone, .17)
-    + S('M-4.57 3.07L-4.92 3.53M-3.97 3.56L-4.95 4.82M-3.4 4.1L-4.51 5.51M-2.87 4.8L-3.46 5.51', INK.lacquer, .14)
-    + lead(hinge) + pin(4.73, 1.12));
+  const stair = 'M-5.19 1.23H-3.68V2.82H-2V4.26H-.17V5.48';
+  return fitting('undercroft', x, y, lead(stair + 'H-5.19Z') + S(stair + 'H2.48', INK.lacquer, 0.43));
 }
 
-/** The Weir. Two riveted sluice gates funnel the current into the receiving line.
- * Keep the vanes outside the stone, with the lip pointing down the open channel. */
+/** The Weir. The current narrows to one arrow on the receiving line. */
 export function weirMark(x: number, y: number, angle = 0): string {
-  const gate = 'M-3.83-4.68L2.46-3.83L4.86-2.58L4.4-1.68L2.09-2.98L-3.97-3.46Z';
-  const stakes = 'M-2.34-4.24L-2.19-5.48L-1.18-5.66L-1.35-4.17ZM-1.23-4.17L-1.08-5.36L.03-5.22L-.12-4.05ZM0-4.05L.16-5.62L1.32-5.24L1.1-3.89ZM1.2-3.89L1.48-5.16L2.56-4.75L2.28-3.68Z';
-  const water = 'M-5.49-1.16Q-5.77-2.52-4.74-2.5C-3.91-2.45-4.3-1.49-4.82-1.89M-5.36-.71Q-4.08-.76-3.34-1.85';
-  const half = lead(stakes, .19) + shadow(gate) + lead(gate) + S('M-3.17-4.34L2.22-3.6L4.48-2.4', INK.bone, .18)
-    + F('M1.75-4.36L2.75-4.12L2.19-2.52L1.33-2.71Z', INK.lacquer)
-    + lead(circle(-3.1, -4.03, .79)) + pin(-3.1, -4.03) + pin(4.19, -2.33)
-    + S(water, INK.lacquer, .22) + F(circle(-5.34, -3.1, .24) + circle(3.94, -4.06, .21), INK.ash);
-  const lip = 'M3.79-.64H4.47V-1.83L6.77 0L4.47 1.83V.64H3.79Z';
-  return fitting('weir', x, y, half + `<g transform="scale(1 -1)">${half}</g>`
-    + FS(lip, INK.lacquer, INK.bone, .23) + F('M4.87-.69L5.91 0L4.87 .69Z', INK.bone), angle);
+  const banks = 'M-3.7-4.64Q1-5.26 4.24-2.56Q.78-4.19-3.46-3.45ZM-3.7 4.64Q1 5.26 4.24 2.56Q.78 4.19-3.46 3.45Z';
+  const arrow = 'M3.74-1.89L6.64 0L3.74 1.89Z';
+  return fitting('weir', x, y, lead(banks) + FS(arrow, INK.lacquer, INK.bone, 0.28, ' class="relief"'), angle);
 }
 
-/** The Ratchet. Raked teeth, a sprung pawl and a white arrow cut through
- * the hub. They all reverse together when the groove scores. */
+/** The Ratchet. A pair of teeth points along the groove. */
 export function ratchetMark(ax: number, ay: number, bx: number, by: number): string {
   // On the Labyrinth's inner ring the sockets are only seven units apart.
   const scale = Math.min(1, Math.hypot(bx - ax, by - ay) / 14);
   const angle = Math.atan2(by - ay, bx - ax) / D;
-  const teeth = poly(Array.from({ length: 10 }, (_, i) => {
-    const a = 36 * i;
-    return [at(0, 0, 2.42, a), at(0, 0, 3.08, a + 6), at(0, 0, 3.08, a + 19)];
-  }).flat(), true);
-  const pawl = 'M-2.73-1.28L-2.93-3.13L.54-3.26L.11-2.47L-.78-2.75Q-2.05-2.73-2.73-1.28Z';
-  const arrow = 'M-1.74-.44H.07V-1.5L1.97 0L.07 1.5V.45H-1.74L-1.38 0Z';
-  return fitting('ratchet', (ax + bx) / 2, (ay + by) / 2, shadow(teeth) + lead(teeth, .22)
-    + F(circle(0, 0, 2.2), INK.lacquer) + S(circle(0, 0, 2.26), INK.bone, .14)
-    + lead(pawl, .2) + pin(-2.51, -2.7) + F(arrow, INK.bone, ' class="relief"'), angle, scale);
+  const teeth = 'M-2.66-1.94L-.15 0L-2.66 1.94L-2.66 .86L-1.59 0L-2.66-.86ZM-.12-1.94L2.4 0L-.12 1.94V.86L.95 0L-.12-.86Z';
+  return fitting('ratchet', (ax + bx) / 2, (ay + by) / 2,
+    S('M-2.66 0H2.41', INK.bone, 1.38, ' class="gap"') + FS(teeth, INK.ash, INK.lacquer, 0.25, ' class="relief"'), angle, scale);
 }
 
-/** Fading Glass. A sandglass clamped to the pane. The upper bulb holds
- * the present color, the sand underneath foretells the next pane. */
+/** Fading Glass. Keep the familiar pane and show the next ink under
+ * the present one in a small hourglass on its rim. */
 export function fadingMark(color: OrdinaryColor, x: number, y: number, seed = 1): string {
   const next = ORDER[(ORDER.indexOf(color) + 1) % ORDER.length];
-  const bulbs = 'M-1.49-2.04H1.49C1.57-.63 .26-.52 .26 0S1.57 .63 1.49 2.04H-1.49C-1.57 .63-.26 .52-.26 0S-1.57-.63-1.49-2.04Z';
-  const frame = 'M-2.01-2.53H2.01V-1.94H-2.01ZM-2.01 1.94H2.01V2.53H-2.01Z';
+  const glass = 'M-1.85-2.13H1.85L.48 0L1.85 2.13H-1.85L-.48 0Z';
   const sand = (d: string, tint: OrdinaryColor) => F(d, TINT[tint], ` data-tint="${tint}"`);
-  const vial = shadow(frame + bulbs) + S('M-1.78-2V2M1.78-2V2', INK.lacquer, .32) + FS(bulbs, INK.bone, INK.lacquer, .21)
-    + sand('M-1.27-1.42H1.27L0-.24Z', color) + sand('M-1.4 1.92Q0 .18 1.4 1.92Z', next)
-    + S('M0-.42V.92', INK.lacquer, .17, ' stroke-dasharray=".18 .31"')
-    + lead(frame, .26) + S('M-1.74-2.27H1.26M-1.74 2.19H1.26', INK.bone, .14);
+  const timer = FS(glass, INK.bone, INK.lacquer, 0.48)
+    + sand('M-1.27-1.75H1.27L0-.2Z', color) + sand('M-1.27 1.75H1.27L0 .2Z', next);
   return fitting(`fading ${color}`, x, y, stainedMark(color, 0, 0, seed)
-    + `<g transform="translate(4.32 -3.89) rotate(15)">${vial}</g>`);
+    + `<g transform="translate(4.23 -3.97)">${timer}</g>`);
 }
