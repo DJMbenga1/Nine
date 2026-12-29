@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninefold · Playtest ledger</title><link rel="stylesheet" href="./app.css"><script src="./app.js" defer></script></head>
+<body><header><div class="wrap"><strong><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 2h36v36H2z M9 9h22v22H9z M16 16h8v8h-8z M2 20h14m8 0h14M20 2v14m0 8v14"/><circle cx="9" cy="20" r="3"/><circle cx="20" cy="9" r="3"/></svg>Ninefold</strong><span>Private · Playtesting</span></div></header>
+<main class="wrap"><div class="line"><h1>Playtest ledger</h1><button id="refresh">↻ Refresh</button></div>
+<form id="filters"><label>Period<select name="days"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+<label>Attempts<select name="mode"><option value="">All modes</option><option value="regular">Regular</option><option value="daily">Daily</option></select></label>
+<label>Degree<select name="degree"><option value="">All Degrees</option></select></label>
+<label>Board<select name="board"><option value="">All boards</option></select></label>
+<label>Instrument<select name="instrument"><option value="">All instruments</option></select></label></form>
+<p role="status" id="status">Reading reports…</p><div id="metrics"></div>
+<section id="plot"><div class="line"><h2>Where Attempts end</h2><span>Losses by Measure</span></div><div id="bars"></div></section>
+<nav aria-label="Analysis"></nav><section id="analysis"><div class="line"><h2></h2><input type="search" placeholder="Filter rows" aria-label="Filter rows"></div>
+<p id="explain"></p><div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<div class="line"><p id="range"></p><div><button id="prev">Previous</button> <button id="next">Next</button></div></div></section>
+<footer>Voluntary, self-reported data · First nine Measures · 90-day retention<br>Reports are counted when received. Lessons, debug runs and Endless play are excluded. Rates describe this sample and may reflect player selection.</footer></main></body></html>

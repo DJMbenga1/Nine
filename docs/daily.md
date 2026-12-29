@@ -35,3 +35,5 @@ The client attaches moves to resulting states. Cancelled previews never become p
 One result per installation is enforceable. One human per account is not. A player can reset storage, abandon and restart before finishing, practice elsewhere or use a solver. Legal replay proves that a score is reachable. It cannot establish who played. The server keeps a key digest, registration, result and moves. No Steam login is required.
 
 The rules tag separates this board from earlier unverified results. Before changing gameplay, increment the tag in src/daily.ts, retest the solver and ship both halves together at a UTC boundary. Old-version results remain in SQLite but are excluded from new standings. Recordings require their original engine. The action limit is 2,048 per Attempt and the request limit is 256 KiB.
+
+See the [private playtest ledger](analytics.md) for optional gameplay summaries and owner access.

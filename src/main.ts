@@ -1,3 +1,4 @@
+import { analyticsDialog, beginSample, recordSample, flush as flushAnalytics } from './analytics';
 import { track, recordingOf } from './recordMoves';
 import { challenge, utcDay } from './daily';
 import { dailySlot, finishDaily, showObservance } from './observance';
@@ -216,6 +217,7 @@ function replaceAttempt(message: string): boolean {
   if (!saved && next.hasCheckpoint() && !window.confirm(
     'This saved Attempt cannot be read by this version of Ninefold. Replace it anyway?'
   )) return false;
+  if (saved && !session.game) recordSample(saved.playlog, saved.game, true);
   if (saved?.playlog.newRooms) oweRooms(ladder, saved.playlog.newRooms);
   slot = next;
   warnedSave = false;
@@ -502,6 +504,7 @@ const view = createView(app, {
     else if (cue === 'land') sound.lower();
     else sound.page();
   },
+  analytics: analyticsDialog,
   observance() {
     if (dailyDay && dailyDay !== utcDay()) {
       window.alert('This Observance has closed. Return to the study for today’s deal.');
@@ -658,7 +661,10 @@ const view = createView(app, {
   },
   menu: setMenu,
   abandon() {
-    if (slot.abandon()) toStudy();
+    if (slot.abandon()) {
+      if (session.game) recordSample(playlog,session.game,true);
+      toStudy();
+    }
     else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
   },
   toggleMute,
@@ -1774,6 +1780,8 @@ if (desktop()) {
   });
 }
 watchPads();
+void flushAnalytics();
+window.addEventListener('online',()=>void flushAnalytics());
 
 // Another tab has written something, or the browser has brought back a page it had put away.
 function heardFromAnother(key: string | null) {
@@ -1891,6 +1899,8 @@ function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool'
   if (dailyDay) track(session.game, { ticket, steps: [] });
   playlog = createPlaylog();
   playlog.lesson = !!lesson;
+  if (!lesson && !trial && !session.debug && !balanceChoice && !('__ninefold' in window))
+    beginSample(playlog,session.game,dailyDay?'daily':'regular');
   playlog.attempt = `${Date.now().toString(36)}-${seed.toString(36)}`;
   playlogCopied = 'ready';
   session.remarked = new Set();
@@ -3830,6 +3840,8 @@ function paint() {
   if (!trial && !dailyDay && session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
+  if (session.debug) delete playlog.sample;
+  if (session.game && session.game !== checkpoint) recordSample(playlog,session.game);
   if (dailyDay && session.game) playlog.recording = recordingOf(session.game);
   if (dailyDay && !recordedEnding && session.game && !resumable(session.game)) {
     recordedEnding = true;
@@ -3990,6 +4002,11 @@ function browsing(): boolean {
 function sold(kind: WareKind, offer: number) {
   session.purchases += 1;
   if (session.game) notePurchase(playlog, wareLabel(session.game, kind, offer));
+  if (playlog.sample && (kind === 'relic' || kind === 'bonus')) {
+    const shop=session.game?.shop;
+    const id=(kind==='relic'?shop?.relics:shop?.bonus)?.[offer]?.id;
+    if (id) playlog.sample.bought.push(id);
+  }
   view.snatch(kind, offer, kind === 'service' ? session.game?.shop?.services[offer] : undefined);
   sound.buy(ENGRAVED);
   paint();

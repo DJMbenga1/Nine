@@ -473,6 +473,7 @@ export interface Hooks {
   newRun(seed?: number): void;
   continueAttempt(): void;
   observance(): void;
+  analytics(): void;
   saveAndQuit(): void;
   chooseDegree(level: number): void;
   chooseBoard(id: BoardId): void;
@@ -986,6 +987,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'counsel') hooks.counsel();
     else if (act === 'first-lesson') hooks.firstLesson();
     else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'analytics') hooks.analytics();
     else if (act === 'observance') hooks.observance();
     else if (act === 'continue-attempt') hooks.continueAttempt();
     else if (act === 'save-quit') hooks.saveAndQuit();
@@ -5943,6 +5945,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
       </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
+    <button type="button" class="analytics-key" data-act="analytics">Analytics</button>
     <button type="button" class="daily-key" data-act="observance">Daily Run · Standings</button>
     ${studyHands(studyLayout())}
     ${quillButton()}

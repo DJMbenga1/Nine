@@ -1,3 +1,4 @@
+import { analytics } from './analytics.mjs';
 // One SQLite writer. Untrusted recordings run in disposable, bounded workers.
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
@@ -47,6 +48,7 @@ export function standings(file, clock = () => new Date(), serve) {
   let busy = 0;
   const counts = new Map();
   const sweep = setInterval(() => counts.clear(), 60000).unref();
+  const insights = analytics(db,clock);
   const server = createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
@@ -56,6 +58,8 @@ export function standings(file, clock = () => new Date(), serve) {
     };
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname==='/api/analytics' || url.pathname==='/insights' || url.pathname.startsWith('/insights/'))
+        return await insights.handle(req,res,url);
       if (url.pathname === '/healthz') return send(200,{ rules });
       if (url.pathname !== '/api/standings') {
         if (serve && req.method === 'GET') return serve(url.pathname,res);
@@ -127,7 +131,7 @@ export function standings(file, clock = () => new Date(), serve) {
       send(500, {});
     }
   });
-  server.once('close', () => { clearInterval(sweep); db.close(); });
+  server.once('close', () => { clearInterval(sweep); insights.close(); db.close(); });
   return server;
 }
 

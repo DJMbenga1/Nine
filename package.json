@@ -7,7 +7,7 @@
     "dev": "vite",
     "prestandings": "node server/build.mjs",
     "build:online": "node server/build.mjs && vite build",
-    "test:online": "node server/build.mjs && node --test server/standings.test.mjs",
+    "test:online": "node server/build.mjs && node --test server/standings.test.mjs server/analytics.test.mjs",
     "standings": "node server/standings.mjs",
     "build": "tsc --noEmit && vite build && node desktop/manifest.mjs",
     "preview": "vite preview",

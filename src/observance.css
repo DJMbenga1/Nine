@@ -47,3 +47,9 @@ dialog.observance.filmstrip input { width: 95%; accent-color: #722f20 }
 dialog.observance.filmstrip details { margin: 10px 0; cursor: pointer }
 dialog.observance.filmstrip .event { text-transform: capitalize; font-weight: bold }
 dialog.observance .ranks button { padding: 3px 6px; font-size: 15px }
+#app .study .analytics-key {
+  position:fixed; left:1vw; bottom:1vh; pointer-events:auto; z-index:12;
+  background:#ede0bf; color:#402f1c; font:small-caps clamp(12px,1.18vw,17px) Georgia,serif;
+  padding:.3em .7em; border:1px solid currentColor; cursor:pointer;
+}
+@media(max-width:480px){ #app .study .analytics-key {bottom:auto;top:1vh} }
