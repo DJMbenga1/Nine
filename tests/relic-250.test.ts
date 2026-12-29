@@ -50,7 +50,7 @@ const RING = 'r0 r1 r2 r3 r4 r5 r6';
 describe('the 250 relics', () => {
   it('adds twenty-seven, none of them legendary', () => {
     const fresh = RELIC_IDS.filter(id => !HIDDEN_RELICS.includes(id)).slice(223, 250);
-    expect(RELIC_IDS).toHaveLength(266);
+    expect(RELIC_IDS).toHaveLength(275);
     expect(fresh).toHaveLength(27);
     expect(fresh.filter(id => RELIC_DEFS[id].rarity === 'legendary')).toEqual([]);
   });

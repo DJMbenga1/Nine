@@ -1,3 +1,4 @@
+import { virtueKeys, virtueMenu, type VirtueMode } from './relictray';
 import { boardPlate, seatMark } from './art/depthBoards';
 import { omenSeal } from './art/omen-night';
 import { chooseInvestment } from './malachite';
@@ -7,7 +8,7 @@ import { FINDS } from './game/unlocks';
 import { featWords } from './game/feats';
 import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
-import { RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
+import { VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
@@ -17,7 +18,7 @@ import {
   dark, depthBoard, depthFactor, claspOpen, payments, remainingGoal, type DepthId, type DepthState,
 } from './game/depths';
 import { enhancementsOf, RELIC_DEFS, STONE_DEFS } from './game/defs';
-import { INTRINSIC_DEFS, intrinsicOf } from './game/intrinsic';
+import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
 import { collectorStone, terms, TERMS, type Term } from './game/propositions';
 import { formatPoints } from './game/points';
 import * as rules from './game/game';
@@ -35,7 +36,7 @@ const seats: Partial<Record<DepthId,number[]>> = {
 const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
 const tier = (id:DepthId) => ALL_DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
 
-type Picked = {hand:number} | {point:number} | null;
+type Picked = {hand:number} | {point:number} | VirtueMode | null;
 
 function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}) {
   const {chosen,legal=[]}=play??{};
@@ -110,7 +111,7 @@ function progress(g:GameState) {
 }
 
 function nextMove(g:GameState,selected:Picked,i:number) {
-  return !selected ? null : 'hand' in selected ? rules.placeStone(g,selected.hand,i) : rules.moveStone(g,selected.point,i);
+  return !selected ? null : 'relic' in selected ? rules.placeVirtue(g,selected,i) : 'hand' in selected ? rules.placeStone(g,selected.hand,i) : rules.moveStone(g,selected.point,i);
 }
 
 function powers(g:GameState) {
@@ -205,12 +206,27 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   const g=parent.descent!, d=g.depths!, id=d.id, t=DEPTHS[id];
   const finished=g.phase!=='playing', won=g.phase==='victory';
   const caseCount=g.relics.length+(g.treasures?.length??0);
-  const legal = !selected ? [] : 'hand' in selected ? rules.placementTargets(g,selected.hand) : rules.moveTargets(g,selected.point);
+  const legal = !selected ? [] : 'relic' in selected ? rules.virtueTargets(g,selected) : 'hand' in selected ? rules.placementTargets(g,selected.hand) : rules.moveTargets(g,selected.point);
   const hand = g.hand.map((s,i)=>`<button data-deep="hand-${i}" aria-label="${nameOf(s)}" title="${nameOf(s)}" class="${selected && 'hand' in selected && selected.hand===i?'selected':''}">${stoneSvg(s)}<small>${s.baseValue}</small></button>`).join('');
   const slot=selected && 'hand' in selected ? selected.hand : -1;
   const from=selected && 'point' in selected ? selected.point : -1;
   const stone=g.hand[slot] ?? g.board[from];
-  const note=stone ? nameOf(stone) : g.hand.length ? 'Choose a stone from your hand or the board.' : 'Choose a stone on the board to slide.';
+  let note=stone ? nameOf(stone) : g.hand.length ? 'Choose a stone from your hand or the board.' : 'Choose a stone on the board to slide.';
+  const modes: (VirtueMode|null)[]=[];
+  const choose=(label:string,mode:VirtueMode|null)=>key('virtue-'+(modes.push(mode)-1),label);
+  const placements:string[]=[];
+  if (selected && 'relic' in selected) {
+    const {prompt,options,pages}=virtueMenu(g,selected);
+    note=prompt;
+    if(selected.page>0) placements.push(choose('Previous',{...selected,page:selected.page-1}));
+    for(const option of options) placements.push(choose([option.label,option.note].filter(Boolean).join(' · '),option.next));
+    if(selected.page+1<pages) placements.push(choose('Next',{...selected,page:selected.page+1}));
+    placements.push(choose('Cancel',null));
+  } else if(!finished) {
+    for(const relic of virtueKeys) if(rules.virtueStones(g,relic).length) {
+      placements.push(choose(RELIC_DEFS[relic].name,{kind:'virtue',relic,page:0}));
+    }
+  }
   const extras:string[]=[];
   const other:string[]=[];
   const choices: (()=>ActionResult)[]=[];
@@ -270,7 +286,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     `<div class="dp-hand">${hand}</div>
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
-     <div class="dp-actions">${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
+     <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
      ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
      <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
@@ -349,6 +365,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     if (action==='quit') {
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
     } else if(action==='cancel') chamber(parent,update,selected,last);
+    else if(cmd==='virtue') chamber(parent,update,modes[i],last);
     else if(cmd==='hand') chamber(parent,update,slot===i?null:{hand:i},last);
     else if(cmd==='seat' && legal.includes(i)) take(nextMove(g,selected,i));
     else if(cmd==='seat') chamber(parent,update,g.board[i] && from!==i?{point:i}:null,last);
@@ -435,7 +452,8 @@ export function previewIndex() {
   }).join('');
   open(`<section class="dp-index"><small>Ninefold · Private playtest</small><h2>The Deeper Measures</h2>
     <p>Propositions begin at Degree I. The Deeper Measures open at Degree V. These trials keep their own save in this tab.</p>
-    <a class="try-press" href="?showcase=stonework">The mason’s tools · Five new relics</a>
+    <a class="try-press" href="?showcase=virtues">The Hidden Virtues · Nine new relics</a>
+    <a class="try-press" href="?showcase=stonework">The Mason’s Tools · Five relics</a>
     <a class="try-press" href="?showcase=relics">The Deeper Measures · All 21 relics</a>
     <a class="try-press" href="?showcase=press">The Thirteenth Receipt · Try the puzzle with all six slips</a>
     <h3>After III · Lesser Depths</h3><nav>${boards(DEPTH_IDS.slice(0,6))}</nav>
@@ -476,7 +494,86 @@ function stoneworkIndex() {
   </section>`, 'sw-gallery', true);
 }
 
+const trialHints:Record<VirtueId,string> = {
+  'carpenters-square':'Finish the red side at top right. Place again on that ring for free.',
+  'last-tessera':'Choose the Tessera, then a blue stone for the last gap.',
+  trestle:'Choose the Trestle and a red stone for the middle of the left spoke.',
+  'weavers-shuttle':'The last score was an Exchange. Slide the top middle stone inward.',
+  'tide-clock':'Slide the charged Moonstone inward. It will keep both charges.',
+  'regents-seal':'Place red in the middle of the left spoke. Check all seven bases.',
+  'divining-rod':'Inspect the Rod in the Workshop. Choose a stone to see the pair before buying.',
+  'picos-chameleon':'Use Pico twice with The Bestiary. Choose red to complete either side.',
+  'ovids-metamorphoses':'Three natures already scored. Complete the two sides with different Chimeras.',
+};
+
+function virtueIndex() {
+  const cards = VIRTUE_RELICS.map(id => {
+    const { name, rarity, effect } = RELIC_DEFS[id];
+    const { feat, n } = FINDS.find(find => find.kind === 'relics' && find.id === id)!;
+    const unlock = featWords(feat,n) + (feat === 'bridge' ? ' in one Attempt' : '');
+    return `<a href="?showcase=${id}" title="${trialHints[id]}">
+      <span class="sw-object">${relicMedallion(id)}</span>
+      <div><small>${rarity}</small><strong>${name}</strong></div>
+      <p>${effect.replace(/ When you gain this relic, .+$/, '')}</p>
+      <footer><b>Unlock by</b> ${unlock}.</footer></a>`;
+  }).join('');
+  open(`<section class="dp-index hv-index">
+    <small>Ninefold · Private playtest</small><h2 tabindex="-1" autofocus>The Hidden Virtues</h2>
+    <nav>${cards}</nav>
+    <p>Choose a relic to play a prepared Measure. Your regular save stays untouched.</p>
+  </section>`, 'sw-gallery hv-gallery', true).setAttribute('aria-label','Nine playable relics');
+}
+
+function virtueTrial(id: VirtueId): GameState {
+  const g = rules.createRun(183, { keepsakes:false, challenges:false });
+  g.pendingNatures = [];
+  g.auspices = [];
+  if (id === 'divining-rod') {
+    const shop = rules.setTarget(g,0);
+    shop.shop!.relics[0] = { id, sold:false };
+    shop.money = 50;
+    return shop;
+  }
+  g.relics = [id];
+  const pool: Stone[] = [...g.hand,...g.bag].map(s => ({...s, intrinsic:'stone', rarity:'common'}));
+  const red = (): Stone => ({...pool.shift()!,color:'red'});
+  const bridge = id === 'trestle' || id === 'regents-seal';
+  const slide = id === 'weavers-shuttle' || id === 'tide-clock';
+  const beasts = id === 'ovids-metamorphoses' || id === 'picos-chameleon';
+  const points = bridge ? [6,7,0,22,23,16] : slide ? [0,1,2,8,10] : beasts ? [0,1,4,5] :
+    id === 'last-tessera' ? [0,1,2,3,4,5,6] : [0,1];
+  for (const i of points) g.board[i]=red();
+  g.hand = pool.splice(0,g.hand.length);
+  g.bag = pool;
+  g.hand[0].color = id === 'last-tessera' ? 'blue' : 'red';
+  if (id === 'trestle') {
+    g.bag[0].color = 'red';
+    for (const s of g.hand) s.color='blue';
+  }
+  if (id === 'regents-seal') Object.assign(g.board[7]!,{intrinsic:'crown',rarity:rarityOf('crown')});
+  if (id === 'tide-clock') {
+    const stone = g.board[1]!;
+    Object.assign(stone,{intrinsic:'moonstone',rarity:rarityOf('moonstone')});
+    g.memory.moon = { [stone.id]:2 };
+  }
+  if (id === 'weavers-shuttle') g.memory.lastExchange = true;
+  if (beasts) {
+    if (id === 'picos-chameleon') g.relics.push('the-bestiary','ovids-metamorphoses');
+    const first = g.hand[0], second = id === 'picos-chameleon' ? g.bag[0] : g.hand[1];
+    Object.assign(first,{color:'red',intrinsic:'crown',chimera:true,rarity:rarityOf('chimera')});
+    Object.assign(second,{color:'red',intrinsic:'mirror',chimera:true,rarity:rarityOf('chimera')});
+    g.virtues = { faces:{ [first.id]:['gold','ruby','void'] } };
+    g.relicGrowth = { 'ovids-metamorphoses':75 };
+  }
+  g.completedMills=rules.standingLineColors(g).map(l=>l.millId);
+  g.scoredLines=g.completedMills.slice();
+  return rules.setTarget(rules.setActions(g,24),99_999);
+}
+
 export function previewGame(choice:string) {
+  if (choice === 'virtues') { virtueIndex(); return; }
+  const virtue = VIRTUE_RELICS.find(id => id === choice);
+  if (virtue) return virtueTrial(virtue);
   if (choice === 'stonework') { stoneworkIndex(); return; }
   const sample = stonework.find(id => id === choice);
   if (sample || choice === 'stonework-all') {
@@ -528,6 +625,16 @@ export function showTrial(g:GameState,update:Update) {
   const back=document.createElement('a');
   back.className='dp-back';back.href='?showcase=all';back.textContent='← All trials';
   document.body.append(back);
+  const sample = VIRTUE_RELICS.find(id => id === g.relics[0] || id === g.shop?.relics[0]?.id && id === 'divining-rod');
+  if (sample) {
+    back.href='?showcase=virtues';
+    back.textContent='← Nine relics';
+    const hint=document.createElement('span');
+    hint.className='hv-hint';
+    hint.textContent=trialHints[sample];
+    back.after(hint);
+    return;
+  }
   if (g.phase==='playing') {
     if (stonework.some(id => id === g.relics[0])) {
       back.href='?showcase=stonework';

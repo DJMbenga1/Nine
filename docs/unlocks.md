@@ -39,7 +39,7 @@ Rooms are earned in every edition, on the ladder or off it. The rules are in `sr
 
 ## Relics, inscriptions and engravings
 
-Each of the other 167 regular wares has its own feat, such as a number of Bridges, points in one action, inscriptions cut or a win at a particular Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
+Each of the other 176 regular wares has its own feat, such as a number of Bridges, points in one action, inscriptions cut or a win at a particular Degree. One, The Shopkeeper’s Ledger, is given for a [secret](secrets.md). The rest are read from the Attempt when it ends, won or lost. An Attempt finds **three at most**, the hardest it managed, so the easy ones are left for a poorer day. An Attempt left early finds nothing. Going on Beyond the Ninth does not earn a second share.
 
 The feats are one table, `FEATS` in `src/game/unlocks.ts`, and the figures they read are in `src/game/feats.ts`. A new relic needs a feat there, or a player on the ladder can never be offered it. A test fails until it has one.
 
@@ -54,6 +54,22 @@ Each feat counts direct scoring lines in one Attempt. A Double can contribute tw
 | The Journeyman | Uncommon | Score 9 mills of three plain Stones. |
 | The Mason’s Oath | Rare | Score 16 Simple Mills. |
 | Imhotep’s First Stone | Legendary | Score 8 Simple Mills of three uninscribed plain Stones. |
+
+### The Hidden Virtues
+
+Each deed belongs to one Attempt. Both ring relics can be found before the first Perfect Ring. The same Chimera keeps its identity from one Measure to the next.
+
+| Relic | Rarity | Deed |
+|---|---|---|
+| The Carpenter’s Square | Common | Complete two adjacent sides of the same ring in one Measure. |
+| The Last Tessera | Rare | Leave one gap in a ring with seven stones of the same ordinary color. |
+| The Trestle | Rare | Score two Bridges. |
+| The Weaver’s Shuttle | Uncommon | Score two Exchanges in one Measure. |
+| The Tide Clock | Uncommon | Spend both charges of a Moonstone on three separate actions. |
+| The Regent’s Seal | Rare | Double three mills with Crowns. |
+| The Divining Rod | Rare | Open two Geodes. |
+| Pico’s Chameleon | Legendary | Score with the same Chimera as three different natures. |
+| Ovid’s Metamorphoses | Rare | Score with Chimeras as two different natures. |
 
 ## How it works
 

@@ -196,7 +196,7 @@ See the [Malachite audit](docs/malachite.md) for screenshots and results from an
 
 **Simple Mills and plain Stones.** Honest Work pays for the first three Simple Mills of each Measure. The Mason’s Oath raises their multiplier to ×5. The Riverbed grows individual plain Stones, and The Journeyman rewards lines of three of them in any formation. Imhotep’s First Stone replays a Simple Mill twice when all three Stones are plain and uninscribed. See [the five unlocks](docs/unlocks.md#the-masons-tools).
 
-**Color builds.** The Workshop now offers 255 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
+**Color builds.** The Workshop now offers 264 relics, 13 engravings and 13 inscriptions. Each ordinary color has two common relics, one uncommon, one legendary and an engraving. All natures and inscriptions work across colors.
 
 | Color | Common | Uncommon | Legendary | Engraving |
 | --- | --- | --- | --- | --- |

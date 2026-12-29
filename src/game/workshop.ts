@@ -27,7 +27,7 @@ import { boardOf, canHostEngraving } from './board';
 import { breakthroughReady } from './mastery';
 import { openNatures, rollStockStone, stockOfferWeights, TYPE_WEIGHTS } from './intrinsic';
 import { branch, drawOpen, nextRng } from './rng';
-import { RECEIPT_RELICS, STONEWORK_RELICS } from './relics';
+import { RECEIPT_RELICS, STONEWORK_RELICS, VIRTUE_RELICS } from './relics';
 import { inPool } from './unlocks';
 import { ENGRAVING_TAGS, INSCRIPTION_TAGS, RELIC_TAGS, SERVICE_TAGS, STOCK_TAGS, STUDY_TAGS } from './tags';
 import type {
@@ -280,15 +280,20 @@ const relicsOf = (state: GameState, rarity: Rarity) => RELIC_IDS.filter(id =>
 
 // Draw the expansion's share separately. The old draw survives whenever a new
 // relic doesn't win the slot, including every Attempt saved with the old pool.
+const virtues = new Set<RelicId>(VIRTUE_RELICS);
 const stonework = new Set<RelicId>(STONEWORK_RELICS);
 export function drawRelic(rng: Rng, rows: readonly { id: RelicId; weight: number; open: number }[]): RelicId {
-  let added = 0, total = 0;
+  let added = 0, earlier = 0, total = 0;
   for (const row of rows) {
     total += row.open;
-    if (stonework.has(row.id)) added += row.open;
+    if (virtues.has(row.id)) added += row.open;
+    if (stonework.has(row.id)) earlier += row.open;
   }
-  const fresh = added > 0 && nextRng(branch(rng, 0x73746f6e)).value * total < added;
-  return drawOpen(rng, rows.filter(row => stonework.has(row.id) === fresh)).item.id;
+  if (added && nextRng(branch(rng, 0x76697274)).value * total < added) {
+    return drawOpen(rng, rows.filter(row => virtues.has(row.id))).item.id;
+  }
+  const fresh = earlier > 0 && nextRng(branch(rng, 0x73746f6e)).value * (total - added) < earlier;
+  return drawOpen(rng, rows.filter(row => !virtues.has(row.id) && stonework.has(row.id) === fresh)).item.id;
 }
 
 function offerRelic(rng: Rng, state: GameState, rarity: Rarity, rows: readonly { id: string; weight: number }[]) {

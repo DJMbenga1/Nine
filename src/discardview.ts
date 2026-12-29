@@ -231,7 +231,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
       marks[id] = n === 3 ? { state: 'spent', note: 'Used this Measure.' }
         : { figure: `${n}/3`, note: `${n} of 3 consecutive actions without scoring.` };
     }
-    if (['apprentice', 'the-memory-glass', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper',
+    if (['ovids-metamorphoses', 'apprentice', 'the-memory-glass', 'historian', 'scavenger', 'ashes-to-ashes', 'miser', 'survivor', 'compound-interest', 'vault', 'pilgrim', 'bellows', 'timekeeper',
       'the-mended-vessel', 'the-pontifex', 'the-iris-glass', 'the-sounding-board', 'the-black-drop'].includes(id)) {
       const figure = `+${state.relicGrowth?.[id] ?? 0}`;
       const income = id === 'compound-interest' ? ` $${state.interestRemainder ?? 0} toward the next $10.` : '';

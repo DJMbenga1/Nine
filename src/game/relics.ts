@@ -43,6 +43,19 @@ export const RECEIPT_RELICS: readonly RelicId[] = [
 ];
 export const HIDDEN_RELICS: readonly RelicId[] = [...HIS_RELICS, ...RECEIPT_RELICS];
 
+export const VIRTUE_RELICS = [
+  'carpenters-square',
+  'last-tessera',
+  'trestle',
+  'weavers-shuttle',
+  'tide-clock',
+  'regents-seal',
+  'divining-rod',
+  'picos-chameleon',
+  'ovids-metamorphoses',
+] as const satisfies readonly RelicId[];
+export type VirtueId = typeof VIRTUE_RELICS[number];
+
 export const STONEWORK_RELICS = [
   'honest-work', 'the-riverbed', 'the-journeyman', 'the-masons-oath', 'the-first-stone',
 ] as const satisfies readonly RelicId[];
@@ -1652,6 +1665,42 @@ export const RELIC_DEFS: Record<RelicId, RelicDef> = {
   'the-first-stone': {
     id: 'the-first-stone', name: 'Imhotep’s First Stone', fullName: 'The First Stone of Imhotep', rarity: 'legendary',
     effect: 'When three uninscribed plain Stones form a Simple Mill, replay it twice.',
+  },
+  'carpenters-square': {
+    id: 'carpenters-square', name: 'The Carpenter’s Square', rarity: 'common',
+    effect: 'The first time you complete a side of each ring per Measure, your next placement on that ring is free.',
+  },
+  'last-tessera': {
+    id: 'last-tessera', name: 'The Last Tessera', rarity: 'rare',
+    effect: 'Once a Measure, place a stone of any ordinary color to close a Perfect Ring. It matches the ring’s color until the Measure ends.',
+  },
+  'trestle': {
+    id: 'trestle', name: 'The Trestle', rarity: 'rare',
+    effect: 'Once a Measure, choose a stone from your bag and place it to complete a Bridge. Costs 1 action.',
+  },
+  'weavers-shuttle': {
+    id: 'weavers-shuttle', name: 'The Weaver’s Shuttle', rarity: 'uncommon',
+    effect: 'Each Exchange gains +60 points. If your previous scoring action this Measure was also an Exchange, replay the new mill once.',
+  },
+  'tide-clock': {
+    id: 'tide-clock', name: 'The Tide Clock', rarity: 'uncommon', natureGift: 'moonstone',
+    effect: 'When a Moonstone spends both charges, it recovers 1 charge. On an Exchange it recovers both. When you gain this relic, choose a plain Stone to become a Moonstone.',
+  },
+  'regents-seal': {
+    id: 'regents-seal', name: 'The Regent’s Seal', rarity: 'rare', natureGift: 'crown',
+    effect: 'When a Crown doubles a mill, it permanently gains 10 base value. On a Bridge, all seven stones gain 10 instead. Once per stone per action. When you gain this relic, choose a plain Stone to become a Crown.',
+  },
+  'divining-rod': {
+    id: 'divining-rod', name: 'The Divining Rod', rarity: 'rare', natureGift: 'geode',
+    effect: 'Each Geode you open also gives a matching relic, without its usual stone gift. Your first Geode from the Rod opens immediately. When you gain this relic, choose a plain Stone to become a Geode.',
+  },
+  'picos-chameleon': {
+    id: 'picos-chameleon', name: 'Pico’s Chameleon', rarity: 'legendary', natureGift: 'chimera',
+    effect: 'Once a Measure, place a Chimera from hand or bag for free. Choose its color and nature for this Measure. With The Bestiary, use a second Chimera too. When you gain this relic, choose a plain Stone to become a Chimera.',
+  },
+  'ovids-metamorphoses': {
+    id: 'ovids-metamorphoses', name: 'Ovid’s Metamorphoses', rarity: 'rare', natureGift: 'chimera',
+    effect: 'Each different nature your Chimeras have scored as this Attempt adds +25 points to every later mill and replay. Earlier Measures count too. When you gain this relic, choose a plain Stone to become a Chimera.',
   },
 };
 

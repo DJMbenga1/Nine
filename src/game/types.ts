@@ -328,6 +328,15 @@ export type RelicId =
   | 'the-ninth-lamp'
   | 'the-running-mill'
   | 'the-taken-men'
+  | 'carpenters-square'
+  | 'last-tessera'
+  | 'trestle'
+  | 'weavers-shuttle'
+  | 'tide-clock'
+  | 'regents-seal'
+  | 'divining-rod'
+  | 'picos-chameleon'
+  | 'ovids-metamorphoses'
   | 'honest-work'
   | 'the-riverbed'
   | 'the-journeyman'
@@ -686,7 +695,21 @@ export interface PlainWork {
   journey: number;
 }
 
+export interface VirtueRecord {
+  corner?: boolean;
+  seven?: boolean;
+  exchanges?: number;
+  crowns?: number;
+  tides?: number;
+  geodes?: number;
+  faces?: Record<string, IntrinsicId[]>;
+}
+
 export interface RoundMemory {
+  squareRings?: number[];
+  squareFree?: number[];
+  picoUsed?: string[];
+  lastExchange?: boolean;
   workAtStart?: PlainWork;
   riverbed?: string[];
   minuteUsed?: boolean;
@@ -1221,6 +1244,7 @@ export interface GameState {
   /** Lamplight: missing until he has given up his lamp. */
   lamplight?: { used: boolean };
   plainWork?: PlainWork;
+  virtues?: VirtueRecord;
   /** The Shopkeeper’s Lamp: direct mills formed since it was gained. */
   lampMills?: number;
   /** Outstanding Returned Tithe refunds, keyed by the purchased stone's identity. */
@@ -1533,6 +1557,9 @@ export interface ResonanceAward {
 
 /** State changes a scoring action asks the round to remember. Applied after the snapshot. */
 export interface ScoreAftermath {
+  crowns?: number;
+  tides?: number;
+  restoredCharges?: Record<string, number>;
   plainMills?: number;
   bareSimple?: number;
   riverbed?: string[];
@@ -1613,6 +1640,7 @@ export interface ActionScore {
   /** The Silver Diptych replays the older mill of the awarded Reflection. */
   diptych?: MillBreakdown[];
   firstStone?: MillBreakdown[];
+  shuttle?: MillBreakdown[];
   points: number;
   money: MoneyGain[];
   rubyGains: RubyGain[];
@@ -1683,6 +1711,7 @@ export interface RingTurn {
 export interface Motion {
   /** The Compass paid for this placement. */
   compass?: boolean;
+  placementRelic?: RelicId;
   /** The ring of The Firmament this placement turned, and which way. */
   turned?: RingTurn;
   /** The ink stone The Scribe drew for this action. */
@@ -1761,7 +1790,7 @@ export interface ActionResult {
   /** Fracture points this action cracked. */
   cracked?: number[];
   /** Geodes this action opened, and the nature each one held. */
-  geodes?: { stoneId: string; position: number | null; nature: IntrinsicId; amount: number }[];
+  geodes?: { gift?: RelicId; cash?: number; stoneId: string; position: number | null; nature: IntrinsicId; amount: number }[];
   /** What a discard did, in the order it resolved. Present on every successful discard. */
   discard?: DiscardOutcome;
   additionalDiscards?: DiscardOutcome[];

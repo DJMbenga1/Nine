@@ -102,7 +102,7 @@ import {
   placeStone,
   placeBlock,
   placementTargets,
-  compassPlacement,
+  compassPlacement, squarePlacement, placeVirtue, virtueTargets,
   previewMove,
   previewPlace,
   previewVanishing,
@@ -153,7 +153,7 @@ import {
   openingReserved,
   type RunOptions,
 } from './game/game';
-import { denTray, keyFromArg, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
+import { denTray, keyFromArg, virtueChoice, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
 import { ORDINARY_COLORS, alternationColor, winningColor } from './game/color';
@@ -169,7 +169,7 @@ import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLin
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
-import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, geodeReward, bareLabel, cascadeOf, stoneSteps, winReceipt, flatsGist, forecastMultipliers, forecastReturningNote, gather, lengthOf, paysPoints, pointsOf, practiceToward, reckon, recordsReckoning, type Beat, type CascadeStep, type MasteryBeat, type Reckoned } from './reckoning';
 import { curatorOffer, discardSlip, painterResult, relicMarks, type CuratorOffer } from './discardview';
 import { choosesEdition, createView, revealOrder, sitWithHim, type DebugChallenge, type Model, type RelicLines, type Tally, type WareKind } from './view';
 import { canStartEngraving, inventoryReport, type InventoryReport } from './game/workshop';
@@ -3213,7 +3213,7 @@ async function playBeat(beat: Beat, at: Playback) {
     }
     case 'geodes': {
       session.banner = beat.opened.length === 1 ? 'A GEODE OPENS' : 'THE GEODES OPEN';
-      session.bannerNote = beat.opened.map(geode => INTRINSIC_DEFS[geode.nature].name).join(' · ');
+      session.bannerNote = beat.opened.map(geodeReward).join(' · ');
       for (const { position, nature, amount } of beat.opened) {
         await floatOnStone(board, position, `${INTRINSIC_DEFS[nature].name} · +${amount} base value`, 'detail');
       }
@@ -4196,6 +4196,7 @@ function present(): Model {
     memo: game?.phase === 'playing' && !kept && !game.lesson && activeInstrument(game) === 'automaton' ? memoKey(game.boardId, game.instrument.strokes) : [],
     strokes: strokesOf(game),
     tithes: game?.tithes,
+    ovidFaces: [...new Set(Object.values(game?.virtues?.faces ?? {}).flat())],
     compassStone: game?.phase === 'playing' ? game.memory.compassStone : undefined,
     understudies: game?.phase === 'playing' ? game.memory.understudies : undefined,
     moon: game?.phase === 'playing' ? game.memory.moon ?? {} : {},
@@ -4368,6 +4369,14 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
       settle(result, 'The Silver Purse · +1 action');
       return;
     }
+    case 'picos-chameleon':
+    case 'last-tessera':
+    case 'trestle':
+      session.selectedHand = session.selectedPos = null;
+      session.relicMode = virtueChoice(game, relic, arg, mode);
+      sound.page();
+      paint();
+      return;
     case 'chalk': return toggle({ kind: 'chalk' });
     case 'needle': {
       if (arg === 'mode') return toggle({ kind: 'needle', page: 0 });
@@ -4552,6 +4561,14 @@ function relicSeat(game: GameState, pos: number): boolean {
   const mode = session.relicMode;
   // The Lodestone offers only exchanges. An unmarked empty point must not spend a placement.
   if (mode?.kind === 'lodestone') return true;
+  if (mode?.kind === 'virtue') {
+    const result = placeVirtue(game, mode, pos);
+    if (result.ok) {
+      session.relicMode = null;
+      void resolve(result);
+    }
+    return true;
+  }
   if (mode?.kind === 'chalk') {
     const result = drawChalk(game, pos);
     if (result.ok) {
@@ -4696,6 +4713,7 @@ function noteRefusal(game: GameState, pos: number) {
 function legalTargets(game: GameState | null, playingNow: boolean): number[] {
   if (!game || !playingNow) return [];
   const mode = session.relicMode;
+  if (mode?.kind === 'virtue') return virtueTargets(game, mode);
   if (mode?.kind === 'chalk') return chalkTargets(game);
   if (mode?.kind === 'copy') return copySources(game);
   if (mode?.kind === 'swap-source') return [...new Set(reversalSteps(game).map(step => step.from))];
@@ -4731,7 +4749,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
   const mode = session.relicMode;
   if (mode?.kind === 'retort' || (mode?.kind === 'procession' && mode.lead == null)) return empty;
   const step = mode?.kind === 'procession' ? processionSteps(game).find((entry) => entry.lead === mode.lead && entry.to === session.hover) : null;
-  const special = mode?.kind === 'chalk' ? drawChalk(game, session.hover)
+  const special = mode?.kind === 'virtue' ? placeVirtue(game, mode, session.hover)
+    : mode?.kind === 'chalk' ? drawChalk(game, session.hover)
     : mode?.kind === 'reverse' ? reverseStones(game, mode.from, session.hover) : null;
   const score = special ? special.score : mode?.kind === 'lodestone' && session.selectedHand != null
     ? previewExchange(game, session.selectedHand, session.hover)
@@ -4742,7 +4761,8 @@ function previewOf(game: GameState | null, playingNow: boolean, legal: number[])
       ? previewMove(game, session.selectedPos, session.hover)
       : null;
   // The same step, for what the forecast says follows it on the board (The Vanishing).
-  const forecastStep: ForecastStep | null = mode?.kind === 'chalk' ? { kind: 'chalk', to: session.hover } : mode?.kind === 'reverse'
+  const forecastStep: ForecastStep | null = mode?.kind === 'virtue' ? { kind: 'virtue', pick: mode, to: session.hover }
+    : mode?.kind === 'chalk' ? { kind: 'chalk', to: session.hover } : mode?.kind === 'reverse'
     ? { kind: 'move', from: mode.from, to: session.hover, free: true }
     : mode?.kind === 'lodestone' && session.selectedHand != null
     ? { kind: 'exchange', hand: session.selectedHand, to: session.hover }
@@ -4872,10 +4892,13 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   }
   // After the formation, which heads the forecast.
   if (step.kind === 'place' && compassPlacement(game, step.hand)) names.push('The Compass · Free placement');
+  else if (step.kind === 'place' && squarePlacement(game, step.to)) names.push('The Carpenter’s Square · Free placement');
+  if (step.kind === 'virtue') names.push(RELIC_DEFS[step.pick.relic].name);
   for (const [name, replays] of [
     ['Three Principles', score.principles],
     ['The Opposition', score.opposition],
     [RELIC_DEFS['the-first-stone'].name, score.firstStone],
+    [RELIC_DEFS['weavers-shuttle'].name, score.shuttle],
     [RELIC_DEFS['the-silver-diptych'].name, score.diptych],
   ] as const) {
     if (!replays) continue;

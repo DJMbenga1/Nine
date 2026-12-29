@@ -4,7 +4,7 @@ import { TERMS } from './game/propositions';
 import { validDegree } from './game/degrees';
 import { boardOf, isBoardAvailable } from './game/board';
 import { isOrdinaryColor } from './game/color';
-import { INTRINSIC_IDS } from './game/intrinsic';
+import { INTRINSIC_IDS, WONDERS } from './game/intrinsic';
 import { wareAt } from './game/workshop';
 import { OMEN_DEFS } from './game/omens';
 import { AFFLICTION_DEFS, SEAL_DEFS, inactivePoints } from './game/challenge';
@@ -316,6 +316,22 @@ export function loadAttempt(): Attempt | null {
   try { return decodeAttempt(storage().getItem(key())); } catch { return null; }
 }
 
+function validVirtues({ memory, virtues }: GameState): boolean {
+  if (!memory || (memory.lastExchange !== undefined && typeof memory.lastExchange !== 'boolean')) return false;
+  const { picoUsed, squareRings, squareFree } = memory;
+  if (picoUsed !== undefined && (!Array.isArray(picoUsed) || picoUsed.length > 2 || !picoUsed.every(id => typeof id === 'string'))) return false;
+  for (const rings of [squareRings,squareFree]) {
+    if (rings !== undefined && (!Array.isArray(rings) || !rings.every(n => Number.isInteger(n) && n >= 0))) return false;
+  }
+  if (virtues === undefined) return true;
+  if (!virtues || typeof virtues !== 'object' || Array.isArray(virtues)) return false;
+  const { corner, seven, exchanges, crowns, tides, geodes, faces } = virtues;
+  return [corner,seven].every(b => b === undefined || typeof b === 'boolean')
+    && [exchanges,crowns,tides,geodes].every(n => n === undefined || (Number.isSafeInteger(n) && n >= 0))
+    && (faces === undefined || (!!faces && typeof faces === 'object' && !Array.isArray(faces)
+      && Object.values(faces).every(list => Array.isArray(list) && new Set(list).size === list.length && list.every(face => WONDERS.includes(face)))));
+}
+
 function validPlainWork(game: GameState): boolean {
   const ids = game.memory.riverbed;
   if (ids !== undefined && (!Array.isArray(ids) || !ids.every(id => typeof id === 'string'))) return false;
@@ -339,7 +355,7 @@ function validDepths(g: GameState): boolean {
   const d = descent.depths;
   if (!d || !wager || wager.outcome || wager.id !== d.id || descent.round !== g.round ||
       !['playing','defeat','victory'].includes(descent.phase) || !exact(descent.scoreExact) ||
-      !descent.memory || !validPlainWork(descent) || !descent.instrument || !descent.challenge.measure ||
+      !descent.memory || !validVirtues(descent) || !validPlainWork(descent) || !descent.instrument || !descent.challenge.measure ||
       !Number.isInteger(descent.actions) || !Number.isInteger(d.turn)) return false;
   const size = depthBoard(d.id).points.length;
   return [d.closed,d.lit,d.altars,descent.board,descent.hand,descent.bag,descent.discard,descent.ashes].every(Array.isArray)
@@ -358,7 +374,7 @@ function decodeAttempt(text: string | null): Attempt | null {
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
-    if (!resumable(game) || !validPlainWork(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
+    if (!resumable(game) || !validVirtues(game) || !validPlainWork(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
       || !validRings(game) || !validScribe(game) || !validReservation(game)
       || !Number.isInteger(game.seed) || !Number.isInteger(game.rng.state) || !Number.isInteger(game.round)
       || ![saved.chain, saved.bestChain, saved.actionCount, saved.purchases].every(Number.isInteger)

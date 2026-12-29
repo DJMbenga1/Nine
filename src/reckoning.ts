@@ -1,5 +1,5 @@
 import { copies, isDirectFormation } from './game/defs';
-import { GEODE } from './game/intrinsic';
+import { GEODE, INTRINSIC_DEFS } from './game/intrinsic';
 /**
  * The reckoning: an action's resolved score, read back as the beats the table plays out.
  *
@@ -203,6 +203,13 @@ export interface SealBeat { kind: 'seals'; opened: SealPoint[]; relics: RelicId[
 export interface CrackBeat { kind: 'cracked'; positions: number[]; relics: RelicId[] }
 /** Geodes that opened, and what was inside. */
 export interface GeodeBeat { kind: 'geodes'; opened: NonNullable<ActionResult['geodes']>; relics: RelicId[] }
+
+export function geodeReward({ nature, gift, cash }: GeodeBeat['opened'][number]): string {
+  const name = INTRINSIC_DEFS[nature].name;
+  if (!gift) return name;
+  return cash === undefined ? name + ' · ' + RELIC_DEFS[gift].name
+    : name + ' · $' + cash + ' for duplicate ' + RELIC_DEFS[gift].name;
+}
 export interface VanishBeat { kind: 'vanished'; positions: number[]; relics: RelicId[] }
 export interface ActionBeat { kind: 'action'; source: 'automaton' | 'accompanist' | 'kaleidoscope' | 'relic'; count: number; relics: RelicId[] }
 /** The Reed Basket paid for a discard. */
@@ -438,7 +445,7 @@ export function reckon(result: ActionResult): Beat[] {
   if (score && score.mills.length > 0) {
     // A Double or Triple Mill is named for the mills formed together; a crooked one beside them is not one.
     const count = score.mills.filter((mill) => !mill.crooked).length;
-    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych' | 'the-first-stone' | 'the-sacrificial-altar') => {
+    const readMill = (mill: ActionScore['mills'][number], replay?: 'three-principles' | 'the-opposition' | 'the-silver-diptych' | 'the-first-stone' | 'weavers-shuttle' | 'the-sacrificial-altar') => {
       const names = formationName(mill.formation, count);
       const bonusIndex = mill.flats.findIndex(flat => !flat.relic && flat.label === names.name);
       const bonus = mill.flats[bonusIndex];
@@ -503,6 +510,7 @@ export function reckon(result: ActionResult): Beat[] {
     for (const mill of score.opposition ?? []) readMill(mill, 'the-opposition');
     for (const mill of score.diptych ?? []) readMill(mill, 'the-silver-diptych');
     for (const mill of score.firstStone ?? []) readMill(mill, 'the-first-stone');
+    for (const mill of score.shuttle ?? []) readMill(mill, 'weavers-shuttle');
 
     const resonant = RESONANCE_RELICS.filter((id) => score.relics.includes(id));
     const order = [...score.resonance].sort((a, b) => a.distance - b.distance || a.millId - b.millId);
@@ -678,7 +686,10 @@ export function reckon(result: ActionResult): Beat[] {
   if (score?.suppressed.length) beats.push({ kind: 'silent', lines: score.suppressed.slice(), relics: [] });
   if (result.geodes?.length) {
     const hammered = result.geodes.some(geode => geode.amount === GEODE.hammered.growth);
-    beats.push({ kind: 'geodes', opened: result.geodes.slice(), relics: hammered ? ['the-assayers-hammer'] : [] });
+    beats.push({ kind: 'geodes', opened: result.geodes.slice(), relics: [
+      ...(hammered ? ['the-assayers-hammer' as const] : []),
+      ...(result.geodes.some(g => g.gift) ? ['divining-rod' as const] : []),
+    ] });
   }
   if (result.opened?.length) beats.push({ kind: 'seals', opened: result.opened.slice(), relics: [] });
   if (result.cracked?.length) beats.push({ kind: 'cracked', positions: result.cracked.slice(), relics: [] });

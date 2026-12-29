@@ -97,6 +97,7 @@ export interface ScoreQuery {
   relicCounts?: ReadonlyMap<RelicId, number>;
   /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
   lampMills?: number;
+  lastExchange?: boolean;
   simpleThisMeasure?: number;
   riverbed?: readonly string[];
   running?: number;
@@ -612,6 +613,10 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const entries = owns(query, 'shopkeepers-ledger') ? new Map<string, LedgerEntry>() : undefined;
   // Moonstones whose charges this action uses, Eclipses and what they absorb, Unstable stones to destroy after every replay.
   const moonSpent = new Set<string>();
+  const fullMoons = new Set<string>();
+  const restore = new Map<string, number>();
+  const sealGains = new Set<Stone>();
+  let crownLines = 0;
   const absorbing: { eclipseId: string; ids: string[] }[] = [];
   const shattering = new Set<string>();
   let ashen = query.ashen ?? false;
@@ -721,6 +726,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
     const peers = peersOf(query, line);
     const flats = flatBonuses(query, peers, line, color, formed, millId, collection);
+    if (formation === 'exchange' && owns(query, 'weavers-shuttle')) {
+      flats.push({ label: RELIC_DEFS['weavers-shuttle'].name, relic: 'weavers-shuttle', amount: 60 });
+    }
     if (query.lineSums?.[millId] && owns(query, 'unfinished-sum')) {
       flats.push({ label: RELIC_DEFS['unfinished-sum'].name, relic: 'unfinished-sum', amount: query.lineSums[millId] });
     }
@@ -816,12 +824,30 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (count >= 2) multipliers.push({ label: RELIC_DEFS['architect'].name, factor: count === 3 ? 4 : 2, relic: 'architect' });
     }
     multipliers.push(...activated.crowns.values());
+    if (!replay && activated.crowns.size) {
+      crownLines++;
+      if (owns(query, 'regents-seal')) {
+        for (const id of [millId, ...(formation === 'bridge' ? joins ?? [] : [])]) {
+          for (const pos of geometry.mills[id]) {
+            const stone = query.board[pos];
+            if (stone && (formation === 'bridge' || activated.crowns.has(stone.id))) sealGains.add(stone);
+          }
+        }
+      }
+    }
     // A Moonstone's charges score its next direct mill whole: every line it forms in this action.
     for (const id of activated.moons) {
       const factor = moonFactor(query.moon?.[id] ?? 0);
       if (factor <= 1) continue;
       multipliers.push({ label: `${INTRINSIC_DEFS.moonstone.name} ×${factor}`, factor });
       moonSpent.add(id);
+      if (factor === 4) {
+        fullMoons.add(id);
+        if (owns(query, 'tide-clock')) {
+          restore.set(id, Math.max(restore.get(id) ?? 0, formation === 'exchange' ? 2 : 1));
+          relics.add('tide-clock');
+        }
+      }
     }
     for (const eclipseId of activated.eclipses) {
       // The other stones of the line. A ghost or a reflection is no stone to take in.
@@ -1058,6 +1084,14 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     }
   }
 
+  const shuttle: MillBreakdown[] = [];
+  if (canReplay && query.lastExchange && owns(query, 'weavers-shuttle')) {
+    for (const mill of mills) if (mill.formation === 'exchange') {
+      for (let i = 0; i < relicCount(query, 'weavers-shuttle'); i++) shuttle.push(replayMill(mill.millId));
+      relics.add('weavers-shuttle');
+    }
+  }
+
   // Count real stones on the scoring board, before removals, swaps or new inscriptions.
   // Only direct lines qualify. The two repeats share the usual replay restrictions.
   let plainMills = 0, bareSimple = 0;
@@ -1181,7 +1215,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         bonuses, relics, money, rubyMap, innateMap, sparks, removed, shattering);
     }
   }
-  const repeats = [...principles, ...opposition, ...diptych, ...firstStone, ...altar];
+  const repeats = [...principles, ...opposition, ...diptych, ...firstStone, ...shuttle, ...altar];
   // The receipt belongs to the bought stone, even under a borrowed face.
   // A Double, retriggers and replays can all score that stone in one action.
   if (query.tithes && owns(query, 'tax-rebate')) {
@@ -1299,6 +1333,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const firstLoss = query.funeralUrn == null && owns(query, 'funeral-urn')
     ? split.removed.find(id => burnt.has(id) || taken.includes(id)) : undefined;
   const urnStone = firstLoss == null ? null : query.board.find(stone => stone?.id === firstLoss && !stone.spectral);
+  for (const stone of sealGains) share(stone, 10, 'regents-seal');
   const riverbed = owns(query, 'the-riverbed') ? new Set(query.riverbed) : null;
   if (riverbed) {
     const polish = ({ stoneId, position }: StonePart) => {
@@ -1438,6 +1473,9 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     aftermath.sandal = sandal;
   }
   if (ashen && !query.ashen) aftermath.ashen = true;
+  if (restore.size) aftermath.restoredCharges = Object.fromEntries(restore);
+  if (fullMoons.size) aftermath.tides = 1;
+  if (crownLines) aftermath.crowns = crownLines;
   if (moonSpent.size) aftermath.moonSpent = [...moonSpent];
   if (testament) aftermath.testament = testament.run;
   if (plainMills) aftermath.plainMills = plainMills;
@@ -1483,6 +1521,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ...(principles.length ? { principles } : {}),
     ...(opposition.length ? { opposition } : {}),
     ...(diptych.length ? { diptych } : {}),
+    ...(shuttle.length ? { shuttle } : {}),
     ...(firstStone.length ? { firstStone } : {}),
     points: packed.n,
     exact: packed.exact,

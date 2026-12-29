@@ -1,7 +1,7 @@
 import { limitInventory } from './inventory';
 import { BALANCE, BASE_VALUE, workshopProgress } from './defs';
 import { drawOpen, nextInt, nextRng, shuffle } from './rng';
-import type { Color, IntrinsicId, Rarity, Rng, Stone } from './types';
+import type { Color, IntrinsicId, Rarity, RelicId, Rng, Stone } from './types';
 
 export interface IntrinsicDef {
   id: IntrinsicId;
@@ -171,13 +171,21 @@ export const TYPE_WEIGHTS: Record<Rarity, readonly { id: IntrinsicId; weight: nu
 export const SHOP_PRISMATIC_PERCENT = 5;
 
 /** The natures a Geode can open into, and those a Chimera can take: never one of these two, never a plain Stone. */
-const WONDERS = INTRINSIC_IDS.filter((id) => !['stone', 'geode', 'chimera'].includes(id));
+export const WONDERS = INTRINSIC_IDS.filter((id) => !['stone', 'geode', 'chimera'].includes(id));
 const RARE_WONDERS = WONDERS.filter((id) => ['rare', 'legendary'].includes(INTRINSIC_DEFS[id].rarity));
 
 /** The seed and the stone decide what lies inside, so it is the same however and whenever it is opened. */
 export function geodeNature(seed: number, stoneId: string): IntrinsicId {
   return RARE_WONDERS[nextInt(mysteryRng(seed, stoneId, 0x6e0de), RARE_WONDERS.length).value];
 }
+
+// The Rod's opening pair belongs to the deal. Choosing a different recipient
+// must never change the nature or the matching relic shown before purchase.
+export const rodNature = (seed: number) => geodeNature(seed, 'divining-rod');
+export const ROD_GIFTS: Partial<Record<IntrinsicId, RelicId>> = {
+  crown: 'kings-decree', moonstone: 'the-moon-almanac', mirror: 'looking-glass', void: 'torricellis-tube',
+  malachite: 'moneylenders-stone', phantom: 'spirit-lantern', eclipse: 'the-black-drop', eternal: 'the-last-word',
+};
 
 /** The stone under a face a Doppelgänger copied, with the growth it earned while it wore it. */
 export function unmask(stone: Stone): Stone {

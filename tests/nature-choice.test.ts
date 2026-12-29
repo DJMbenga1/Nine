@@ -4,7 +4,7 @@ import {
   allStones, buyRelic, buyService, chooseNature, createRun, grantRelic,
   leaveShop, natureTargets, pendingNature, setTarget,
 } from '../src/game/game';
-import { rarityOf } from '../src/game/intrinsic';
+import { rarityOf, rodNature } from '../src/game/intrinsic';
 import type { GameState, RelicId } from '../src/game/types';
 import { naturePickMarkup } from '../src/view';
 import { stone } from './helpers';
@@ -41,8 +41,10 @@ describe('choosing a stone for a relic', () => {
     expect(leaveShop(bought)).toBe(bought);
     const after = chooseNature(bought, targets);
     expect(after.pendingNatures).toEqual([]);
+    const opened = id === 'divining-rod';
+    const result = opened ? rodNature(before.seed) : nature;
     expect(after.bag).toEqual(before.bag.map(s => targets.includes(s.id)
-      ? { ...s, intrinsic: nature, rarity: rarityOf(nature) } : s));
+      ? { ...s, intrinsic: result, rarity: rarityOf(result), baseValue: s.baseValue + (opened ? 20 : 0) } : s));
     expect(chooseNature(after, targets)).toBe(after);
     expect(leaveShop(after).round).toBe(before.round + 1);
   });
@@ -84,8 +86,8 @@ describe('choosing a stone for a relic', () => {
     expect(pendingNature(bought)?.relic).toBe('fools-gold');
     const smuggler = setTarget({ ...run(36, 'smuggler'), round: 3 }, 0);
     expect(smuggler.phase).toBe('shop');
-    expect(pendingNature(smuggler)?.relic).toBe('kings-decree');
-    const chosen = natureTargets(smuggler, 'kings-decree').at(-1)!;
+    expect(pendingNature(smuggler)?.relic).toBe('regents-seal');
+    const chosen = natureTargets(smuggler, 'regents-seal').at(-1)!;
     expect(chooseNature(smuggler, [chosen.id]).bag.find(s => s.id === chosen.id)?.intrinsic).toBe('crown');
   });
 

@@ -7,12 +7,13 @@
  * anything or drawing on the Attempt's stream.
  */
 import { canHostEngraving } from './game/board';
-import { INTRINSIC_DEFS, intrinsicOf, natureName } from './game/intrinsic';
+import { INTRINSIC_DEFS, WONDERS, intrinsicOf, natureName } from './game/intrinsic';
 import { FLIGHT_LIMIT, LAMP_COUNT, RUNNING_CAP } from './game/relics';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { OMEN_DEFS } from './game/omens';
 import { copies, pairedEngraving, ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS, enhancementsOf } from './game/defs';
 import {
+  virtueTargets, virtueStones, picoUses, type VirtuePick, type VirtueKey,
   chalkTargets, pocketsReady, pocketOffer, discardPockets, sundialCountdown,
   burinLines, copySources, reverseStones, reversalSteps, springTargets, chalcedonyTargets,
   actionPrice,
@@ -51,8 +52,12 @@ import { RING_NAMES } from './ringview';
 
 const ORDINARY: readonly OrdinaryColor[] = ['red', 'blue', 'green'];
 
+export type VirtueMode = VirtuePick & { kind: 'virtue'; page: number };
+export const virtueKeys: readonly VirtueKey[] = ['last-tessera', 'trestle', 'picos-chameleon'];
+
 /** What the board is waiting for after a relic key was pressed. */
 export type RelicMode =
+  | VirtueMode
   | { kind: 'chalk' }
   | { kind: 'needle'; page: number }
   | { kind: 'pockets'; slots: number[]; picks: number[] }
@@ -102,6 +107,14 @@ export interface RelicTray {
   arranging: boolean;
 }
 
+function ringName(state: GameState, index: number) {
+  const count = playGeometry(state).rings.length;
+  if (count === 3) return RING_NAMES[index];
+  if (index === 0) return 'outer';
+  if (index === count - 1) return 'inner';
+  return index === 1 ? 'second' : 'third';
+}
+
 /** The new relics' marks: a count, a price, ready or spent. Folded into the rack's marks. */
 export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, RelicMark>> {
   const marks: Partial<Record<RelicId, RelicMark>> = {};
@@ -109,6 +122,20 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   const memory = state.memory;
   const relics = activeRelics(state);
   const has = (id: RelicId) => relics.includes(id);
+  if (has('picos-chameleon')) {
+    const n = picoUses(state);
+    marks['picos-chameleon'] = { figure: String(n), note: n + (n === 1 ? ' free Chimera placement left.' : ' free Chimera placements left.') + ' Each needs a different Chimera.' };
+  }
+  if (has('carpenters-square')) {
+    const rings = memory.squareFree ?? [];
+    marks['carpenters-square'] = { figure: String(rings.length), note: rings.length
+      ? 'Free placement · ' + rings.map(r => ringName(state,r)).join(', ') : 'Complete a side to earn a free placement.' };
+  }
+  if (has('weavers-shuttle')) marks['weavers-shuttle'] = memory.lastExchange ?
+    { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
+  for (const id of ['last-tessera','trestle'] as const) if (has(id) && !relicReady(state, id)) {
+    marks[id] = { state: 'spent', note: 'Used this Measure.' };
+  }
   if (has('the-winged-sandals')) {
     const owned = allStones(state).length;
     if (owned > FLIGHT_LIMIT) {
@@ -284,6 +311,53 @@ function stoneWord(stone: Stone | null | undefined): string {
   return stone ? stone.color : 'stone';
 }
 
+// Ordinary and Deeper Measures use the same picker. Arguments are indices
+// into the options on this page, never arbitrary stone ids from markup.
+export function virtueMenu(state: GameState, mode: VirtueMode) {
+  const { relic, page } = mode;
+  const stones = virtueStones(state, relic);
+  const selected = stones.find(s => s.id === mode.stoneId);
+  const options: { label: string; note?: string; title?: string; next: VirtueMode }[] = [];
+  const pico = relic === 'picos-chameleon';
+  let prompt = RELIC_DEFS[relic].name + ' · ';
+  if (!selected) {
+    prompt += pico ? 'Choose a Chimera' : relic === 'trestle' ? 'Choose from your bag' : 'Choose from your hand';
+    for (const stone of stones) {
+      const next = { ...mode, stoneId: stone.id, page: 0 };
+      if (!pico && !virtueTargets(state, next).length) continue;
+      const zone = pico ? (state.hand.includes(stone) ? 'Hand · ' : 'Bag · ') : '';
+      options.push({ label: choiceName(stone), note: zone + stone.baseValue, next });
+    }
+    if (!options.length) prompt = relic === 'last-tessera' ? 'Leave one gap in a ring to change the last stone’s color.'
+      : 'No stone in your bag can complete a Bridge yet.';
+  } else if (pico && !mode.color) {
+    prompt += 'Choose a color';
+    for (const color of ORDINARY) {
+      if (virtueTargets(state, { ...mode, color, nature: 'gold' }).length) {
+        options.push({ label: color[0].toUpperCase() + color.slice(1), next: { ...mode, color, page: 0 } });
+      }
+    }
+    if (!options.length) prompt = 'There is no legal placement for this Chimera.';
+  } else if (pico && !mode.nature) {
+    prompt += 'Choose a nature';
+    for (const nature of WONDERS) options.push({ label: INTRINSIC_DEFS[nature].name, title: INTRINSIC_DEFS[nature].ability,
+      next: { ...mode, nature, page: 0 } });
+  } else {
+    prompt = (mode.nature ? mode.color + ' ' + INTRINSIC_DEFS[mode.nature].name : choiceName(selected)) + ' · Choose a lit point';
+  }
+  const pages = Math.ceil(options.length / 4);
+  if (pages > 1) prompt += ' · ' + (page + 1) + '/' + pages;
+  return { prompt, options: options.slice(page * 4, page * 4 + 4), pages };
+}
+
+export function virtueChoice(state: GameState, relic: VirtueKey, arg: string, mode: RelicMode | null): VirtueMode | null {
+  if (arg === 'mode') return mode?.kind === 'virtue' ? null : { kind: 'virtue', relic, page: 0 };
+  if (mode?.kind !== 'virtue' || mode.relic !== relic) return null;
+  const menu = virtueMenu(state, mode);
+  if (arg === 'prev' || arg === 'next') return { ...mode, page: Math.max(0, Math.min(menu.pages - 1, mode.page + (arg === 'prev' ? -1 : 1))) };
+  return menu.options[Number(arg)]?.next ?? null;
+}
+
 /**
  * The relic tray for the Measure in play, or null when no held relic offers anything. `selected` is the
  * stone chosen in hand, for the Lodestone and the Altar.
@@ -297,6 +371,20 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   let prompt: string | null = null;
   const name = (id: RelicId) => RELIC_DEFS[id].name.replace(/^The /, '');
 
+  if (mode?.kind === 'virtue') {
+    const { relic, page } = mode;
+    const menu = virtueMenu(state, mode);
+    if (page) keys.push({ relic, arg: 'prev', label: 'Previous' });
+    if (page + 1 < menu.pages) keys.push({ relic, arg: 'next', label: 'Next' });
+    keys.push({ relic, arg: 'mode', label: 'Cancel', on: true });
+    menu.options.forEach(({ label, note, title }, i) => choices.push({ relic, label, note, title, arg: String(i) }));
+    return { keys, choices, prompt: menu.prompt, pages: [], order: [], arranging: false };
+  }
+  for (const relic of virtueKeys) if (has(relic) && virtueStones(state, relic).length) {
+    if (relic === 'last-tessera' && !state.hand.some(stone => virtueTargets(state, { relic, stoneId: stone.id }).length)) continue;
+    keys.push({ relic, arg: 'mode', label: name(relic), note: relic === 'picos-chameleon' ? 'Free' : undefined,
+      title: RELIC_DEFS[relic].effect });
+  }
   // Only a wild stone has a choice of ring. Each ring always turns its own way.
   const held = selected == null ? undefined : state.hand[selected];
   const free = { ...state, turnRing: undefined };
@@ -558,11 +646,18 @@ export function relicTray(state: GameState | null, mode: RelicMode | null, selec
   }
   const freeIndex = state.hand.findIndex(stone => stone.id === state.memory.compassStone);
   if (freeIndex >= 0 && !prompt) prompt = `The Compass · Stone ${freeIndex + 1} is free to place.`;
+  const geometry = state.memory.squareFree?.length ? playGeometry(state) : null;
+  const freeRings = geometry ? [...new Set(state.memory.squareFree)].filter(r =>
+    state.board.some((s,i) => !s && geometry.points[i].ring === r)) : [];
+  if (freeRings.length && !prompt) {
+    const names = freeRings.map(r => ringName(state,r));
+    prompt = 'The Carpenter’s Square · Free placement on the ' + names.join(' or ') + ' ring.';
+  }
   // At zero actions, without Undertow, the only legal slides are unused Wormholes.
   const tunnel = state.actions === 0 && !slides && state.wormholes?.some(([a, b]) =>
     moveTargets(state, a).includes(b) || moveTargets(state, b).includes(a));
   if (tunnel && !prompt) prompt = 'Wormhole · Slide to the other end for free.';
-  if (!keys.length && !choices.length && !pages.length && !slides && freeIndex < 0 && !tunnel) return null;
+  if (!keys.length && !choices.length && !pages.length && !slides && freeIndex < 0 && !freeRings.length && !tunnel) return null;
   return { keys, prompt, choices, pages, order: arranging ? mode.order : [], arranging };
 }
 

@@ -8,7 +8,8 @@ import { roman } from '../art/notebook';
 import { INTRINSIC_DEFS, intrinsicOf, unmask } from './intrinsic';
 import type { FormationId, GameState, IntrinsicId, Stone } from './types';
 
-export type FeatKind = FormationId | 'plainMills' | 'bareSimple' | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
+export type FeatKind = FormationId | 'corner' | 'seven' | 'exchangeChain' | 'tides' | 'crowns' | 'openedGeodes' | 'faces' | 'oneChimera'
+  | 'plainMills' | 'bareSimple' | 'kept' | 'mills' | 'lines' | 'best' | 'money' | 'relics' | 'rares'
   | 'cuts' | 'stack' | 'marks' | 'stones' | 'fewest' | 'natures' | 'base' | 'omens' | 'mastery' | 'degree' | 'name'
   | `own-${Exclude<IntrinsicId, 'stone'>}`;
 
@@ -29,6 +30,14 @@ export function tallyOf(game: GameState): Tally {
     ...game.formationCounts,
     kept,
     mills: game.totalMills,
+    corner: Number(!!game.virtues?.corner),
+    seven: Number(!!game.virtues?.seven),
+    exchangeChain: game.virtues?.exchanges ?? 0,
+    tides: game.virtues?.tides ?? 0,
+    crowns: game.virtues?.crowns ?? 0,
+    openedGeodes: game.virtues?.geodes ?? 0,
+    faces: new Set(Object.values(game.virtues?.faces ?? {}).flat()).size,
+    oneChimera: Math.max(0, ...Object.values(game.virtues?.faces ?? {}).map(f => f.length)),
     plainMills: game.plainWork?.mills ?? 0,
     bareSimple: game.plainWork?.bareSimple ?? 0,
     lines: game.pilgrimLines?.length ?? 0,
@@ -52,6 +61,14 @@ export function tallyOf(game: GameState): Tally {
 
 const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
   kept: n => n === 9 ? 'completing the Ninth' : `completing Measure ${roman(n)}`,
+  corner: () => 'completing two adjacent sides of one ring in a Measure',
+  seven: () => 'leaving one point empty on a ring with seven stones of one ordinary color',
+  exchangeChain: n => `scoring ${n} Exchanges in one Measure`,
+  tides: n => `spending both Moonstone charges on ${n} separate actions in one Attempt`,
+  crowns: n => `doubling ${n} mills with Crowns in one Attempt`,
+  openedGeodes: n => `opening ${n} Geodes in one Attempt`,
+  faces: n => `scoring with Chimeras as ${n} different natures in one Attempt`,
+  oneChimera: n => `scoring with the same Chimera as ${n} different natures in one Attempt`,
   plainMills: n => `scoring ${n} direct mills of three plain Stones in one Attempt`,
   bareSimple: n => `scoring ${n} Simple Mills of three uninscribed plain Stones in one Attempt`,
   mills: n => `${n} mills in one Attempt`,

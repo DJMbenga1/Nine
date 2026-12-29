@@ -124,7 +124,7 @@ function abledNatures(ctx: RuleContext): string[] {
 
 /** The relics that make a stone score more than once, and those that play a whole mill again. */
 const STONE_AGAIN = ['the-returning-note', 'the-last-word', 'crossroads', 'the-collectors-eye', 'the-conjunction'] as const;
-const MILL_AGAIN = ['three-principles', 'the-opposition', 'the-silver-diptych', 'the-first-stone', 'sundial'] as const;
+const MILL_AGAIN = ['three-principles', 'the-opposition', 'the-silver-diptych', 'the-first-stone', 'weavers-shuttle', 'sundial'] as const;
 
 /** Those of a few relics that are owned, by name; past four, counted instead. */
 function ownedOf(ctx: RuleContext, relics: readonly RelicId[]): string[] {

@@ -7,7 +7,7 @@ import { cutsceneMarkup, playCutscene } from './cutscene';
 import { playRewards, rewardsMarkup, type PrizeCue } from './finaleView';
 import { ninthBellRule, relicNatureGift } from './game/relics';
 import { contributions, oddities } from './keeperBook';
-import { availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
+import { canOwn, availableRelic, copies, repeatCut, repeatMark, pairedEngraving, stacking, stackName, uniqueRelics } from './game/defs';
 import { LENS, EQUILIBRIUM_FACTOR, RETURNING_NOTE_FACTOR } from './game/scoring';
 import {
   INK,
@@ -140,14 +140,15 @@ import { curatorMarkup, historyMarkup, markMarkup, marksKey, painterResult, type
 import { TEMPOS, motionStill, type Settings, type Tempo } from './settings';
 import { egPauseSettingsLeaf, egSettingsPlate } from './art/engraved/plates/settings';
 import type { RelicLink } from './reliclinks';
-import { STONE_SCORE, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
+import { STONE_SCORE, geodeReward, bareLabel, cascadeOf, stoneSteps, type Touch as ScoreTouch, gather, millHeading, pointsOf, practiceToward, type Beat, type FormationBeat, type MillBeat, type Reckoned } from './reckoning';
 import type { NoteKind } from './art/notes';
 import { RING_DIRECTION, BOARD_IDS, activeBoard, boardOf, completeMillIds, millCenter, millsSharePosition, withCrooked, wildAtPoint, type BoardGeometry, type Point } from './game/board';
 import { stainedWilds, tintBoard } from './game/color';
 import { AUSPICE_DEFS, AUSPICE_KINDS, BALANCE, BOARD_FORMATIONS, BREAKTHROUGHS, DEFAULT_BALANCE, ENGRAVING_DEFS, ENGRAVING_IDS, FORMATION_DEFS, FORMATION_IDS, BASE_VALUE, LAPIDARY_GROWTH, WHETSTONE_GROWTH, FORMATION_ROWS, MIN_BAG, STUDY_LEVELS, STUDY_PRICES, inheritanceBonus, PRICES, RELIC_DEFS, RELIC_IDS, SERVICE_DEFS, STONE_DEFS, STONE_TYPES, actionsForRound, balanceId, breakthroughFactor, enhancementsOf, exactFormationBonus, hasEnhancement, inscriptionPrice, nextBreakthrough, standardRetention, stoneTitle, targetForRound, relicPrice } from './game/defs';
 import { DISCARD_RELICS, HIDDEN_RELICS, censusBonus } from './game/relics';
 import { practiceNeeded, studyBonuses } from './game/mastery';
-import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
+import { limitInventory } from './game/inventory';
+import { GEODE, rodNature, ROD_GIFTS, WONDERS, INTRINSIC_DEFS, INTRINSIC_IDS, canGainNature, intrinsicOf, moonFactor, natureName, rarityOf } from './game/intrinsic';
 import { baysOf, butcherShares, canStartEngraving, engravable, restockCost } from './game/workshop';
 import { moodFor, type Gaze, type Mood, type Touch } from './shopkeeper';
 import { ELBOW } from './art/shopkeeper';
@@ -287,6 +288,7 @@ export interface Model {
   understudies?: string[];
   moon: Record<string, number>;
   tithes?: Record<string, number>;
+  ovidFaces?: IntrinsicId[];
   compassStone?: string;
   lit: number[];
   /** This Measure's Auspices, spent ones included so they can fade. */
@@ -2036,8 +2038,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       setHidden(slip, !show);
       if (show && last) {
         const mills = last.beats.filter(beat => beat.kind === 'mill');
-        const echoed = mills.length > 1 && mills[0].formation === 'simple' &&
-          mills.slice(1).every(m => m.millId === mills[0].millId && m.relics.includes('the-first-stone'));
+        const echo = mills[0]?.formation === 'simple' ? 'the-first-stone' :
+          mills[0]?.formation === 'exchange' ? 'weavers-shuttle' : null;
+        const echoed = echo && mills.length > 1 && mills.slice(1).every(m =>
+          m.millId === mills[0].millId && m.relics.includes(echo) && m.name === RELIC_DEFS[echo].name);
         const label = echoed ? `${mills[0].name} ×${mills.length}`
           : ENGRAVED && mills.length > 1 && mills.every(m => m.formation === 'double' && m.name === mills[0].name)
           ? mills[0].name : mills.length > 1 ? mills.length + ' mills'
@@ -3447,14 +3451,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (starter.textContent !== caption) starter.textContent = caption;
     starter.hidden = !caption;
     starter.classList.toggle('previewing', active > 0);
-    const key = [next.startingRelic, ...next.relics, ...(next.treasures ?? [])].join(',');
+    const key = [next.startingRelic, ...next.relics, ...(next.treasures ?? []), ...(next.ovidFaces ?? [])].join(',');
     if (key !== relicKey) {
       relicKey = key;
       relicMarkKey = '';
       const tag = ENGRAVED ? 'button' : 'span';
       const attrs = ENGRAVED ? 'type="button" data-act="case" aria-haspopup="dialog"' : 'tabindex="0" role="img"';
       host.innerHTML = next.relics
-        .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}">${relicMedallion(id)}</${tag}>`)
+        .map((id, i) => `<${tag} class="medal${id === opening ? ' starter-medal' : ''}" data-tip="relic" data-relic="${id}" ${attrs} aria-label="${medalLabel(id, id === opening)}" style="--i:${i}${illumination(id,next)}">${relicMedallion(id)}</${tag}>`)
         .join('');
       const count = root.querySelector('#relic-count') as HTMLElement | null;
       if (count) count.textContent = String(next.relics.length + (next.treasures?.length ?? 0) || '');
@@ -6972,7 +6976,7 @@ export function caseMarkup(model: Model): string {
     const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
     const lent = !!model.loan && !model.loan.back.includes(id);
     return `<li class="case-entry${quiet || lent ? ' quiet' : ''}" data-specimen="${id}">
-      <span class="case-medal">${collectionMedal(id)}</span>
+      <span class="case-medal" style="${illumination(id,model)}">${collectionMedal(id)}</span>
       <div>${id === model.startingRelic ? '<strong class="case-starter">Starting relic</strong>' : ''}
         <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
         <p>${quiet ? def.effect : relicRule(id, model)}</p>
@@ -7175,7 +7179,7 @@ export function reckoningMarkup(record: Reckoned): string {
         measure.push(`<li>${beat.opened.map((seal) => SEAL_DEFS[seal.kind].name).join(', ')} opened.</li>`);
         break;
       case 'geodes':
-        for (const { nature, amount } of beat.opened) kept.push(`<li><span>A Geode opened: <b>${INTRINSIC_DEFS[nature].name}</b></span><i>+${amount} base</i></li>`);
+        for (const gem of beat.opened) kept.push(`<li><span>A Geode opened · <b>${geodeReward(gem)}</b></span><i>+${gem.amount} base</i></li>`);
         break;
       case 'cracked':
         measure.push(`<li>${beat.positions.length === 1 ? 'A Fracture cracked' : `${beat.positions.length} Fractures cracked`}.</li>`);
@@ -7630,7 +7634,21 @@ function markRule(id: EngravingId, n: number): string {
   }
 }
 
-function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying = false): string {
+function illumination(id: RelicId, model: Model) {
+  return id !== 'ovids-metamorphoses' ? '' : WONDERS.filter(face => !model.ovidFaces?.includes(face))
+    .map(face => ';--ovid-' + face + ': transparent').join('');
+}
+
+type GiftPreview = Partial<Pick<Model, 'seed' | 'relics' | 'degrees' | 'ovidFaces'>>;
+function rodPrize(model: GiftPreview) {
+  const nature = rodNature(model.seed ?? 0);
+  const id = ROD_GIFTS[nature]!;
+  const name = RELIC_DEFS[id].name;
+  const prize = canOwn(model.relics ?? [], id) ? name : `$${relicPrice(id, model.degrees?.level)} (you own ${name})`;
+  return { nature, prize };
+}
+
+function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'> & GiftPreview, buying = false): string {
   const held = copies(model.relics, id);
   const n = held + Number(buying);
   let effect = RELIC_DEFS[id].effect;
@@ -7639,12 +7657,24 @@ function relicRule(id: RelicId, model: Pick<Model, 'stones' | 'relics'>, buying 
     const count = Math.min(gift.count, model.stones.filter(stone => canGainNature(stone)).length);
     const choice = count ? naturePrompt(gift.nature, count) + '.' : 'No eligible plain Stone in your bag.';
     effect = effect.replace(/When you gain this relic, .+$/, choice);
+    if (id === 'divining-rod') {
+      const { nature, prize } = rodPrize(model);
+      const first = count ? `${naturePrompt(nature,1)} (+20 base) and gain ${prize}.` : choice;
+      effect = first + ' Each future Geode also gives a matching relic without its stone gift.';
+    }
+    if (id === 'ovids-metamorphoses') {
+      const value = 25 * n * (model.ovidFaces?.length ?? 0);
+      effect = `+${value} per mill now. Each new Chimera nature scored adds +25 points to later mills and replays. ${choice}`;
+    }
   }
   if (buying && id === 'philosophers-cabinet') effect += ` Adds ${model.relics.length} ${model.relics.length === 1 ? 'copy' : 'copies'}.`;
   if (buying && id === 'second-creation') effect += ` Adds ${model.stones.length} ${model.stones.length === 1 ? 'stone' : 'stones'}.`;
   if (n > 1) {
     const prefix = buying ? `Copy ${n}. ` : '';
     if (uniqueRelics.has(id)) effect += ' This rule applies only once.';
+    else if (id === 'ovids-metamorphoses') effect = effect.replace('+25 points', '+' + 25*n + ' points');
+    else if (id === 'regents-seal') effect = effect.replaceAll('10', String(10*n));
+    else if (id === 'weavers-shuttle') effect = effect.replace('+60', '+' + 60*n).replace('once.', n + ' times.');
     else if (id === 'honest-work') effect = effect.replace('$1', '$' + n);
     else if (id === 'the-journeyman') effect = effect.replace('1 action', n + ' actions');
     else if (id === 'the-riverbed') effect = effect.replace('5 base value', 5*n + ' base value');
@@ -8267,7 +8297,7 @@ function denMarkup(theme: WorkshopTheme): string {
   </section>`;
 }
 
-function naturePrompt(nature: NatureGift['nature'], count: number): string {
+function naturePrompt(nature: IntrinsicId, count: number): string {
   const name = INTRINSIC_DEFS[nature].name;
   const amount = count === 1 ? 'a plain Stone' : count === 2 ? 'two plain Stones' : `${count} plain Stones`;
   const result = nature === 'gold' || nature === 'malachite' ? name
@@ -8275,26 +8305,29 @@ function naturePrompt(nature: NatureGift['nature'], count: number): string {
   return `Choose ${amount} to become ${result}`;
 }
 
-export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible' | 'degrees'>): string {
+export function naturePickMarkup(model: Pick<Model, 'picking' | 'eligible' | 'degrees'> & GiftPreview): string {
   const pick = model.picking;
   if (pick?.kind !== 'nature') return '';
   const relic = RELIC_DEFS[pick.relic];
-  const nature = INTRINSIC_DEFS[pick.nature];
+  const rod = pick.relic === 'divining-rod' ? rodPrize(model) : null;
+  const innate = rod?.nature ?? pick.nature;
+  const nature = INTRINSIC_DEFS[innate];
   const price = pick.purchase ? ` · $${relicPrice(pick.relic, model.degrees?.level)}` : '';
   const cards = model.eligible.map(stone => {
     const chosen = pick.selected.includes(stone.id);
-    const result = chosen ? { ...stone, intrinsic: pick.nature, rarity: nature.rarity } : stone;
+    const result = chosen ? { ...stone, intrinsic: innate, rarity: nature.rarity,
+      baseValue: limitInventory(stone.baseValue + (rod ? GEODE.growth : 0)) } : stone;
     return `<button type="button" class="pick${chosen ? ' chosen' : ''}" data-act="nature-stone" data-id="${stone.id}"
       aria-pressed="${chosen}" aria-label="${pickName(result)}" ${stoneAttrs(result)}>
-      ${stoneSvg(result)}<span>${colorName(stone.color)} ${chipLabel(result)} · ${stone.baseValue}</span>
+      ${stoneSvg(result)}<span>${colorName(stone.color)} ${chipLabel(result)} · ${result.baseValue}</span>
     </button>`;
   }).join('');
   return `<div class="tray service-tray inscription-tray nature-tray" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="nature-title">
     <header class="tray-head">
       <div class="tray-die">${relicMedallion(pick.relic)}</div>
       <div><p class="hand-eyebrow">${relic.name}${price}</p>
-        <h2 class="hand-title" id="nature-title" tabindex="-1">${naturePrompt(pick.nature, pick.count)}</h2>
-        <p class="hand-note">Color, base value and inscriptions stay the same.</p>
+        <h2 class="hand-title" id="nature-title" tabindex="-1">${naturePrompt(innate, pick.count)}</h2>
+        <p class="hand-note">${rod ? `+20 base value · Gain ${rod.prize} without its stone gift.` : 'Color, base value and inscriptions stay the same.'}</p>
       </div>
     </header>
     <div class="felt-grid">${cards}</div>
