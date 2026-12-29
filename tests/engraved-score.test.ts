@@ -1,4 +1,3 @@
-import { radiance } from '../src/art/engraved/radiance';
 import { describe, expect, it } from 'vitest';
 import { lineEntries, linePins, previewLines } from '../src/art/engraved/score';
 import { allStones, createRun, placeStone, playGeometry, setTarget } from '../src/game/game';
@@ -199,14 +198,5 @@ describe('visibility during stone scoring', () => {
       expect(strikes.map(t => t.position)).toEqual([16, 17, 18, 19, 20, 21, 22, 23]);
       expect(strikes.map(t => t.count)).toEqual([2, 2, 2, 2, 2, 2, 2, 1]);
     }
-  });
-});
-
-describe('engraved mill impressions', () => {
-  it('reserves the nine pierced finials for exceptional mills', () => {
-    expect(radiance(false)).not.toContain('sun-points');
-    expect(radiance(true)).toContain('sun-points');
-    expect(radiance(true)).not.toContain('sun-finial');
-    expect(radiance('exceptional').match(/class="sun-finial"/g)).toHaveLength(9);
   });
 });

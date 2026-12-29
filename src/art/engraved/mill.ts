@@ -109,7 +109,7 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
   }
   function light(grand: boolean) {
     if (el.classList.contains('struck')) return;
-    el.insertAdjacentHTML('afterbegin', radiance(scale === 6 ? 'exceptional' : grand));
+    el.insertAdjacentHTML('afterbegin', radiance(grand));
     el.classList.add('struck');
   }
   return {
