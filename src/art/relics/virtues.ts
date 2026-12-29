@@ -74,17 +74,30 @@ const shuttle: RelicDraw = k => {
   ].join('');
 };
 
-const clock: RelicDraw = k => {
-  const rim = k.finish(brass,'brass');
+// A clock from the old harbor. The tiny tide still climbs the lighthouse steps.
+const tideClock: RelicDraw = k => {
+  const gold = k.finish(gilt,'brass');
+  const red = k.finish(oxblood,'ruby');
+  const tower = 'M24 27H40L46 55H18Z';
+  const surf = 'M3 47C11 39 19 43 27 49C38 56 47 51 51 46Q56 42 61 45Q56 46 56 51C53 62 41 63 29 59C15 55 15 45 3 47Z';
   return [
-    k.part(oval(32,8,6),rim), k.inlay(oval(32,8,3.1),umber),
-    k.part(oval(32,35,26),rim),k.inlay(oval(32,35,22),k.finish(lapis,'sapphire')),
-    k.fine(around(32,35,40,i=>k.line(i%5?'M32 10V12':'M32 10V15',1,bone))),
-    k.inlay('M26 17A10 10 0 1 0 37 30Q22 32 26 17Z',bone),
-    k.odd(k.moves(k.inlay('M11 36Q17 30 28 38T53 35A21 21 0 0 1 11 36Z',k.finish(verdigris,'emerald'))+
-      k.glint('M13 36Q19 32 28 39T51 38M16 42Q20 39 28 45T48 44'),32,39)),
-    k.part('M29 34L45 20L35 37L30 41Z',k.finish(bone,'silver')),
-    k.inlay(oval(32,35,3.4),gilt),k.glint('M14 21Q19 14 27 13'),k.pin(32,57),
+    k.part('M7 54Q13 55 21 48L40 48Q53 47 56 33Q62 55 44 57L22 59Z',k.finish(verdigris,'emerald')),
+    k.glint('M45 49Q54 46 56 39M11 55L19 52'),
+    k.part(tower,k.finish(bone,'bone')),
+    k.inlay('M21 41L41 33L43 41L19 51Z',red),
+    k.shade('M35 32H41L46 55H37Z',48,1.7),
+    k.part('M19 17H45V33H19Z',k.finish(brass,'brass')),
+    k.part('M14 32H50L47 36H17Z',gold),k.glint('M16 33H47'),
+    k.part('M32 7Q37 13 50 18H14Q26 13 32 7Z',red),
+    k.fine(k.line('M23 17L31 10L41 17M32 10V16',.8,gilt)),
+    k.part('M34 1A6 6 0 1 0 39 9Q29 10 34 1Z',gold,.95),
+    k.part(oval(32,25,10.5),gold),k.inlay(oval(32,25,8.5),k.finish(lapis,'sapphire')),
+    k.fine(around(32,25,12,i=>k.line(i%3?'M32 17.4v1':'M32 17.4v2',.85,bone))),
+    k.line('M28 22L32 25L37 20',1.9,bone),k.inlay(oval(32,25,1.4),gilt,.6),
+    k.odd(k.moves(k.part(surf,k.finish(lapis,'sapphire')) +
+      k.inlay('M5 46Q14 38 28 49Q40 58 52 46Q46 60 28 54Q18 46 5 46Z',k.finish(verdigris,'emerald'),.8) +
+      k.glint('M8 45Q14 40 27 50Q41 59 51 48M34 58Q48 62 54 51',1.35),32,51)),
+    k.pin(45,34),
   ].join('');
 };
 
@@ -162,6 +175,6 @@ const ovid: RelicDraw = k => {
 
 export const virtues = {
   'carpenters-square': square, 'last-tessera': tessera, trestle, 'weavers-shuttle': shuttle,
-  'tide-clock': clock, 'regents-seal': seal, 'divining-rod': rod,
+  'tide-clock': tideClock, 'regents-seal': seal, 'divining-rod': rod,
   'picos-chameleon': pico, 'ovids-metamorphoses': ovid,
 };

@@ -404,7 +404,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'last-tessera': 'Every mosaic in Ravenna is one piece short. The missing piece is always this one.',
   'trestle': 'The carpenter built it from both banks. The last plank came down from above.',
   'weavers-shuttle': 'One red thread runs through the entire carpet. Neither end has ever been found.',
-  'tide-clock': 'Made for a harbor that silted up centuries ago. The water in the dial still rises twice a day.',
+  'tide-clock': 'The harbor silted up centuries ago. Twice a day, the tide still climbs the lighthouse steps.',
   'regents-seal': 'By the time the king returned, every village across the river bore his seal.',
   'divining-rod': 'It dipped toward the quarry. Then it dipped again, toward the Shopkeeper’s pocket.',
   'picos-chameleon': 'Pico della Mirandola called man a chameleon. The little creature in his study took this as a compliment.',
