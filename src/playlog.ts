@@ -32,6 +32,7 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  recording?: import("./replay").Recording;
   /** Its own mark, so that an Attempt continued in two tabs is entered in the ledger once (closeBook). */
   attempt?: string;
   /** Rooms not yet announced, in an Attempt saved before the profile kept them. */

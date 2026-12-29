@@ -42,3 +42,8 @@ dialog.observance .mine { background: #f9eabf; color:#70291d; font-weight:bold }
     background: #822e22 !important; color: #fff1c9 !important;
   }
 }
+dialog.observance.filmstrip .diagram svg { width: min(42vh, 90%); display: block; margin: auto }
+dialog.observance.filmstrip input { width: 95%; accent-color: #722f20 }
+dialog.observance.filmstrip details { margin: 10px 0; cursor: pointer }
+dialog.observance.filmstrip .event { text-transform: capitalize; font-weight: bold }
+dialog.observance .ranks button { padding: 3px 6px; font-size: 15px }

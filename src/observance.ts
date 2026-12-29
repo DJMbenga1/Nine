@@ -1,3 +1,4 @@
+import { watchReplay } from './watchReplay';
 import './observance.css';
 import { challenge, result, rules, utcDay, type Receipt } from './daily';
 import { AttemptSlot } from './attempt';
@@ -38,9 +39,9 @@ function identity() {
   return token;
 }
 
-type Standing = { place: number; players: number; name: string; mine: boolean; kept: number; total: string; day: string };
+type Standing = { id: number; place: number; players: number; name: string; mine: boolean; kept: number; total: string; day: string };
 
-export function showObservance(begin?: (day: string) => void) {
+export function showObservance(begin?: (day: string, ticket?: string) => void) {
   if (document.querySelector('dialog[open]')) return;
   const day = utcDay();
   const setup = challenge(day);
@@ -60,8 +61,8 @@ export function showObservance(begin?: (day: string) => void) {
     <h3>Global standings</h3>
     <nav><button data-scope="today">Today</button><button data-scope="yesterday">Yesterday</button><button data-scope="all">All-time best</button></nav>
     <p role="status"></p>
-    <div class="ranks"><table><thead><tr><th>Rank</th><th>Practitioner</th><th>Kept</th><th>Points</th></tr></thead><tbody></tbody></table></div>
-    <p>Most Measures kept, then total points. One anonymous result per local profile each day. Scores are unverified.</p>
+    <div class="ranks"><table><thead><tr><th>Rank</th><th>Practitioner</th><th>Kept</th><th>Points</th><th>Replay</th></tr></thead><tbody></tbody></table></div>
+    <p>Most Measures kept, then total points. One anonymous result per local profile each day. Scores are checked by replay. Publishing shares your moves after midnight UTC.</p>
     <button class="submit" hidden>Publish my score</button>
     <button class="refresh">Refresh</button>`;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
@@ -73,13 +74,38 @@ export function showObservance(begin?: (day: string) => void) {
   if (receipt) {
     const { kept, total } = result(receipt, day);
     personal.textContent = `Your result · ${kept}/9 kept · ${BigInt(total).toLocaleString()} points`;
+    if (receipt.recording?.steps.length) {
+      if (!receipt.recording.ticket) personal.append(' · Offline');
+      const watch=document.createElement('button');
+      watch.textContent='Replay my Attempt';
+      watch.onclick=()=>{try { watchReplay(day,receipt.recording!.steps); } catch { status.textContent='This record is unreadable.'; }};
+      personal.after(watch);
+    }
   } else if (begin) {
     enter.hidden = false;
     enter.textContent = resumable ? 'Continue daily Attempt' : 'Begin daily Attempt';
-    enter.onclick = () => {
+    enter.onclick = async () => {
+      enter.disabled = true;
+      let ticket: string | undefined;
+      if (!resumable) {
+        try {
+          const response = await fetch(endpoint+'?start=1', {
+            method:'POST', headers:{Authorization:'Bearer '+identity(),'Content-Type':'application/json'},
+            body:JSON.stringify(setup),signal:AbortSignal.timeout(6000),
+          });
+          if (!response.ok) throw Error();
+          ticket=(await response.json()).ticket;
+          if (!ticket) throw Error();
+        } catch {
+          if (!dialog.open) return;
+          enter.disabled=false;
+          if (!window.confirm('Ranked registration unavailable. Start an offline daily without publishing?')) return;
+        }
+      }
+      if (!dialog.open) return;
       dialog.close();
       if (utcDay() !== day || readDaily(day)) return showObservance(begin);
-      begin(day);
+      begin(day,ticket);
     };
   }
   let scope = 'today';
@@ -95,8 +121,12 @@ export function showObservance(begin?: (day: string) => void) {
       const response = await fetch(endpoint + '?scope=' + scope, {
         method: publish ? 'POST' : 'GET', signal: AbortSignal.timeout(8000),
         headers: { Authorization: 'Bearer ' + identity(), 'Content-Type': 'application/json' },
-        body: publish ? JSON.stringify(receipt) : undefined,
+        body: publish && receipt ? JSON.stringify({ ...receipt, recording: undefined, ...receipt.recording }) : undefined,
       });
+      if (publish && [403,409,422].includes(response.status)) {
+        status.textContent = response.status===409 ? 'A different result was already published.' : 'The register could not verify this Attempt. Your local result is preserved.';
+        return;
+      }
       if (!response.ok) throw Error();
       const data: { today: string; rules: string; rows: Standing[] } = await response.json();
       if (id !== serial) return;
@@ -107,7 +137,7 @@ export function showObservance(begin?: (day: string) => void) {
       const mine = data.rows.find(row => row.mine);
       status.textContent = mine ? `Your rank · ${mine.place} of ${mine.players}` :
         data.rows.length ? `${data.rows[0].players} ${data.rows[0].players === 1 ? 'practitioner' : 'practitioners'}` : 'No results yet.';
-      submit.hidden = !receipt || !!mine || scope !== 'today';
+      submit.hidden = !receipt?.recording?.ticket || !!mine || scope !== 'today';
       for (const row of data.rows) {
         const tr = document.createElement('tr');
         if (row.mine) tr.className = 'mine';
@@ -116,6 +146,26 @@ export function showObservance(begin?: (day: string) => void) {
           td.textContent = String(value);
           tr.append(td);
         }
+        const cell = document.createElement('td');
+        if (row.mine || row.day < day) {
+          const watch = document.createElement('button');
+          watch.textContent = 'Watch';
+          watch.onclick = async () => {
+            watch.disabled=true;
+            try {
+              const response=await fetch(endpoint+'?replay='+row.id, {
+                headers:{ Authorization:'Bearer '+identity() },signal:AbortSignal.timeout(8000),
+              });
+              if (!response.ok) throw Error();
+              const film=await response.json();
+              if (film.rules!==rules || film.day!==row.day || !/^\d{4}-\d{2}-\d{2}$/.test(film.day)) throw Error();
+              if(dialog.open) watchReplay(film.day,film.steps);
+            } catch { status.textContent='Replay unavailable.'; }
+            finally { watch.disabled=false; }
+          };
+          cell.append(watch);
+        } else cell.textContent='Sealed';
+        tr.append(cell);
         if (scope === 'all') tr.title = row.day;
         body.append(tr);
       }

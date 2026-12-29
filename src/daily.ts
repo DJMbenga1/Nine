@@ -1,5 +1,5 @@
 // Also imported by the Node service. Bump the rules tag when daily rules change.
-export const rules = 'observance-1';
+export const rules = 'observance-2';
 export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10);
 
 export function challenge(day: string) {
@@ -13,7 +13,7 @@ export function challenge(day: string) {
   return { day, rules, seed, board: boards[seed % 6], instrument: instruments[Math.floor(seed / 6) % 6] };
 }
 
-export type Receipt = ReturnType<typeof challenge> & { scores: string[]; victory: boolean };
+export type Receipt = ReturnType<typeof challenge> & { recording?: import('./replay').Recording; scores: string[]; victory: boolean };
 
 export function result(r: Receipt, today: string) {
   const expected = challenge(today);

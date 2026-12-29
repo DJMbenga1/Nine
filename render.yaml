@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ninefold-observance
+    runtime: node
+    plan: starter
+    branch: feature/daily-and-global-standings
+    buildCommand: npm ci --include=dev && npm run build:online
+    startCommand: node server/standings.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: SERVE_GAME
+        value: "1"
+      - key: STANDINGS_DB
+        value: /var/data/ninefold.sqlite
+    disk:
+      name: ninefold-standings
+      mountPath: /var/data
+      sizeGB: 1

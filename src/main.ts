@@ -1,3 +1,4 @@
+import { track, recordingOf } from './recordMoves';
 import { challenge, utcDay } from './daily';
 import { dailySlot, finishDaily, showObservance } from './observance';
 import { tableCommand, tableControls } from './tableKeys';
@@ -20,7 +21,7 @@ import { noteBeyond, tenthFinds } from './tenthInk';
 import { schoolFinds, tellSchool } from './lastSchool';
 import { drawerTablet, showTablet } from './schoolView';
 import { showSightOnRoot } from './tenthView';
-import { bargainReady, returnRelic } from './game/game';
+import { bargainReady, returnRelic } from './recordMoves';
 import { copies, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
@@ -154,7 +155,7 @@ import {
   answeringRelics,
   openingReserved,
   type RunOptions,
-} from './game/game';
+} from './recordMoves';
 import { denTray, keyFromArg, virtueChoice, relicTray, thirtyMarks, type RelicMode, type TraySource } from './relictray';
 import type { NoteKind } from './art/notes';
 import type { ActionResult, ActionScore, AfflictionKind, BoardId, EngravingId, FormationId, GameState, InstrumentId, MeasureChallenge, MeasureRecord, MillColor, RelicId, SealKind, Stone, StoneType } from './game/types';
@@ -1817,7 +1818,7 @@ function advanceReveal(): void {
   paint();
 }
 
-function beginDaily(day: string) {
+function beginDaily(day: string, ticket?: string) {
   if (session.screen !== 'title') return;
   if (trial || session.debug || balanceChoice || '__ninefold' in window) {
     window.alert('Open the standard game with debugging off to play the daily Attempt.');
@@ -1832,7 +1833,7 @@ function beginDaily(day: string) {
   if (saved?.game.seed === setup.seed) return resumeAttempt(saved);
   session.pendingSeed = setup.seed;
   session.choice = { board: setup.board, instrument: setup.instrument };
-  startRun(undefined, {});
+  startRun(undefined, {}, ticket);
 }
 
 function resumeAttempt(saved: import('./attempt').Attempt) {
@@ -1853,6 +1854,7 @@ function resumeAttempt(saved: import('./attempt').Attempt) {
   session.greeting = null;
   session.relicMode = null;
   playlog = log;
+  if (dailyDay && log.recording) track(game, log.recording);
   playlog.attempt ??= `${Date.now().toString(36)}-${game.seed.toString(36)}`;
   if (log.newRooms) oweRooms(ladder, log.newRooms);
   delete log.newRooms;
@@ -1877,7 +1879,7 @@ function newRun(seed?: number) {
   paint();
 }
 
-function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool' | 'invited'> = { pool: withHis(opened(ladder)?.pool), invited: tenthFinds().invited ?? undefined }) {
+function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool' | 'invited'> = { pool: withHis(opened(ladder)?.pool), invited: tenthFinds().invited ?? undefined }, ticket?: string) {
   if (!session.muted) rouse();
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
@@ -1886,6 +1888,7 @@ function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool'
     : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), invited });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
+  if (dailyDay) track(session.game, { ticket, steps: [] });
   playlog = createPlaylog();
   playlog.lesson = !!lesson;
   playlog.attempt = `${Date.now().toString(36)}-${seed.toString(36)}`;
@@ -3827,9 +3830,10 @@ function paint() {
   if (!trial && !dailyDay && session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
+  if (dailyDay && session.game) playlog.recording = recordingOf(session.game);
   if (dailyDay && !recordedEnding && session.game && !resumable(session.game)) {
     recordedEnding = true;
-    finishDaily({ ...challenge(dailyDay), victory: session.game.phase === 'victory',
+    finishDaily({ ...challenge(dailyDay), recording: playlog.recording, victory: session.game.phase === 'victory',
       scores: playlog.measures.map(m => m.score) });
   }
   // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
