@@ -627,6 +627,7 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       prepare: [2],
       multiply: [8, 2, 5],
       land: [5],
+      sealImpact: [6],
       cross: ['overwhelming'],
       resolve: [12, 6],
       hold: [6],

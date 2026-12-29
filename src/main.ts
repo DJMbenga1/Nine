@@ -2729,6 +2729,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
     for (const [i, step] of awards.entries()) {
       if (session.hurry) return;
       const last = i === awards.length - 1;
+      const windup = last && !brief() ? timing.windup : 0;
       if (step.relic) {
         strikeRelic(step.relic, at, 50, 50);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
@@ -2737,20 +2738,26 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       else if (factors) sound.multiply(step.factor, i, at.level);
       if (factors) {
         const label = step.label === beat.name + ' Breakthrough' ? 'Breakthrough' : step.label;
-        seal.strike(step.value, `${label} ${step.mark}`, last ? 'finish' : 'factor', 'factor' + i);
+        seal.strike(step.value, `${label} ${step.mark}`, last ? 'finish' : 'factor', 'factor' + i, windup);
       } else if (brief() && bonusIndex != null) {
         seal.bonus(beat.points, true);
       } else if (endsOnBonus) {
-        seal.strike(beat.points, 'Line total', 'finish');
+        seal.strike(beat.points, 'Line total', 'finish', '', windup);
       } else {
         seal.strike(beat.points, brief() ? 'Points' : flats || 'Points', 'finish',
-          brief() ? '' : separate ? 'flat' + (beat.flats.length - 1) : 'flats');
+          brief() ? '' : separate ? 'flat' + (beat.flats.length - 1) : 'flats', windup);
+      }
+      if (windup) {
+        await hold(windup);
+        if (session.hurry) return;
+        seal.land();
+        sound.sealImpact(at.level);
       }
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
         view.notes(noteKindOf(at.level), at.level);
       }
-      await hold(brief() ? 620 : last ? timing.finish : timing.factor * quicken(i, .5));
+      await hold(brief() ? 620 : last ? timing.finish - windup : timing.factor * quicken(i, .5));
     }
   } finally {
     seal.remove();

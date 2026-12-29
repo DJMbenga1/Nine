@@ -285,6 +285,8 @@ export function millTiming(level: Level, lastLine: boolean) {
     stone: [0, 180, 180, 220, 255, 270, 280][level],
     subtotal: [0, 310, 310, 420, 490, 525, 550][level],
     factor: [0, 410, 410, 480, 550, 600, 640][level],
+    // Part of the finish, never added to it. Only the last mill draws back.
+    windup: lastLine && level >= 5 ? (level === 6 ? 480 : 360) : 0,
     finish: lastLine ? [0, 580, 580, 740, 940, 1140, 1340][level] : 760,
   };
 }

@@ -23,6 +23,19 @@ describe('the intensity hierarchy', () => {
     expect(millTiming(6, false).finish).toBeGreaterThan(peak.factor);
   });
 
+  it('uses part of the existing final hold for one heavy landing', () => {
+    for (const level of [1, 2, 3, 4, 5, 6] as const) {
+      expect(millTiming(level, false).windup).toBe(0);
+      const { windup, finish } = millTiming(level, true);
+      if (level < 5) expect(windup).toBe(0);
+      else {
+        expect(windup).toBeGreaterThan(0);
+        expect(finish - windup).toBeGreaterThanOrEqual(750);
+      }
+    }
+    expect(millTiming(6, true).windup).toBeGreaterThan(millTiming(5, true).windup);
+  });
+
   it('reads an action that scored nothing as the quietest, unless something was kept', () => {
     expect(classify(quiet, fresh(1000n)).level).toBe(1);
     expect(classify({ ...quiet, kept: true }, fresh(1000n)).level).toBe(3);

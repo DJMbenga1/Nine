@@ -143,7 +143,7 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       value.animate([{ scale: '.66' }, { scale: '1.12', offset: .46 }, { scale: '1' }],
         { duration: 360 * motion, easing: 'ease-out' });
     },
-    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '') {
+    strike(next: bigint, label: string, weight: 'stone' | 'factor' | 'finish', step = '', windup = 0) {
       const relic = prepare(step, next);
       if (el.dataset.formation) {
         delete el.dataset.formation;
@@ -181,7 +181,7 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       const final = weight === 'finish';
       const grand = final && scale >= 5;
       if (final && scale >= 4) light(grand);
-      const duration = motion * (grand ? (scale === 6 ? 395 : 320) : small ? 95 : Math.max(85, 185 * .8 ** factors++));
+      const duration = motion * (windup || (grand ? (scale === 6 ? 395 : 320) : small ? 95 : Math.max(85, 185 * .8 ** factors++)));
       fit(caption, label, .064);
       value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / Math.max(total.length, formatPoints(from.toString()).length))}em`;
       value.style.color = final ? '#ffda82' : LEAF;
@@ -200,6 +200,13 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       roll(start);
       angle += grand ? 110 : small ? 10 : 40;
       wheel.style.rotate = `${angle}deg`;
+      if (windup) {
+        // Hold the tension until the counter, contact and table all answer together.
+        const pull = scale === 6 ? '.90' : '.93';
+        el.animate([{ scale: '1' }, { scale: pull, offset: .65 }, { scale: pull, offset: .84 },
+          { scale: '1.06' }], { duration, easing: 'linear', fill: 'forwards' });
+        return;
+      }
       if (grand) {
         // Pull back before the last digit lands. The spokes open after the wind-up.
         const impact = { duration: duration + 300 * motion, easing: 'linear' };
@@ -213,6 +220,13 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       const kick = final ? 1.18 : small ? 1.06 : 1.14;
       value.animate([{ scale: '.83' }, { scale: String(kick), offset: small ? .55 : .65 }, { scale: '1' }], { duration: duration * 1.55 });
       burst.animate([{ scale: '.72' }, { scale: String(kick), offset: .36 }, { scale: '1' }], { duration: duration * 2 });
+    },
+    land() {
+      cancelAnimationFrame(frame);
+      value.textContent = formatPoints(current.toString());
+      if (!motion) return;
+      el.animate([{ scale: '1.06' }, { scale: '.99', offset: .42 }, { scale: '1' }],
+        { duration: 290 * motion, easing: 'ease-out', fill: 'forwards' });
     },
     remove() {
       cancelAnimationFrame(frame);

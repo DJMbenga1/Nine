@@ -704,6 +704,8 @@ export interface Sounds {
   multiply(factor: number, index: number, level: number): void;
   /** Points arrive at the counter: a tick for little, a knock for much, a bell for the extraordinary. */
   land(level: number): void;
+  /** The engraved die seats on the table as the last figure settles. */
+  sealImpact(level: number): void;
   /** The target is crossed. */
   cross(kind: 'narrow' | 'clear' | 'overwhelming'): void;
   /** The Crescendo's last link resolves: a cadence home, fuller for a longer chain and a larger action. */
@@ -1039,6 +1041,15 @@ export function createSounds(muted: () => boolean): Sounds {
         const rate = 2 ** ([0, 2, 4, 7, 9, 12][Math.min(5, Math.max(0, index))] / 12);
         strike(ctx, 'brass', 0, rate, .085 + size * .08, index % 2 ? .18 : -.18);
         if (factor >= 4) strike(ctx, 'walnut', .012, .74, .095 + level * .01);
+      });
+    },
+    sealImpact(level) {
+      play(ctx => {
+        const peak = level === 6;
+        // A short contact, the body of the table, then the collar ringing free.
+        strike(ctx, 'slate', 0, .78, .11);
+        strike(ctx, 'walnut', .006, peak ? .49 : .61, peak ? .43 : .34);
+        strike(ctx, 'brass', .043, peak ? .50 : .75, peak ? .16 : .11);
       });
     },
     land(level) {
