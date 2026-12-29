@@ -117,7 +117,8 @@
       & .face .rose-hand { animation: rose-hand 48s steps(48) infinite; }
       & .face .halo-notch { transform-origin: 50px 50px; animation: rose-notches 42s linear infinite; }
       & :is(.mill-seal:not(.still), .victory-sun) {
-        & :is(.sun-dial, .sun-points, .sun-sparks) { transform-origin: 50% 50%; }
+        /* The wheel is drawn around (0, 0) in a viewBox starting at (-160, -160). */
+        & :is(.sun-dial, .sun-points, .sun-sparks) { transform-origin: 0 0; }
         & .sun-dial { animation: dial-lock calc(590ms * var(--strike-time, 1)) cubic-bezier(.2,.75,.22,1.14) both; }
         & .sun-points { animation: sun-open calc(670ms * var(--strike-time, 1)) cubic-bezier(.22,.7,.2,1.09) both; }
         & .sun-sparks { animation: sun-scatter calc(840ms * var(--strike-time, 1)) ease-out both; }

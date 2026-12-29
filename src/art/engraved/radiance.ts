@@ -33,10 +33,19 @@ const sun = repeat(36, i => {
 const sparks = repeat(18, i => `${star(i % 2 ? 178 : 148, i % 2 ? 10 : 6, i % 2 ? gold : red)}
   <circle cx="11" cy="-167" r="2.2" fill="${ink}"/>`);
 
+// Nine pierced finials between the long rays. They travel with the existing
+// wheel so the final impression takes no extra time, even at Brisk.
+const finials = repeat(9, () => `<g class="sun-finial" transform="rotate(20)">
+  <path d="M-18 -139Q-29 -161 0 -190Q29 -161 18 -139L0 -125Z" fill="${gold}" stroke="${ink}" stroke-width="2"/>
+  <path d="M-14 -143Q-19 -160 0 -182Q19 -160 14 -143L0 -132Z" fill="${red}" stroke="${ink}" stroke-width="1.5"/>
+  ${star(157, 16, leaf)}
+  <circle cy="-157" r="3" fill="${gold}" stroke="${ink}"/>
+</g>`);
+
 /** A small spread of ink and gold, then the separate wheels settle. */
-export function radiance(grand: boolean) {
+export function radiance(grand: boolean | 'exceptional') {
   return `<svg class="sun-work" viewBox="-160 -160 320 320" data-engraved="" aria-hidden="true">
-    ${grand ? `<g class="sun-points">${sun}</g>` : ''}
+    ${grand ? `<g class="sun-points">${sun}${grand === 'exceptional' ? finials : ''}</g>` : ''}
     <g class="sun-dial">${dial}</g>
     <g class="sun-sparks">${sparks}</g>
   </svg>`;

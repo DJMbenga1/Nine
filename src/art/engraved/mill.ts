@@ -64,7 +64,9 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
   const el = document.createElement('div');
   el.className = 'mill-seal';
   const title = beat.kind === 'mill' ? beat.shout : beat.name.toUpperCase();
-  const scale = stage ? level : 2;
+  // A narrow table omits the margin card, but its mill has the same weight.
+  // Formation bonuses keep their own crest and compact impression.
+  const scale = beat.kind === 'mill' ? level : 2;
   el.dataset.level = String(scale);
   if (!motion) el.classList.add('still');
   else el.style.setProperty('--strike-time', String(motion));
@@ -107,7 +109,7 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
   }
   function light(grand: boolean) {
     if (el.classList.contains('struck')) return;
-    el.insertAdjacentHTML('afterbegin', radiance(grand));
+    el.insertAdjacentHTML('afterbegin', radiance(scale === 6 ? 'exceptional' : grand));
     el.classList.add('struck');
   }
   return {
