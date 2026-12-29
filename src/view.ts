@@ -220,6 +220,7 @@ export interface Model {
   finale?: Finale;
   degrees?: DegreeDisplay;
   canContinue: boolean;
+  daily?: boolean;
   screen: 'title' | 'downstairs' | 'cold-floor' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
@@ -471,6 +472,7 @@ export type MenuPage = 'main' | 'settings' | 'leave';
 export interface Hooks {
   newRun(seed?: number): void;
   continueAttempt(): void;
+  observance(): void;
   saveAndQuit(): void;
   chooseDegree(level: number): void;
   chooseBoard(id: BoardId): void;
@@ -984,6 +986,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'counsel') hooks.counsel();
     else if (act === 'first-lesson') hooks.firstLesson();
     else if (act === 'begin-chosen') hooks.beginRun();
+    else if (act === 'observance') hooks.observance();
     else if (act === 'continue-attempt') hooks.continueAttempt();
     else if (act === 'save-quit') hooks.saveAndQuit();
     else if (act === 'new-run') {
@@ -5940,6 +5943,7 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
       </div>
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
+    <button type="button" class="daily-key" data-act="observance">Daily Run · Standings</button>
     ${studyHands(studyLayout())}
     ${quillButton()}
     ${skyButton()}
@@ -6841,7 +6845,9 @@ function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
   const lines = stats.victory ? VICTORY.lines : DEFEAT.lines;
-  const keys = stats.victory
+  const keys = model.daily
+    ? `${keyButton('observance', 'Daily standings', 'gilt')}${keyButton('title', 'Return to the study')}`
+    : stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`
     : `${model.lesson ? keyButton('first-lesson', 'Play lesson again', 'gilt') : keyButton('new-run', 'New Attempt', 'gilt')}${keyButton('title', 'Return to the study')}`;
   // Two pictures at the record's head, one either side of its title: the board fallen quiet (a bell tied up, a candle just out), or the Ninth complete (nine fires lit, and the lamp up the stair turned high).
@@ -6864,7 +6870,7 @@ function endMarkup(model: Model): string {
       ${recordMarkup(model, stats)}
       <div class="menu record-keys">
         ${keys}
-        ${keyButton('keeper-book', stats.victory ? 'Read the ledger' : 'Review &amp; retry')}
+        ${keyButton('keeper-book', stats.victory || model.daily ? 'Read the ledger' : 'Review &amp; retry')}
         ${playlogButton(model)}
       </div>
       ${recordKey(model.strokes)}

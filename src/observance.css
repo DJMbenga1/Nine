@@ -1,0 +1,41 @@
+#app .study .daily-key, dialog.observance button {
+  cursor: pointer; border: 1px solid #aa8852; background: #282017; color: #f7dfaa;
+  font: 600 17px/1.2 "EB Garamond", Georgia, serif; padding: .48em .9em;
+  border-radius: 3px; box-shadow: inset 0 0 0 2px #21180d;
+}
+#app .study .daily-key {
+  position: fixed; right: 2vw; bottom: 2vh; z-index: 12; pointer-events: auto;
+  font-size: clamp(14px, 1.35vw, 21px); letter-spacing: .03em;
+}
+dialog.observance {
+  width: min(92vw, 560px); max-height: 88dvh; overflow: auto; box-sizing: border-box;
+  margin: auto; padding: 28px 20px; text-align: center; color: #342314;
+  font: 18px/1.25 "EB Garamond", Georgia, serif; background: radial-gradient(ellipse,#fff5d9,#e6c997);
+  border: 5px double #5c442c; box-shadow: 0 15px 65px #10090088;
+}
+dialog.observance::backdrop { background: #140f0ac4 }
+dialog.observance :is(h2,h3,p) { color: inherit; font-family: inherit; margin: .45em 0 }
+dialog.observance h3 { border-top: 1px solid #947145; padding-top: .65em }
+dialog.observance small { font-size: 12px; letter-spacing: .1em }
+dialog.observance p { font-size: 16px }
+dialog.observance .personal, dialog.observance [role=status] { color:#672e1c; font-weight: bold }
+dialog.observance button.dismiss { position: absolute; top: 3px; right: 3px; padding: 2px 9px }
+dialog.observance nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px }
+dialog.observance nav button { padding: .4em .6em }
+dialog.observance button:is([aria-pressed=true],.enter,.submit), #app .study .daily-key:hover { background:#70291d }
+dialog.observance button:hover { color: white; outline: 2px solid #b18741 }
+dialog.observance .ranks { max-height: 30vh; overflow:auto }
+dialog.observance table { width: 100%; border-collapse: collapse; font-variant-numeric:tabular-nums; font-size: 16px }
+dialog.observance :is(td,th) { padding: 4px; border-bottom: 1px solid #a88756; text-align: left }
+dialog.observance th { position: sticky; top: 0; background: #ecd6ac }
+dialog.observance .mine { background: #f9eabf; color:#70291d; font-weight:bold }
+
+/* Leave the engraved folio's caption and corner plate numbers uncovered. */
+:root.edition-engraved #app .study .daily-key {
+  right: auto; left: 50%; transform: translateX(-50%); bottom: 1vh;
+  font-variant: small-caps; padding: .28em .85em;
+}
+:root.edition-engraved dialog.observance::backdrop { background: #30221699 !important }
+:root.edition-engraved dialog.observance button:is(.enter,.submit,[aria-pressed=true]) {
+  background: #822e22 !important; color: #fff1c9 !important;
+}

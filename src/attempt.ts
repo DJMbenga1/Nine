@@ -51,11 +51,13 @@ export function resumable(game: GameState) {
  * a newer checkpoint. A failed write leaves the previous checkpoint in force.
  */
 export class AttemptSlot {
+  constructor(private readonly slotKey = key()) {}
+
   private expected: string | null | undefined;
 
   open(): Attempt | null {
     try {
-      this.expected = storage().getItem(key());
+      this.expected = storage().getItem(this.slotKey);
       return decodeAttempt(this.expected);
     } catch {
       this.expected = undefined;
@@ -71,7 +73,7 @@ export class AttemptSlot {
 
   changed(): boolean {
     try {
-      return storage().getItem(key()) !== (this.expected ?? null);
+      return storage().getItem(this.slotKey) !== (this.expected ?? null);
     } catch {
       return false;
     }
@@ -85,10 +87,10 @@ export class AttemptSlot {
   save(attempt: Attempt | null): boolean {
     return writeAttempt(attempt, text => {
       // A failed read on opening cannot establish that the slot is empty.
-      const current = storage().getItem(key());
+      const current = storage().getItem(this.slotKey);
       if (current !== (this.expected ?? null)) return false;
-      if (text === null) storage().removeItem(key());
-      else if (text !== current) storage().setItem(key(), text);
+      if (text === null) storage().removeItem(this.slotKey);
+      else if (text !== current) storage().setItem(this.slotKey, text);
       this.expected = text;
       return true;
     });

@@ -1,3 +1,5 @@
+import { challenge, utcDay } from './daily';
+import { dailySlot, finishDaily, showObservance } from './observance';
 import { tableCommand, tableControls } from './tableKeys';
 import './controls.css';
 import { storage } from './storage';
@@ -200,11 +202,13 @@ const balanceChoice = new URLSearchParams(switches()).get('balance');
 if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
+let dailyDay: string | undefined;
 let checkpoint: GameState | null = null;
 let slot = new AttemptSlot();
 let warnedSave = false;
 
 function replaceAttempt(message: string): boolean {
+  if (dailyDay && session.game && resumable(session.game)) return false;
   const next = new AttemptSlot();
   const saved = next.open();
   if (saved && !window.confirm(message)) return false;
@@ -497,40 +501,28 @@ const view = createView(app, {
     else if (cue === 'land') sound.lower();
     else sound.page();
   },
+  observance() {
+    if (dailyDay && dailyDay !== utcDay()) {
+      window.alert('This Observance has closed. Return to the study for today’s deal.');
+      return;
+    }
+    showObservance(session.screen === 'title' ? beginDaily : undefined);
+  },
   continueAttempt() {
     slot = new AttemptSlot();
     warnedSave = false;
     const saved = slot.open();
     if (!saved) return toStudy();
     endAttempt();
-    const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
-    game.pendingNatures ??= [];
-    // The stair may have been found since this Attempt was set aside.
-    grantFound(saved, { bell: bellFinds().open, lamp: hasLamp() });
-    Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
-    session.reckoning = saved.lastAction ?? null;
-    session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
-    session.bestBeforeMeasure = saved.bestActions?.find(record => record.total === game.bestExactAtRoundStart) ?? null;
-    session.choice = { board: game.boardId, instrument: game.instrumentId };
-    returning = true;
-    session.screen = 'play';
-    session.shownScore = game.scoreExact;
-    session.remarked = new Set();
-    session.visitKey = '';
-    session.greeting = null;
-    session.relicMode = null;
-    playlog = log;
-    playlog.attempt ??= `${Date.now().toString(36)}-${game.seed.toString(36)}`;
-    if (log.newRooms) oweRooms(ladder, log.newRooms);
-    delete log.newRooms;
-    playlogCopied = 'ready';
-    if (game.lesson?.effects || (game.wager && !game.wager.outcome)) openRecord();
-    paint();
-    window.scrollTo(0, 0);
+    resumeAttempt(saved);
   },
   saveAndQuit() {
     if (trial) { location.search='?showcase=all';return; }
     if (!session.game || session.animating || !resumable(session.game)) return;
+    if (dailyDay && slot.changed()) {
+      window.alert('Another tab has changed the daily save. Return to the study to open the latest version.');
+      return;
+    }
     if (slot.changed() && !replaceAttempt('Another tab changed the save. Replace it with this Attempt?')) return;
     if (storeRun(session.game)) toStudy();
     else window.alert('Could not save this Attempt. Check your browser storage and try again.');
@@ -555,7 +547,7 @@ const view = createView(app, {
   },
   keeperBook() {
     const game = session.game;
-    const done = game && (session.screen === 'defeat' || session.screen === 'victory');
+    const done = !dailyDay && game && (session.screen === 'defeat' || session.screen === 'victory');
     sound.page();
     showBook(keptBook(), bookSaved, done ? { game, log: playlog, retry() {
       if (!replaceAttempt('Replace your saved Attempt with this retry?')) return;
@@ -730,7 +722,7 @@ const view = createView(app, {
     window.setTimeout(paint, 400);
   },
   toggleDebug() {
-    if (isRelease()) return;
+    if (dailyDay || isRelease()) return;
     session.debug = !session.debug;
     writeFlag('ninefold-debug', session.debug);
     paint();
@@ -1186,6 +1178,7 @@ const view = createView(app, {
     else sound.passage(kind === 'enter-workshop');
   },
   beyond() {
+    if (dailyDay) return;
     if (session.game?.phase !== 'victory') return;
     session.screen = 'beyond';
     sound.page();
@@ -1263,6 +1256,7 @@ const view = createView(app, {
     else navigator.clipboard.writeText(text).then(() => done('copied'), () => done('failed'));
   },
   endless() {
+    if (dailyDay) return;
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
     recordedEnding = false;
@@ -1463,7 +1457,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  if (!isRelease() && !event.repeat && (event.key === '`' || event.code === 'Backquote')) {
+  if (!dailyDay && !isRelease() && !event.repeat && (event.key === '`' || event.code === 'Backquote')) {
     event.preventDefault();
     session.debug = !session.debug;
     writeFlag('ninefold-debug', session.debug);
@@ -1606,6 +1600,7 @@ function later(task: () => void, ms: number) {
 }
 
 function endAttempt() {
+  dailyDay = undefined;
   finale = undefined;
   recordedEnding = false;
   newDegree = undefined;
@@ -1822,6 +1817,51 @@ function advanceReveal(): void {
   paint();
 }
 
+function beginDaily(day: string) {
+  if (session.screen !== 'title') return;
+  if (trial || session.debug || balanceChoice || '__ninefold' in window) {
+    window.alert('Open the standard game with debugging off to play the daily Attempt.');
+    return;
+  }
+  endAttempt();
+  dailyDay = day;
+  slot = dailySlot();
+  warnedSave = false;
+  const saved = slot.open();
+  const setup = challenge(day);
+  if (saved?.game.seed === setup.seed) return resumeAttempt(saved);
+  session.pendingSeed = setup.seed;
+  session.choice = { board: setup.board, instrument: setup.instrument };
+  startRun(undefined, {});
+}
+
+function resumeAttempt(saved: import('./attempt').Attempt) {
+  const { game, playlog: log, chain, chainHeld, bestChain, actionCount, purchases } = saved;
+  game.pendingNatures ??= [];
+  // The stair may have been found since this Attempt was set aside.
+  if (!dailyDay) grantFound(saved, { bell: bellFinds().open, lamp: hasLamp() });
+  Object.assign(session, { game, chain, chainHeld, bestChain, actionCount, purchases });
+  session.reckoning = saved.lastAction ?? null;
+  session.bestReckoning = saved.bestActions?.find(record => record.total === game.highestExact) ?? null;
+  session.bestBeforeMeasure = saved.bestActions?.find(record => record.total === game.bestExactAtRoundStart) ?? null;
+  session.choice = { board: game.boardId, instrument: game.instrumentId };
+  returning = true;
+  session.screen = 'play';
+  session.shownScore = game.scoreExact;
+  session.remarked = new Set();
+  session.visitKey = '';
+  session.greeting = null;
+  session.relicMode = null;
+  playlog = log;
+  playlog.attempt ??= `${Date.now().toString(36)}-${game.seed.toString(36)}`;
+  if (log.newRooms) oweRooms(ladder, log.newRooms);
+  delete log.newRooms;
+  playlogCopied = 'ready';
+  if (game.lesson?.effects || (game.wager && !game.wager.outcome)) openRecord();
+  paint();
+  window.scrollTo(0, 0);
+}
+
 /** A new Attempt opens with preparation: a board and an instrument first, and the opening pages the first time. */
 function newRun(seed?: number) {
   endAttempt();
@@ -1842,6 +1882,7 @@ function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool'
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
+    : dailyDay ? createRun(seed, session.choice)
     : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), invited });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
@@ -1972,6 +2013,12 @@ const LEAF_LINES = {
 
 function advanceFinale() {
   const phase = session.game?.phase;
+  if (dailyDay && session.screen === 'cutscene' && (phase === 'victory' || phase === 'defeat')) {
+    session.screen = phase;
+    paint();
+    window.scrollTo(0, 0);
+    return;
+  }
   // Another tab may have shown some of it during the film.
   if (session.screen === 'cutscene') syncLadder(ladder);
   if (session.screen === 'cutscene' && phase === 'defeat') {
@@ -3777,9 +3824,14 @@ function paint() {
     const gift = pendingNature(session.game);
     if (gift) session.picking = { kind: 'nature', ...gift, selected: [] };
   }
-  if (!trial && session.game) noteEarned(session.game);
+  if (!trial && !dailyDay && session.game) noteEarned(session.game);
   if (!playing() && view.cancelDrag()) clearSelection();
   observe(playlog, session.game);
+  if (dailyDay && !recordedEnding && session.game && !resumable(session.game)) {
+    recordedEnding = true;
+    finishDaily({ ...challenge(dailyDay), victory: session.game.phase === 'victory',
+      scores: playlog.measures.map(m => m.score) });
+  }
   // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
   const next = present();
   // Rules return a new state on each move or purchase. Ignore redraws of the same state.
@@ -3789,7 +3841,9 @@ function paint() {
       warnedSave = false;
     } else if (!warnedSave && resumable(session.game)) {
       warnedSave = true;
-      window.alert(slot.changed()
+      window.alert(dailyDay && slot.changed()
+        ? 'Another tab changed the daily save. This copy cannot replace it.'
+        : slot.changed()
         ? 'Another tab changed the save. This Attempt will not autosave. Use Save and Quit to keep this version instead.'
         : 'This Attempt could not be saved. Check your storage and use Save and Quit before closing the game.');
     }
@@ -4134,6 +4188,7 @@ function present(): Model {
       lines: game?.scoredLines.length ?? 0, unlocked: newDegree, unsaved: unsavedDegree, open: opened(ladder),
     },
     open: opened(ladder),
+    daily: !!dailyDay,
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,
