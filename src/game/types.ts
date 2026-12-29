@@ -497,15 +497,18 @@ export type AfflictionKind =
   | 'stained'
   | 'locked'
   | 'discord'
-  | 'alternating';
+  | 'alternating'
+  | 'vigil' | 'offering' | 'ash' | 'capstone' | 'undercroft' | 'weir' | 'ratchet' | 'fading';
 
 /** A color mark on one point: Stained Glass's color, or the color a Color Lock admits. */
 export interface ColorPoint {
+  /** Fading Glass shares all color reads with Stained Glass. */
+  fading?: boolean;
   pos: number;
   color: OrdinaryColor;
 }
 
-export type SealKind = 'crimson' | 'azure' | 'jade' | 'harmonic' | 'royal' | 'ancient' | 'celestial' | 'resonant';
+export type SealKind = 'crimson' | 'azure' | 'jade' | 'harmonic' | 'royal' | 'ancient' | 'celestial' | 'resonant' | 'pilgrim' | 'sacrificial';
 
 /** How hard a physical challenge is. `final` is the Final Omen's budget; `endless` grows with the Measure. */
 export type Severity = 'minor' | 'moderate' | 'severe' | 'final' | 'endless';
@@ -606,7 +609,23 @@ export interface ChallengeReport {
  * or any stored value: position, connection and line ids stay as they are, and the whole overlay is
  * thrown away when the Measure ends.
  */
-export interface MeasureChallenge {
+/** Added after the original overlays. Absent arrays in older saves mean no marks. */
+export interface DegreeMarks {
+  vigil?: number[];
+  offering?: number[];
+  ash?: number[];
+  capstone?: number[];
+  undercroft?: number[];
+  /** At a crossing, only the indicated line may receive a pulse across this point. */
+  weir?: { pos: number; to: number }[];
+  /** Ordered from permitted origin to permitted destination. */
+  ratchet?: [number, number][];
+}
+
+export interface MeasureChallenge extends DegreeMarks {
+  wet?: number[];
+  pilgrims?: string[];
+  offered?: boolean;
   bargain?: import('./propositions').Term;
   round: number;
   kind: 'clear' | 'affliction' | 'omen';

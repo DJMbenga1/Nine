@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { alternationMark, bindingMark, discordMark, dormantMark, fractureMark, insulatedMark, lockMark, sealMark, sealedMark, severanceMark, stainedMark, unstableMark, vanishedMark } from '../src/art/afflictions';
-import { sealShape } from '../src/art/omens';
+import { afflictionMark, sealShape } from '../src/art/omens';
 import { INK } from '../src/art/palette';
-import { SEAL_KINDS } from '../src/game/challenge';
+import { POINT_MARKS, SEAL_KINDS } from '../src/game/challenge';
 import type { OrdinaryColor } from '../src/game/types';
 
 const INKS = new Set<string>(Object.values(INK));
@@ -31,6 +31,11 @@ const all = (): [string, string][] => [
   ...[0, 1, 2].map((steps): [string, string] => [`alternating ${steps}`, alternationMark(50, 50, steps, 3)]),
   ['severance', severanceMark(40, 50, 60, 50, 3)],
   ['discord', discordMark(40, 50, 60, 50, 3)],
+  ...POINT_MARKS.map((kind): [string, string] => [kind, afflictionMark(kind, 50, 50, {}, 3)]),
+  ['ash closed', afflictionMark('ash', 50, 50, { closed: true }, 3)],
+  ['weir', afflictionMark('weir', 50, 50)],
+  ['ratchet', afflictionMark('ratchet', 50, 50)],
+  ...COLORS.map((color): [string, string] => [`fading ${color}`, afflictionMark('fading', 50, 50, { color }, 3)]),
   ...SEAL_KINDS.map((kind): [string, string] => [`seal ${kind}`, sealMark(kind, 50, 50, false, 3, sealShape(kind))]),
   ...SEAL_KINDS.map((kind): [string, string] => [`seal ${kind} open`, sealMark(kind, 50, 50, true, 3, sealShape(kind))]),
 ];
@@ -56,6 +61,19 @@ describe('the Afflictions as things done to the board', () => {
     expect(dormantMark(30, 40, 7)).toBe(dormantMark(30, 40, 7));
     expect(dormantMark(30, 40, 7)).not.toBe(dormantMark(30, 40, 8));
     expect(sealedMark(30, 40, 7)).not.toBe(sealedMark(30, 40, 8));
+    for (const kind of ['vigil', 'ash', 'capstone'] as const) {
+      const draw = (seed: number) => afflictionMark(kind, 30, 40, {}, seed);
+      expect(draw(7)).toBe(draw(7));
+      expect(draw(7)).not.toBe(draw(8));
+    }
+  });
+
+  it('keeps the current pane and shows the next color in the lower bulb', () => {
+    for (const [i, color] of COLORS.entries()) {
+      const fading = afflictionMark('fading', 50, 50, { color }, 3);
+      expect(fading).toContain(stainedMark(color, 0, 0, 3));
+      expect([...fading.matchAll(/data-tint="(\w+)"/g)].map(m => m[1])).toEqual([color, COLORS[(i + 1) % COLORS.length]]);
+    }
   });
 
   it('marks a color by its ink and its shape, so no mark depends on telling the colors apart', () => {
@@ -79,7 +97,7 @@ describe('the Afflictions as things done to the board', () => {
     expect(sealMark('crimson', 50, 50, false, 1, sealShape('crimson'))).toContain(INK.oxblood);
     expect(sealMark('azure', 50, 50, false, 1, sealShape('azure'))).toContain(INK.lapis);
     expect(sealMark('jade', 50, 50, false, 1, sealShape('jade'))).toContain(INK.verdigris);
-    for (const kind of ['harmonic', 'royal', 'ancient', 'celestial', 'resonant'] as const) {
+    for (const kind of ['harmonic', 'royal', 'ancient', 'celestial', 'resonant', 'pilgrim', 'sacrificial'] as const) {
       expect(sealMark(kind, 50, 50, false, 1, sealShape(kind))).toContain(INK.ash);
     }
   });

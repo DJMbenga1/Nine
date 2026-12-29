@@ -52,6 +52,8 @@ export interface ScoreChallenge {
   dormant?: readonly number[];
   /** Points under Insulation: resonance cannot pass through them. */
   insulated?: readonly number[];
+  vigil?: readonly number[];
+  weir?: readonly { pos: number; to: number }[];
   /** Stained Glass: a stone standing on one of these points is read in the glass's color. */
   stain?: readonly ColorPoint[];
   /** Closed points have neither an active stone nor a usable vacancy. */
@@ -331,6 +333,7 @@ function stoneRules(query: ScoreQuery, stone: Stone): Suppression {
 }
 
 function dormantAt(query: ScoreQuery, position: number): boolean {
+  if (query.challenge?.vigil?.includes(position)) return true;
   if (!query.challenge?.dormant?.includes(position)) return false;
   const stone = query.board[position];
   return !stone || !hasEnhancement(stone, 'hematite');
@@ -439,7 +442,7 @@ function seatColor(query: ScoreQuery, line: readonly number[]): OrdinaryColor | 
   const right = query.board[last];
   if (!left || !right) return null;
   const wildIds = wildIdsOf(query);
-  const wild = (pos: number) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, dormantAt(query, pos));
+  const wild = (pos: number) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, !!query.challenge?.dormant?.includes(pos));
   if (wild(first) || wild(last)) return null;
   if (!isOrdinaryColor(left.color) || left.color !== right.color) return null;
   return left.color;
@@ -1796,9 +1799,11 @@ function emptyAftermath(points: number, mills: number): ScoreAftermath {
   };
 }
 
+// Vigil silences a stone's scoring, never its color. Read wildness with
+// the same Dormancy mask as completeMillIds, including a Prismatic cut.
 function lineWilds(query: ScoreQuery, line: readonly number[]): boolean[] {
   const wildIds = wildIdsOf(query);
-  return line.map((pos) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, dormantAt(query, pos)));
+  return line.map((pos) => wildAtPoint(query.board[pos], marksAt(query, pos), wildIds, !sup(query).inscriptions, !!query.challenge?.dormant?.includes(pos)));
 }
 
 function astrolabeBonuses(
@@ -2452,7 +2457,7 @@ function activateMill(
           color: current.stone.color,
           amount: 0,
           exact: '0',
-          notes: ['Dormant'],
+          notes: [query.challenge?.vigil?.includes(current.position) ? 'Vigil' : 'Dormant'],
         });
       }
       continue;
@@ -3456,7 +3461,8 @@ function propagate(
   for (const node of nodes) {
     const depth = distance.get(node) ?? 0;
     let best: Arrival | null = null;
-    const previousNodes = (neighbors.get(node) ?? []).filter((id) => distance.get(id) === depth - 1);
+    // A Weir makes the graph directed. Walk incoming edges when comparing paths.
+    const previousNodes = formed.filter(id => distance.get(id) === depth - 1 && neighbors.get(id)?.includes(node));
     for (const from of previousNodes) {
       const incoming = from === sourceId ? pulse : arrival.get(from)?.points;
       if (incoming == null || incoming <= 0n) continue;
@@ -3526,6 +3532,11 @@ function aqueductEnd(query: ScoreQuery, from: number, to: number, geometry: Boar
   }
 }
 
+function conducts(query: ScoreQuery, pos: number, to: number): boolean {
+  return !query.challenge?.insulated?.includes(pos)
+    && !query.challenge?.weir?.some(w => w.pos === pos && w.to !== to);
+}
+
 /**
  * Lines pass resonance through a shared uninsulated stone or an active Aqueduct. The
  * Invisible Thread also joins standing mills of the same ordinary color that share none, unless either
@@ -3543,12 +3554,10 @@ function millNeighbors(query: ScoreQuery, formed: readonly number[], geometry: B
       const a = formed[i];
       const b = formed[j];
       const shared = sharedPoints(query, a, b, geometry);
-      const linked = shared.some((pos) => !insulated.includes(pos))
-        || aqueductEnd(query, a, b, geometry) != null
+      const bypass = aqueductEnd(query, a, b, geometry) != null
         || (thread && shared.length === 0 && threaded(a) && threaded(b) && colors.get(a) === colors.get(b));
-      if (!linked) continue;
-      neighbors.get(a)?.push(b);
-      neighbors.get(b)?.push(a);
+      if (bypass || shared.some(p => conducts(query, p, b))) neighbors.get(a)?.push(b);
+      if (bypass || shared.some(p => conducts(query, p, a))) neighbors.get(b)?.push(a);
     }
   }
   for (const list of neighbors.values()) list.sort((a, b) => a - b);
@@ -3581,8 +3590,7 @@ function transmit(
   geometry: BoardGeometry,
   standing: number,
 ): { points: bigint; retention: number; position: number; conductor: boolean; seal: boolean; amethyst: boolean; thread: boolean; aqueduct?: boolean } {
-  const insulated = query.challenge?.insulated ?? [];
-  const junctions = sharedPoints(query, from, to, geometry).filter((pos) => !insulated.includes(pos)).sort((a, b) => a - b);
+  const junctions = sharedPoints(query, from, to, geometry).filter(pos => conducts(query, pos, to)).sort((a, b) => a - b);
   // Neither a channel nor a thread has a shared stone for a junction bonus.
   if (junctions.length === 0) {
     const end = aqueductEnd(query, from, to, geometry);

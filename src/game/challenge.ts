@@ -14,6 +14,7 @@ import type {
   ChallengeReport,
   ChallengeState,
   ColorPoint,
+  DegreeMarks,
   IntrinsicId,
   MeasureChallenge,
   OmenId,
@@ -32,7 +33,7 @@ import type {
  *
  * Every challenge is drawn from its own seeded stream, derived from the Attempt's seed and the
  * Measure's number, and the locked Omen. The Omen draw reads the Attempt before its reveal
- * (omen-draw.ts). Preparing or inspecting the overlay reads no player history.
+ * (omen-draw.ts). Degree gates the pool. A Sacrificial Seal also needs an eligible stone.
  *
  * The physical part of a challenge is a temporary overlay on the board: the board's own geometry,
  * ids and engravings are never changed, and the overlay is replaced when the next Measure begins.
@@ -118,6 +119,14 @@ export interface AfflictionDef {
   effect: string;
 }
 
+export const MARK_DEGREE: Partial<Record<AfflictionKind | SealKind, number>> = {
+  vigil: 1, offering: 2, ash: 4, capstone: 6, pilgrim: 8,
+  undercroft: 10, weir: 12, sacrificial: 14, ratchet: 16, fading: 18,
+};
+
+export const POINT_MARKS = ['vigil', 'offering', 'ash', 'capstone', 'undercroft'] as const;
+const GROOVES = ['discord', 'severance', 'ratchet'];
+
 export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   sealed: {
     kind: 'sealed',
@@ -179,14 +188,22 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
     name: 'Alternation',
     effect: 'Only a stone of the color the dial shows, or a wild stone, may enter. The dial turns red, blue, green after every action, discards included. A stone already here is not moved.',
   },
+  vigil: { kind: 'vigil', name: 'Vigil', effect: 'A stone contributes nothing on the action it arrives here. It can form a mill and scores normally from the next action.' },
+  offering: { kind: 'offering', name: 'The Offering Bowl', effect: 'Discard a stone to open all points marked with a bowl for the rest of the Measure.' },
+  ash: { kind: 'ash', name: 'Wet Ash', effect: 'When this point is vacated, it stays closed through your next action.' },
+  capstone: { kind: 'capstone', name: 'Capstone', effect: 'A stone may enter only if it forms a mill through this point.' },
+  undercroft: { kind: 'undercroft', name: 'Undercroft', effect: 'Only a stone sliding from another point may enter here.' },
+  weir: { kind: 'weir', name: 'The Weir', effect: 'Resonance crosses here only toward the line indicated by the arrow.' },
+  ratchet: { kind: 'ratchet', name: 'The Ratchet', effect: 'Slide along this groove only in the direction shown. Form a mill along it to reverse the arrow.' },
+  fading: { kind: 'fading', name: 'Fading Glass', effect: 'A stone here takes the glass’s color. After a mill scores here, the glass turns red, blue, green, then red again. Wild stones stay wild.' },
 };
 
 /** The kinds that read color. Two of them never share a Measure. */
-export const COLOR_KINDS: readonly AfflictionKind[] = ['stained', 'locked', 'discord', 'alternating'];
+export const COLOR_KINDS: readonly AfflictionKind[] = ['stained', 'locked', 'discord', 'alternating', 'fading'];
 
 /** Whether a kind is eligible in a scheduled draw. */
-export function introducedBy(kind: AfflictionKind, round: number): boolean {
-  return round >= (CHALLENGE_CONFIG.introduced[kind] ?? 1);
+export function introducedBy(kind: AfflictionKind, round: number, degree = 0): boolean {
+  return degree >= (MARK_DEGREE[kind] ?? 0) && round >= (CHALLENGE_CONFIG.introduced[kind] ?? 1);
 }
 
 /** The most marks of one color a Measure with `marks` glass and lock points may carry. */
@@ -215,6 +232,8 @@ export const SEAL_DEFS: Record<SealKind, SealDef> = {
   ancient: { kind: 'ancient', name: 'Ancient Seal', condition: 'Score a Restoration.' },
   celestial: { kind: 'celestial', name: 'Celestial Seal', condition: 'Score a Perfect Ring.' },
   resonant: { kind: 'resonant', name: 'Resonant Seal', condition: 'Send resonance to at least two mills with one action.' },
+  pilgrim: { kind: 'pilgrim', name: 'Pilgrim’s Seal', condition: 'Slide three different stones this Measure.' },
+  sacrificial: { kind: 'sacrificial', name: 'Sacrificial Seal', condition: 'Let a stone burn out, shatter or be absorbed.' },
 };
 
 export const SEAL_KINDS = Object.keys(SEAL_DEFS) as SealKind[];
@@ -355,7 +374,7 @@ export function budgetCounts(points: number, range: readonly [number, number]): 
 
 /* ───────────── generation ───────────── */
 
-interface Overlay {
+interface Overlay extends DegreeMarks {
   sealed: number[];
   severed: [number, number][];
   dormant: number[];
@@ -401,13 +420,13 @@ function pickWeighted<T>(rng: Rng, items: readonly T[], weight: (item: T) => num
 }
 
 /** Draw distinct kinds from the eligible pool and divide the budget among them. */
-function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, round: number | null, step?: AfflictionStep): { rng: Rng; request: Request } {
+function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, round: number | null, degree: number, step?: AfflictionStep): { rng: Rng; request: Request } {
   let pool = AFFLICTION_KINDS.filter((kind) => {
-    if (round !== null && !introducedBy(kind, round)) return false;
-    if (sup.fixed && (kind === 'binding' || kind === 'severance' || kind === 'fracture')) return false;
-    if (sup.resonance && kind === 'insulated') return false;
+    if (!introducedBy(kind, round ?? Infinity, degree)) return false;
+    if (sup.fixed && ['undercroft', 'ratchet', 'ash', 'binding', 'severance', 'fracture'].includes(kind)) return false;
+    if (sup.resonance && (kind === 'weir' || kind === 'insulated')) return false;
     // The Vanishing already closes points as lines score.
-    if (sup.vanishing && (kind === 'sealed' || kind === 'seal' || kind === 'unstable' || kind === 'fracture')) return false;
+    if (sup.vanishing && ['sealed', 'seal', 'unstable', 'fracture', 'offering', 'ash'].includes(kind)) return false;
     return true;
   });
   const roll = nextRng(rng);
@@ -420,14 +439,12 @@ function plan(rng: Rng, severity: Severity, budget: number, sup: Suppression, ro
     // Start with a rule that changes where, when or what to play even without a slide or resonance.
     // The second mark can then ask a movement or scoring question on the same board.
     const spatial = index === 0 && round !== null
-      ? pool.filter(kind => !['insulated', 'binding', 'fracture', 'severance'].includes(kind))
+      ? pool.filter(kind => !['insulated', 'binding', 'fracture', 'severance', 'weir', 'ratchet', 'ash'].includes(kind))
       : [];
     const chosen = pickWeighted(cursor, spatial.length ? spatial : pool, weightOf);
     cursor = chosen.rng;
     kinds.push(chosen.item);
-    // Discord and Severance both mark connections: whichever comes first keeps the other out.
-    if (round !== null && chosen.item === 'discord') pool = pool.filter(kind => kind !== 'severance');
-    if (round !== null && chosen.item === 'severance') pool = pool.filter(kind => kind !== 'discord');
+    if (round !== null && GROOVES.includes(chosen.item)) pool = pool.filter(kind => !GROOVES.includes(kind));
     // Keep one color rule per Measure so the board stays readable.
     pool = COLOR_KINDS.includes(chosen.item)
       ? pool.filter((kind) => !COLOR_KINDS.includes(kind))
@@ -445,7 +462,7 @@ function edgeKey(a: number, b: number): string {
 }
 
 /** One draw of positions and connections for a request. Seals get their kinds afterwards. */
-function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppression): { rng: Rng; overlay: Overlay | null } {
+function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppression, source: MeasureSource): { rng: Rng; overlay: Overlay | null } {
   let cursor = rng;
   const overlay = emptyOverlay();
   const used = new Set<number>();
@@ -467,7 +484,7 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
   // Colors for glass and locks, drawn from the same stream and spread evenly: never more of one color
   // than the cap, or than a third of the marks when there are more than three times the cap.
   const tally: Record<OrdinaryColor, number> = { red: 0, blue: 0, green: 0 };
-  const marks = request.parts.filter((part) => part.kind === 'stained' || part.kind === 'locked').reduce((sum, part) => sum + Math.max(0, part.units), 0);
+  const marks = request.parts.filter((part) => part.kind === 'stained' || part.kind === 'fading' || part.kind === 'locked').reduce((sum, part) => sum + Math.max(0, part.units), 0);
   const cap = colorCapFor(marks);
   const colorFor = (): OrdinaryColor => {
     const open = ORDINARY_COLORS.filter((color) => tally[color] < cap);
@@ -478,23 +495,42 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
     return chosen.item;
   };
   // Points first, then connections, so a Discord can keep clear of closed and colored points.
-  const ordered = [...request.parts.filter((part) => part.kind !== 'severance' && part.kind !== 'discord'), ...request.parts.filter((part) => part.kind === 'severance' || part.kind === 'discord')];
+  const ordered = [...request.parts.filter((part) => !GROOVES.includes(part.kind)), ...request.parts.filter((part) => GROOVES.includes(part.kind))];
   for (const part of ordered) {
     if (part.units <= 0) continue;
-    if (part.kind === 'severance' || part.kind === 'discord') {
+    if (GROOVES.includes(part.kind)) {
       const count = part.connections ?? Math.max(1, Math.round(part.units * ratio));
-      const taken = new Set([...overlay.severed, ...overlay.discord].map(([a, b]) => edgeKey(a, b)));
+      const taken = new Set([...overlay.severed, ...overlay.discord, ...(overlay.ratchet ?? [])].map(([a, b]) => edgeKey(a, b)));
       // A Discord means nothing at a closed end, and never touches a colored point.
       const avoid = new Set<number>(part.kind === 'discord'
-        ? [...overlay.sealed, ...overlay.seals.map((seal) => seal.pos), ...overlay.stained.map((point) => point.pos), ...overlay.locked.map((point) => point.pos), ...overlay.alternating]
-        : []);
-      const open = geometry.connections.filter(([a, b]) => !taken.has(edgeKey(a, b)) && !avoid.has(a) && !avoid.has(b));
+        ? [...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map((seal) => seal.pos), ...overlay.stained.map((point) => point.pos), ...overlay.locked.map((point) => point.pos), ...overlay.alternating]
+        : part.kind === 'ratchet' ? [...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map(s => s.pos), ...overlay.bound] : []);
+      const open = geometry.connections.filter(([a, b]) => !taken.has(edgeKey(a, b)) && !avoid.has(a) && !avoid.has(b)
+        && (part.kind !== 'ratchet' || geometry.millsAt[a].some(id => geometry.mills[id].includes(b))));
       if (open.length < count) return { rng: cursor, overlay: null };
       const mixed = shuffle(cursor, open);
       cursor = mixed.rng;
       const chosen = mixed.items.slice(0, count).map(([a, b]) => [a, b] as [number, number]);
       if (part.kind === 'severance') overlay.severed.push(...chosen);
-      else overlay.discord.push(...chosen);
+      else if (part.kind === 'ratchet') {
+        overlay.ratchet = chosen.map(([a, b]) => {
+          const flip = nextInt(cursor, 2);
+          cursor = flip.rng;
+          return flip.value ? [a, b] : [b, a];
+        });
+      } else overlay.discord.push(...chosen);
+      continue;
+    }
+    if (part.kind === 'weir') {
+      // On the rotating board only arc-to-arc crossings travel with the socket.
+      const chosen = take(everywhere.filter(pos => geometry.millsAt[pos].length === 2
+        && (geometry.id !== 'firmament' || pos % 2 === 0)), part.units);
+      if (chosen.length < part.units) return { rng: cursor, overlay: null };
+      overlay.weir = chosen.map(pos => {
+        const line = pick(cursor, geometry.millsAt[pos]);
+        cursor = line.rng;
+        return { pos, to: line.item };
+      });
       continue;
     }
     if (part.kind === 'insulated') {
@@ -505,7 +541,10 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
       continue;
     }
     const chosen = take(everywhere, part.units);
-    if (part.kind === 'sealed') overlay.sealed.push(...chosen);
+    const pointKind = POINT_MARKS.find(k => k === part.kind);
+    if (pointKind) overlay[pointKind] = chosen;
+    else if (part.kind === 'fading') overlay.stained.push(...chosen.map(pos => ({ pos, color: colorFor(), fading: true })));
+    else if (part.kind === 'sealed') overlay.sealed.push(...chosen);
     else if (part.kind === 'dormant') overlay.dormant.push(...chosen);
     else if (part.kind === 'binding') overlay.bound.push(...chosen);
     else if (part.kind === 'fracture') overlay.fracture.push(...chosen);
@@ -519,14 +558,17 @@ function draw(rng: Rng, geometry: BoardGeometry, request: Request, sup: Suppress
   overlay.discord.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (overlay.seals.length === 0) return { rng: cursor, overlay };
   // Give each Seal a condition that can be met with the points open so far, in an order that works.
-  const closed = new Set<number>([...overlay.sealed, ...overlay.seals.map((seal) => seal.pos)]);
+  const closed = new Set<number>([...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map((seal) => seal.pos)]);
   const open = new Set(everywhere.filter((pos) => !closed.has(pos)));
   const order = shuffle(cursor, overlay.seals.map((_, index) => index));
   cursor = order.rng;
   const given: SealKind[] = [];
   for (const index of order.items) {
     const seal = overlay.seals[index];
-    const feasible = SEAL_KINDS.filter((kind) => sealFeasible(kind, open, geometry, overlay, sup));
+    const feasible = SEAL_KINDS.filter(kind =>
+      (source.degree ?? 0) >= (MARK_DEGREE[kind] ?? 0)
+      && (kind !== 'sacrificial' || canSacrifice(source.stones ?? [], sup))
+      && sealFeasible(kind, open, geometry, overlay, sup));
     if (feasible.length === 0) return { rng: cursor, overlay: null };
     const fresh = feasible.filter((kind) => !given.includes(kind));
     const chosen = pick(cursor, fresh.length ? fresh : feasible);
@@ -586,10 +628,17 @@ export function sealFeasible(
   kind: SealKind,
   open: ReadonlySet<number>,
   geometry: BoardGeometry,
-  overlay: Pick<Overlay, 'severed' | 'bound' | 'insulated' | 'fracture'> & Partial<Pick<Overlay, 'stained' | 'locked' | 'discord'>>,
+  overlay: DegreeMarks & Pick<Overlay, 'severed' | 'bound' | 'insulated' | 'fracture'> & Partial<Pick<Overlay, 'stained' | 'locked' | 'discord'>>,
   sup: Suppression,
 ): boolean {
   const mills = millsWithin(open, geometry);
+  if (kind === 'sacrificial') return mills.some(id => ORDINARY_COLORS.some(color => lineAccepts(geometry, id, color, overlay)));
+  if (kind === 'pilgrim') {
+    if (sup.fixed) return false;
+    const cut = new Set(overlay.severed.map(([a,b]) => edgeKey(a,b)));
+    return [...open].filter(pos => !overlay.bound.includes(pos) && geometry.neighbors[pos].some(to =>
+      open.has(to) && !cut.has(edgeKey(pos,to)) && !overlay.ratchet?.some(([a,b]) => a === to && b === pos))).length >= 3;
+  }
   if (kind === 'crimson') return mills.some((id) => lineAccepts(geometry, id, 'red', overlay));
   if (kind === 'azure') return mills.some((id) => lineAccepts(geometry, id, 'blue', overlay));
   if (kind === 'jade') return mills.some((id) => lineAccepts(geometry, id, 'green', overlay));
@@ -612,6 +661,8 @@ export function sealFeasible(
         if (overlay.bound.includes(pos) || overlay.fracture.includes(pos)) return false;
         return geometry.neighbors[pos].some((to) => (
           open.has(to) && !line.includes(to) && !severed.has(edgeKey(pos, to))
+          && !overlay.capstone?.includes(to)
+          && !overlay.ratchet?.some(([a,b]) => edgeKey(a,b) === edgeKey(pos,to))
           && !overlay.locked?.some((lock) => lock.pos === to && lock.color !== color)
         ));
       }));
@@ -629,9 +680,9 @@ export function sealFeasible(
   if (sup.resonance) return false;
   for (const color of ORDINARY_COLORS) {
     const lines = ofColor(color);
-    const seen = new Set<number>();
     for (const start of lines) {
-      if (seen.has(start)) continue;
+      // With a Weir, the reachable set depends on the source.
+      const seen = new Set<number>();
       const stack = [start];
       let size = 0;
       seen.add(start);
@@ -640,6 +691,8 @@ export function sealFeasible(
         size += 1;
         for (const other of lines) {
           if (seen.has(other) || !sharing(current, other, geometry, overlay.insulated)) continue;
+          if (overlay.weir?.some(w => w.to !== other && geometry.mills[current].includes(w.pos)
+            && geometry.mills[other].includes(w.pos))) continue;
           seen.add(other);
           stack.push(other);
         }
@@ -650,10 +703,24 @@ export function sealFeasible(
   return false;
 }
 
+function entryFeasible(open: Set<number>, geometry: BoardGeometry, overlay: Overlay, sup: Suppression): boolean {
+  const canStart = (p: number) => open.has(p) && !overlay.capstone?.includes(p) && !overlay.undercroft?.includes(p);
+  for (const p of overlay.undercroft ?? []) {
+    if (sup.fixed || !geometry.neighbors[p].some(from => canStart(from) && !overlay.bound.includes(from)
+      && !overlay.severed.some(([a,b]) => edgeKey(a,b) === edgeKey(from,p))
+      && !overlay.ratchet?.some(([a,b]) => a === p && b === from))) return false;
+  }
+  for (const p of overlay.capstone ?? []) {
+    if (!geometry.millsAt[p].some(id => geometry.mills[id].every(q => q === p || canStart(q))
+      && ORDINARY_COLORS.some(c => lineAccepts(geometry, id, c, overlay)))) return false;
+  }
+  return true;
+}
+
 /** Structural measurements of a configuration: what is usable, what can be opened, what still joins up. */
 export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
   const all = geometry.points.map((point) => point.id);
-  const closed = new Set<number>([...overlay.sealed, ...overlay.seals.map((seal) => seal.pos)]);
+  const closed = new Set<number>([...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map((seal) => seal.pos)]);
   const open = new Set(all.filter((pos) => !closed.has(pos)));
   const usable = millsWithin(open, geometry);
   // Open every Seal whose condition can be met, again and again, until nothing more opens.
@@ -694,6 +761,8 @@ export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Su
     ...overlay.seals.map((seal) => seal.pos),
     ...overlay.dormant,
     ...overlay.bound,
+    ...POINT_MARKS.flatMap(kind => overlay[kind] ?? []),
+    ...(overlay.weir ?? []).map(w => w.pos),
     ...overlay.insulated,
     ...overlay.fracture,
     ...overlay.unstable,
@@ -713,6 +782,7 @@ export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Su
     for (const color of ORDINARY_COLORS) {
       let accepting = 0;
       for (const pos of open) {
+        if (overlay.capstone?.includes(pos) || overlay.undercroft?.includes(pos)) continue;
         const lock = overlay.locked.find((point) => point.pos === pos);
         if (lock && lock.color !== color) continue;
         if (overlay.alternating.includes(pos) && turn !== color) continue;
@@ -723,7 +793,7 @@ export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Su
   }
   return {
     positions: affected.size,
-    connections: overlay.severed.length + overlay.discord.length,
+    connections: overlay.severed.length + overlay.discord.length + (overlay.ratchet?.length ?? 0),
     totalMills: geometry.mills.length,
     usableMills: usable.length,
     reachableMills: millsWithin(reach, geometry).length,
@@ -733,7 +803,9 @@ export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Su
     junctions: [...affected].filter((pos) => (geometry.millsAt[pos]?.length ?? 0) >= 2).length,
     colorMills,
     opening,
-    sealsFeasible: pending.length === 0,
+    // No circular Capstone prerequisites. A slide into an Undercroft must
+    // have a usable origin even before a Seal opens.
+    sealsFeasible: pending.length === 0 && entryFeasible(open, geometry, overlay, sup),
   };
 }
 
@@ -756,6 +828,7 @@ function generate(
   severity: Severity,
   budget: number,
   sup: Suppression,
+  source: MeasureSource,
   build: (rng: Rng, budget: number) => { rng: Rng; request: Request },
 ): { overlay: Overlay; report: ChallengeReport; kinds: AfflictionKind[] } {
   let cursor = rng;
@@ -770,7 +843,7 @@ function generate(
         cursor = planned.rng;
       }
       attempts += 1;
-      const drawn = draw(cursor, geometry, planned.request, sup);
+      const drawn = draw(cursor, geometry, planned.request, sup, source);
       cursor = drawn.rng;
       if (!drawn.overlay) continue;
       const survey = surveyOverlay(geometry, drawn.overlay, sup);
@@ -798,8 +871,19 @@ function countIn(rng: Rng, [lo, hi]: [number, number]): { rng: Rng; count: numbe
   return { rng: drawn.rng, count: lo + drawn.value };
 }
 
+export function canSacrifice(stones: readonly Stone[], sup: Suppression): boolean {
+  return stones.some(stone => {
+    if (stone.spectral) return false;
+    const cut = (type: 'unstable' | 'hematite') => stone.type === type || stone.enhancements?.includes(type);
+    if (cut('unstable') && (!sup.inscriptions || cut('hematite'))) return true;
+    return (stone.intrinsic === 'ember' || stone.intrinsic === 'eclipse')
+      && (cut('hematite') || (!sup.innate && stone.intrinsic !== sup.pale));
+  });
+}
+
 export interface MeasureSource extends ScheduleSource {
   degree?: number;
+  stones?: readonly Stone[];
   seed: number;
   boardId: BoardId;
 }
@@ -812,9 +896,8 @@ export interface MeasureForce {
 }
 
 /**
- * The challenge of one Measure, generated from the seed, the board and the schedule alone. Calling
- * it twice gives the same result, which is how the Workshop can show the next Measure before it
- * begins.
+ * The Workshop locks this seeded draw before shopping. Only the Sacrificial Seal
+ * reads the stones in the Attempt, to avoid offering an impossible condition.
  */
 export function prepareMeasure(source: MeasureSource, round: number, force: MeasureForce = {}): MeasureChallenge {
   const geometry = boardOf(source.boardId);
@@ -842,7 +925,7 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     const size = board.kind === 'severance' ? geometry.connections.length : points;
     const fraction = board.fraction + (board.kind === 'ninth-seal' ? extraShare(round) : 0);
     const units = Math.max(1, Math.round(size * fraction));
-    const made = generate(rng, geometry, severity, units, sup, (cursor, budget) => {
+    const made = generate(rng, geometry, severity, units, sup, source, (cursor, budget) => {
       if (board.kind === 'sealed') return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'sealed', units: budget }] } };
       if (board.kind === 'severance') {
         return { rng: cursor, request: { severity: 'minor', parts: [{ kind: 'severance', units: budget, connections: budget }] } };
@@ -861,8 +944,8 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
     rng = counted.rng;
     const level = severity;
     const forced = force.kinds;
-    const made = generate(rng, geometry, level, counted.count, sup, (cursor, budget) => {
-      if (!forced?.length) return plan(cursor, level, budget, sup, scheduled ? round : null, step);
+    const made = generate(rng, geometry, level, counted.count, sup, source, (cursor, budget) => {
+      if (!forced?.length) return plan(cursor, level, budget, sup, scheduled ? round : null, source.degree ?? 0, step);
       // Debug: split the budget evenly between the chosen kinds, at least one point each.
       const share = Math.max(1, Math.floor(budget / forced.length));
       return { rng: cursor, request: { severity: level, parts: forced.map((kind, index) => ({ kind, units: index === forced.length - 1 ? Math.max(1, budget - share * index) : share })) } };
@@ -938,6 +1021,8 @@ export function inactivePoints(challenge: MeasureChallenge | null | undefined): 
 export function closedPoints(challenge: MeasureChallenge | null | undefined, board: readonly (Stone | null)[]): Set<number> {
   const closed = new Set<number>();
   if (!challenge) return closed;
+  if (!challenge.offered) for (const pos of challenge.offering ?? []) closed.add(pos);
+  for (const pos of challenge.wet ?? []) closed.add(pos);
   for (const pos of challenge.sealed) closed.add(pos);
   for (const pos of challenge.vanished) closed.add(pos);
   for (const seal of challenge.seals) if (!seal.open) closed.add(seal.pos);
@@ -948,6 +1033,7 @@ export function closedPoints(challenge: MeasureChallenge | null | undefined, boa
 
 export function isSevered(challenge: MeasureChallenge | null | undefined, a: number, b: number): boolean {
   if (!challenge) return false;
+  if (challenge.ratchet?.some(([from, to]) => from === b && to === a)) return true;
   return challenge.severed.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 
@@ -959,10 +1045,13 @@ export function isBound(challenge: MeasureChallenge | null | undefined, pos: num
 
 /** Seals an action's scoring would open. Pure: previews read it too. */
 export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, score: ActionScore): SealPoint[] {
-  if (!challenge || score.mills.length === 0) return [];
+  if (!challenge) return [];
   const recipients = new Set(score.resonance.map((award) => award.millId)).size;
   return challenge.seals.filter((seal) => {
     if (seal.open) return false;
+    if (seal.kind === 'pilgrim') return (challenge.pilgrims?.length ?? 0) >= 3;
+    if (seal.kind === 'sacrificial') return score.removed.length > 0 || score.returned.length > 0;
+    if (!score.mills.length) return false;
     switch (seal.kind) {
       case 'crimson': return score.mills.some((mill) => mill.color === 'red');
       case 'azure': return score.mills.some((mill) => mill.color === 'blue');
@@ -1052,6 +1141,19 @@ export function vanishingSeals(
   return Math.min(score.mills.length, vacantPoints(scoredMarks(challenge, geometry, score).challenge, geometry, board).length);
 }
 
+export function recordSlides(challenge: MeasureChallenge, ids: string[]): MeasureChallenge {
+  if (!ids.length || !challenge.seals.some(s => s.kind === 'pilgrim' && !s.open)) return challenge;
+  return { ...challenge, pilgrims: [...new Set([...(challenge.pilgrims ?? []), ...ids])].slice(0, 3) };
+}
+
+/** A vacancy made by a free step still needs a full action to dry. */
+export function wetAsh(challenge: MeasureChallenge, board: readonly (Stone | null)[],
+  before: readonly (Stone | null)[], landed: readonly (Stone | null)[], step: boolean): MeasureChallenge {
+  if (!challenge.ash?.length) return challenge;
+  const wet = challenge.ash.filter(p => !board[p] && (before[p] || landed[p] || (!step && challenge.wet?.includes(p))));
+  return { ...challenge, wet };
+}
+
 /**
  * Everything that changes on the board once an action's scoring, income, growth and destruction
  * have all resolved: Seals open, Fractures crack, The Vanishing seals vacant points, and the
@@ -1064,13 +1166,33 @@ export function settleMeasure(
   score: ActionScore | null,
   /** Whether a player action ends here and the instability clock turns. An event turns nothing. */
   step = true,
+  change?: { before: readonly (Stone | null)[]; landed: readonly (Stone | null)[]; slides?: string[]; discard?: boolean },
 ): { challenge: MeasureChallenge; opened: SealPoint[]; vanished: number[]; cracked: number[] } {
   let next: MeasureChallenge = { ...challenge };
+  if (change) {
+    next = wetAsh(next, board, change.before, change.landed, step);
+    if (change.discard && next.offering?.length) next.offered = true;
+    if (change.slides) next = recordSlides(next, change.slides);
+  }
   let opened: SealPoint[] = [];
   let cracked: number[] = [];
   const vanished: number[] = [];
-  if (score && score.mills.length > 0) {
+  if (score) {
     ({ challenge: next, opened, cracked } = scoredMarks(next, geometry, score));
+    if (next.ratchet?.length && !score.altarReplay) {
+      // A suppressed mill still forms. Replays and resonance do not.
+      const formed = [...score.mills.map(m => m.millId), ...score.suppressed, ...(score.held ?? [])];
+      next.ratchet = next.ratchet.map(([a, b]) => formed.some(id =>
+        geometry.mills[id].includes(a) && geometry.mills[id].includes(b)) ? [b, a] : [a, b]);
+    }
+    if (!score.altarReplay && score.mills.length && next.stained?.some(p => p.fading)) {
+      // Resolve every line in the original colors. Turn each pane once per scoring line.
+      next.stained = next.stained.map(mark => {
+        if (!mark.fading) return mark;
+        const turns = score.mills.filter(m => geometry.mills[m.millId].includes(mark.pos)).length;
+        return turns ? { ...mark, color: alternationColor(ORDINARY_COLORS.indexOf(mark.color) + turns) } : mark;
+      });
+    }
     const rules = suppressionFor(challenge);
     if (rules.vanishing) {
       let rng = next.rng;
@@ -1103,6 +1225,8 @@ export function affectedPoints(challenge: MeasureChallenge): number[] {
     ...challenge.seals.map((seal) => seal.pos),
     ...challenge.dormant,
     ...challenge.bound,
+    ...POINT_MARKS.flatMap(kind => challenge[kind] ?? []),
+    ...(challenge.weir ?? []).map(w => w.pos),
     ...challenge.insulated,
     ...challenge.fracture,
     ...challenge.unstable,

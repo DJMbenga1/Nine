@@ -79,7 +79,7 @@ describe('the Omen signs', () => {
     expect(colored('locked').size).toBe(3);
     expect(new Set([0, 1, 2].map((steps) => afflictionMark('alternating', 50, 50, { steps }))).size).toBe(3);
     const seals = new Set(SEAL_KINDS.map((kind) => sealIcon(kind)));
-    expect(seals.size).toBe(8);
+    expect(seals.size).toBe(10);
     // A Fracture reads differently before scoring, after it, and once sealed.
     const states = new Set([afflictionMark('fracture', 50, 50), afflictionMark('fracture', 50, 50, { cracked: true }), afflictionMark('fracture', 50, 50, { closed: true })]);
     expect(states.size).toBe(3);

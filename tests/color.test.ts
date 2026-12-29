@@ -392,9 +392,11 @@ describe('the color marks as they are drawn, over a thousand seeds', () => {
         if (locked.length) seen.locked += 1;
         if (discord.length) seen.discord += 1;
         if (alternating.length) seen.alternating += 1;
+        const fields: Partial<Record<keyof typeof AFFLICTION_DEFS, readonly unknown[]>> = {
+          stained: stained.filter(p => !p.fading), fading: stained.filter(p => p.fading), locked, discord, alternating,
+        };
         for (const kind of COLOR_KINDS) {
-          const field = kind === 'stained' ? stained : kind === 'locked' ? locked : kind === 'discord' ? discord : alternating;
-          if (field.length) expect(introducedBy(kind, round), `${where} ${kind}`).toBe(true);
+          if (fields[kind]?.length) expect(introducedBy(kind, round), `${where} ${kind}`).toBe(true);
         }
         if (!hasColorMarks(drawn)) continue;
         // One point carries at most one mark of any kind, and Discord stays clear of the closed and colored points.

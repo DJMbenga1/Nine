@@ -236,6 +236,16 @@
     stroke: var(--mark) !important;
     stroke-width: 1.1px !important;
   }
+  /* Print the sockets, direction arrows and seal impressions in solid paper.
+     The Ratchet's gap cuts through the groove only on the board. */
+  :root.edition-engraved .challenge-plate .plate-icons svg [data-fitting] path {
+    stroke-width: .55px !important;
+  }
+  :root.edition-engraved .challenge-plate .plate-icons svg .ratchet .gap { display: none; }
+  :root.edition-engraved .challenge-plate .plate-icons svg .relief {
+    fill: var(--mark) !important;
+    stroke: none !important;
+  }
 
   /* A score made toward the peal is a pip inked in. */
   :root.edition-engraved .peal i.rung { background: var(--hand-ink); }

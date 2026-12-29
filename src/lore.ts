@@ -153,6 +153,14 @@ export const AFFLICTION_FLAVOR: Record<AfflictionKind, string> = {
   stained: 'Colored glass over the point. A stone on it is seen as the glass sees it, and not as it is: the oldest trick of the senses.',
   locked: 'Only one color may enter. Partiality, the schools say, is a lock the practitioner cuts for the board.',
   discord: 'Two of a kind will not share it. Envy, the Hermetic books say, is one of the twelve tormentors of matter, and it starts between likes.',
+  vigil: 'The apprentice sat all night beside the stone. At dawn it spoke its first number.',
+  offering: 'The bowl is shallow. Whatever falls into it sounds a long way down.',
+  ash: 'A little water came through the roof last night. Every stone leaves a print.',
+  capstone: 'One stone lay in the mason’s apron until the arch could bear its weight.',
+  undercroft: 'There is a passage beneath the table. The fingers cannot reach it.',
+  weir: 'One school learned to build little dams in the paths of sound.',
+  ratchet: 'At the close of a mill I heard the click of a very small wheel.',
+  fading: 'Each triumph leaves the window a different color. The glazier swears he has never been back.',
   alternating: 'The dial turns after every action, like a mind that wants whatever it has not had yet.',
 };
 

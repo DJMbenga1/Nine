@@ -131,7 +131,7 @@ import type { Manner } from './art/codex/frame';
 import { keeperLamp, scorch, traditionMark } from './art/codex/marks';
 import { openCodex } from './reader';
 import { SCORING_GUIDE, TERMS } from './terms';
-import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
+import { OMEN_DEFS, OMEN_IDS, TIER_NAMES as OMEN_TIER_NAMES, degreeNote, engravingNote, omenNames, omenRule, ruleKey, inscriptionNote, instrumentNote, masteryNote, natureNote, pointNotes, prismaticCutNote, relicNote, rosettaDoubles, colorMarksLine } from './omens';
 import { NO_CHALLENGE, boardLayer, discSigns, kindIcon, inspectMarkup, layerKey, markedTargets, measureHeading, noticeMarkup, omenIntroMarkup, plateKey, plateMarkup, plateTip, recordChallengeMarkup, socketKey, socketTip, warmOmenSpread, type ChallengeModel } from './omenview';
 import { AFFLICTION_KINDS, AFFLICTION_DEFS, CHALLENGE_CONFIG, SEAL_KINDS, SEAL_DEFS, suppressionFor } from './game/challenge';
 import { awake } from './game/auspices';
@@ -458,7 +458,7 @@ export type DebugChallenge =
   | { kind: 'affliction'; severity: Severity; kinds: AfflictionKind[] }
   | { kind: 'clear' }
   | { kind: 'mark'; mark: string; pos: number; color: OrdinaryColor }
-  | { kind: 'sever'; a: number; b: number; mark: 'severance' | 'discord' }
+  | { kind: 'sever'; a: number; b: number; mark: 'severance' | 'discord' | 'ratchet' }
   | { kind: 'step' }
   | { kind: 'open-seals' }
   | { kind: 'schedule'; ids: OmenId[] }
@@ -1181,7 +1181,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.debugChallenge({ kind: 'affliction', severity, kinds });
     } else if (act === 'debug-clear') hooks.debugChallenge({ kind: 'clear' });
     else if (act === 'debug-mark') hooks.debugChallenge({ kind: 'mark', mark: (root.querySelector('#dbg-mark') as HTMLSelectElement).value, pos: readNumber('#dbg-mark-pos') - 1, color: (root.querySelector('#dbg-mark-color') as HTMLSelectElement).value as OrdinaryColor });
-    else if (act === 'debug-sever') hooks.debugChallenge({ kind: 'sever', a: readNumber('#dbg-sever-a') - 1, b: readNumber('#dbg-sever-b') - 1, mark: (root.querySelector('#dbg-link') as HTMLSelectElement).value === 'discord' ? 'discord' : 'severance' });
+    else if (act === 'debug-sever') hooks.debugChallenge({ kind: 'sever', a: readNumber('#dbg-sever-a') - 1, b: readNumber('#dbg-sever-b') - 1, mark: (root.querySelector('#dbg-link') as HTMLSelectElement).value as 'severance' | 'discord' | 'ratchet' });
     else if (act === 'debug-step') hooks.debugChallenge({ kind: 'step' });
     else if (act === 'debug-open-seals') hooks.debugChallenge({ kind: 'open-seals' });
     else if (act === 'debug-schedule') {
@@ -6130,9 +6130,9 @@ function codexOmens(met: readonly string[]): string {
   const introduced = CHALLENGE_CONFIG.introduced as Partial<Record<AfflictionKind, number>>;
   const afflictions = AFFLICTION_KINDS.filter((kind) => kind !== 'seal').map((kind) => codexEntry(
     kindIcon(kind, 'crimson', { color: kind === 'locked' ? 'blue' : 'red' }), AFFLICTION_DEFS[kind].name,
-    `${AFFLICTION_DEFS[kind].effect}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])).join('');
+    `${AFFLICTION_DEFS[kind].effect}${degreeNote(kind)}${introduced[kind] ? ` First met from Measure ${roman(introduced[kind]!)}.` : ''}`, AFFLICTION_FLAVOR[kind])).join('');
   const seals = SEAL_KINDS.map((kind) => codexEntry(sealIcon(kind), SEAL_DEFS[kind].name,
-    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.`)).join('');
+    `${SEAL_DEFS[kind].condition} Until you do, the point is closed. Then it is open for the rest of the Measure.${degreeNote(kind)}`)).join('');
   const tiers = (['lesser', 'greater', 'final'] as const).map((tier) => {
     const pool = OMEN_POOLS[tier];
     const seen = pool.filter((id) => known.has(id));
@@ -8775,7 +8775,7 @@ function debugOmenMarkup(): string {
   const group = (tier: 'lesser' | 'greater' | 'final') => `<optgroup label="${OMEN_TIER_NAMES[tier]}">${OMEN_IDS.filter((id) => OMEN_DEFS[id].tier === tier).map((id) => `<option value="${id}">${OMEN_DEFS[id].name}</option>`).join('')}</optgroup>`;
   const pick = (id: string, tier: 'lesser' | 'greater' | 'final') => `<select id="${id}">${group(tier)}</select>`;
   const kinds = AFFLICTION_KINDS.map((kind) => `<label class="dbg-kind"><input type="checkbox" value="${kind}"/> ${AFFLICTION_DEFS[kind].name}</label>`).join('');
-  const marks = [...AFFLICTION_KINDS.filter((kind) => kind !== 'severance' && kind !== 'seal' && kind !== 'discord').map((kind) => `<option value="${kind}">${AFFLICTION_DEFS[kind].name}</option>`),
+  const marks = [...AFFLICTION_KINDS.filter((kind) => kind !== 'severance' && kind !== 'seal' && kind !== 'discord' && kind !== 'ratchet').map((kind) => `<option value="${kind}">${AFFLICTION_DEFS[kind].name}</option>`),
     ...SEAL_KINDS.map((kind) => `<option value="seal:${kind}">${SEAL_DEFS[kind].name}</option>`)].join('');
   return `<p class="eyebrow">Omens and Afflictions</p>
     <label>Omen <select id="dbg-omen">${group('lesser')}${group('greater')}${group('final')}</select></label>
@@ -8788,7 +8788,7 @@ function debugOmenMarkup(): string {
     <label>Point <input id="dbg-mark-pos" inputmode="numeric" value="1" /></label>
     <label>Color (glass, lock) <select id="dbg-mark-color"><option value="red">red</option><option value="blue">blue</option><option value="green">green</option></select></label>
     <button type="button" class="btn" data-act="debug-mark">Toggle mark</button>
-    <label>Connection <select id="dbg-link"><option value="severance">Severance</option><option value="discord">Discord</option></select></label>
+    <label>Connection <select id="dbg-link"><option value="severance">Severance</option><option value="discord">Discord</option><option value="ratchet">The Ratchet</option></select></label>
     <label>From <input id="dbg-sever-a" inputmode="numeric" value="1" /> to <input id="dbg-sever-b" inputmode="numeric" value="2" /></label>
     <button type="button" class="btn" data-act="debug-sever">Toggle connection</button>
     <button type="button" class="btn" data-act="debug-step">Advance the clock (Instability, Alternation)</button>

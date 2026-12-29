@@ -234,7 +234,7 @@ export function unknownSign(className = 'omen-sign unknown'): string {
 
 /* ───────────── marks laid on the board ───────────── */
 
-/** The eight Seals: each a distinct outline, so they read without color. */
+/** The Seals: each a distinct outline, so they read without color. */
 const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   crimson: (r) => roughPoly(polygon(0, 0, 4.2, 3, -90), r, 0.1),
   azure: (r) => roughPoly(polygon(0, 0, 4, 4, 45), r, 0.1),
@@ -243,6 +243,11 @@ const SEAL_SHAPE: Record<SealKind, (r: Rand) => string> = {
   royal: () => 'M-4 2.6 L-4 -1 L-2 1 L0 -3 L2 1 L4 -1 L4 2.6 Z',
   ancient: (r) => `${roughArc(0, 0, 3.6, 20, 340, r, 0.08)}M3.4 -1.2 L4.6 0.6 L2.4 0.8`,
   celestial: () => 'M0 -4.4 L1.1 -1.1 L4.4 0 L1.1 1.1 L0 4.4 L-1.1 1.1 L-4.4 0 L-1.1 -1.1 Z',
+  // The impressions of two hobnailed boots, a pace apart. The heels are separate cuts.
+  pilgrim: () => 'M-2.72 .98C-4.87-3.9-.25-4.98-.56 .49ZM-2.45 1.75L-.48 1.32L-.25 2.89Q-.91 3.86-2.07 3.32Z'
+    + 'M.56-1.02C.05-5.79 4.83-5.61 2.74-.51ZM.45-.22L2.49 .24L2.12 1.88Q.98 2.32 .26 1.3Z',
+  sacrificial: () => 'M0 3.9C-3.4 3.9-4.29 .84-2.4-1.55Q-2.18-.38-1.38-.12Q.51-2.37-.26-4.2C4.13-1.13 4.46 3.9 0 3.9Z'
+    + 'M0 3.1Q-2.25 2.37 .29-.74Q2.51 2.7 0 3.1Z',
   resonant: (r) => `${roughCircle(0, 0, 1.3, r, 0.05, 6)}${roughArc(0, 0, 3, 210, 330, r, 0.05)}${roughArc(0, 0, 3, 30, 150, r, 0.05)}${roughArc(0, 0, 4.6, 220, 320, r, 0.05)}${roughArc(0, 0, 4.6, 40, 140, r, 0.05)}`,
 };
 
@@ -252,8 +257,8 @@ export function sealShape(kind: SealKind): string {
 }
 
 export function sealGlyph(kind: SealKind, x: number, y: number, open = false, className = 'seal-glyph'): string {
-  const r = rand(hash(`seal${kind}`));
-  return `<g class="${className} ${kind}${open ? ' open' : ''}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><path d="${SEAL_SHAPE[kind](r)}"/></g>`;
+  const relief = kind === 'pilgrim' || kind === 'sacrificial' ? ' fill-rule="evenodd" style="fill:var(--ash);stroke:none"' : '';
+  return `<g class="${className} ${kind}${open ? ' open' : ''}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><path d="${sealShape(kind)}"${relief}/></g>`;
 }
 
 /** A Seal glyph on its own, for tooltips and the Workshop notice. */
@@ -376,6 +381,14 @@ export function discordMark(ax: number, ay: number, bx: number, by: number, seed
 }
 
 export function afflictionMark(kind: AfflictionKind | 'vanished', x: number, y: number, state: { open?: boolean; cracked?: boolean; closed?: boolean; pending?: boolean; occupied?: boolean; color?: OrdinaryColor; steps?: number } = {}, seed = 1): string {
+  if (kind === 'vigil') return Drawn.vigilMark(x, y, seed);
+  if (kind === 'offering') return Drawn.offeringMark(x, y);
+  if (kind === 'ash') return Drawn.ashMark(x, y, !!state.closed, seed);
+  if (kind === 'capstone') return Drawn.capstoneMark(x, y, seed);
+  if (kind === 'undercroft') return Drawn.undercroftMark(x, y);
+  if (kind === 'weir') return Drawn.weirMark(x, y);
+  if (kind === 'ratchet') return Drawn.ratchetMark(x - 7, y, x + 7, y);
+  if (kind === 'fading') return Drawn.fadingMark(state.color ?? 'red', x, y, seed);
   if (LOOK_NEW) return drawnMark(kind, x, y, state, seed);
   if (kind === 'stained') return stainedMark(state.color ?? 'red', x, y, seed);
   if (kind === 'locked') return lockMark(state.color ?? 'green', x, y, seed);

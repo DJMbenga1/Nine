@@ -1,13 +1,13 @@
 import { faceArt, millLines, numeralWidth, roman } from './art';
 import { afflictionMark, alternationMark, discordMark, lockMark, omenSign, sealGlyph, sealIcon, sealShape, severanceMark, stainedMark, unknownSign } from './art/omens';
-import { sealMark as drawnSeal } from './art/afflictions';
+import { ratchetMark, sealMark as drawnSeal, weirMark } from './art/afflictions';
 import { LOOK_NEW } from './look';
 import { ENGRAVED } from './edition';
 import { egOmenSpread } from './art/engraved/plates/omen';
 import { readyPlate } from './art/plates/shelf';
 import { hash, rand, roughCircle } from './art/rough';
 import type { BoardGeometry } from './game/board';
-import { AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
+import { POINT_MARKS, AFFLICTION_DEFS, SEAL_DEFS, instability } from './game/challenge';
 import { figureOpening } from './game/ash';
 import { brokenTarget, sealSize } from './game/degrees';
 import { formatPoints } from './game/points';
@@ -89,8 +89,8 @@ export const NO_CHALLENGE: ChallengeModel = {
 
 /* ───────────── marks on the board ───────────── */
 
-function sealMark(kind: SealKind, x: number, y: number, open: boolean, seed: number): string {
-  if (LOOK_NEW) return drawnSeal(kind, x, y, open, seed, sealShape(kind));
+function sealMark(kind: SealKind, x: number, y: number, open: boolean, seed: number, pilgrims = 0): string {
+  if (LOOK_NEW || kind === 'pilgrim' || kind === 'sacrificial') return drawnSeal(kind, x, y, open, seed, sealShape(kind), pilgrims);
   if (open) {
     // An opened Seal leaves only its outline, small, at the edge of the point.
     return `<g class="aff seal ${kind} open"><g transform="translate(${(x + 3.9).toFixed(2)} ${(y + 3.9).toFixed(2)}) scale(0.42)">${sealGlyph(kind, 0, 0, true)}</g></g>`;
@@ -132,10 +132,20 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
     const { x, y } = point;
     const occupied = !!board[pos];
     const marks: string[] = [];
+    for (const kind of POINT_MARKS) {
+      if (kind === 'offering' && measure.offered) continue;
+      if (measure[kind]?.includes(pos)) marks.push(afflictionMark(kind, x, y, { closed: kind === 'ash' && measure.wet?.includes(pos) }, pos));
+    }
+    const weir = measure.weir?.find(w => w.pos === pos);
+    if (weir) {
+      const other = geometry.mills[weir.to]?.find(p => p !== pos);
+      const dest = other == null ? null : geometry.points[other];
+      if (dest) marks.push(weirMark(x, y, Math.atan2(dest.y - y, dest.x - x) * 180 / Math.PI));
+    }
     if (measure.sealed.includes(pos)) marks.push(afflictionMark('sealed', x, y, {}, pos));
     if (measure.vanished.includes(pos)) marks.push(afflictionMark('vanished', x, y, {}, pos));
     const seal = measure.seals.find((entry) => entry.pos === pos);
-    if (seal) marks.push(sealMark(seal.kind, x, y, seal.open, pos));
+    if (seal) marks.push(sealMark(seal.kind, x, y, seal.open, pos, measure.pilgrims?.length));
     if (measure.dormant.includes(pos)) marks.push(afflictionMark('dormant', x, y, {}, pos));
     if (measure.bound.includes(pos)) marks.push(afflictionMark('binding', x, y, {}, pos));
     if (measure.insulated.includes(pos)) marks.push(afflictionMark('insulated', x, y, {}, pos));
@@ -144,7 +154,7 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
       marks.push(afflictionMark('fracture', x, y, { cracked, closed: cracked && !occupied, occupied }, pos));
     }
     const glass = measure.stained?.find((point) => point.pos === pos);
-    if (glass) marks.push(stainedMark(glass.color, x, y, pos));
+    if (glass) marks.push(glass.fading ? afflictionMark('fading', x, y, { color: glass.color }, pos) : stainedMark(glass.color, x, y, pos));
     const lock = measure.locked?.find((point) => point.pos === pos);
     if (lock) marks.push(lockMark(lock.color, x, y, pos));
     if (measure.alternating?.includes(pos)) marks.push(alternationMark(x, y, measure.steps, pos));
@@ -156,6 +166,11 @@ export function boardLayer(measure: MeasureChallenge | null, geometry: BoardGeom
       parts.push(`<g class="point-marks" data-ring="${point.ring}" style="transform-origin:${x}% ${y}%">${marks.join('')}</g>`);
     }
   });
+  // A wide fitting at the end of a short groove must leave its arrow visible.
+  for (const [a, b] of measure.ratchet ?? []) {
+    const [pa, pb] = ends(a, b);
+    if (pa && pb) parts.push(ratchetMark(pa.x, pa.y, pb.x, pb.y));
+  }
   return parts.join('');
 }
 
@@ -169,15 +184,19 @@ export function layerKey(measure: MeasureChallenge | null, board: readonly (Ston
     measure.sealed.join('.'),
     measure.severed.map(([a, b]) => `${a}-${b}`).join('.'),
     measure.seals.map((seal) => `${seal.pos}${seal.kind}${seal.open ? 'o' : ''}`).join('.'),
+    measure.pilgrims?.length,
     measure.vanished.join('.'),
     measure.cracked.join('.'),
     measure.dormant.join('.'),
     measure.bound.join('.'),
     measure.insulated.join('.'),
+    ...POINT_MARKS.map(kind => measure[kind]?.join('.')),
+    measure.weir?.map(w => `${w.pos}>${w.to}`).join('.'),
+    measure.ratchet?.join('.'), measure.wet?.join('.'), measure.offered,
     measure.fracture.join('.'),
     measure.unstable.join('.'),
     measure.unstable.length || measure.alternating?.length ? measure.steps : '',
-    (measure.stained ?? []).map((point) => `${point.pos}${point.color}`).join('.'),
+    (measure.stained ?? []).map((point) => `${point.pos}${point.color}${point.fading ? 'f' : ''}`).join('.'),
     (measure.locked ?? []).map((point) => `${point.pos}${point.color}`).join('.'),
     (measure.discord ?? []).map(([a, b]) => `${a}-${b}`).join('.'),
     (measure.alternating ?? []).join('.'),
@@ -189,11 +208,20 @@ export function layerKey(measure: MeasureChallenge | null, board: readonly (Ston
 /* ───────────── small figures ───────────── */
 
 /** An Affliction kind drawn alone, for a legend. */
-export function kindIcon(kind: AfflictionKind, seal: SealKind = 'crimson', options: { color?: OrdinaryColor; steps?: number } = {}): string {
+export function kindIcon(kind: AfflictionKind, seal: SealKind = 'crimson', options: { color?: OrdinaryColor; steps?: number; pilgrims?: number } = {}): string {
   if (kind === 'severance') {
     return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true"><path class="groove" d="M41.5 50 L58.5 50"/>${severanceMark(41.5, 50, 58.5, 50)}</svg>`;
   }
-  if (kind === 'seal') return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true">${sealMark(seal, 50, 50, false, 1)}</svg>`;
+  if (kind === 'seal') {
+    const box = seal === 'pilgrim' ? '44 44.75 12 12' : seal === 'sacrificial' ? '44 44 12 12' : '41 41 18 18';
+    return `<svg class="aff-icon" viewBox="${box}" aria-hidden="true">${sealMark(seal, 50, 50, false, 1, options.pilgrims)}</svg>`;
+  }
+  // These marks use the socket as part of the drawing, e.g. the pupil of Vigil.
+  if (kind === 'vigil' || kind === 'ash' || kind === 'capstone' || kind === 'undercroft' || kind === 'weir') {
+    return `<svg class="aff-icon" viewBox="42 42 16 16" aria-hidden="true"><circle class="relief" cx="50" cy="50" r="2.45" fill="var(--lacquer)"/>${afflictionMark(kind, 50, 50)}</svg>`;
+  }
+  if (kind === 'offering') return `<svg class="aff-icon" viewBox="44 44 12 12" aria-hidden="true">${afflictionMark(kind, 50, 50)}</svg>`;
+  if (kind === 'ratchet') return `<svg class="aff-icon" viewBox="45 45 10 10" aria-hidden="true"><path class="groove" d="M45 50H47.3M52.7 50H55"/>${afflictionMark(kind, 50, 50)}</svg>`;
   if (kind === 'discord') {
     return `<svg class="aff-icon" viewBox="41 41 18 18" aria-hidden="true"><path class="groove" d="M41.5 50 L58.5 50"/>${discordMark(41.5, 50, 58.5, 50)}</svg>`;
   }
@@ -246,9 +274,15 @@ interface LegendEntry {
 /** Every Affliction on a Measure, counted, with its mark and its rule. */
 export function legend(measure: MeasureChallenge): LegendEntry[] {
   const out: LegendEntry[] = [];
-  const add = (kind: AfflictionKind, count: number, name = AFFLICTION_DEFS[kind].name, text = AFFLICTION_DEFS[kind].effect, icon = kindIcon(kind)) => {
-    if (count > 0) out.push({ kind, name, text, count, icon });
+  const add = (kind: AfflictionKind, count: number, name = AFFLICTION_DEFS[kind].name, text = AFFLICTION_DEFS[kind].effect, icon?: string) => {
+    if (count > 0) out.push({ kind, name, text, count, icon: icon ?? kindIcon(kind) });
   };
+  for (const kind of POINT_MARKS) {
+    const status = kind === 'offering' && measure.offered ? 'Open for the rest of the Measure.' : undefined;
+    add(kind, measure[kind]?.length ?? 0, undefined, status);
+  }
+  add('weir', measure.weir?.length ?? 0);
+  add('ratchet', measure.ratchet?.length ?? 0);
   add('sealed', measure.sealed.length);
   add('severance', measure.severed.length, AFFLICTION_DEFS.severance.name, `${AFFLICTION_DEFS.severance.effect}`);
   add('dormant', measure.dormant.length);
@@ -264,15 +298,16 @@ export function legend(measure: MeasureChallenge): LegendEntry[] {
     let text = `Closed until you ${action} Then open for the rest of the Measure.`;
     if (opened === seals.length) text = 'Open for the rest of the Measure.';
     else if (opened > 0) text = `${opened} already open. Remaining points open when you ${action}`;
-    add('seal', seals.length, SEAL_DEFS[kind].name, text, kindIcon('seal', kind));
+    if (kind === 'pilgrim' && !opened) text += ` ${measure.pilgrims?.length ?? 0}/3 so far.`;
+    add('seal', seals.length, SEAL_DEFS[kind].name, text, kindIcon('seal', kind, { pilgrims: measure.pilgrims?.length }));
   }
   add('unstable', measure.unstable.length);
   // Glass and locks are listed by color, so each line says which color it asks for.
-  for (const kind of ['stained', 'locked'] as const) {
-    const points = measure[kind] ?? [];
+  for (const kind of ['stained', 'locked', 'fading'] as const) {
+    const points = kind === 'locked' ? measure.locked ?? [] : (measure.stained ?? []).filter(p => !!p.fading === (kind === 'fading'));
     for (const color of ['red', 'blue', 'green'] as const) {
       const count = points.filter((point) => point.color === color).length;
-      add(kind, count, `${AFFLICTION_DEFS[kind].name}, ${color}`, colorRule(kind, color), kindIcon(kind, 'crimson', { color }));
+      add(kind, count, `${AFFLICTION_DEFS[kind].name}, ${color}`, kind === 'fading' ? AFFLICTION_DEFS.fading.effect : colorRule(kind, color), kindIcon(kind, 'crimson', { color }));
     }
   }
   add('discord', measure.discord?.length ?? 0);
@@ -487,7 +522,7 @@ export function plateMarkup(measure: MeasureChallenge): string {
 export function plateKey(measure: MeasureChallenge | null): string {
   if (!measure || measure.kind === 'clear') return '';
   const phase = measure.unstable.length ? instability(measure) : null;
-  return `${measure.round}:${measure.kind}:${measure.omens.join('+')}:${measure.afflictions.join('+')}:${measure.seals.length}:${phase ? `${phase.closed}${phase.left}` : ''}:${measure.alternating?.length ? measure.steps % 3 : ''}`;
+  return `${measure.round}:${measure.kind}:${measure.omens.join('+')}:${measure.afflictions.join('+')}:${measure.seals.length}:${phase ? `${phase.closed}${phase.left}` : ''}:${measure.alternating?.length ? measure.steps % 3 : ''}:${measure.stained?.filter(p => p.fading).map(p => p.color).join()}:${measure.pilgrims?.length ?? 0}:${!!measure.offered}`;
 }
 
 /* ───────────── tooltips ───────────── */

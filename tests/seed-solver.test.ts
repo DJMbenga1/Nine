@@ -27,7 +27,7 @@ describe('seed solver', () => {
   });
 
   it('verifies the reduced targets of all three Seals on Degree IX', () => {
-    const win = solve(1, 32, { ...fixed, degree: 9 });
+    const win = solve(6, 32, { ...fixed, degree: 9 });
     if (win.status !== 'win') throw new Error('Expected a Degree IX route');
     expect(win.route.degree).toBe(9);
     const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);
@@ -68,7 +68,7 @@ describe('seed solver', () => {
 
 describe('the climbing search', () => {
   it('finds a Degree XVIII win under the raised targets, and replays it from a fresh game', () => {
-    const win = climbs(4, { board: 'labyrinth', instrument: 'reckoner', degree: 18 }, 4, 16);
+    const win = climbs(1, { board: 'labyrinth', instrument: 'reckoner', degree: 18 }, 4, 16);
     if (win.status !== 'win') throw new Error('Expected a Degree XVIII route');
     const { measures } = replay(JSON.parse(JSON.stringify(win.route)));
     expect(measures.map((m) => m.round)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
