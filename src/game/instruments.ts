@@ -23,37 +23,37 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
   astrolabe: {
     id: 'astrolabe',
     name: 'The Astrolabe',
-    blurb: 'Discovery begets discovery.',
+    blurb: 'Adds points for new lines.',
     ability: 'Discovery starts at 0 each Measure. The first direct mill on each line scores your Discovery bonus, then raises it by 20. Later direct mills on that line earn no bonus and lower Discovery by 20, down to 0.',
   },
   carillon: {
     id: 'carillon',
     name: 'The Carillon',
-    blurb: 'Every third note awakens the whole.',
+    blurb: 'Chimes on every third scoring action.',
     ability: 'Every third scoring action, add up the base values of all standing mills and multiply that bonus by the number of standing mills.',
   },
   balance: {
     id: 'balance',
     name: 'The Balance',
-    blurb: 'Harmony is its own reward.',
+    blurb: 'Adds points for sets of red, blue and green.',
     ability: 'Each direct mill gains +15 per set of one red, one blue and one green stone on the board. If all three counts are equal and positive, double the whole mill.',
   },
   automaton: {
     id: 'automaton',
     name: 'The Automaton',
-    blurb: 'Precision creates opportunity.',
+    blurb: 'Gives an action for every third placement.',
     ability: 'Begin each Measure with 1 fewer action. Every third placement gains you 1 action.',
   },
   prism: {
     id: 'prism',
     name: 'The Prism',
-    blurb: 'Color is merely a possibility.',
+    blurb: 'Turns stones in your hand wild.',
     ability: 'Each direct mill makes one random stone in your hand wild until that stone is placed or discarded, or the Measure ends.',
   },
   reckoner: {
     id: 'reckoner',
     name: 'The Reckoner',
-    blurb: 'Every discovery becomes knowledge.',
+    blurb: 'Adds points for each new formation.',
     ability: RECKONER_CARRY_CAP == null
       ? 'The first time each formation scores in a Measure, every later mill gains +5 points, for the rest of the Attempt.'
       : `The first time each formation scores in a Measure, every later mill gains +5 points. Up to +${RECKONER_CARRY_CAP} of that carries into the next Measure.`,
@@ -61,7 +61,7 @@ export const INSTRUMENT_DEFS: Record<InstrumentId, InstrumentDef> = {
   scribe: {
     id: 'scribe',
     name: 'The Scribe',
-    blurb: 'What was written can be read again.',
+    blurb: 'Brings last Measure’s placements back in ink.',
     ability: 'After each Measure, circle up to 3 of your placements. In the next, they return as ink stones with your second, fourth and sixth placement or slide. An ink stone has its color and 10 base value, can form mills with that action, then fades.',
   },
 };

@@ -141,7 +141,7 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   dormant: {
     kind: 'dormant',
     name: 'Dormancy',
-    effect: 'A stone here can help form a mill but adds nothing itself: no points, no nature\'s ability, inscription, engraving, multiplier, money, base value or extra scoring. Hematite protects the stone. Engravings remain dormant. The rest of the mill scores as usual.',
+    effect: 'A stone here can help form a mill but adds nothing itself: it scores no points and none of its effects work. Engravings on this point are inactive too. Hematite protects the stone but not the engravings. The rest of the mill scores as usual.',
   },
   binding: {
     kind: 'binding',
@@ -176,7 +176,7 @@ export const AFFLICTION_DEFS: Record<AfflictionKind, AfflictionDef> = {
   locked: {
     kind: 'locked',
     name: 'Color Lock',
-    effect: 'Only a stone of the lock\'s color, or a wild stone, may enter this point, by placing or moving. A stone already here is not affected: it scores, resonates and uses the point\'s engravings as usual.',
+    effect: 'Only a stone of the lock\'s color, or a wild stone, may enter this point, by placing or moving. A stone already here is not affected.',
   },
   discord: {
     kind: 'discord',

@@ -212,10 +212,9 @@ export function showLessonEffects({ growth, coffer, relic }: LessonEffects, done
       <div class="lesson-wares" id="lesson-effects-detail">
         ${relic ? giftRecap(relic) : ''}
         ${growth ? `<div>${punchDie('ruby')}<p><strong>Growth · +${growth.amount} base value</strong>
-          Your stone at the ${cofferPoints[growth.point]} grew from <b>${growth.before} to ${growth.after}</b>.
-          It keeps that value when it moves.<span class="lesson-extra"></span></p></div>` : ''}
+          Your stone at the ${cofferPoints[growth.point]} grew from <b>${growth.before} to ${growth.after}</b>.<span class="lesson-extra"></span></p></div>` : ''}
         ${coffer ? `<div>${stencilPlate('gilded')}<p><strong>Coffer · +$${coffer.amount}</strong>
-          The ${cofferPoints[coffer.point]} point paid <b>$${coffer.amount}</b> into your purse. Any stone that scores there can earn it again.</p></div>` : ''}
+          The ${cofferPoints[coffer.point]} point paid <b>$${coffer.amount}</b> into your purse.</p></div>` : ''}
       </div>
     </div>
     <button type="button" class="key gift-back"><span>Continue</span></button>`;
@@ -250,9 +249,9 @@ export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
     body = `
       <h2 id="workshop-lesson-title">Inscribe a stone</h2>
       <div class="lesson-wares"><div>${punchDie('ruby')}<p><strong>Growth · Inscription</strong>
-        Choose a blue stone from your bag. Each time it scores, its value grows by 10, wherever you put it.</p></div></div>
+        Choose a blue stone from your bag. It gains 10 base value each time it scores.</p></div></div>
       <div class="sample-stones" role="group" aria-label="Your blue stones">${stones}</div>
-      <p>The Shopkeeper will cover both marks. You keep them for this Attempt.</p>`;
+      <p>This one is free, and it lasts for the whole Attempt.</p>`;
   } else if (step === 'point') {
     const board = boardOf(g.boardId);
     const seats = board.points.map(({ id, x, y }) => {
@@ -264,19 +263,19 @@ export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
     body = `
       <h2 id="workshop-lesson-title">Engrave the board</h2>
       <div class="lesson-wares"><div>${stencilPlate('gilded')}<p><strong>Coffer · Engraving</strong>
-        Pick a ring on the board. You’ll use it in your Double Mill. Any stone that scores there earns you $2.</p></div></div>
+        Pick a ring on the board. Any stone that scores there earns you $2.</p></div></div>
       <div class="sample-board board-${board.id}" role="group" aria-label="Double Mill points">${miniFace(board)}${seats}</div>
-      <p class="sample-result">${marked ? stoneSvg(marked) : ''} Growth is on your stone. Coffer will stay on the board.</p>`;
+      <p class="sample-result">${marked ? stoneSvg(marked) : ''} This one is free too.</p>`;
   } else {
     if (point == null) return;
     body = `
       <h2 id="workshop-lesson-title">The Workshop</h2>
       <div class="lesson-wares">
-        <div>${marked ? stoneSvg(marked) : punchDie('ruby')}<p><strong>Inscription</strong> Growth travels with your blue stone. It gains 10 in value each time it scores.</p></div>
-        <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> Coffer stays at the ${cofferPoints[point]}. It pays $2 even when a different stone scores there.</p></div>
-        <div>${relicMedallion('first-principles')}<p><strong>Relic</strong> A tool you keep on your rack. The Compasses added 30 points to your Simple Mill.</p></div>
+        <div>${marked ? stoneSvg(marked) : punchDie('ruby')}<p><strong>Inscription</strong> Growth moves with your blue stone.</p></div>
+        <div>${stencilPlate('gilded')}<p><strong>Engraving</strong> Coffer stays at the ${cofferPoints[point]}, whichever stone scores there.</p></div>
+        <div>${relicMedallion('first-principles')}<p><strong>Relic</strong> The Compasses hang on your rack. They added 30 points to your Simple Mill.</p></div>
       </div>
-      <p>Buy stones for your bag, use services to change them or study a formation to raise its bonus. You can also leave the money in your purse. Choose a free relic when you leave.</p>`;
+      <p>You can also buy stones, change them with services or study a formation to raise its bonus. Choose a free relic when you leave.</p>`;
   }
   const label = step === 'stone' ? 'Inscribe Growth' : step === 'point' ? 'Engrave Coffer' : 'Browse the Workshop';
   const progress = step === 'recap' ? 'Before Measure II' : step === 'stone' ? 'Workshop · 1 of 2' : 'Workshop · 2 of 2';

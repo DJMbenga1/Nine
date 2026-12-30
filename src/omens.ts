@@ -166,7 +166,7 @@ const CLOSED: Record<InstrumentId, string> = {
   astrolabe: 'The Astrolabe is inactive this Measure: a mill on a new line earns no bonus.',
   carillon: 'The Carillon is inactive this Measure: it neither counts nor chimes.',
   balance: 'The Balance is inactive this Measure: color sets give no bonus and equal counts do not double mills.',
-  automaton: 'The Automaton is inactive this Measure, for better and for worse: it takes no actions at the start and gives none back.',
+  automaton: 'The Automaton is inactive this Measure: it takes no actions at the start and gives none back.',
   prism: 'The Prism is inactive this Measure: no stone in your hand turns wild.',
   scribe: 'The Scribe is inactive this Measure: it draws no ink and writes nothing down. The strip already in it is not lost.',
   reckoner: 'The Reckoner is inactive this Measure: it adds nothing and learns nothing. Nothing it has learned is lost.',
@@ -192,7 +192,7 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
     case 'erasure': {
       if (!ctx.inscriptions.length) return 'Every inscription is inactive. None of your stones has one at present.';
       const names = ctx.inscriptions.map((type) => STONE_DEFS[type].name);
-      return `Every inscription is inactive: ${named(names, 'inscriptions')}, on ${counted(ctx.inscribed)} of your stones. The inscriptions stay cut into their stones, and the stones still count as inscribed.`;
+      return `Every inscription is inactive: ${named(names, 'inscriptions')}, on ${counted(ctx.inscribed)} of your stones. The stones still count as inscribed.`;
     }
     case 'false-geometry': {
       const lasts = 'Your mastery and breakthroughs are not lost, and each formation you score still earns practice.';
@@ -216,12 +216,12 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
     case 'hollow': {
       if (!ctx.relics.length) return 'Every relic is inactive. You have none at present.';
       const names = [...new Set(ctx.relics)].map((relic) => stackName(RELIC_DEFS[relic].name, copies(ctx.relics, relic)));
-      return `Every relic is inactive: ${named(names, 'relics', ctx.relics.length)}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. You still own ${ctx.relics.length === 1 ? 'it, and it works' : 'them all, and they work'} again when the Measure ends.`;
+      return `Every relic is inactive: ${named(names, 'relics', ctx.relics.length)}. No points, multiplier, retention, money, action or protection comes from ${ctx.relics.length === 1 ? 'it' : 'them'}. ${ctx.relics.length === 1 ? 'It works' : 'They work'} again when the Measure ends.`;
     }
     case 'unwritten': {
       if (!ctx.engraved) return 'Every engraving on the board is inactive. None has been cut yet.';
       const names = ctx.engravings.map((mark) => ENGRAVING_DEFS[mark].name);
-      return `Every engraving on the board is inactive: ${named(names, 'engravings')}, on ${counted(ctx.engraved)} ${ctx.engraved === 1 ? 'point' : 'points'}. The engravings stay cut into their points.`;
+      return `Every engraving on the board is inactive: ${named(names, 'engravings')}, on ${counted(ctx.engraved)} ${ctx.engraved === 1 ? 'point' : 'points'}. They work again when the Measure ends.`;
     }
     case 'eclipse': {
       const sources = stoneMultipliers(ctx);
@@ -256,7 +256,7 @@ export function omenRule(id: OmenId, pale: IntrinsicId | null, ctx?: RuleContext
     if (text) {
       if (!ctx.inscriptions.includes('hematite')) return text;
       // Avoid listing Hematite itself among the inscriptions the Omen disables.
-      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. The inscriptions on other stones stay cut into them, and those stones still count as inscribed.';
+      if (id === 'erasure') return 'Only stones bearing Hematite can use their inscriptions. The other stones still count as inscribed.';
       if (id === 'alchemists-folly') return 'Stones without Hematite score with a base value of 10 and inactive inscriptions. Permanent base values and gains are preserved.';
       return ['eclipse', 'black-sun', 'pale-stone'].includes(id) ? text + ' Stones bearing Hematite are exempt.' : text;
     }
@@ -417,7 +417,7 @@ export function alternationWords(steps: number): string {
 /** The rule of a color mark, with its color named. */
 export function colorRule(kind: 'stained' | 'locked', color: OrdinaryColor): string {
   if (kind === 'stained') return `A stone here is ${color} while it stands here. Its own color returns when it leaves. A wild stone stays wild.`;
-  return `Only ${color} stones or wild stones may enter this point, by placing or moving. A stone already here is not affected: it scores, resonates and uses the point's engravings as usual.`;
+  return `Only ${color} stones or wild stones may enter this point, by placing or moving. A stone already here is not affected.`;
 }
 
 /**

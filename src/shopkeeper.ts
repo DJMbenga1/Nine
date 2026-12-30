@@ -162,7 +162,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'I haven\'t seen many reach the sixth.',
     'Tell me what happened.',
     'The monks rang a bell on the sixth night. I can hum it, if you like.',
-    'Whatever it sends you now, it found in you first. That\'s the unkind part.',
+    'Whatever it sends you now, it found in you first.',
   ],
   big: [
     'All that came from your board?',
@@ -262,7 +262,7 @@ export const LINES: Record<Occasion, readonly string[]> = {
     'Ostanes walked too fast. He always walked too fast.',
     'Which century is it? Never mind. It doesn\'t matter.',
     'Nine fires, and only the one left.',
-    'It doesn\'t want to be read, you know. Nothing worth reading does.',
+    'It doesn\'t want to be read, you know.',
   ],
 };
 
@@ -289,9 +289,9 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
     'Gently! That hasn\'t settled since Alexandria.',
     'Don\'t shake it. It\'s sleeping.',
     'That one isn\'t for sale. Nor for shaking.',
-    'I label everything. Everything. Except that one.',
+    'I label everything. Except that one.',
     'He was like that when I found him.',
-    'Mind the glass. It remembers fingers.',
+    'Mind the glass. I only just polished it.',
   ],
   eye: [
     'It\'s looking at you. It does that.',
@@ -311,7 +311,7 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
   flame: [
     'Mind the lamp! That flame came a very long way.',
     'Easy, easy. There\'s only the one fire left.',
-    'It burns a little lower every time you come. I\'ve noticed.',
+    'It burns a little lower every time you come.',
   ],
   time: [
     'It\'s quite wrong. I prefer it that way.',
@@ -329,13 +329,13 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
     'It likes you. That isn\'t always good.',
   ],
   sky: [
-    'Round and round. Like everything worth doing.',
+    'Round and round it goes.',
     'There\'s a star on that one nobody has found yet. Keep it to yourself.',
     'Lovely, isn\'t it? I polish it every century.',
     'Mind the rings. They are older than the stars they carry.',
   ],
   drawer: [
-    'Everything has a drawer. Everything.',
+    'Everything has a drawer.',
     'Not that one! Oh. It\'s empty. It\'s always empty.',
     'That\'s where the little ones go. Gently, now.',
   ],
@@ -346,7 +346,7 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
   ],
   paper: [
     'My notes. Don\'t read them. Well. You can read them.',
-    'I write down every visit. Every one.',
+    'I write down every visit.',
     'Back where it was, please. I know where everything is.',
   ],
   hanging: [
@@ -381,7 +381,7 @@ export const TOUCH_LINES: Record<Touch, readonly string[]> = {
   ],
   key: [
     'The spare. Don\'t ask me to what.',
-    'I\'ve had the lock looked for. Twice. Nobody came back with an answer.',
+    'I\'ve had the lock looked for, twice. Nobody came back with an answer.',
     'It fits itself. That ought to be impossible.',
   ],
   cloud: [
@@ -425,7 +425,7 @@ const PECULIAR_GAZE: Partial<Record<string, Gaze>> = {
   'Ostanes walked too fast. He always walked too fast.': 'shelf-left',
   'Which century is it? Never mind. It doesn\'t matter.': 'ceiling',
   'Nine fires, and only the one left.': 'shelf-right',
-  'It doesn\'t want to be read, you know. Nothing worth reading does.': 'you',
+  'It doesn\'t want to be read, you know.': 'you',
 };
 
 export function gazeFor(line: string): Gaze {
@@ -631,7 +631,7 @@ const LINE_MOOD: Readonly<Record<string, Mood>> = {
   'Try sliding the middle stone out and back. Same line, another mill!': 'amused',
   'Pythagoras liked three: a beginning, a middle and an end.': 'amused',
   'The monks rang a bell on the sixth night. I can hum it, if you like.': 'ancient',
-  'Whatever it sends you now, it found in you first. That\'s the unkind part.': 'ancient',
+  'Whatever it sends you now, it found in you first.': 'ancient',
   'Carefully, please. Both hands.': 'concerned',
   'I haven\'t seen one of those since... oh, a very long time.': 'ancient',
   'That came west in my case. I never thought to see it on a board again.': 'ancient',
@@ -671,30 +671,30 @@ const LINE_MOOD: Readonly<Record<string, Mood>> = {
   'Ostanes walked too fast. He always walked too fast.': 'ancient',
   'Which century is it? Never mind. It doesn\'t matter.': 'ancient',
   'Nine fires, and only the one left.': 'ancient',
-  'It doesn\'t want to be read, you know. Nothing worth reading does.': 'suspicious',
+  'It doesn\'t want to be read, you know.': 'suspicious',
   // Things of his you take up
   'I\'ve read that one nine times. It ends differently every time.': 'amused',
   'Signor Ficino wrote in the margins of that one. In ink!': 'offended',
   'If it hums, put it down.': 'concerned',
   'That one isn\'t for sale. Nor for shaking.': 'offended',
-  'I label everything. Everything. Except that one.': 'suspicious',
+  'I label everything. Except that one.': 'suspicious',
   'He was like that when I found him.': 'amused',
-  'Mind the glass. It remembers fingers.': 'suspicious',
+  'Mind the glass. I only just polished it.': 'suspicious',
   'He was a customer, once. He paid in full.': 'amused',
   'Careful. He still has opinions.': 'suspicious',
   'His name is Ptolemy. Don\'t set him swinging; he sulks.': 'offended',
   'I didn\'t stuff him. I only sewed him up again, afterwards.': 'proud',
-  'It burns a little lower every time you come. I\'ve noticed.': 'ancient',
+  'It burns a little lower every time you come.': 'ancient',
   'It stopped the day I opened. Or started. I forget which.': 'ancient',
   'Hush, hush. It\'s only the practitioner.': 'concerned',
   'It came with the case. I never asked from where.': 'ancient',
   'There\'s a star on that one nobody has found yet. Keep it to yourself.': 'suspicious',
   'Lovely, isn\'t it? I polish it every century.': 'proud',
   'Mind the rings. They are older than the stars they carry.': 'ancient',
-  'Everything has a drawer. Everything.': 'proud',
+  'Everything has a drawer.': 'proud',
   'That\'s where the little ones go. Gently, now.': 'concerned',
   'Not quite ready. Another century or so.': 'amused',
-  'I write down every visit. Every one.': 'proud',
+  'I write down every visit.': 'proud',
   'My notes. Don\'t read them. Well. You can read them.': 'amused',
   'He flew in one night and never left. I respect that.': 'proud',
   'Rue, mostly. And something I don\'t remember picking.': 'curious',

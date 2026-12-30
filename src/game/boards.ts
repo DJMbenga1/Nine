@@ -141,7 +141,7 @@ function withRadialMills(
 const classicBase = concentric(
   'classic',
   'The Classic',
-  'The timeless arrangement. Simple in appearance, inexhaustible in possibility.',
+  'Three squares, one inside another, joined at the middle of each side. 24 points, 16 lines.',
   [8, 22, 36],
   ['Outer', 'Middle', 'Inner'],
 );
@@ -162,7 +162,7 @@ const weaver = compile({
   ...classic,
   id: 'weaver',
   name: 'The Weaver',
-  blurb: 'Every thread leads somewhere.',
+  blurb: 'The Classic with its corners joined as well, which adds four diagonal lines. 24 points, 20 lines.',
   connections: weaverLinks,
   mills: weaverMills,
   millNames: weaverNames,
@@ -173,7 +173,7 @@ const nexusPoints: Point[] = [...classic.points, { id: 24, ring: -1, slot: 0, x:
 const nexus = compile({
   id: 'nexus',
   name: 'The Nexus',
-  blurb: 'All things converge.',
+  blurb: 'The Classic with a point at the center and two more lines through it. 25 points, 18 lines.',
   points: nexusPoints,
   connections: [...classic.connections, [24, 17], [24, 19], [24, 21], [24, 23]],
   severed: [],
@@ -185,7 +185,7 @@ const nexus = compile({
 const labyrinthBase = concentric(
   'labyrinth',
   'The Labyrinth',
-  'There is always another layer.',
+  'Four squares instead of three. 32 points, 24 lines.',
   [7, 19, 31, 43],
   ['Outer', 'Second', 'Third', 'Inner'],
 );
@@ -207,7 +207,7 @@ const fracturedKept = classic.mills.map((mill, index) => ({ mill, name: classic.
 const fractured = compile({
   id: 'fractured',
   name: 'The Fractured',
-  blurb: 'Broken paths. Save $1 on the first restock fee each visit.',
+  blurb: 'Two grooves are missing. Save $1 on the first restock fee each visit.',
   points: classic.points,
   connections: classic.connections.filter(([a, b]) => !fracturedDrop.has(edgeKey(a, b))),
   severed: [[1, 9], [13, 21]],

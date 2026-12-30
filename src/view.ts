@@ -6236,14 +6236,13 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       ${slip('slip-mill')}${noted('practice-mill', `
       <p>Three stones of one color on one line form a mill, and the mill scores. The stones stay where they are. Breaking the mill and forming it again this Measure normally scores a Restoration. One action can form two mills at once. A shared stone scores once before any repeats.</p>`)}
       <figure class="shuttle">${formationSketch('restoration', 2)}<figcaption>Slide the middle stone off the line and back to form a Restoration.</figcaption></figure>
-      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. A Phantom leaves a ghost behind for one more action. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
+      <p>Drag a stone from your hand onto an empty point, or along a groove to its neighbor. You can also select the stone and then its destination. Select a Trickster and click a neighboring stone with a dashed rim to swap them. Five stones can turn two mills in alternation: four on the ends of two parallel lines, the fifth sliding between their middle points, so that one mill breaks as the other forms.</p>
       ${noted('practice-resonance', `
       <p>${SCORING_GUIDE.resonance} When you form a mill through The Bell engraving, even on a line that scored before, it sends its full mill score to other standing mills eligible for resonance. The strings sound when it does, and each further mill in the chain sounds a little higher.</p>`)}
-      <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%. Every stone has a color and a nature of its own, and the rarer ones are set in finer bezels.</p>
+      <p>Before the first stone you choose a board and a device; both stay with you for the whole Attempt. The open bag shows your starting relic, already on the rack. A stone it changes goes straight into your first hand.${BALANCE.openingRedraw ? ' When no two stones of the first hand could ever stand in one mill, that hand is dealt once more.' : ''} A starting relic is uncommon 65% of the time, rare 30% and legendary 5%.</p>
       <p>Visit the Workshop between Measures. Buy stones and relics, modify a stone, engrave a point or study a formation. The last stone you buy, inscribe or have worked on starts the next Measure in your hand, unless it is a stone of the mill chosen for ${RELIC_DEFS['the-living-board'].name}: that stone begins on its point.</p>
       <div class="example">${['h1', 'h2', 'h3'].map((id) => `<div class="mini">${red(id)}</div>`).join('')}<strong>= 30</strong><span>ten, ten, ten</span></div>`)}
     ${page('terms', `
-      <p>Use this glossary to look up rules and scoring terms.</p>
       ${TERMS.map((group) => `<h4 class="codex-sub">${group.title}</h4><div class="c-entries codex-terms">${group.terms.map((t) => `<div class="c-entry c-term"><div class="c-text"><h4>${t.term}</h4><p class="c-rule">${t.means}</p></div></div>`).join('')}</div>`).join('')}`)}
     ${page('traditions', `
       <p>These three traditions inspired the illustrations and notes. They have no effect on play.</p>
@@ -6251,7 +6250,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p class="codex-note">${TRADITIONS_NOTE}</p>`)}
     ${page('stones', `
       ${noted('stones', `
-      <p>Every stone has a color, red, blue or green, or now and then prismatic, which counts as any color in your hand and in a mill; and a base value, which starts at ${spelled(BASE_VALUE)}. Its nature is a separate thing: any nature can be found in any color. The rarer natures are set in finer bezels.</p>`)}
+      <p>A stone is red, blue, green or, now and then, prismatic. Prismatic counts as any color in your hand and in a mill. A stone’s base value starts at ${spelled(BASE_VALUE)}. Any nature can be found in any color, and the rarer ones are set in finer bezels.</p>`)}
       ${slip('slip-three-views')}${noted('stones-natures', `
       <div class="c-entries">${natures}</div>`)}`)}
     ${page('inscriptions', `
@@ -6263,7 +6262,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>An engraving is cut into a point of the board. It lasts for the rest of the Attempt and acts on whatever stone stands on that point.</p>`)}
       <div class="c-entries">${engravings}</div>
       <h4 class="codex-sub">Auspices</h4>
-      <p>Look for gold marks beside points on the board. Most Measures begin with two or three. Each mark is an Auspice. It applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions. They use engraved points only if necessary.</p>
+      <p>An Auspice is a gold mark beside a point. Most Measures begin with two or three. Each applies once, to the first mill through that point that meets its condition. Auspices never appear on points affected by Afflictions, and use engraved points only if necessary.</p>
       <div class="c-entries">${auspices}</div>
       <h4 class="codex-sub">The Shopkeeper’s propositions</h4>
       <p>From Degree I, the Shopkeeper sometimes offers to buy something from you. Read the slip beside the purse. Some offers pay in coins or improve a stone right away. Others give extra actions, hand slots or Auspices for the next Measure. Accept, decline or come back before leaving. Restocking leaves the offer unchanged.</p>
@@ -6283,7 +6282,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p>Select a stone in your hand, then hover over, focus or long-press Discard to preview its effects. The preview does not reveal the replacement stone.</p>`)}
     ${page('boards', `
       ${noted('boards', `
-      <p>Compare the boards below before choosing one. The layout determines which lines can form mills and which points connect them.</p>`)}
+      <p>Each board has its own points and lines.</p>`)}
       ${slip('slip-tenth-board')}
       <div class="c-entries">${boards}</div>
       <h4 class="codex-sub">The Deeper Measures</h4>
@@ -6294,7 +6293,7 @@ export function codexMarkup(met: readonly string[] = [], open?: Opened): string 
       <p><button type="button" class="key degree-codex" data-act="mastery"><span>Degrees &amp; mastery</span></button></p>
       <h4 class="codex-sub">Devices</h4>
       ${noted('devices', `
-      <p>A device stands beside the board for the whole Attempt. You choose it with your board, and it cannot be changed.</p>`)}
+      <p>You choose a device with your board, and it stays for the whole Attempt.</p>`)}
       <div class="c-entries">${instruments}</div>`)}
     ${page('formations', `
       <p>Each formation starts at mastery I. A formation earns one practice each time it scores. Simple Mill gains a level every five completions. Perfect Ring gains a level every time it scores. Higher levels increase the bonus starting on your next action. There is no level limit. The Formation Ledger tracks all nine formations.</p>
