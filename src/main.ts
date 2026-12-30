@@ -2734,7 +2734,6 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       if (session.hurry) return;
       const last = i === awards.length - 1;
       const windup = last && !brief() ? timing.windup : 0;
-      if (windup) music.duck(.18);
       if (step.relic) {
         strikeRelic(step.relic, at, 50, 50);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
@@ -2757,7 +2756,6 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         if (session.hurry) return;
         seal.land();
         sound.sealImpact(weight);
-        music.duck(at.level >= 5 ? .55 : .75);
       }
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
@@ -3018,12 +3016,10 @@ async function playBeat(beat: Beat, at: Playback) {
       const timing = ENGRAVED && !quick && at.level >= 4 && at.chainEnd >= 8
         ? resonanceTiming(chain, at.chainEnd, at.hops++) : null;
       if (timing?.breath) {
-        music.duck(.12);
         await hold(timing.breath);
         if (!session.hurry) sound.sealImpact(timing.weight);
       }
       await connect(beat.path, beat.color, at.tier);
-      if (timing && !session.hurry) music.duck(chain === at.chainEnd ? 1 : .78);
       // An Aqueduct or a wild junction can connect differently colored mills.
       session.glow = beat.path.map(id => ({
         id, color: at.result.score?.highlight.find(line => line.millId === id)?.color ?? beat.color,
