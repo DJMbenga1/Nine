@@ -717,7 +717,7 @@ export interface Sounds {
   /** The whole apparatus answers an extraordinary action: a low swell and a chord in the brass. */
   culminate(level: number): void;
   /** Something of the practitioner's own made this happen: a relic or a growth, felt in the brass. */
-  relic(rarity: Rarity): void;
+  relic(rarity: Rarity, index?: number): void;
   /** Permanent growth: a rising interval, distinct from points. */
   grow(): void;
   /** A forecast of something exceptional: barely there. */
@@ -1104,10 +1104,13 @@ export function createSounds(muted: () => boolean): Sounds {
         if (level >= 6) strike(ctx, 'brass', .11, .5, .115);
       });
     },
-    relic(rarity) {
+    relic(rarity, index = 0) {
       play((ctx) => {
         const rate = { common: .72, uncommon: .88, rare: 1, legendary: 1.23 }[rarity];
-        strike(ctx, 'slate', 0, rate, .09);
+        // Keep the rarity cue, with a heavier wooden catch as different relics join.
+        const depth = Math.min(4, index);
+        strike(ctx, 'slate', 0, rate, .09 + .018 * depth);
+        if (depth) strike(ctx, 'walnut', .025, 1.12 - .13 * depth, .08 + .045 * depth);
         if (rarity === 'legendary') strike(ctx, 'brass', .045, .75, .07);
       });
     },

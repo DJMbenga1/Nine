@@ -166,7 +166,7 @@ import { showProgressNote, startingActions, strainOf, type Tier } from './strain
 import { STAGED, millTiming, crossingOf, joltOf, notesOf, paceOf, quicken, ratio, readAction, readOf, remember, rollOf, rolled, shownTier, surgeTier, tempoScale, verdictOf, type Level } from './intensity';
 import { arrivalOccasion, createVoice, departureOccasion, gazeFor, type Visit } from './shopkeeper';
 import { THEME_INFO, WORKSHOP_THEMES, askedTheme, loadEarned, noteRooms, roomsIn, themeShown, type WorkshopTheme } from './themes';
-import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, slackLine, stepChain } from './crescendo';
+import { type Chain, NO_CHAIN, heldLine, hitStop, linkGap, milestoneAt, resonanceTiming, slackLine, stepChain } from './crescendo';
 import { formatPoints, toBig } from './game/points';
 import { practiceFrom, practiceNeeded, progressOf, studyBonuses } from './game/mastery';
 import { awardLinks, inspectionLinks, relicForecast, type RelicLink } from './reliclinks';
@@ -2193,7 +2193,7 @@ async function playAction(result: ActionResult) {
   const at: Playback = {
     board: geometry(), tier, level, target, result, cursor: toBig(before),
     summary: { names: [], points: 0n }, line: 0, lines: beats.filter(b => b.kind === 'mill').length,
-    beat: 0, last: null, touch: 0, stoneFactors: 0, heard: new Set(),
+    beat: 0, last: null, chainEnd: step.chain.length, hops: 0, touch: 0, stoneFactors: 0, heard: new Set(),
   };
   counterStart(at.cursor);
   // The moment the counter passes the target: narrow, clear, or overwhelming.
@@ -2431,6 +2431,8 @@ interface Playback {
   lines: number;
   /** The kind of the beat played last, so a run of resonance hops is cleared for once, not hop by hop. */
   last: Beat['kind'] | null;
+  chainEnd: number;
+  hops: number;
   /** Activations counted so far, for the ascending voicing of the stones. */
   touch: number;
   stoneFactors: number;
@@ -2659,7 +2661,9 @@ async function releaseStone() {
 async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, bell: boolean) {
   if (session.hurry) return;
   const lastLine = ++at.line === at.lines;
-  const timing = millTiming(at.level, lastLine);
+  // A long chain can carry a modest line. Give it weight without changing its artwork.
+  const weight = at.level === 4 && session.chain >= 12 ? 5 : at.level;
+  const timing = millTiming(weight, lastLine);
   const seal = view.millSeal(beat, at.level, brief() ? 0 : holdScale(), at.line, at.lines);
   const steps = cascadeOf(beat);
   const flatTotal = beat.flats.reduce((sum, flat) => sum + toBig(flat.exact ?? flat.amount), 0n);
@@ -2730,6 +2734,7 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
       if (session.hurry) return;
       const last = i === awards.length - 1;
       const windup = last && !brief() ? timing.windup : 0;
+      if (windup) music.duck(.18);
       if (step.relic) {
         strikeRelic(step.relic, at, 50, 50);
         if (bell && step.relic === 'the-ninth-bell') sound.bell();
@@ -2751,7 +2756,8 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         await hold(windup);
         if (session.hurry) return;
         seal.land();
-        sound.sealImpact(at.level);
+        sound.sealImpact(weight);
+        music.duck(at.level >= 5 ? .55 : .75);
       }
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
@@ -2793,7 +2799,7 @@ async function strikeFormation(beat: Extract<Beat, { kind: 'formation' }>, at: P
 
 function strikeRelic(id: RelicId, at: Playback, x: number, y: number) {
   session.flash = [id];
-  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') sound.relic(RELIC_DEFS[id].rarity);
+  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') sound.relic(RELIC_DEFS[id].rarity, ENGRAVED && at.level >= 4 ? at.heard.size : 0);
   at.heard.add(id);
   paint();
   if (!motionStill()) view.tether(id, x, y);
@@ -2841,6 +2847,7 @@ async function playBeat(beat: Beat, at: Playback) {
   }
   const previous = at.last;
   at.last = beat.kind;
+  if (beat.kind !== 'resonance') at.hops = 0;
   if (stage && previous) {
     if (beat.kind === 'mill' || beat.kind === 'formation' || (beat.kind === 'resonance' && previous !== 'resonance')) view.fade();
     else if (beat.kind === 'bonus' || beat.kind === 'instrument') view.fade(STANDING);
@@ -3007,7 +3014,16 @@ async function playBeat(beat: Beat, at: Playback) {
       return;
     }
     case 'resonance': {
+      const chain = session.chain + 1;
+      const timing = ENGRAVED && !quick && at.level >= 4 && at.chainEnd >= 8
+        ? resonanceTiming(chain, at.chainEnd, at.hops++) : null;
+      if (timing?.breath) {
+        music.duck(.12);
+        await hold(timing.breath);
+        if (!session.hurry) sound.sealImpact(timing.weight);
+      }
       await connect(beat.path, beat.color, at.tier);
+      if (timing && !session.hurry) music.duck(chain === at.chainEnd ? 1 : .78);
       // An Aqueduct or a wild junction can connect differently colored mills.
       session.glow = beat.path.map(id => ({
         id, color: at.result.score?.highlight.find(line => line.millId === id)?.color ?? beat.color,
@@ -3027,7 +3043,8 @@ async function playBeat(beat: Beat, at: Playback) {
         session.banner = source.toUpperCase();
         session.bannerNote = null;
         session.shake = beat.rising;
-        await scoreNotice(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
+        if (timing) await readScore(`+${pts(beat.points)}`, null, timing.read);
+        else await scoreNotice(center.x, center.y, `+${pts(beat.points)}`, beat.rising ? 'rising' : 'resonance');
         if (beat.road > 0n) await scoreNotice(center.x, center.y + 8, `${RELIC_DEFS['the-long-road'].name} +${pts(beat.road)}`, 'detail');
       }
       paint();

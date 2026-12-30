@@ -49,6 +49,18 @@ export function linkGap(chain: number): number {
   return Math.max(10, Math.round(46 * 0.84 ** (chain - 2)));
 }
 
+/** Space successive resonance awards closer together, then let the last one ring. */
+export function resonanceTiming(chain: number, end: number, hop: number) {
+  const final = chain === end;
+  const accent = chain >= 12 && (final || milestoneAt(chain) !== null);
+  const weight = chain >= 21 ? 6 : 5;
+  return {
+    breath: accent ? (weight === 6 ? 540 : 360) : 0,
+    weight,
+    read: accent ? (final ? 1100 : 780) : Math.max(460, 820 - hop * 85),
+  };
+}
+
 /** The chain after an action that connected `hits` mills and formations. */
 export function advance(chain: number, hits: number): number {
   return hits > 0 ? chain + hits : 0;

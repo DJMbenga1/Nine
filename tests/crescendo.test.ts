@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LADDER_TOP, MILESTONES, NO_CHAIN, advance, gradeOf, heldLine, slackLine, hitStop, ladderStep, linkGap, milestoneAt, milestoneIndex, stepChain } from '../src/crescendo';
+import { LADDER_TOP, MILESTONES, NO_CHAIN, advance, gradeOf, heldLine, slackLine, hitStop, ladderStep, linkGap, milestoneAt, milestoneIndex, resonanceTiming, stepChain } from '../src/crescendo';
 
 describe('crescendo chain', () => {
   it('grows by every mill that connects and breaks on an action that scores nothing', () => {
@@ -78,5 +78,23 @@ describe('crescendo chain', () => {
   it('explains how to continue a chain and when it ends', () => {
     expect(heldLine(8)).toBe('8 notes · Score next to continue');
     expect(slackLine(8)).toBe('Crescendo ended at 8 notes');
+  });
+});
+
+describe('resonance timing', () => {
+  it('accelerates between accents while keeping later totals readable', () => {
+    const times = [0, 1, 2, 3].map(i => resonanceTiming(22 + i, 28, i));
+    expect(times.map(t => t.breath)).toEqual([0, 0, 0, 0]);
+    expect(times.map(t => t.read)).toEqual([820, 735, 650, 565]);
+    expect(resonanceTiming(48, 50, 20).read).toBeGreaterThanOrEqual(460);
+  });
+
+  it('makes room for milestones and the final hop even beyond Grand Crescendo', () => {
+    expect(resonanceTiming(9, 9, 1).breath).toBe(0);
+    expect(resonanceTiming(16, 21, 1).breath).toBeGreaterThan(0);
+    const grand = resonanceTiming(21, 21, 6);
+    expect(grand.breath).toBeGreaterThan(resonanceTiming(16, 21, 1).breath);
+    expect(resonanceTiming(28, 28, 5)).toEqual(grand);
+    expect(grand.read).toBeGreaterThan(resonanceTiming(20, 21, 4).read);
   });
 });

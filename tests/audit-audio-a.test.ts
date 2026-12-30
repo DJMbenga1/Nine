@@ -207,6 +207,20 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(context().sources).toHaveLength(4);
   });
 
+  it('keeps the first relic dry and deepens the catch for successive relics', async () => {
+    const { createSounds, context } = await fresh();
+    const sound = createSounds(() => false);
+    sound.relic('rare');
+    expect(context().sources).toHaveLength(1);
+    sound.relic('rare', 1);
+    sound.relic('rare', 4);
+    sound.relic('rare', 8);
+    const sources = context().sources;
+    expect(sources).toHaveLength(7);
+    expect(sources[4].playbackRate.value).toBeLessThan(sources[2].playbackRate.value);
+    expect(sources[6].playbackRate.value).toBe(sources[4].playbackRate.value);
+  });
+
   it('varies the walnut, slate and rebound on consecutive placements in one socket', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);
