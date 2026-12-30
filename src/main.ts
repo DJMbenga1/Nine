@@ -2797,7 +2797,10 @@ async function strikeFormation(beat: Extract<Beat, { kind: 'formation' }>, at: P
 
 function strikeRelic(id: RelicId, at: Playback, x: number, y: number) {
   session.flash = [id];
-  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') sound.relic(RELIC_DEFS[id].rarity, ENGRAVED && at.level >= 4 ? at.heard.size : 0);
+  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') {
+    const depth = ENGRAVED && at.level >= 4 ? at.heard.size : 0;
+    sound.relic(RELIC_DEFS[id].rarity, depth, brief() ? 0 : holdScale());
+  }
   at.heard.add(id);
   paint();
   if (!motionStill()) view.tether(id, x, y);

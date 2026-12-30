@@ -92,6 +92,9 @@ describe('resonance timing', () => {
   it('makes room for milestones and the final hop even beyond Grand Crescendo', () => {
     expect(resonanceTiming(9, 9, 1).breath).toBe(0);
     expect(resonanceTiming(16, 21, 1).breath).toBeGreaterThan(0);
+    expect(resonanceTiming(21, 22, 3).breath).toBe(0);
+    expect(resonanceTiming(21, 23, 3).breath).toBe(0);
+    expect(resonanceTiming(21, 24, 3).breath).toBeGreaterThan(0);
     const grand = resonanceTiming(21, 21, 6);
     expect(grand.breath).toBeGreaterThan(resonanceTiming(16, 21, 1).breath);
     expect(resonanceTiming(28, 28, 5)).toEqual(grand);

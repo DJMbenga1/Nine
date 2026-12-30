@@ -213,10 +213,12 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     sound.relic('rare');
     expect(context().sources).toHaveLength(1);
     sound.relic('rare', 1);
-    sound.relic('rare', 4);
+    sound.relic('rare', 4, .6);
     sound.relic('rare', 8);
     const sources = context().sources;
     expect(sources).toHaveLength(7);
+    expect(sources[2].started! - sources[1].started!).toBeCloseTo(.15);
+    expect(sources[4].started! - sources[3].started!).toBeCloseTo(.09);
     expect(sources[4].playbackRate.value).toBeLessThan(sources[2].playbackRate.value);
     expect(sources[6].playbackRate.value).toBe(sources[4].playbackRate.value);
   });

@@ -52,7 +52,8 @@ export function linkGap(chain: number): number {
 /** Space successive resonance awards closer together, then let the last one ring. */
 export function resonanceTiming(chain: number, end: number, hop: number) {
   const final = chain === end;
-  const accent = chain >= 12 && (final || milestoneAt(chain) !== null);
+  // A nearby milestone already has its flourish. Leave the heavy strike for the finish.
+  const accent = chain >= 12 && (final || (end - chain >= 3 && milestoneAt(chain) !== null));
   const weight = chain >= 21 ? 6 : 5;
   return {
     breath: accent ? (weight === 6 ? 540 : 360) : 0,
