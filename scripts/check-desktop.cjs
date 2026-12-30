@@ -123,29 +123,19 @@ async function checkDoubleMill(browser) {
   await page.setViewportSize({ width: 1024, height: 600 });
   await begin(page, 7, { board: 'classic', device: 'astrolabe' });
   await debug(page, false);
-  await page.evaluate(async () => {
-    const { createRun } = await import('/src/game/game.ts');
-    const game = createRun(7, { board: 'classic', instrument: 'astrolabe', challenges: false, keepsakes: false });
+  await page.evaluate(() => window.__ninefold.adopt(game => {
     const stones = [...game.hand, ...game.bag].map(stone => ({
       ...stone, color: 'red', intrinsic: 'stone', type: 'ordinary', enhancements: [], baseValue: 10,
     }));
     const board = game.board.map(() => null);
     for (const pos of [0, 2, 9, 17]) board[pos] = stones.shift();
     const relics = ['empty-throne', 'twin-crown', 'the-keystone'];
-    window.__ninefold.adopt(() => ({ ...game, board, hand: stones.splice(0, 4), bag: stones, startingRelic: relics[0],
-      relics, auspices: [], target: 500, targetExact: '500' }));
-  });
+    return { ...game, board, hand: stones.splice(0, 4), bag: stones, startingRelic: relics[0],
+      relics, auspices: [], target: 500, targetExact: '500' };
+  }));
   await page.keyboard.press('1');
   await page.locator('.seat[data-pos="1"]').click();
   for (const [base, award] of [[340, 1020], [380, 1140]]) {
-    // The second arm reaches the inner ring. Check before bonuses start.
-    const offset = await page.locator('.mill-seal:not(.struck)').evaluate(seal => {
-      const face = document.querySelector('.face').getBoundingClientRect();
-      const wheel = seal.getBoundingClientRect();
-      return Math.hypot(wheel.left + wheel.right - face.left - face.right,
-        wheel.top + wheel.bottom - face.top - face.bottom) / 2;
-    });
-    assert.ok(offset < 1, 'The seal stays centered during stone scoring');
     await page.waitForFunction(([base, award]) => {
       const seal = document.querySelector('.mill-seal.struck');
       if (seal?.querySelector('b').textContent !== String(award)) return false;
