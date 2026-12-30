@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineEntries, linePins, previewLines } from '../src/art/engraved/score';
+import { lineEntries, lineFormula, linePins, previewLines } from '../src/art/engraved/score';
 import { allStones, createRun, placeStone, playGeometry, setTarget } from '../src/game/game';
 import { BOARD_IDS, boardOf } from '../src/game/board';
 import { stoneSealPosition } from '../src/art/engraved/mill';
@@ -18,6 +18,15 @@ function double() {
 }
 
 describe('engraved score in the margin', () => {
+  it('does not claim an exact equality between abbreviated or rounded figures', () => {
+    expect(lineFormula(340n, '×3', 1020n)).toBe('340 ×3 = 1020');
+    expect(lineFormula(1005000n, '×2', 2010000n)).toBe('1M ×2 → 2.01M');
+    expect(lineFormula(999999n, '×2', 1999998n)).toBe('999999 ×2 → 1.99M');
+    expect(lineFormula(41n, '×½', 20n)).toBe('41 ×½ → 20');
+    expect(lineFormula(42n, '×½', 21n)).toBe('42 ×½ = 21');
+    expect(lineFormula(25n, '+10%', 27n)).toBe('25 +10% → 27');
+  });
+
   it('keeps the two arms separate and applies the instrument before the named relics', () => {
     const { lines, total } = double();
     const [first, second] = lines.map(lineEntries);

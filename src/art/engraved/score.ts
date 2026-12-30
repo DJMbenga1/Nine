@@ -32,6 +32,15 @@ export function lineEntries(beat: MillBeat): Entry[] {
   return rows;
 }
 
+/** Use an arrow for abbreviated values or operations that can discard a fraction. */
+export function lineFormula(before: bigint, mark: string, after: bigint) {
+  const from = points(before);
+  const to = points(after);
+  const exact = from === String(before) && to === String(after) &&
+    !mark.endsWith('%') && !(mark === '×½' && before % 2n !== 0n);
+  return `${from} ${mark} ${exact ? '=' : '→'} ${to}`;
+}
+
 function entry(row: Entry) {
   const icon = row.relic ? `<i aria-hidden="true">${relicMedallion(row.relic)}</i>` : '';
   return `<div class="score-entry" data-step="${row.step}">${icon}<span>${row.label}</span><b>${row.mark}</b></div>`;
@@ -183,7 +192,7 @@ export function scoreStage(parent: Element, beat: MillBeat, index: number, count
     const at = rows.findIndex(r => r.step === step);
     const active = rows[at];
     const value = points(next);
-    const formula = active?.before != null ? `${points(active.before)} ${active.mark} = ${value}` : '';
+    const formula = active?.before != null ? lineFormula(active.before, active.mark, next) : '';
     math.textContent = formula && formula.length <= 20 ? formula :
       (next === beat.points && step !== 'stones' ? totalLabel : 'Subtotal') + '  ' + value;
     math.classList.toggle('long', math.textContent.length > 14);

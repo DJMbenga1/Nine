@@ -113,15 +113,15 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
     el.classList.add('struck');
   }
   return {
-    // The signed figure is the bonus alone. Keep the running line total
-    // for the next factor, including when a relic follows this addition.
+    // In full playback the bonus gets its own beat. Immediate has just
+    // one frame of reference, so the large figure must be the whole line.
     bonus(next: bigint, compact = false) {
       const line = beat.kind === 'mill';
       const flat = line && beat.bonusIndex != null ? beat.flats[beat.bonusIndex] : null;
       const id = line ? beat.formation : beat.id;
       const amount = line ? toBig(beat.bonus) : next;
       const base = !line && beat.breakthrough > 1 && next === beat.base;
-      prepare(line ? 'flat' + beat.bonusIndex : '', next);
+      prepare(line && !compact ? 'flat' + beat.bonusIndex : '', next);
       current = next;
       if (!el.dataset.formation) {
         el.dataset.formation = id;
@@ -131,11 +131,12 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       }
       const mastery = beat.mastery ? ' · Mastery ' + roman(beat.mastery) : '';
       let label = amount === 0n ? 'No bonus' : (base ? 'Base' : 'Bonus') + mastery;
-      if (line && compact) label = 'Line total ' + formatPoints(String(next));
+      const signed = (base || amount <= 0n ? '' : '+') + formatPoints(String(amount));
+      if (line && compact) label = amount ? 'Bonus ' + signed : 'Line total';
       else if (line && next !== beat.points) label = 'Subtotal ' + formatPoints(String(next));
       else if (!line && !base && beat.breakthrough > 1) label = 'Breakthrough ×' + beat.breakthrough;
       fit(caption, label, .074);
-      fit(value, (base || !amount ? '' : '+') + formatPoints(String(amount)), .235);
+      fit(value, compact ? formatPoints(String(next)) : signed, .235);
       value.style.color = '#ffda82';
       if (!motion || !amount) return;
       angle += 90;
@@ -183,7 +184,15 @@ export function millSeal(layer: Element, beat: MillBeat | FormationBeat, motion:
       if (final && scale >= 4) light(grand);
       const duration = motion * (windup || (grand ? (scale === 6 ? 395 : 320) : small ? 95 : Math.max(85, 185 * .8 ** factors++)));
       fit(caption, label, .064);
-      value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / Math.max(total.length, formatPoints(from.toString()).length))}em`;
+      // A roll between short labels like 1M and 2M can pass through
+      // longer figures like 1.99M. Reserve the space before it starts.
+      const largest = from > next ? from : next;
+      const digits = largest.toString().length;
+      const rolling = motion && from !== next && digits > 6
+        ? digits > 15 ? 5 + String(digits - 1).length : 7
+        : 0;
+      const width = Math.max(rolling, total.length, formatPoints(from.toString()).length);
+      value.style.fontSize = `${Math.min(final ? .237 : .208, .82 / width)}em`;
       value.style.color = final ? '#ffda82' : LEAF;
       if (!motion) {
         value.textContent = total;
