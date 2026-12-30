@@ -207,22 +207,6 @@ describe('the music box keeps climbing past two octaves (K154)', () => {
     expect(context().sources).toHaveLength(4);
   });
 
-  it('keeps the first relic dry and deepens the catch for successive relics', async () => {
-    const { createSounds, context } = await fresh();
-    const sound = createSounds(() => false);
-    sound.relic('rare');
-    expect(context().sources).toHaveLength(1);
-    sound.relic('rare', 1);
-    sound.relic('rare', 4, .6);
-    sound.relic('rare', 8);
-    const sources = context().sources;
-    expect(sources).toHaveLength(7);
-    expect(sources[2].started! - sources[1].started!).toBeCloseTo(.15);
-    expect(sources[4].started! - sources[3].started!).toBeCloseTo(.09);
-    expect(sources[4].playbackRate.value).toBeLessThan(sources[2].playbackRate.value);
-    expect(sources[6].playbackRate.value).toBe(sources[4].playbackRate.value);
-  });
-
   it('varies the walnut, slate and rebound on consecutive placements in one socket', async () => {
     const { createSounds, context } = await fresh();
     const sound = createSounds(() => false);
@@ -643,7 +627,6 @@ describe('a sound that cannot be made is lost, not the action (K159)', () => {
       prepare: [2],
       multiply: [8, 2, 5],
       land: [5],
-      sealImpact: [6],
       cross: ['overwhelming'],
       resolve: [12, 6],
       hold: [6],

@@ -2755,7 +2755,6 @@ async function strikeMill(beat: Extract<Beat, { kind: 'mill' }>, at: Playback, b
         await hold(windup);
         if (session.hurry) return;
         seal.land();
-        sound.sealImpact(weight);
       }
       if (last && at.level >= 3) {
         view.jolt(.22 + at.level * .08);
@@ -2797,10 +2796,7 @@ async function strikeFormation(beat: Extract<Beat, { kind: 'formation' }>, at: P
 
 function strikeRelic(id: RelicId, at: Playback, x: number, y: number) {
   session.flash = [id];
-  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') {
-    const depth = ENGRAVED && at.level >= 4 ? at.heard.size : 0;
-    sound.relic(RELIC_DEFS[id].rarity, depth, brief() ? 0 : holdScale());
-  }
+  if (!at.heard.has(id) && at.level >= 3 && id !== 'the-ninth-bell') sound.relic(RELIC_DEFS[id].rarity);
   at.heard.add(id);
   paint();
   if (!motionStill()) view.tether(id, x, y);
@@ -3018,10 +3014,7 @@ async function playBeat(beat: Beat, at: Playback) {
       const chain = session.chain + 1;
       const timing = ENGRAVED && !quick && at.level >= 4 && at.chainEnd >= 8
         ? resonanceTiming(chain, at.chainEnd, at.hops++) : null;
-      if (timing?.breath) {
-        await hold(timing.breath);
-        if (!session.hurry) sound.sealImpact(timing.weight);
-      }
+      if (timing?.breath) await hold(timing.breath);
       await connect(beat.path, beat.color, at.tier);
       // An Aqueduct or a wild junction can connect differently colored mills.
       session.glow = beat.path.map(id => ({

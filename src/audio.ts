@@ -704,8 +704,6 @@ export interface Sounds {
   multiply(factor: number, index: number, level: number): void;
   /** Points arrive at the counter: a tick for little, a knock for much, a bell for the extraordinary. */
   land(level: number): void;
-  /** The engraved die seats on the table as the last figure settles. */
-  sealImpact(level: number): void;
   /** The target is crossed. */
   cross(kind: 'narrow' | 'clear' | 'overwhelming'): void;
   /** The Crescendo's last link resolves: a cadence home, fuller for a longer chain and a larger action. */
@@ -717,7 +715,7 @@ export interface Sounds {
   /** The whole apparatus answers an extraordinary action: a low swell and a chord in the brass. */
   culminate(level: number): void;
   /** Something of the practitioner's own made this happen: a relic or a growth, felt in the brass. */
-  relic(rarity: Rarity, index?: number, tempoScale?: number): void;
+  relic(rarity: Rarity): void;
   /** Permanent growth: a rising interval, distinct from points. */
   grow(): void;
   /** A forecast of something exceptional: barely there. */
@@ -1043,15 +1041,6 @@ export function createSounds(muted: () => boolean): Sounds {
         if (factor >= 4) strike(ctx, 'walnut', .012, .74, .095 + level * .01);
       });
     },
-    sealImpact(level) {
-      play(ctx => {
-        const peak = level === 6;
-        // A short contact, the body of the table, then the collar ringing free.
-        strike(ctx, 'slate', 0, .78, .11);
-        strike(ctx, 'walnut', .006, peak ? .49 : .61, peak ? .43 : .34);
-        strike(ctx, 'brass', .043, peak ? .50 : .75, peak ? .16 : .11);
-      });
-    },
     land(level) {
       play(ctx => {
         // The counter catches. A rapid cascade shares one ratchet tooth per 55 ms.
@@ -1104,14 +1093,10 @@ export function createSounds(muted: () => boolean): Sounds {
         if (level >= 6) strike(ctx, 'brass', .11, .5, .115);
       });
     },
-    relic(rarity, index = 0, tempoScale = 1) {
+    relic(rarity) {
       play((ctx) => {
         const rate = { common: .72, uncommon: .88, rare: 1, legendary: 1.23 }[rarity];
-        // Keep the rarity cue, with a heavier wooden catch as different relics join.
-        const depth = Math.min(4, index);
-        strike(ctx, 'slate', 0, rate, .09 + .018 * depth);
-        // Separate the latch from the click without delaying the next scoring step.
-        if (depth) strike(ctx, 'walnut', .15 * tempoScale, 1.12 - .13 * depth, .08 + .045 * depth);
+        strike(ctx, 'slate', 0, rate, .09);
         if (rarity === 'legendary') strike(ctx, 'brass', .045, .75, .07);
       });
     },
