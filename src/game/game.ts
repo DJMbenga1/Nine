@@ -423,7 +423,7 @@ function inkOn(state: GameState, board: readonly (Stone | null)[]): { pos: numbe
     id: `ink-${mark.pos}`, type: 'ordinary', color: mark.color, baseValue: BASE_VALUE,
     spectral: true, reflection: true, ink: true,
   };
-  return spatialBlock(state, mark.pos, stone, false, board) || entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
+  return spatialBlock(state, mark.pos, stone, false, board, false) || entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
 }
 
 /** An action as the scorer reads it, with the Scribe's ink on the board. Only the Measure's own actions are answered. */
@@ -594,15 +594,15 @@ function springBlocked(state: GameState, stone: Stone, pos: number) {
 type SpatialBlock = { kind: 'capstone' | 'undercroft'; text: string };
 
 /** Read the destination board, including the vacated origin and any swapped stone.
- * A standing mill is enough even if an Omen prevents it from paying. */
+ * A standing mill is enough even if an Omen prevents it from paying. Only a placement `turns` a ring of The Firmament. */
 function spatialBlock(state: GameState, to: number, stone: Stone, sliding: boolean,
-  board: readonly (Stone | null)[] = state.board): SpatialBlock | null {
+  board: readonly (Stone | null)[] = state.board, turns = !sliding): SpatialBlock | null {
   const measure = measureOf(state);
   if (!sliding && measure?.undercroft?.includes(to)) return { kind: 'undercroft', text: AFFLICTION_DEFS.undercroft.effect };
   if (!measure?.capstone?.includes(to)) return null;
   const landed = board.slice();
   landed[to] = stone;
-  const settled = sliding ? state : turnedFor(state, stone, to);
+  const settled = turns ? turnedFor(state, stone, to) : state;
   const lines = playGeometry(settled).millsAt[to];
   if (standing(settled, landed).some(id => lines.includes(id) && !state.completedMills.includes(id))) return null;
   return { kind: 'capstone', text: AFFLICTION_DEFS.capstone.effect };
@@ -1219,7 +1219,7 @@ function virtuePlan(state: GameState, pick: VirtuePick, pos: number) {
     const incoming = { ...stone, color: target.color };
     const vacated = state.board.slice();
     vacated[pos] = null;
-    if (springBlocked(state, incoming, pos) || spatialBlock(state, pos, incoming, false) ||
+    if (springBlocked(state, incoming, pos) || spatialBlock(state, pos, incoming, false, state.board, false) ||
         entryBlock(entryContext(state, vacated), arrival(state, incoming, pos), pos)) return;
     return plan(incoming);
   }
@@ -3421,7 +3421,7 @@ export function previewInvert(state: GameState): InversionPreview {
   const colors = moving.map((pos) => map[pos]).filter((to) => {
     const vacated = board.slice();
     vacated[to] = null;
-    return !!spatialBlock(state, to, board[to]!, false, board) || !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
+    return !!spatialBlock(state, to, board[to]!, false, board, false) || !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
   });
   if (colors.length) return refuse('color', colors);
   const query = offTheClock(scoreQuery(state, board, 'place', null, state.hand, null));

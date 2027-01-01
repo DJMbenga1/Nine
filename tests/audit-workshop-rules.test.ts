@@ -153,3 +153,46 @@ describe('a Resonant Seal', () => {
     expect(seals(restartRound(quiet))).toEqual([true, false]);
   });
 });
+
+describe('a Capstone on The Firmament', () => {
+  const capstone = (state: GameState, ...points: number[]) =>
+    editMeasure(state, (m) => ({ ...m, kind: 'affliction', severity: 'minor', afflictions: ['capstone'], capstone: points }));
+  const scribe = (board: Record<number, Color>, hand: Color[], ink: InkMark) => {
+    const state = lay(run([], { board: 'firmament', instrument: 'scribe' }), board, hand);
+    return { ...state, instrument: { ...state.instrument, ink: [ink], strokes: INK_STROKES[0] - 1 } };
+  };
+
+  it('takes the Scribe\'s ink when it forms a mill with the rings as they stand', () => {
+    // A slide turns no ring: 1, 9 and 17 lie on one line, and so do 0, 1 and 2.
+    const slide = capstone(scribe({ 9: 'red', 17: 'red', 4: 'blue' }, [], { pos: 1, color: 'red' }), 1);
+    const drawn = moveStone(slide, 4, 3);
+    expect(drawn.motion?.ink).toEqual({ pos: 1, color: 'red' });
+    expect(drawn.score?.mills).toHaveLength(1);
+    expect(previewMove(slide, 4, 3)).toEqual(drawn.score);
+
+    // A placement turns its own ring, and the ink turns none after it: green on 21 brings 16 under 1 and 9.
+    const place = capstone(scribe({ 9: 'red', 16: 'red' }, ['green'], { pos: 1, color: 'red' }), 1);
+    const placed = placeStone(place, 0, 21);
+    expect(placed.motion?.ink).toEqual({ pos: 1, color: 'red' });
+    expect(placed.score?.mills).toHaveLength(1);
+    expect(previewPlace(place, 0, 21)).toEqual(placed.score);
+  });
+
+  it('refuses ink that would form a mill only if its ring turned', () => {
+    const slide = capstone(scribe({ 9: 'red', 17: 'red', 4: 'blue' }, [], { pos: 0, color: 'red' }), 0);
+    const result = moveStone(slide, 4, 3);
+    expect(result.ok).toBe(true);
+    expect(result.motion?.ink).toBeUndefined();
+    expect(result.score?.mills).toEqual([]);
+  });
+
+  it('lets The Smaragdine Tablet turn a mill onto it', () => {
+    for (const color of ['red', 'blue', 'green'] as const) for (const pos of [1, 9, 17]) {
+      const state = capstone(lay(run(['the-inverted-world'], { board: 'firmament' }), { 5: color, 13: color, 21: color }), pos);
+      expect(previewInvert(state).reason, `${color} on ${pos}`).toBeNull();
+      expect(invertWorld(state).score?.mills).toHaveLength(1);
+    }
+    const lone = capstone(lay(run(['the-inverted-world'], { board: 'firmament' }), { 5: 'red', 13: 'red' }), 1);
+    expect(previewInvert(lone)).toMatchObject({ reason: 'color', illegal: [1] });
+  });
+});
