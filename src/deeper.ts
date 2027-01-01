@@ -15,6 +15,8 @@ import { swallowToldPress } from './view';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
+import { loanOf } from './game/ash';
+import { suppressionFor } from './game/challenge';
 import { account, discovery, halfKey, pocket, pressKey, tablesFor } from './game/receipts';
 import {
   DEPTHS, DEPTH_IDS, ALL_DEPTH_IDS, ALTAR_TARGET, CLASP, STAIR_BONUS, LANTERN_THRESHOLD,
@@ -37,7 +39,7 @@ const sign: Record<string,string> = { tide:'↻',lamp:'×2',seed:'+15',purse:'$3
 const seats: Partial<Record<DepthId,number[]>> = {
   counter:[CLASP], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
 };
-const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
+const prize = (id:DepthId, note='') => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p>${note?`<p class="omen-note">${note}</p>`:''}</div></div>`;
 const tier = (id:DepthId) => ALL_DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
 
 type Picked = {hand:number} | {point:number} | VirtueMode | null;
@@ -314,7 +316,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
      ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
      <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
-      ${(g.treasures??[]).map(prize).join('')}${powers(g)}
+      ${(g.treasures??[]).map(id=>prize(id)).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
   const pressed=dialog()?.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.deep : undefined;
@@ -417,9 +419,14 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   };
 }
 
+export function powersMarkup(g:GameState) {
+  const loan=loanOf(g);
+  const held=(g.treasures??[]).map(id=>prize(id,loan && !loan.treasures?.includes(id) ? 'Out on loan.' : g.memory.treasuresSpent?.includes(id) ? 'Trigger spent for this Measure.' : ''));
+  return `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${held.join('')}${suppressionFor(rules.measureOf(g)).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
+}
+
 function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
-  const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) :
-    `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.activeTreasures(g).length?powers(g):'<p>Relics are silent this Measure.</p>'}<footer>${key('close','Close')}</footer></section>`;
+  const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) : powersMarkup(g);
   const host=open(content,kind==='deal'?'dp-paper':kind==='wager'?'dp-night':'');
   if (kind==='wager') host.setAttribute('aria-labelledby','dp-wager-name');
   host.onclick=event=>{

@@ -1,7 +1,7 @@
 import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
-import { wagerMarkup } from '../src/deeper';
+import { powersMarkup, wagerMarkup } from '../src/deeper';
 import { catalog } from '../src/folios';
 import { loanOf } from '../src/game/ash';
 import { measuresKept, tallyOf } from '../src/game/feats';
@@ -775,6 +775,17 @@ describe('relics from the Deeper Measures under Omens',()=>{
     const step=moveStone(back,9,1);
     expect(labels(step)).toContain(DEPTHS.chess.relic);
     expect(step.state.board[0]!.baseValue).toBe(20);
+  });
+
+  it('says in the window of these relics which are spent, lent or silent',()=>{
+    const notes=(g:GameState)=>powersMarkup(g).match(/Out on loan\.|Trigger spent for this Measure\.|Relics are silent this Measure\./g) ?? [];
+    expect(notes(under(null,'garden'))).toEqual([]);
+    expect(notes(editMeasure(under(null,'garden'),m=>({...m,omens:['hollow']})))).toEqual(['Relics are silent this Measure.']);
+    expect(notes(under('closed-eye','garden'))).toEqual([]);
+    expect(notes(placeStone(under('closed-eye','garden'),0,1).state)).toEqual(['Trigger spent for this Measure.']);
+    const lent=placeStone(under('borrowed-shelf','garden','chess'),0,1).state;
+    expect(notes(lent)).toEqual(['Out on loan.','Out on loan.']);
+    expect(notes(returnTreasure(lent,'garden')!)).toEqual(['Out on loan.']);
   });
 
   it('keeps what a relic on loan will need when it comes back',()=>{
