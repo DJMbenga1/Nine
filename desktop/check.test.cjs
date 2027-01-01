@@ -329,6 +329,25 @@ test('an update is no longer offered once the game has reopened into it', async 
   assert.deepEqual(states, ['checking', 'ready', 'checking', 'current', 'checking', 'ready']);
 });
 
+test('a check still running when the game reopens goes on showing', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { site, version, launch } = setup(t);
+  const app = launch();
+  site.live = version(2, { 'index.html': 'two' });
+  const states = [];
+  const manager = scheduleUpdates(app, state => states.push(state));
+  await manager.check();
+  site.live = version(3, { 'index.html': 'three' });
+  const running = manager.check();
+  assert.equal(app.choose().built, 2);
+  manager.reopened();
+  assert.equal(manager.status, 'checking');
+  await running;
+  assert.equal(manager.status, 'ready');
+  assert.deepEqual(states, ['checking', 'ready', 'ready']);
+  assert.equal(launch().choose().built, 3);
+});
+
 test('Steam and missing bundled manifests do not claim a successful check or schedule downloads', async t => {
   const { site, steam, launch } = setup(t);
   const manager = scheduleUpdates(steam(), assert.fail);

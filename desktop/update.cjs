@@ -221,7 +221,7 @@ function scheduleUpdates(updates, changed) {
   }
   return { check, get status() { return status; },
     /** The game opens afresh, as when a Mac's window is opened again: what was ready is open now, or was dropped. */
-    reopened() { if (status === 'ready') status = updates.availability; } };
+    reopened() { if (status === 'ready') status = checking ? 'checking' : updates.availability; } };
 }
 
 module.exports = { scheduleUpdates, createUpdates, digest, validManifest, MANIFEST, SHELL };
