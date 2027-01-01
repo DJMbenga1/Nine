@@ -5989,6 +5989,7 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 button.sigil-point { width: 14px; height: 14px; cursor: pointer; border-color: var(--oxblood); }
 button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--oxblood); outline: none; transform: translate(-50%, -50%) scale(1.25); }
 .den-relic .tray-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.den-relic .tray-key { white-space: normal; }
 .crucible-pick { margin: 8px 0; }
 .crucible-pick .tray-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 
