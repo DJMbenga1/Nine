@@ -97,7 +97,7 @@ function status(g:GameState) {
     case 'lantern':return (g.board.length-d.closed.length)+' lights · '+(d.illuminated?'Both bonuses ✓':d.kindled?'+250 ✓ · +500 at 21':'+250 at '+LANTERN_THRESHOLD)+' · '+(3-n%3)+' until dusk';
     case 'stair':return '+'+STAIR_BONUS*g.scoredLines.length+' on the next line';
     case 'serpent':return (n%2?'Both rings turn':'Outer ring turns')+' · Best spoke '+Math.max(0,...Object.values(d.spokes).map(s=>s.length))+'/3';
-    default:return g.completedMills.length+' standing mills';
+    default:return g.completedMills.length+(g.completedMills.length===1?' standing mill':' standing mills');
   }
 }
 
@@ -293,7 +293,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     `<div class="dp-hand">${hand}</div>
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
-     <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
+     <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length && g.actions>0?key('discard','Discard'):''}${extras.join('')}</div>
      ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
      <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
