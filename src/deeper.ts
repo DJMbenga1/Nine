@@ -11,6 +11,7 @@ import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
 import { LION_RELICS, type LionId, VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
 import { inkMarkup, inkWhen } from './ringview';
+import { swallowToldPress } from './view';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
@@ -127,10 +128,24 @@ function powers(g:GameState) {
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.dp:not(.receipt-book)');
+/** A finger held on a point reads its forecast, as at the table, and lifting it plays nothing. */
+function holdToRead(host:HTMLElement) {
+  const told=swallowToldPress(host);
+  let timer=0, x=0, y=0;
+  host.addEventListener('pointerdown',e=>{
+    clearTimeout(timer);
+    if (e.pointerType!=='touch' || !e.isPrimary || !(e.target as Element).closest('.dp-table .dp-spot')) return;
+    [x,y]=[e.clientX,e.clientY];
+    timer=window.setTimeout(told,420);
+  });
+  host.addEventListener('pointermove',e=>{if (Math.hypot(e.clientX-x,e.clientY-y)>10) clearTimeout(timer);});
+  for (const end of ['pointerup','pointercancel']) host.addEventListener(end,()=>clearTimeout(timer));
+}
 function open(content:string, kind='', locked=false) {
   let host=dialog();
   if (!host) {
     host=document.createElement('dialog');
+    holdToRead(host);
     document.body.append(host);
   }
   host.className='dp '+kind;
@@ -304,6 +319,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       ${(g.treasures??[]).map(prize).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
+  const pressed=dialog()?.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.deep : undefined;
   const host=open(`<section class="dp-offer"><div>${diagram(id,g,{chosen:selected,legal})}${id==='counter'?ledger(d):''}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
     <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> ${g.actions===1?'action':'actions'} left</span></div>
@@ -311,6 +327,12 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     <p>${t.rule}</p>${receiptLink(id,fresh)}
     ${width && !finished?'<small>Spare pocket · Choose a hand stone for one free exchange.</small>':''}
     ${controls}</article></section>`,'dp-table dp-night',true);
+  // The redraw has replaced the key that had the focus. This comes before the points answer a focus with a forecast.
+  if (pressed) for (const next of [`[data-deep="${pressed==='cancel'?'quit':pressed}"]`,`[data-deep^="${pressed.split('-')[0]}-"]`,'[data-deep="return"]','.dp-hand button','.dp-spot']) {
+    const target=host.querySelector<HTMLElement>(next);
+    target?.focus({preventScroll:true});
+    if (target) break;
+  }
   const forecast=(e:Event)=>{
     const point=(e.target as Element).closest<HTMLElement>('[data-deep^="seat-"]');
     if (!point || finished) return;
@@ -334,16 +356,22 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       });
     }
   };
-  host.onpointerover=forecast;
-  host.onpointerout=e=>{
-    const p=(e.target as Element).closest('.dp-spot');
-    if (!p || p.contains(e.relatedTarget as Node|null)) return;
+  const clear=()=>{
     host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());
     const note=host.querySelector<HTMLElement>('#dp-forecast');
     if (note) note.textContent=[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.';
   };
+  // What a finger has read stays until it touches something else.
+  host.onpointerover=e=>{
+    if (e.pointerType==='touch' && !(e.target as Element).closest('.dp-spot')) clear();
+    forecast(e);
+  };
+  host.onpointerout=e=>{
+    const p=(e.target as Element).closest('.dp-spot');
+    if (p && !p.contains(e.relatedTarget as Node|null) && e.pointerType!=='touch') clear();
+  };
   host.querySelectorAll('.dp-spot').forEach(el=>el.addEventListener('focus',forecast));
-  host.onpointerleave=()=>host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());
+  host.onpointerleave=e=>{if (e.pointerType!=='touch') host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());};
   function take(result:ActionResult|null) {
     if (!result?.ok) return;
     const invest=(step:ActionResult)=>{
@@ -364,6 +392,8 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       return;
     }
     update(next);
+    // The next turn begins at the hand.
+    if (host.contains(document.activeElement)) host.querySelector<HTMLElement>('.dp-hand button')?.focus({preventScroll:true});
     chamber(next,update,null,'+'+number(result.state.score-g.score)+' points',!!fresh);
     animateTurn(g,result.state);
   }
@@ -376,6 +406,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const [cmd,n]=action.split('-'), i=Number(n);
     if (action==='quit') {
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
+      host.querySelector<HTMLElement>('[data-deep="cancel"]')!.focus({preventScroll:true});
     } else if(action==='cancel') chamber(parent,update,selected,last);
     else if(cmd==='virtue') chamber(parent,update,modes[i],last);
     else if(cmd==='hand') chamber(parent,update,slot===i?null:{hand:i},last);
