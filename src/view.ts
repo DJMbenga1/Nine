@@ -812,6 +812,8 @@ const LIFT_MS = 460;
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
 /** How long the pointer rests on a ware it crosses toward the panel before that ware is picked out. */
 const HOVER_REST_MS = 120;
+/** A second press this soon after the first is the other half of a double press. */
+const DOUBLE_PRESS_MS = 400;
 /** The parts of the stand that may scroll. */
 const DEN_PANELS = '.stand, .den-bonus, .den-relics, .ware-detail, .detail-words';
 const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
@@ -932,6 +934,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
   let lastAct = '';
+  /** When a sheet last opened or closed, a dialog was last pressed or the stand last restocked: other keys lie under the pointer since. */
+  let uncovered = -Infinity;
   let gazeTimer = 0;
   let gazeUntil = 0;
   /** Bumped by every change of his face, so an older one does not clear a newer. */
@@ -944,6 +948,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let stringFrame = 0;
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
+
+  // A dialog lies outside the root, and the press that closes it takes it off the page: it is read on the way down.
+  document.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('dialog')) uncovered = event.timeStamp;
+  }, true);
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
@@ -979,6 +988,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     const act = actEl.dataset.act;
+    if (strayPress(act, event.timeStamp, uncovered)) return;
+    if (act === 'restock') uncovered = event.timeStamp;
     lastAct = act ?? '';
     if (act === 'sheet') return;
     if ((act === 'degrees' || act === 'mastery') && model.degrees) {
@@ -4288,6 +4299,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const show = (kind: string, html: string) => {
       if (overlay.hidden) {
+        uncovered = performance.now();
         hideTip();
         opener = overlay.contains(document.activeElement) ? null : focusHeld();
       }
@@ -4374,7 +4386,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (returning) focus?.scrollIntoView({ block: 'nearest' });
       return;
     }
-    if (!overlay.hidden) reopen = true;
+    if (!overlay.hidden) {
+      reopen = true;
+      uncovered = performance.now();
+    }
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -7872,13 +7887,16 @@ function plainFacts(model: Model, kind: WareKind, offer: number): WareFacts | nu
     const item = kind === 'bonus' ? shop.bonus?.[offer] : shop.relics[offer];
     if (!item) return null;
     const def = RELIC_DEFS[item.id];
+    const price = relicPrice(item.id, model.degrees?.level);
+    // The Divining Rod can bring a relic that was already on the stand.
+    const open = canOwn(model.relics, item.id);
     return {
       kind, offer, name: def.name, rarity: def.rarity,
       motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       held: copies(model.relics, item.id),
-      rule: relicRule(item.id, model, !item.sold),
-      price: relicPrice(item.id, model.degrees?.level), sold: item.sold, why: short(relicPrice(item.id, model.degrees?.level)), verb: 'Buy', placard: 'hangs on your rack',
+      rule: relicRule(item.id, model, !item.sold && open),
+      price, sold: item.sold, why: open ? short(price) : 'already owned', verb: 'Buy', placard: 'hangs on your rack',
     };
   }
   if (kind === 'engraving') {
@@ -8007,6 +8025,14 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
   return { bays, bonus };
 }
 
+/**
+ * Whether a press is the second half of a double press and would buy with a key that the first half
+ * uncovered: a stone on the tray it opened, a ware under the tray it closed, or a fresh stand.
+ */
+export function strayPress(act: string | undefined, at: number, uncovered: number): boolean {
+  return at - uncovered < DOUBLE_PRESS_MS && (act === 'buy-ware' || act === 'choose-stone' || act === 'restock');
+}
+
 /** Whether a pointer going from one point through another, and straight on, comes to the box. */
 export function headsFor(from: { x: number; y: number }, by: { x: number; y: number }, box: { left: number; top: number; right: number; bottom: number }): boolean {
   let near = 0;
@@ -8094,6 +8120,7 @@ function whyWords(model: Model, facts: WareFacts): string {
   const why = facts.why ?? '';
   if (why.startsWith('short')) return `You need <b>$${facts.price - model.money}</b> more.`;
   if (why === 'all cut') return 'Every stone you own already carries it.';
+  if (why === 'already owned') return 'You already own this relic.';
   if (why === 'one a visit') return 'You already bought a study this visit.';
   if (why === 'not ready') return 'Raise this formation’s mastery to unlock the next Breakthrough.';
   if (why === 'too few') return `You need at least ${MIN_BAG} stones after a cull.`;

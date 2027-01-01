@@ -126,10 +126,12 @@ def check(page):
     assert inscription.count(), "no inscription on the stand"
     for action in ("cancel-pick", "choose-stone"):
         inscription.first.evaluate("el => el.click()")
+        page.wait_for_timeout(450)  # The second half of a double press buys nothing.
         page.locator('#ware-detail [data-act="buy-ware"][data-kind="stone"]').first.evaluate("el => el.click()")
         page.locator('#overlay [data-act="choose-stone"]').first.hover()
         assert tip.is_visible()
         if action == "choose-stone":
+            page.wait_for_timeout(450)
             page.locator('#overlay [data-act="choose-stone"]').first.click()
         else:
             click(action)

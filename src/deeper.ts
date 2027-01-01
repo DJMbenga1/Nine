@@ -486,8 +486,11 @@ export function deeperControls(g:GameState|null,record:boolean,update:Update) {
   };
   const p=g?.proposition;
   attach('wager','.kept-keys','Descend ↓',!!g?.wager && !g.wager.outcome && record);
+  const declined=p?.declined && document.activeElement?.id==='dp-deal';
   attach('deal','#den-purse',p ? (p.accepted?'Receipt · ':'Proposition ')+terms(p).label : '',
     !!p && !p.declined && !record && g?.phase==='shop');
+  // The key of a declined offer is gone. The stand takes the focus it had.
+  if (declined) document.querySelector<HTMLElement>('.den:not([inert]) :is(.ware-buy:not([aria-disabled]), .restock-key, .lever):not(:disabled)')?.focus({preventScroll:true});
   attach('powers','.relic-rack','✧ Depths · '+(g?.treasures?.length??0),!!g?.treasures?.length && g.phase==='playing');
   if (g?.descent && !dialog()) chamber(g,update);
 }

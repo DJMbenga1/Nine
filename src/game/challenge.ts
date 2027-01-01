@@ -718,14 +718,14 @@ function entryFeasible(open: Set<number>, geometry: BoardGeometry, overlay: Over
 }
 
 /** Structural measurements of a configuration: what is usable, what can be opened, what still joins up. */
-export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
+export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay & Pick<MeasureChallenge, 'offered'>, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
   const all = geometry.points.map((point) => point.id);
-  const closed = new Set<number>([...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map((seal) => seal.pos)]);
+  const pending = overlay.seals.filter((seal) => !seal.open);
+  const closed = new Set<number>([...overlay.sealed, ...(overlay.offered ? [] : overlay.offering ?? []), ...pending.map((seal) => seal.pos)]);
   const open = new Set(all.filter((pos) => !closed.has(pos)));
   const usable = millsWithin(open, geometry);
   // Open every Seal whose condition can be met, again and again, until nothing more opens.
   const reach = new Set(open);
-  const pending = overlay.seals.slice();
   let progress = true;
   while (progress && pending.length) {
     progress = false;
@@ -982,6 +982,12 @@ export function clearMeasure(round: number, boardId: BoardId = 'classic'): Measu
   return prepareMeasure({ seed: 0, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, round);
 }
 
+/** The Measure with its board measured again, once something on it opens before the first action. */
+export function surveyAgain(challenge: MeasureChallenge, boardId: BoardId): MeasureChallenge {
+  const { sealsFeasible: _ok, ...measured } = surveyOverlay(boardOf(boardId), challenge, suppressionFor(challenge));
+  return { ...challenge, report: { ...challenge.report, ...measured } };
+}
+
 /** Whether the Measure's marks are an Omen's own (Missing Points, Severance, The Ninth Seal): The Black Key cannot lift them. */
 export function omenMarked(challenge: MeasureChallenge | null | undefined): boolean {
   return !!challenge?.omens.some((id) => !!OMEN_DEFS[id].board);
@@ -1051,6 +1057,8 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
     if (seal.open) return false;
     if (seal.kind === 'pilgrim') return (challenge.pilgrims?.length ?? 0) >= 3;
     if (seal.kind === 'sacrificial') return score.removed.length > 0 || score.returned.length > 0;
+    // A mill kept from scoring is formed all the same.
+    if (seal.kind === 'royal') return score.mills.length + score.suppressed.length + (score.held?.length ?? 0) >= 2;
     if (!score.mills.length) return false;
     switch (seal.kind) {
       case 'crimson': return score.mills.some((mill) => mill.color === 'red');
@@ -1058,7 +1066,6 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
       case 'jade': return score.mills.some((mill) => mill.color === 'green');
       // A Bridge, and an Exchange that lands against a standing mill, are linked in shape.
       case 'harmonic': return score.mills.some(linksStanding);
-      case 'royal': return score.mills.length >= 2;
       case 'ancient': return score.mills.some((mill) => mill.formation === 'restoration');
       case 'celestial': return score.achievements.some((award) => award.id === 'perfect-ring');
       case 'resonant': return recipients >= 2;

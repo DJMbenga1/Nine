@@ -46,6 +46,8 @@ async function check(browser) {
   const click = selector => page.locator(selector + ':visible').click();
   const act = name => click('[data-act="' + name + '"]');
   const press = key => page.keyboard.press(key);
+  // The game drops the second half of a double press in the Workshop.
+  const settle = () => page.waitForTimeout(450);
   const game = () => page.evaluate(() => window.__ninefold.game());
   assert.equal((await game()).degree, degree);
   let records = 0;
@@ -172,6 +174,7 @@ async function check(browser) {
       await act('leave');
       await page.waitForFunction(r => window.__ninefold.game().round !== r, before.round);
     } else if (kind === 'restock') {
+      await settle();
       await act('restock');
       await page.waitForFunction(n => window.__ninefold.game().shop.visit.restocks > n, before.shop.visit.restocks);
     } else {
@@ -187,6 +190,7 @@ async function check(browser) {
         const target = await page.locator('.notice-target b').boundingBox();
         assert.ok((await sign.boundingBox()).x > target.x + target.width, 'Omen overlaps the next target');
       }
+      await settle();
       await click('[data-act="buy-ware"]' + offer);
       if (recipients.has(steps[index])) {
         for (const id of recipients.get(steps[index])) await click('[data-act="nature-stone"][data-id="' + id + '"]');
@@ -195,8 +199,10 @@ async function check(browser) {
         await click('[data-act="service-stone"][data-id="' + b + '"]');
         if (color) await click('[data-act="service-color"][data-color="' + color + '"]');
         await act('confirm-service');
-      } else if (kind === 'cut') await click('[data-act="choose-stone"][data-id="' + b + '"]');
-      else if (kind === 'engrave') {
+      } else if (kind === 'cut') {
+        await settle();
+        await click('[data-act="choose-stone"][data-id="' + b + '"]');
+      } else if (kind === 'engrave') {
         await click('[data-act="engrave-pos"][data-pos="' + b + '"]');
         await act('confirm-engraving');
       }

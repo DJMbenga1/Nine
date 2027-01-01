@@ -19,6 +19,7 @@ import {
   settleMeasure,
   streamOf,
   suppressionFor,
+  surveyAgain,
   tierAt,
   vanishingSeals,
   type MeasureForce,
@@ -428,7 +429,7 @@ function inkOn(state: GameState, board: readonly (Stone | null)[]): { pos: numbe
     id: `ink-${mark.pos}`, type: 'ordinary', color: mark.color, baseValue: BASE_VALUE,
     spectral: true, reflection: true, ink: true,
   };
-  return spatialBlock(state, mark.pos, stone, false, board) || entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
+  return spatialBlock(state, mark.pos, stone, false, board, false) || entryBlock(entryContext(state, board), stone, mark.pos) ? null : { pos: mark.pos, stone };
 }
 
 /** An action as the scorer reads it, with the Scribe's ink on the board. Only the Measure's own actions are answered. */
@@ -599,15 +600,15 @@ function springBlocked(state: GameState, stone: Stone, pos: number) {
 type SpatialBlock = { kind: 'capstone' | 'undercroft'; text: string };
 
 /** Read the destination board, including the vacated origin and any swapped stone.
- * A standing mill is enough even if an Omen prevents it from paying. */
+ * A standing mill is enough even if an Omen prevents it from paying. Only a placement `turns` a ring of The Firmament. */
 function spatialBlock(state: GameState, to: number, stone: Stone, sliding: boolean,
-  board: readonly (Stone | null)[] = state.board): SpatialBlock | null {
+  board: readonly (Stone | null)[] = state.board, turns = !sliding): SpatialBlock | null {
   const measure = measureOf(state);
   if (!sliding && measure?.undercroft?.includes(to)) return { kind: 'undercroft', text: AFFLICTION_DEFS.undercroft.effect };
   if (!measure?.capstone?.includes(to)) return null;
   const landed = board.slice();
   landed[to] = stone;
-  const settled = sliding ? state : turnedFor(state, stone, to);
+  const settled = turns ? turnedFor(state, stone, to) : state;
   const lines = playGeometry(settled).millsAt[to];
   if (standing(settled, landed).some(id => lines.includes(id) && !state.completedMills.includes(id))) return null;
   return { kind: 'capstone', text: AFFLICTION_DEFS.capstone.effect };
@@ -1230,7 +1231,7 @@ function virtuePlan(state: GameState, pick: VirtuePick, pos: number) {
     const incoming = { ...stone, color: target.color };
     const vacated = state.board.slice();
     vacated[pos] = null;
-    if (springBlocked(state, incoming, pos) || spatialBlock(state, pos, incoming, false) ||
+    if (springBlocked(state, incoming, pos) || spatialBlock(state, pos, incoming, false, state.board, false) ||
         entryBlock(entryContext(state, vacated), arrival(state, incoming, pos), pos)) return;
     return plan(incoming);
   }
@@ -2278,7 +2279,8 @@ function bestow(state: GameState, gift: NatureGift, stones: Stone[]): GameState 
   const opened = remap(state, stone => stones.includes(stone) ? {
     ...stone, intrinsic: nature, rarity: rarityOf(nature), baseValue: limitInventory(stone.baseValue + GEODE.growth),
   } : stone);
-  return geodeGift({ ...opened, virtues: { ...state.virtues, geodes: (state.virtues?.geodes ?? 0) + 1 } }, nature);
+  const rewarded = geodeGift({ ...opened, virtues: { ...state.virtues, geodes: (state.virtues?.geodes ?? 0) + 1 } }, nature);
+  return interestOn(rewarded, rewarded.money - state.money);
 }
 
 function transformStones(state: GameState, nature: NatureGift['nature'], stones: Stone[]): GameState {
@@ -2614,6 +2616,10 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
     prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'sacrificial' ? { ...s, open: true } : s) };
   }
   if (!state.depths && state.due?.round === state.round) prepared = { ...prepared, bargain: state.due.kind };
+  // A Quiet Evening taken after the draw would leave a Resonant Seal no way to open.
+  if (prepared.seals.some(s => s.kind === 'resonant') && suppressionFor(prepared).resonance) {
+    prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'resonant' ? { ...s, open: true } : s) };
+  }
   // A second deal of the same Measure (Last Rites or a restart) owes no second lesson.
   if (state.phase === 'shop' && state.relics.includes('next-pupil') && !openingRules(prepared).relics) {
     const stones = allStones(state);
@@ -2643,6 +2649,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   const { capacity, hold } = handLimits(state.relics, rules);
   // A small bag can fit entirely in hand. There would be no legal discard.
   if (prepared.offering?.length && order.length <= hold) prepared = { ...prepared, offered: true };
+  if (prepared.offered || prepared.seals.some((seal) => seal.open)) prepared = surveyAgain(prepared, state.boardId);
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,
@@ -3450,7 +3457,7 @@ export function previewInvert(state: GameState): InversionPreview {
   const colors = moving.map((pos) => map[pos]).filter((to) => {
     const vacated = board.slice();
     vacated[to] = null;
-    return !!spatialBlock(state, to, board[to]!, false, board) || !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
+    return !!spatialBlock(state, to, board[to]!, false, board, false) || !!entryBlock(entryContext(state, vacated), board[to] as Stone, to);
   });
   if (colors.length) return refuse('color', colors);
   const query = offTheClock(scoreQuery(state, board, 'place', null, state.hand, null));
@@ -3998,7 +4005,6 @@ function commit(
   if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
   const learned = learn(next, score);
   next = learned.state;
-  if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   // Every line that scores is kept in the Attempt's record, whatever is owned or silenced, so The
   // Pilgrim bought later, or answering again after The Hollow, knows which lines have scored before.
   if (score.mills.length) {
@@ -4039,6 +4045,8 @@ function commit(
   }
   const geodes = crackGeodes(next, score);
   next = geodes.state;
+  // The Trinity of Gold pays at the end of the action, and its money counts with the rest.
+  if (relics.includes('compound-interest')) next = interestOn(next, limitInventory(next.money + trinityGold(state, score)) - state.money);
   if (clock) next = rewardSurvivor(state, next);
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
@@ -5606,6 +5614,9 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
       next = { ...state, relics, treasures, relicGrowth,
         plainWork: state.plainWork && !relics.includes('the-journeyman') ? { ...state.plainWork, journey: 0 } : state.plainWork,
         lineSums: relics.includes('unfinished-sum') ? state.lineSums : undefined,
+        lineColors: relics.includes('the-palimpsest') ? state.lineColors : undefined,
+        lampMills: relics.includes('the-ninth-lamp') ? state.lampMills : undefined,
+        interestRemainder: relics.includes('compound-interest') ? state.interestRemainder : undefined,
         startingRelic: state.startingRelic && relics.includes(state.startingRelic) ? state.startingRelic : undefined,
         living: relics.includes('the-living-board') ? state.living : undefined };
       if (relics.includes('ovids-metamorphoses')) next = ovidBonus(next);
@@ -5634,7 +5645,8 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
   if (next.due?.round === state.round+1 && next.challenge.upcoming) {
     next = {...next,challenge:{...next.challenge,upcoming:{...next.challenge.upcoming,bargain:next.due.kind}}};
   }
-  return { ...next, money: limitInventory(state.money + ('money' in reward ? reward.money : 0)), proposition: { ...p, accepted, polished } };
+  const money = limitInventory(state.money + ('money' in reward ? reward.money : 0));
+  return interestOn({ ...next, money, proposition: { ...p, accepted, polished } }, money - state.money);
 }
 
 export function descend(g: GameState): GameState {
@@ -5731,6 +5743,11 @@ export function mirrorBoard(g: GameState, board: readonly (Stone|null)[] = g.boa
   });
 }
 
+/** What The Trinity of Gold pays for this score: the first Spectrum of the Measure. */
+function trinityGold(state: GameState, score: ActionScore): number {
+  return hasTreasure(state,'altars') && !state.power?.gold && score.achievements.some(a => a.id === 'spectrum') ? 8 : 0;
+}
+
 function treasureEffects(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean) {
   if (!before.treasures?.length) return next;
   const active = activeTreasures(before);
@@ -5745,10 +5762,11 @@ function treasureEffects(before: GameState, next: GameState, score: ActionScore,
     const ids = new Set(score.mills.flatMap(m => m.parts.map(p => p.stoneId)));
     next = remap(next, s => ids.has(s.id) ? { ...s, baseValue:limitInventory(s.baseValue + 8) } : s);
   }
-  if (active.includes('altars') && !power.gold && score.achievements.some(a => a.id === 'spectrum')) {
+  const gold = trinityGold(before,score);
+  if (gold) {
     power.gold = true;
     actions += 2;
-    money = limitInventory(money + 8);
+    money = limitInventory(money + gold);
   }
   if (before.treasures.includes('serpent')) {
     const first = { ...power.first };
@@ -5937,7 +5955,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       for (const { count } of rewards.extra) paid.actions += count;
       paid = learn(paid,automatic).state;
       paid = settleDepartures(paid,automatic);
-      Object.assign(g,treasureEffects(g,paid,automatic,false,false));
+      paid = treasureEffects(g,paid,automatic,false,false);
+      Object.assign(g,interestOn(paid,paid.money - g.money));
     }
     stay(1);
     g.memory = carryOffers(next, g, rings);
