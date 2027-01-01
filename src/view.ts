@@ -8600,7 +8600,7 @@ export function servicePickMarkup(model: Model): string {
       : id === 'replicate' ? 'The copy has the same color, base value, nature and inscriptions.'
       : def.effect;
     return `<div class="tray service-tray" ${dialog}>
-      ${header(`Choose a stone to ${verb}`, reserved ? note + ' Your Growth stone is set aside for the Double Mill.' : note)}
+      ${header(`Choose a stone to ${verb}`, reserved ? note + ' Your inscribed stone is set aside for the Double Mill.' : note)}
       ${serviceStones(model.stones.filter(s => s.id !== reserved), 'service-stone')}
       <div class="tray-actions">${cancel}</div>
     </div>`;

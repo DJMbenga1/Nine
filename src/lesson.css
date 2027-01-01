@@ -193,6 +193,23 @@
   .lesson-wares strong { display: block; color: var(--red); font: 1.08em var(--display); }
 
   .lesson-workshop .gift-back:disabled { opacity: .5; cursor: default; }
+  .sample-marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5em; }
+  .sample-marks label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+    padding: .4em;
+    border: 1px solid;
+    cursor: pointer;
+  }
+  .sample-marks input { margin: 0; accent-color: var(--red); }
+  .sample-marks svg { width: 2.5em; height: auto; }
+  @media (max-width: 540px) { .sample-marks span { flex-basis: 100%; } }
+  .sample-marks strong { display: block; font: 1.15em var(--display); }
+  .sample-marks span { font-size: .9em; line-height: 1.1; }
+  .sample-marks label:has(:focus-visible) { outline: 2px dashed var(--red); outline-offset: 2px; }
   .sample-stones {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -211,7 +228,7 @@
   .sample-stone { display: grid; justify-items: center; align-content: start; gap: .12em; }
   .sample-stone svg { display: block; width: min(100%, 4.2em); height: auto; }
   .sample-stone span { font-size: .92em; line-height: 1.08; overflow-wrap: anywhere; }
-  .sample-stone[aria-pressed="true"] {
+  .sample-marks label:has(:checked), .sample-stone[aria-pressed="true"] {
     color: var(--red);
     border-color: currentColor;
     box-shadow: inset 0 0 0 2px var(--red);
@@ -242,8 +259,6 @@
   .sample-board button[aria-pressed="true"] { background: var(--red); border-color: var(--ink); color: var(--paper); }
   .sample-board button[aria-pressed="true"] svg { visibility: visible; }
   .lesson-workshop button[aria-pressed]:is(:hover, :focus-visible) { outline: 2px dashed var(--red); outline-offset: 2px; }
-  .lesson-workshop .sample-result { display: flex; align-items: center; justify-content: center; gap: .45em; }
-  .sample-result svg { flex: 0 0 2.6em; width: 2.6em; height: auto; }
   @media (max-width: 440px) {
     .sample-stones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .sample-stone svg { width: 3em; }

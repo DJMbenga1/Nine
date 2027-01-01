@@ -191,6 +191,27 @@ describe('The First Lesson', () => {
     expect(moveTargets(result.state, 1)).toContain(9);
   });
 
+  it.each([
+    ['ruby', 'gilded'], ['ruby', 'infusion'], ['golden', 'gilded'], ['golden', 'infusion'],
+  ] as const)('recaps %s and %s after resuming the lesson', (inscription, engraving) => {
+    const cut = inscribeLessonStone(firstShop(), 's05', inscription);
+    const shop = engraveLessonPoint(JSON.parse(JSON.stringify(cut)), 0, engraving);
+    expect(shop.engravings[0]).toEqual([engraving]);
+    let game = studyFormation(leaveShop(acceptGift(shop, 'twin-crown')));
+    expect(game.hand[0].type).toBe(inscription);
+    expect(lessonHint(game)?.text).toContain(inscription === 'ruby' ? 'Growth' : 'Gilded');
+    for (const pos of [0, 1, 3, 4]) {
+      game = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos).state;
+      if (!pos) expect(lessonHint(game)?.text).toContain(engraving === 'gilded' ? 'Coffer' : 'Infusion');
+    }
+    const result = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), 2);
+    const effects = lessonEffects(game, result, reckon(result));
+    expect(effects).toMatchObject({
+      ...(inscription === 'ruby' ? { growth: { point: 0, amount: 10 } } : { gilded: { point: 0, amount: 1 } }),
+      ...(engraving === 'gilded' ? { coffer: { point: 0, amount: 2 } } : { infusion: { point: 0, amount: 7 } }),
+    });
+  });
+
   it('lets Growth and Coffer score on different stones in the guided Double Mill', () => {
     const shop = firstShop();
     const blue = shop.bag.find(s => s.id === 's05')!;

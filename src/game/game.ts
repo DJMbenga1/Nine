@@ -618,7 +618,7 @@ export function placeBlock(state: GameState, handIndex: number, pos: number): En
   if (marked && !marked.includes(pos)) {
     const step = lessonStep(state);
     return { kind: 'lesson', text: step?.kind === 'place' && step.stone
-      ? 'Place your Growth stone on a ring first.' : 'Follow the lesson and place blue stones on the rings.' };
+      ? 'Place your inscribed stone on a ring first.' : 'Follow the lesson and place blue stones on the rings.' };
   }
   if (springBlocked(state, stone, pos)) return { kind: 'spring', text: 'The Spring · take another action before returning here.' };
   return spatialBlock(state, pos, stone, false) ?? entryBlock(entryContext(state), arrival(state, stone, pos), pos);

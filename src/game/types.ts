@@ -1244,6 +1244,8 @@ export interface Pool {
 export interface LessonEffects {
   growth?: { point: number; before: number; after: number; amount: number; other: { label: string; amount: number }[] };
   coffer?: { point: number; amount: number };
+  gilded?: { point: number; amount: number };
+  infusion?: { point: number; amount: number };
   relic?:
     | { id: 'twin-crown' | 'opening-move'; lines: { millId: number; before: number; factor: number; after: number }[] }
     | { id: 'master-mason'; stones: { point: number; amount: number; after: number }[] }
@@ -1272,7 +1274,13 @@ export interface GameState {
   lesson?: {
     gift?: RelicId;
     studied?: 'simple' | 'double';
-    workshop?: { stone: string; point?: number };
+    workshop?: {
+      stone: string;
+      point?: number;
+      // Older lessons always used Growth and Coffer.
+      inscription?: 'ruby' | 'golden';
+      engraving?: 'gilded' | 'infusion';
+    };
     workshopSeen?: boolean;
     effects?: LessonEffects;
   };

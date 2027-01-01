@@ -114,6 +114,8 @@ async function check(browser, gift) {
   assert.ok(await guide.isVisible());
   await guide.locator('.sample-stone').first().click();
   assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);
+  assert.ok(await confirm.isDisabled());
+  await guide.getByText('Growth', { exact: true }).click();
   await confirm.click();
   const board = guide.locator('.sample-board');
   await board.waitFor();
@@ -124,12 +126,14 @@ async function check(browser, gift) {
     const g = window.__ninefold.game();
     return g.bag.find(s => s.type === 'ruby').id;
   });
+  await guide.getByText('Coffer', { exact: true }).click();
+  assert.ok(await confirm.isDisabled());
   await board.locator('[value="2"]').click();
   await board.locator('[value="0"]').press('Enter');
   assert.equal(await board.locator('[aria-pressed="true"]').getAttribute('value'), '0');
   await confirm.click();
   await guide.getByText('Browse the Workshop').waitFor();
-  assert.deepEqual(await guide.locator('strong').allTextContents(), ['Inscription', 'Engraving', 'Relic']);
+  assert.deepEqual(await guide.locator('strong').allTextContents(), ['Growth · Inscription', 'Coffer · Engraving', 'Relic']);
   assert.match(await guide.innerText(), /top left/);
   await checkSheet();
   assert.equal(await purse(), coins);
