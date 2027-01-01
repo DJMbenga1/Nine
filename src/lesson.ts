@@ -7,6 +7,7 @@ import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from
 import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { natureName } from './game/intrinsic';
 import { lessonStep } from './game/lessonSteps';
+import { justOpened } from './doubleTap';
 import { fullPoints } from './game/points';
 import type { ActionResult, ActionScore, GameState, LessonEffects, RelicId } from './game/types';
 import type { Beat, Growth } from './reckoning';
@@ -127,10 +128,16 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
   return { text: 'Fill the corner with blue. ' + effect, points, chooseBlue };
 }
 
-function showLessonDialog(dialog: HTMLDialogElement, done?: () => void) {
+function showLessonDialog(dialog: HTMLDialogElement, done?: () => void, answered = () => true) {
   dialog.onkeydown = e => e.stopPropagation();
   dialog.onkeyup = e => e.stopPropagation();
-  dialog.onclose = () => { dialog.remove(); done?.(); };
+  // Browsers close a dialog on repeated Escape even when its cancel event is refused.
+  // A sheet still waiting for its answer opens again as it was.
+  dialog.onclose = () => {
+    if (!answered()) return dialog.showModal();
+    dialog.remove();
+    done?.();
+  };
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -341,8 +348,15 @@ export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
       };
     }
   }
-  confirm.onclick = () => dialog.close();
-  showLessonDialog(dialog, () => apply(next));
+  // The last page needs no choice, so its key already answers under the finger that pressed Engrave point.
+  let answered = step === 'recap';
+  const fresh = justOpened();
+  confirm.onclick = e => {
+    if (step === 'recap' && fresh(e)) return;
+    answered = true;
+    dialog.close();
+  };
+  showLessonDialog(dialog, () => apply(next), () => answered);
 }
 
 export function giftDialog(game: GameState, choose: (id: RelicId) => void) {

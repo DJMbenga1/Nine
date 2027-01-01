@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showExamination } from '../src/bellView';
+import { justOpened } from '../src/doubleTap';
 import { forecastWords, slipPlace } from '../src/view';
 
 // The view and its sheets are drawn into a page, and the suite runs without one: what they do is read from the source.
@@ -59,7 +60,17 @@ describe('a finger on the table', () => {
   it('held on a point asks for its forecast, which goes with the tip', () => {
     expect(block('pressTimer = window.setTimeout(() => {')).toMatch(/matches\(POINTED\)\) hooks\.hover\(Number\(/);
     expect(block('const endHold = () => {')).toMatch(/hideTip\(\);\s*hooks\.hover\(null\);/);
-    expect(view.match(/if \(tipBy === 'touch'[^\n]*endHold\(\)/g)).toHaveLength(2);
+    // At a touch elsewhere, at Escape, and when the phone is turned.
+    expect(view.match(/if \(tipBy === 'touch'[^\n]*endHold\(\)/g)).toHaveLength(3);
+    expect(block("window.addEventListener('resize', () => {")).toMatch(/if \(tipBy === 'touch'\) endHold\(\);\s*else hideTip\(\);/);
+  });
+
+  it('hurries an action as it lifts, so a scroll that begins on the table leaves the scoring alone', () => {
+    const down = block("root.addEventListener('pointerdown', event => {");
+    expect(down).toMatch(/if \(event\.pointerType === 'touch'\) hurrying = [^\n]*\n\s*else hooks\.hurry\(\);/);
+    const up = block("root.addEventListener('pointerup', event => {");
+    expect(up).toMatch(/hurrying\?\.id === event\.pointerId && Math\.hypot\([^\n]* <= 10\) hooks\.hurry\(\);/);
+    expect(view.match(/hooks\.hurry\(\)/g)).toHaveLength(2);
   });
 
   it('sees the engraved forecast reach inward from the side of the board', () => {
@@ -212,5 +223,33 @@ describe('the examination table, under two fingers', () => {
     const before = parseFloat(paper('figure').style.left);
     cloth.tell('pointermove', at(240));
     expect(parseFloat(paper('figure').style.left)).toBeCloseTo(before + 10);
+  });
+});
+
+describe('a double tap on a key that opens a page', () => {
+  const tap = (timeStamp: number, detail = 1) => ({ timeStamp, detail }) as MouseEvent;
+
+  it('is told from a choice made on that page', () => {
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const fresh = justOpened();
+    vi.restoreAllMocks();
+    // The second tap can come before a slow phone has drawn the page, and counts as a first one on the new key.
+    expect([980, 1090, 1170, 1450].map((at) => fresh(tap(at)))).toEqual([true, true, true, true]);
+    expect(fresh(tap(1150, 2))).toBe(true);
+    expect(fresh(tap(1600))).toBe(false);
+    // A click from the keyboard or a controller.
+    expect(fresh(tap(1050, 0))).toBe(false);
+  });
+
+  it('never ends the Attempt', () => {
+    expect(view).toMatch(/act === 'menu-leave-confirm'\) \{\s*if \(!pauseFresh\(event\)\) hooks\.abandon\(\);/);
+    expect(view.match(/hooks\.abandon\(\)/g)).toHaveLength(1);
+    expect(block('function updatePause(next: Model) {')).toMatch(/if \(samePage\)[^\n]*\n\s*else pauseFresh = justOpened\(\);/);
+  });
+
+  it('never concedes a Deeper Measure, which ends the Attempt too', () => {
+    const deeper = read('deeper.ts');
+    expect(deeper).toContain("if (!action || action==='confirm' && asked(e)) return;");
+    expect(deeper).toMatch(/if \(action==='quit'\) \{\s*asked=justOpened\(\);/);
   });
 });

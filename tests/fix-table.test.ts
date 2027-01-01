@@ -229,3 +229,57 @@ describe('what lies over what', () => {
     expect(bay.body).toBe('grid-template-columns: 1fr;');
   });
 });
+
+describe('two points engraved with The Reversal', () => {
+  it('moves the choice to the second key pressed, instead of closing it', () => {
+    const main = source('main.ts');
+    const keys = main.slice(main.indexOf('function relicKey('));
+    // The case of the other point puts the old choice away first, so the toggle has to look at what is open now.
+    expect(keys).toMatch(/if \(mode\?\.kind === 'reverse' && mode\.from !== Number\(a\)\) session\.relicMode = null;\s*return toggle\(/);
+    expect(keys.slice(0, keys.indexOf('};'))).toContain('session.relicMode = session.relicMode?.kind === next.kind ? null : next;');
+  });
+});
+
+describe('a Crescendo held while the Attempt was left', () => {
+  it('says so again on the page built when the Attempt is continued', () => {
+    const bridge = view.slice(view.indexOf('function updateBridge(next: Model) {'), view.indexOf('function updateTier(next: Model) {'));
+    expect(bridge).toMatch(/if \(next\.chainHeld\) bridge\.querySelector\('#held'\)!\.textContent = ENGRAVED \? 'Score next to continue' : heldLine\(next\.chain\);/);
+  });
+});
+
+describe('a sheet over the table on a phone', () => {
+  it('keeps a finger dragged beside it, or past its end, from scrolling the table behind', () => {
+    for (const selector of ['.overlay', '.reckon-sheet', '::backdrop']) {
+      const [rule] = style.filter((one) => one.selector === selector && !one.media);
+      expect(rule.body, selector).toMatch(/overflow(-y)?: (auto|hidden);/);
+      expect(rule.body, selector).toContain('overscroll-behavior: contain;');
+    }
+  });
+
+  it('breaks the words of the lesson\'s key in the Ledger, whose column can be narrower than they are', () => {
+    expect(source('lesson.css')).toContain('#app .gatefold .lesson-goal .key { white-space: normal; }');
+  });
+});
+
+describe('a double click on a key that opens a page', () => {
+  it('marks no word of what it opens', () => {
+    const [keys] = style.filter((one) => one.body.endsWith(' user-select: none;') && one.selector.startsWith('button,'));
+    expect(keys.selector.split(', ')).toEqual(expect.arrayContaining(['.table', '.den', '.overlay', '.cabinet', '.settings']));
+    expect(keys.body).toContain('-webkit-user-select: none;');
+    // The Codex can be copied from, so there only the second press of the pair is refused.
+    expect(view).toMatch(/event\.detail > 1 && event\.target !== pressed && [^\n]*\) event\.preventDefault\(\);\s*else pressed = event\.target;/);
+  });
+});
+
+describe('the Tab key under the open record', () => {
+  it('passes over the relics it covers, until it is folded or put away', () => {
+    const pass = view.slice(view.indexOf('function passCovered() {'), view.indexOf('function showRecord() {'));
+    expect(pass).toContain("'#measure-record:not([hidden], .folded) .kept-sheet'");
+    expect(pass).toMatch(/medal\.inert = !!sheet && /);
+    // Before the record put away returns early, or a relic would stay out of reach in the next Measure.
+    const update = view.slice(view.indexOf('function updateRecord(next: Model) {'), view.indexOf('function passCovered() {'));
+    expect(update).toMatch(/passCovered\(\);\s*if \(!record\) return;/);
+    const resize = view.slice(view.indexOf("window.addEventListener('resize', () => {"));
+    expect(resize.slice(0, resize.indexOf('\n  });'))).toContain('passCovered();');
+  });
+});

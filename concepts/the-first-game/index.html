@@ -817,6 +817,8 @@ const locationOnBoard=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(board
 board.addEventListener('pointerdown',e=>{
  if(e.button||!e.isPrimary||s.turn||end||point(e)==null)return;
  e.preventDefault();
+ // That keeps the focus where it was, and the list of opponents would go on taking every key.
+ $('#level').blur();
  const i=Number(point(e));
  press={i,id:e.pointerId,pt:locationOnBoard(e),canDrag:!pending&&!s.hand[0]&&M.at(s,i)===0&&M.destinations(s,i)};
  board.setPointerCapture(e.pointerId);

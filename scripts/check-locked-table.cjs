@@ -48,6 +48,10 @@ const { begin, debug, grant } = require('./press/screens.cjs');
     });
     assert.deepEqual(await wager(), ['shop', undefined, 'playing']);
     await page.locator('[data-deep="quit"]').click();
+    // The second tap of a double tap is no answer.
+    await page.locator('[data-deep="confirm"]').click();
+    assert.deepEqual(await wager(), ['shop', undefined, 'playing']);
+    await page.waitForTimeout(600);
     await page.locator('[data-deep="confirm"]').click();
     await table.waitFor({ state: 'detached' });
     assert.deepEqual(await wager(), ['defeat', 'lost', undefined]);

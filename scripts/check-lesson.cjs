@@ -116,6 +116,15 @@ async function check(browser, gift) {
   assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);
   assert.ok(await confirm.isDisabled());
   await guide.getByText('Growth', { exact: true }).click();
+  // Browsers close a dialog on repeated Escape. Only the key may make the cut.
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(60);
+  }
+  assert.ok(await guide.isVisible());
+  assert.ok(await confirm.isEnabled());
+  assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);
+  assert.equal(await page.evaluate(() => window.__ninefold.game().lesson.workshop), undefined);
   await confirm.click();
   const board = guide.locator('.sample-board');
   await board.waitFor();
@@ -131,8 +140,10 @@ async function check(browser, gift) {
   await board.locator('[value="2"]').click();
   await board.locator('[value="0"]').press('Enter');
   assert.equal(await board.locator('[aria-pressed="true"]').getAttribute('value'), '0');
-  await confirm.click();
+  // The second click of a double click lands on the next page's key, and must not close it unread.
+  await confirm.dblclick();
   await guide.getByText('Browse the Workshop').waitFor();
+  await page.waitForTimeout(600);
   assert.deepEqual(await guide.locator('strong').allTextContents(), ['Growth · Inscription', 'Coffer · Engraving', 'Relic']);
   assert.match(await guide.innerText(), /top left/);
   await checkSheet();

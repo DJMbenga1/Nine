@@ -43,6 +43,7 @@ class El extends EventTarget {
   get previousElementSibling() { return this.querySelector('<'); }
   get children(): El[] { return Array.from({ length: 24 }, (_, i) => this.querySelector(`> ${i}`)!); }
   focus() { /* Nothing here looks. */ }
+  blur() { /* Nothing here looks. */ }
   showModal() { this.open = true; }
   close() { if (this.open) { this.open = false; this.dispatchEvent(new Event('close')); } }
   remove() { /* Nothing here looks. */ }
@@ -106,6 +107,7 @@ function sitDown(room: Partial<FirstGameHost> = {}) {
       page.dispatchEvent(event);
     },
     touch: (i: number) => site(i, new Event('click'), part('#board')),
+    hold: (i: number) => site(i, Object.assign(new Event('pointerdown', { cancelable: true }), { isPrimary: true, pointerId: 1, button: 0 }), part('#board')),
     key: (i: number, name: string) => site(i, Object.assign(new Event('keydown', { cancelable: true }), { key: name }), page),
   };
 }
@@ -164,6 +166,16 @@ describe('the First Game, at the table', () => {
     expect(leave).not.toHaveBeenCalled();
     listKey('Escape');
     expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the keys back from the list of opponents at a press on the board', () => {
+    const { part, hold } = sitDown();
+    const blur = part('#level').blur = vi.fn();
+    Object.assign(part('#board'), { getScreenCTM: () => ({ inverse: () => null }), setPointerCapture() { /* Nothing moves. */ } });
+    vi.stubGlobal('DOMPoint', class { matrixTransform() { return { x: 0, y: 0 }; } });
+    // The press plays a stone and keeps the focus where it is, so the list has to let go of it.
+    expect(hold(0).defaultPrevented).toBe(true);
+    expect(blur).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the focus on a stone that slides, which is brought to the front as it does', () => {

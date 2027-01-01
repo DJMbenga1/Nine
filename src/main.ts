@@ -4383,7 +4383,7 @@ function relicLinesOf(game: GameState | null, foreseen: Model['preview'], awards
 function relicKey(game: GameState, relic: TraySource, arg: string) {
   const mode = session.relicMode;
   const toggle = (next: RelicMode) => {
-    session.relicMode = mode?.kind === next.kind ? null : next;
+    session.relicMode = session.relicMode?.kind === next.kind ? null : next;
     session.selectedPos = null;
     if (next.kind !== 'lodestone' && next.kind !== 'altar') session.selectedHand = null;
     sound.page();

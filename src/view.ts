@@ -88,6 +88,7 @@ import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
 import { showCredits } from './creditsView';
 import { desktop } from './desktop';
+import { justOpened } from './doubleTap';
 import { updateGame, updateSettings, watchUpdates } from './updates';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
@@ -158,7 +159,7 @@ import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, ShopServiceOffer, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf, type Level } from './intensity';
-import { gradeOf, MILESTONES, type Grade } from './crescendo';
+import { gradeOf, heldLine, MILESTONES, type Grade } from './crescendo';
 import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
 
 /**
@@ -873,6 +874,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let overlayKey = '';
   let recordKey = '';
   let pauseKey = '';
+  /** Tells the second tap of the double tap that opened the Escape menu's page in view. */
+  let pauseFresh = (_: MouseEvent) => false;
   let socketStamp = '';
   let plateStamp = '';
   let layerStamp = '';
@@ -953,6 +956,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   document.addEventListener('click', (event) => {
     if ((event.target as Element).closest('dialog')) uncovered = event.timeStamp;
   }, true);
+  // Where words can be selected, the second press of a double click must not mark one on the page the first one opened.
+  let pressed: EventTarget | null = null;
+  root.addEventListener('mousedown', (event) => {
+    if (event.detail > 1 && event.target !== pressed && !(event.target as Element).closest('button, input')) event.preventDefault();
+    else pressed = event.target;
+  });
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
@@ -1083,7 +1092,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
     else if (act === 'menu-leave') hooks.menu('leave');
-    else if (act === 'menu-leave-confirm') hooks.abandon();
+    else if (act === 'menu-leave-confirm') {
+      if (!pauseFresh(event)) hooks.abandon();
+    }
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
@@ -1325,12 +1336,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const POINTED = '.seat, .piece.swap-target, .piece.swap-refused';
   const pressTold = swallowToldPress(root);
   // A hurry consumes just its own release. A new press can select a stone immediately.
+  let hurrying: { id: number; x: number; y: number } | null = null;
   root.addEventListener('pointerdown', event => {
+    hurrying = null;
     if (!event.isPrimary || event.button !== 0 || !model?.animating || model.menu ||
         !(event.target as Element)?.closest('.table')) return;
     event.stopImmediatePropagation();
     pressTold();
-    hooks.hurry();
+    // A finger may be about to scroll the page, so it hurries as it lifts from where it came down.
+    if (event.pointerType === 'touch') hurrying = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    else hooks.hurry();
+  }, true);
+  root.addEventListener('pointerup', event => {
+    if (hurrying?.id === event.pointerId && Math.hypot(event.clientX - hurrying.x, event.clientY - hurrying.y) <= 10) hooks.hurry();
+    hurrying = null;
   }, true);
   // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
@@ -2320,6 +2339,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const stage = root.querySelector('.stage');
     stage?.classList.toggle('record-open', !!record && !record.folded);
     stage?.classList.toggle('record-folded', !!record?.folded);
+    passCovered();
     if (!record) return;
     tip.hidden = true;
     // The key that keeps the place: on to the Workshop when it first appears, back to the fold or the slip after.
@@ -2329,6 +2349,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!button) return;
       button.focus({ preventScroll: true });
       showRecord();
+    });
+  }
+
+  /** The Tab key passes over the relics that lie under the open record, all but an edge, where no one would see the focus. */
+  function passCovered() {
+    const sheet = root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet')?.getBoundingClientRect();
+    root.querySelectorAll<HTMLElement>('#relics .medal').forEach((medal) => {
+      const { left, right, top, bottom } = medal.getBoundingClientRect();
+      medal.inert = !!sheet && left > sheet.left - 9 && right < sheet.right + 9 && top > sheet.top - 9 && bottom < sheet.bottom + 9;
     });
   }
 
@@ -3436,6 +3465,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(bridge, !live);
     if (!live) return;
     bridge.classList.toggle('held', next.chainHeld);
+    // A continued Attempt comes here with its chain already held, and no action to say so.
+    if (next.chainHeld) bridge.querySelector('#held')!.textContent = ENGRAVED ? 'Score next to continue' : heldLine(next.chain);
     bridge.dataset.grade = String(gradeOf(next.chain));
     const count = bridge.querySelector('#chain') as HTMLElement;
     if (count.textContent !== String(next.chain)) count.textContent = String(next.chain);
@@ -3617,7 +3648,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   window.addEventListener('resize', () => {
     noticeWindow();
     // A tip stands at the coordinates of the window it was shown in, and a tray can reflow into new columns.
-    if (!tip.hidden && (otherThan(tipWindow) || (tipBy !== 'touch' && innerHeight !== tipWindow.height) || root.querySelector('.inscription-tray'))) hideTip();
+    if (!tip.hidden && (otherThan(tipWindow) || (tipBy !== 'touch' && innerHeight !== tipWindow.height) || root.querySelector('.inscription-tray'))) {
+      if (tipBy === 'touch') endHold();
+      else hideTip();
+    }
     if (otherThan(lastWindow)) {
       lastWindow = { width: innerWidth, height: innerHeight };
       showRecord();
@@ -3626,6 +3660,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (model?.forecast) updateGhost(model);
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
+    passCovered();
     const tray = root.querySelector('#relic-tray') as HTMLElement | null;
     if (tray) fitTray(tray);
   });
@@ -4412,6 +4447,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.hidden = false;
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
+    else pauseFresh = justOpened();
     const pressed = samePage ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next)) : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }

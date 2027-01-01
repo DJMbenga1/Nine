@@ -45,6 +45,8 @@
   }
   #app .gatefold .lesson-goal .entry-name,
   #app .gatefold .lesson-goal .rule strong { color: var(--rubric, var(--oxblood)); }
+  /* On a narrow phone the painted page's column is no wider than half these words. */
+  #app .gatefold .lesson-goal .key { white-space: normal; }
   #hand .card.lesson-choice .name {
     background: #213e61;
     color: #fff2d6;
