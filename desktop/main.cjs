@@ -154,12 +154,20 @@ async function openGame() {
     if (!await win.webContents.executeJavaScript(
       "!!document.querySelector('[data-act=continue-attempt]')"
     )) throw Error('Painted edition or shared save failed');
+    await win.webContents.executeJavaScript(`(async () => {
+      for (let i = 0; document.querySelector('#app').inert && i < 100; i++) {
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await new Promise(done => setTimeout(done, 100));
+      }
+      const save = ninefoldStorage.getItem('ninefold-attempt-standard');
+      document.querySelector('[data-act=new-run]').click();
+      if (!document.querySelector('[data-act=first-lesson]') || !document.querySelector('[data-act=begin-studies]'))
+        throw Error('New Attempt did not offer the saved lesson again');
+      if (save !== ninefoldStorage.getItem('ninefold-attempt-standard')) throw Error('New Attempt changed the lesson save');
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    })()`);
     if (process.env.NINEFOLD_UPDATE_SITE) {
       const before = await win.webContents.executeJavaScript(`(async () => {
-        for (let i = 0; document.querySelector('#app').inert && i < 100; i++) {
-          dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-          await new Promise(done => setTimeout(done, 100));
-        }
         document.querySelector('[data-act=settings]').click();
         const build = document.querySelector('meta[name=ninefold-build]').content;
         const panel = () => document.querySelector('.game-updates');

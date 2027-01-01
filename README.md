@@ -8,7 +8,7 @@ A solitaire of mills. Ninefold is an ancient practice of arranging stones on a b
 
 ## The First Lesson
 
-On the opening page, choose **The First Lesson** for a guided Attempt or **Skip lesson** to prepare your own board. To play the lesson again, open the Codex and choose **First lesson** under Contents. Starting another Attempt replaces the current save after confirmation.
+On the opening page, choose **The First Lesson** for a guided Attempt or **Skip lesson** to prepare your own board. If you leave the lesson early, **New Attempt** offers it again. **Continue Attempt** resumes your saved progress. To replay a completed lesson, open the Codex and choose **First lesson** under Contents. Starting another Attempt replaces the current save after confirmation.
 
 The lesson uses the Classic board and Astrolabe. Open the **Ledger** to see your goal in Measures I and II. Follow the rings to make a blue **Simple Mill**, then slide its middle stone inward and back for a **Restoration**. In the first Workshop, choose **Growth** or **Gilded** to inscribe on a blue stone, then **Coffer** or **Infusion** to engrave on a point of your next Double Mill. Both are free. The lesson explains how your inscription travels with the stone and how your engraving affects any stone scoring on that point. You can still shop with your coins and choose one free relic when you leave.
 
@@ -46,6 +46,7 @@ Other commands:
 ```bash
 npm test          # board geometry, scoring, Measures, seeded Attempts, the Shopkeeper's lines, decor, Omens and Afflictions, the balance presets, the lab's practitioners
 node scripts/check-placements.cjs   # check placement cues in Chromium with Playwright and the dev server running
+node scripts/check-lesson-restart.cjs # check save, restart, abandon and skip in both editions
 node scripts/check-lesson.cjs       # play the First Lesson through the Workshop at phone, tablet and desktop sizes
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)

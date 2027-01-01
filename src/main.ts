@@ -583,7 +583,6 @@ const view = createView(app, {
   firstLesson() {
     if (!replaceAttempt('Replace your saved Attempt with The First Lesson?')) return;
     endAttempt();
-    writeFlag('ninefold-opened', true);
     session.choice = { board: 'classic', instrument: 'astrolabe' };
     session.pendingSeed = undefined;
     startRun(firstLesson());
@@ -597,7 +596,7 @@ const view = createView(app, {
   settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
   beginStudies() {
     writeFlag('ninefold-opened', true);
-    session.screen = 'select';
+    prepareAttempt();
     paint();
     window.scrollTo(0, 0);
   },
@@ -666,8 +665,11 @@ const view = createView(app, {
   },
   menu: setMenu,
   abandon() {
-    if (slot.abandon()) toStudy();
-    else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
+    const abandonedLesson = session.game?.lesson && !slot.changed();
+    if (slot.abandon()) {
+      if (abandonedLesson) writeFlag('ninefold-opened', false);
+      toStudy();
+    } else window.alert('Could not remove the saved Attempt. Check your browser storage and try again.');
   },
   toggleMute,
   togglePace() {
@@ -1830,12 +1832,20 @@ function newRun(seed?: number) {
   retryProfile();
   catchUp();
   session.choice = { board: 'classic', instrument: 'astrolabe' };
-  session.screen = readFlag('ninefold-opened') ? 'select' : 'intro';
-  // An Attempt left early shows what it opened before the next choice.
-  finale = session.screen === 'select' ? ladderFinale([...ladder.unseen], roomsIn(ladder.unseen)) : undefined;
-  if (finale) showRewards();
-  if (session.screen === 'intro') sound.page();
+  // Look without claiming the slot. Only a confirmed start may replace the save.
+  // The log remembers the lesson even after the guided Measures have ended.
+  if (!readFlag('ninefold-opened') || loadAttempt()?.game.lesson) {
+    session.screen = 'intro';
+    sound.page();
+  } else prepareAttempt();
   paint();
+}
+
+function prepareAttempt() {
+  session.screen = 'select';
+  // An Attempt left early shows what it opened before the next choice.
+  finale = ladderFinale([...ladder.unseen], roomsIn(ladder.unseen));
+  if (finale) showRewards();
 }
 
 function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool' | 'invited'> = { pool: withHis(opened(ladder)?.pool), invited: tenthFinds().invited ?? undefined }) {
@@ -1848,6 +1858,7 @@ function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool'
   session.game = { ...dealt, pendingNatures: [] };
   playlog = createPlaylog();
   playlog.lesson = !!lesson;
+  if (lesson) writeFlag('ninefold-opened', true);
   playlog.attempt = `${Date.now().toString(36)}-${seed.toString(36)}`;
   playlogCopied = 'ready';
   session.remarked = new Set();
@@ -3803,6 +3814,7 @@ function paint() {
   if (session.game && session.game !== checkpoint) {
     if (trial || storeRun(session.game)) {
       checkpoint = session.game;
+      if (!trial && session.game.lesson && session.game.phase === 'defeat') writeFlag('ninefold-opened', false);
       warnedSave = false;
     } else if (!warnedSave && resumable(session.game)) {
       warnedSave = true;
