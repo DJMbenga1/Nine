@@ -929,7 +929,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
   let lastAct = '';
-  /** When a sheet last opened or closed, or the stand was last restocked: other keys lie under the pointer since. */
+  /** When a sheet last opened or closed, a dialog was last pressed or the stand last restocked: other keys lie under the pointer since. */
   let uncovered = -Infinity;
   let gazeTimer = 0;
   let gazeUntil = 0;
@@ -943,6 +943,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let stringFrame = 0;
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
+
+  // A dialog lies outside the root, and the press that closes it takes it off the page: it is read on the way down.
+  document.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('dialog')) uncovered = event.timeStamp;
+  }, true);
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;

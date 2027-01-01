@@ -99,6 +99,13 @@ describe('a double-click on a key that opens a tray', () => {
     for (const act of ['choose-stone', 'buy-ware', 'restock']) expect(guard).toBeLessThan(view.indexOf(`else if (act === '${act}')`));
   });
 
+  it('counts from a press in a dialog, which may be the one that closes it', () => {
+    const dialogs = view.indexOf("document.addEventListener('click', (event) => {");
+    expect(dialogs).toBeGreaterThan(0);
+    // Before the dialog's own key answers and takes it off the page.
+    expect(view.slice(dialogs)).toMatch(/^[^\n]+\n\s+if \(\(event\.target as Element\)\.closest\('dialog'\)\) uncovered = event\.timeStamp;\n\s+\}, true\);/);
+  });
+
   it('counts from a tray that opens, a tray that closes and a stand that is restocked', () => {
     const overlay = block(view, 'function updateOverlay(next: Model) {');
     expect(overlay).toMatch(/if \(overlay\.hidden\) \{\s+uncovered = performance\.now\(\);/);
