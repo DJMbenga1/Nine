@@ -470,7 +470,7 @@ function engravedBody(stone: StoneLike, r: Rand, near: boolean, rich: boolean) {
   const rail = inkPoly(inset(.905), true);
   const rule = inkLines(rail, 4.3, EG_PRINT) + inkLines(rail, 2.7, metal)
     + inkSolid(pen([...shape, shape[0], shape[1]], near ? 1 : 1.45, { profile: EVEN, straight: color === 'blue' || color === 'green', min: 0.6, r }), EG_PRINT);
-  return { shadow, bezel, enamel, rule };
+  return { shadow, bezel, enamel, rule, body };
 }
 
 /** The stone as it was drawn before the new look: every nature the same badge with its sign inlaid. */
@@ -1177,12 +1177,18 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
       <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
     </defs>
     <g class="stone-shadow">${body.shadow}</g>
+    <path class="contact-print" d="${body.body}" transform="translate(2.2 6)" fill="#241808" opacity=".86"/>
     <g transform="rotate(${tilt.toFixed(2)} 32 32)">
       ${marks.under}
       <g>${body.bezel}${body.enamel.replace(/§w(red|blue|green)/g, (_m, t: string) => `${clip}-${t}`)}</g>
       <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round"/>
       <g clip-path="url(#${clip})">${made.inside}
         <path class="facet-light" opacity="0" fill="#fff9df" d="M38 0h6L22 64h-3Z M48 0h1L27 64h-1Z"/>
+      </g>
+      <g clip-path="url(#${clip})">
+        <path d="M8 31Q19 12 46 11L45 4H5Z" fill="#fff2cb" opacity=".28"/>
+        <path d="M8 51Q42 52 54 24L60 56H8Z" fill="#180e0c" opacity=".36"/>
+        <path d="M14 27Q19 17 28 16M30 15L34 14" fill="none" stroke="#fff6d6" stroke-width="1.5"/>
       </g>
       ${body.rule}
       <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round"/>
@@ -1200,18 +1206,28 @@ function gemSvg(stone: StoneLike, className: string, near: boolean, engraved = f
       <clipPath id="${clip}"><path d="${inlay}"/></clipPath>
       <clipPath id="${shade}"><circle cx="${45 + jit(r)}" cy="${46 + jit(r)}" r="25"/></clipPath>
     </defs>
-    <path class="stone-shadow" d="${rim}" transform="translate(2 5)" fill="${INK.lacquer}" opacity="0.5"/>
+    <g class="stone-shadow" fill="#241409">
+      <path d="${rim}" transform="translate(5 9)" opacity=".21"/>
+      <path d="${rim}" transform="translate(3 7)" opacity=".45"/>
+    </g>
+    <path class="contact-print" d="${rim}" transform="translate(1 5)" fill="#170e0a" opacity=".88"/>
     <g transform="rotate(${tilt.toFixed(2)} 32 32)">
       ${marks.under}
-      <path d="${rim}" transform="translate(0 2.4)" fill="${INK.umber}" stroke="${INK.lacquer}" stroke-width="1"/>
+      <path d="${rim}" transform="translate(0 3.8)" fill="#613412" stroke="${INK.lacquer}" stroke-width="1"/>
       <path d="${rim}" fill="${bezel}" stroke="${INK.lacquer}" stroke-width="1"/>
       <path d="${rimGlint}" fill="none" stroke="${bezelLight}" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
       ${wear}
       ${marks.over}
       <path d="${notches}" fill="none" stroke="${INK.lacquer}" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>
+      <path d="${rim}" transform="translate(1.35 1.35) scale(.925)" stroke="#ffdf8d" stroke-width="1.65" fill="none"/>
       ${enamel}
       <g clip-path="url(#${clip})">
         ${made.inside}
+        <path d="M3 44Q25 22 58 22V2H3Z" fill="#fff0bc" opacity=".17"/>
+        <path d="M8 51Q46 54 55 12L60 59H8Z" fill="#180e15" opacity=".48"/>
+        <path d="${inlay}" fill="none" stroke="#1d1011" stroke-width="5" opacity=".32"/>
+        <path d="M14 29Q18 15 34 15L29 18Q20 19 14 29Z" fill="#fff9de" opacity=".84"/>
+        <path d="M34 49L44 45" stroke="#ffd57d" opacity=".65" stroke-width="1.5"/>
         <g clip-path="url(#${shade})"><path d="${shading}" fill="none" stroke="${INK.lacquer}" stroke-width="${near ? 0.55 : 0.8}" opacity="0.5"/></g>
         <path d="${glint}" fill="none" stroke="${INK.bone}" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
       </g>

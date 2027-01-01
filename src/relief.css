@@ -1,0 +1,71 @@
+/* Printed margins and candlelit wood share the same geometry. */
+#world .table:not([data-omen]) .mill:not(.glow,.preview) .edge {
+  display:block; stroke:#fff8db; stroke-width:.65; opacity:.96;
+}
+#world .table:not([data-omen]) .mill:not(.glow,.preview) .groove {stroke:#402919; stroke-width:.53}
+:root:not(.edition-engraved) #world .table:not([data-omen]) .seat:not(.closed,.legal) .seat-hole {fill:#291c14}
+#world .seat.legal:not(.scores,:hover,:focus-visible)::after {opacity:.34;border-width:1px}
+#world .seat.legal:is(:hover,:focus-visible)::after, #world .seat.scores::after {
+  border:2px solid #ad391c;outline:1px solid #ffedbf;outline-offset:1px;
+}
+#world .seat.legal:is(:hover,:focus-visible) .seat-art {scale:1.13}
+#world .seat.scores .seat-rim {fill:#ffd678}
+#world .table .stone-art .contact-print {pointer-events:none}
+#world :is(.lift,.spectral,.selected,.hot,.reflection,.preview-stone,.dormant) .contact-print {opacity:0}
+#world .table .piece.lift .stone-shadow {transform:translate(4px,11px);opacity:.56}
+#world .table .piece.hot .stone-shadow {transform:translate(3px,9px);opacity:.52}
+#world .table #hand .card.selected .stone-shadow {transform:translate(3px,8px);opacity:.5}
+#world .table .piece.hot {outline-color:#9c321f}
+#world .table .piece:not(.lift,.hot,.spectral):hover .stone-art {scale:1.045}
+#world .table #hand .card.selected .stone-art {translate:0 -5%}
+#world .table #hand .card:not(.selected):hover .stone-art {translate:0 -3%}
+#world .table .mill.glow .lamp {stroke-width:.52;stroke:#fff2ad}
+:root.edition-engraved #world .table:not([data-omen]) .seat-ring {stroke-width:.72}
+:root.edition-engraved #world .table:not([data-omen]) .seat-wall {opacity:.54}
+:root.edition-engraved #world .table:not([data-omen]) #hand .card.selected {background:#fff3d2;box-shadow:inset 0 0 0 2px #953522,inset 0 -4px #ae8759}
+:root.edition-engraved #world .mill-seal:is([data-level="1"],[data-level="2"]) {width:35%;font-size:35cqw}
+:root:not(.edition-engraved) #world .table:not([data-omen]) {
+  & .face {box-shadow:inset 0 0 0 2px #3a200f,inset 4px 6px 2px #51270f50,inset 0 0 32px #ae672c57,0 2px #ffe5a0}
+  & .seat-glint {stroke:#fff1bd;stroke-width:1.36}
+  & .seat-wall {opacity:.65}
+  & .crest {opacity:.87}
+  & .trough {background-color:#143e34;box-shadow:inset 4px 6px 7px #060d09bc,0 1px #b98749}
+  & #hand .card .name {color:#ffe8ae}
+  & #hand .card.selected {box-shadow:inset 0 0 0 2px #ffe5a0;background:#4e775445}
+  & .banner:not(.celebrating) {background:#372212;color:#fff1c6;text-shadow:none;border:2px solid #c4964a;clip-path:none;box-shadow:2px 3px 0 #27170855}
+  & .banner:not(.celebrating)::before {display:none}
+  & .banner-note {color:#ffdb88}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=still]) #world .table {
+    & .stone-art, & .seat-art {transition:translate 85ms ease-out,scale 80ms ease-out}
+    & .stone-shadow, & .contact-print {transition:transform 90ms ease-out,opacity 85ms}
+    & .piece.pop:not(.hot,.lift) {animation:stone-land 108ms ease-in both}
+    & .piece.pop .contact-print {animation:stone-contact 108ms ease-in}
+    & .mill.glow .lamp {animation:trace-cut 330ms ease-out both}
+  }
+}
+@keyframes stone-land {
+  from {transform:translate(-50%,-63%) scale(1.05)}
+  83% {transform:translate(-50%,-49%) scale(.99)}
+  to {transform:translate(-50%,-50%)}
+}
+@keyframes stone-contact {from{opacity:0}to{opacity:.88}}
+@keyframes trace-cut {from{stroke-dasharray:0 150}to{stroke-dasharray:105 150}}
+:root.edition-engraved #world .table:not([data-omen]) .seat-hole {fill:var(--print)}
+:root.edition-engraved #world .table:not([data-omen]) .mill:not(.glow,.preview) .groove {stroke:var(--print)}
+:root:not(.edition-engraved) #world .table:not([data-omen]) {
+  & .frame {box-shadow:inset 0 0 0 2px #512e10,inset 3px 3px 0 1px #f6d480,inset -4px -4px 0 #58371b,inset 0 0 0 6px #a37838,0 3px #7f4720,2px 8px #28160c,7px 15px 15px #100703bc}
+  & .instrument {box-shadow:inset 0 0 0 2px #1e110b,inset 4px 4px 1px #dbac6561,inset -6px -7px 2px #190f0a91,7px 12px 14px #130c07a6}
+  & .well {box-shadow:inset 2px 3px 6px #150d089c,0 1px #b08750}
+  & .face {background-color:#e6cca0}
+  & .card .name {text-shadow:0 1px 1px #080502}
+}
+#world .table .seat.legal:is(:hover,:focus-visible) .seat-rim {fill:#ffe8a6}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=still]) #world .table .piece.hot::before {
+    content:"";position:absolute;inset:0;border:3px double #b7802c;border-radius:50%;pointer-events:none;
+    animation:stone-strike 350ms ease-out both
+  }
+}
+@keyframes stone-strike {from{scale:.85;opacity:1}to{scale:1.45;opacity:0}}

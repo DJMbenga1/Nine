@@ -1,3 +1,4 @@
+import './relief.css';
 import { tableCommand, tableControls } from './tableKeys';
 import './controls.css';
 import { storage } from './storage';

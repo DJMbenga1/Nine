@@ -120,12 +120,15 @@
     }
     #world .instrument .flank .fitting-card b { font-size: 12px; }
     #world .instrument .flank .fitting-status { font-size: 15px; }
-    /* The board takes the window's whole height: an Omen's sign keeps to one line on its frame, and the folded record lies on its foot. */
+    /* The board can take the window's whole height, so an Omen's sign keeps to one line on its frame. */
     #world .table[data-omen] .board-omen:not([hidden]) { display: block; translate: -50% -3px; padding: 2px 9px; }
     #world .table[data-omen] .board-omen span { display: none; }
     /* The darkness gathers at the window's edges, where the controls are here. */
     #world .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
-    #world .measure-record.folded .kept-slip { transform: none; }
+    /* The folded record lies on the board's foot, where there is nothing under the board for it to hang over. */
+    @media (max-height: 650.98px) {
+      #world .measure-record.folded .kept-slip { transform: none; }
+    }
     #world .instrument .bridge { transform: none; translate: -50% 0; scale: .84; transform-origin: 50% 100%; }
     :root.edition-engraved #world .instrument .bridge { bottom: -24px; }
     #world .instrument .flank.right {

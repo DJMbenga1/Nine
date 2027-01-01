@@ -81,7 +81,7 @@ describe('the Workshop', () => {
 
 describe('the table', () => {
   it('keeps the folded record on the board of a phone on its side, and in the window under a tall board', () => {
-    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', '@container beside')).toBe('none');
+    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', 'max-height: 650.98px')).toBe('none');
     expect(value('style.css', '.kept-slip', 'transform')).toBe('translateY(min(50%, 17px))');
   });
 

@@ -146,7 +146,7 @@ export function egHeart(geometry: BoardGeometry, room: { radius: number; occupie
 export function egSeat(pos: number): string {
   const r = seeded('eg-seat', pos);
   const wall = lines(fill(inEllipse(0, 0, 4.1, 4.1), [-4, -4, 8, 8], 45, 0.7, { r, keep: (x, y) => x + y > 2.4 }), 0.3, MARK, ' class="seat-wall"');
-  return plate(12, 12, `<circle class="seat-rim" cx="0" cy="0" r="5.4"/><circle class="seat-hole" cx="0" cy="0" r="4.2"/>${wall}<circle class="seat-ring" cx="0" cy="0" r="4.6"/><path class="seat-glint" d="M-4.4 1.6A4.7 4.7 0 0 0 1.6 4.4"/>`, { className: 'seat-art', attrs: 'overflow="visible"' }).replace('viewBox="0 0 12 12"', 'viewBox="-6 -6 12 12"');
+  return plate(12, 12, `<circle class="seat-rim" cx="0" cy="0" r="5.4"/><circle class="seat-hole" cx="0" cy="0" r="4.2"/>${wall}<path d="M-3.4 1.4Q.4 3.9 3.8 -.6A3.9 3.9 0 0 1 -3.4 1.4" fill="#e7c388"/><circle class="seat-ring" cx="0" cy="0" r="4.6"/><path class="seat-glint" d="M-4.4 1.6A4.7 4.7 0 0 0 1.6 4.4"/>`, { className: 'seat-art', attrs: 'overflow="visible"' }).replace('viewBox="0 0 12 12"', 'viewBox="-6 -6 12 12"');
 }
 
 /** An action, as a bead on a counting tray: ochre, cut in lines toward its shadowed side, a lit spot left bare. Same box as the painted peg (0 0 16 16). */
