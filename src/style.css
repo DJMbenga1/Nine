@@ -1370,9 +1370,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   place-items: center;
   padding: 24px;
   overflow: auto;
+  overscroll-behavior: contain;
   background: rgba(23, 18, 13, 0.82);
 }
 .overlay[hidden] { display: none; }
+/* A finger dragged beside a dialog does not scroll the table under it either. Only a box that clips can keep a scroll to itself. */
+::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* A sheet takes the focus itself as it opens (view.ts, updateOverlay); its keys show the ring, not the page. */
 .overlay > [tabindex="-1"]:focus { outline: none; }
 /* The menu raised with Escape: over every sheet and tray, and over the veil between storeys. */
@@ -3582,6 +3585,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   width: min(660px, 100%);
   max-height: calc(100vh - 48px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 22px 36px 28px;
   transform: rotate(-0.3deg);
 }

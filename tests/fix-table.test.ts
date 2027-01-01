@@ -246,3 +246,17 @@ describe('a Crescendo held while the Attempt was left', () => {
     expect(bridge).toMatch(/if \(next\.chainHeld\) bridge\.querySelector\('#held'\)!\.textContent = ENGRAVED \? 'Score next to continue' : heldLine\(next\.chain\);/);
   });
 });
+
+describe('a sheet over the table on a phone', () => {
+  it('keeps a finger dragged beside it, or past its end, from scrolling the table behind', () => {
+    for (const selector of ['.overlay', '.reckon-sheet', '::backdrop']) {
+      const [rule] = style.filter((one) => one.selector === selector && !one.media);
+      expect(rule.body, selector).toMatch(/overflow(-y)?: (auto|hidden);/);
+      expect(rule.body, selector).toContain('overscroll-behavior: contain;');
+    }
+  });
+
+  it('breaks the words of the lesson\'s key in the Ledger, whose column can be narrower than they are', () => {
+    expect(source('lesson.css')).toContain('#app .gatefold .lesson-goal .key { white-space: normal; }');
+  });
+});
