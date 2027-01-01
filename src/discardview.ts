@@ -377,6 +377,7 @@ export function markMarkup(mark: RelicMark | undefined): string {
   }
   if (mark.figure) parts.push(`<b>${mark.figure}</b>`);
   if (mark.state && !mark.pips) parts.push(`<i class="mark-state ${mark.state}"></i>`);
+  if (!parts.length) return '';
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
 }
 
