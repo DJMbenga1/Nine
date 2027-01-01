@@ -192,6 +192,11 @@ module.exports = {
     await page.evaluate(() => { document.querySelector('.case-list').scrollTop = 0; });
     await page.waitForTimeout(200);
     console.log(`catchword at the top: ${await catchword()}; at the end: ${atEnd}`);
+    // Reduced motion stills everything else, and leaves it there.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(200);
+    console.log(`catchword at the top with reduced motion: ${await catchword()}`);
+    await page.emulateMedia({ reducedMotion: null });
     await bare(page, 'case', 240, 40);
     // The keyboard: Tab onto the list, and down it.
     await page.evaluate(() => { document.querySelector('.case-list').scrollTop = 0; });

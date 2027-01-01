@@ -465,7 +465,7 @@
      * While more of the list lies below what the frame shows, a catchword is set on the frame's foot, the
      * way a printer sets the next page's first word under the last line. The list's own scroll drives it:
      * where the list fits, or has been read to its end, or a browser cannot tie the two together, there
-     * is none.
+     * is none. Nothing in it moves, so it outranks the stillness of reduced motion.
      */
     :root.edition-engraved .overlay .case-sheet { timeline-scope: --specimens; }
     :root.edition-engraved .overlay .case-sheet .case-list { scroll-timeline: --specimens block; }
@@ -482,8 +482,8 @@
       background: var(--mark);
       pointer-events: none;
       opacity: 0;
-      animation: eg-catchword linear both;
-      animation-timeline: --specimens;
+      animation: eg-catchword linear both !important;
+      animation-timeline: --specimens !important;
     }
     @keyframes eg-catchword { 0%, 97% { opacity: 1; } 100% { opacity: 0; } }
 
