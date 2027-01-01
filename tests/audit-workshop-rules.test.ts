@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { completeMillIds } from '../src/game/board';
+import {
+  allStones, answerProposition, boardNow, createRun, descend, editMeasure, grantRelic, invertWorld, leaveShop, moveStone,
+  pendingNature, placementTargets, placeStone, previewInvert, previewMove, previewPlace, restartRound, setTarget,
+} from '../src/game/game';
+import { ORDINARY_COLORS } from '../src/game/color';
+import { RELIC_IDS } from '../src/game/defs';
+import { INK_STROKES } from '../src/game/instruments';
+import { INVENTORY_LIMIT } from '../src/game/inventory';
+import type { Proposition } from '../src/game/propositions';
+import { nextInt, streamOf } from '../src/game/rng';
+import type { Color, GameState, InkMark, MeasureChallenge, OmenId, RelicId, SealKind } from '../src/game/types';
+import { eligibleRelic } from '../src/game/workshop';
+import { asOrdinary, stone } from './helpers';
+
+const PURSE = 'compound-interest';
+
+function run(relics: RelicId[], options: Parameters<typeof createRun>[1] = {}): GameState {
+  const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false, ...options }));
+  return { ...state, relics, relicsAcquired: relics, auspices: [], target: 9e9, targetExact: '9000000000', actions: 20 };
+}
+
+/** Exactly these stones on the board and in the hand, with nothing scored yet. */
+function lay(state: GameState, board: Record<number, Color>, hand: Color[] = []): GameState {
+  const next = {
+    ...state,
+    board: state.board.map((_, pos) => (board[pos] ? stone({ id: `b${pos}`, color: board[pos] }) : null)),
+    hand: hand.map((color, i) => stone({ id: `h${i}`, color })),
+  };
+  return { ...next, completedMills: completeMillIds(next.board, next.engravings, boardNow(next)) };
+}
+
+const visit = (relics: RelicId[], extra: Partial<GameState> = {}): GameState => ({
+  ...setTarget(createRun(147, { degree: 5, keepsakes: false }), 0), relics, relicsAcquired: relics, pendingNatures: undefined, ...extra,
+});
+
+const counted = (state: GameState) => [state.relicGrowth?.[PURSE] ?? 0, state.interestRemainder ?? 0];
+
+describe('The Patient Purse counts all the money earned', () => {
+  it('from a proposition, unless the trade takes the relic', () => {
+    const offer = (proposition: Proposition, extra: Partial<GameState> = {}) =>
+      answerProposition(visit([PURSE, 'ransom'], { money: 20, interestRemainder: 9, proposition, ...extra }), true);
+    expect(counted(offer({ kind: 'collector' }))).toEqual([5, 7]);
+    expect(counted(offer({ kind: 'loan' }))).toEqual([10, 1]);
+    expect(counted(offer({ kind: 'named', wanted: 'ransom' }))).toEqual([10, 3]);
+    expect(counted(offer({ kind: 'hand' }))).toEqual([0, 9]);
+    // Only what fits in a full purse is earned.
+    expect(counted(offer({ kind: 'collector' }, { money: INVENTORY_LIMIT - 1 }))).toEqual([5, 0]);
+    const sold = offer({ kind: 'named', wanted: PURSE });
+    expect(sold.money).toBe(34);
+    expect(sold.relicGrowth?.[PURSE]).toBeUndefined();
+  });
+
+  /** An Attempt whose stone `g` holds King's Decree, which the player has already. */
+  const crowned = () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const state = { ...lay(run(['divining-rod', PURSE, 'kings-decree']), { 0: 'red', 1: 'red' }, ['red']), seed, money: 2 };
+      state.hand[0] = { ...state.hand[0], intrinsic: 'geode', rarity: 'rare', cracks: 2 };
+      const result = placeStone(state, 0, 2);
+      if (result.geodes?.[0].gift === 'kings-decree') return result;
+    }
+    throw new Error('no Geode held the relic');
+  };
+
+  it('from a Geode whose relic is already held', () => {
+    const result = crowned();
+    const cash = result.geodes![0].cash!;
+    expect(cash).toBeGreaterThan(0);
+    expect(result.state.money).toBe(2 + cash);
+    expect(counted(result.state)).toEqual([Math.floor(cash / 10) * 5, cash % 10]);
+    expect(result.relicGrowth).toContainEqual(expect.objectContaining({ relic: PURSE, amount: Math.floor(cash / 10) * 5 }));
+  });
+
+  it('from the Geode that comes with The Divining Rod', () => {
+    let paid: [GameState, GameState] | undefined;
+    for (let seed = 1; seed < 200 && !paid; seed++) {
+      const before = { ...visit([PURSE, 'kings-decree'], { money: 4 }), seed };
+      const after = grantRelic(before, 'divining-rod');
+      if (pendingNature(after)) throw new Error('the gift waits for a choice');
+      if (after.money > before.money) paid = [before, after];
+    }
+    const cash = paid![1].money - paid![0].money;
+    expect(counted(paid![1])).toEqual([Math.floor(cash / 10) * 5, cash % 10]);
+  });
+
+  it('from The Trinity of Gold, and lists the growth with the action', () => {
+    const spectrum = (relics: RelicId[], extra: Partial<GameState> = {}) => placeStone({
+      ...lay(run(relics), { 0: 'red', 1: 'red', 2: 'red', 8: 'blue', 9: 'blue', 10: 'blue', 16: 'green', 17: 'green' }, ['green']),
+      treasures: ['altars'], money: 0, interestRemainder: 3, roundFormationCounts: run([]).roundFormationCounts, ...extra,
+    }, 0, 18);
+    const result = spectrum([PURSE]);
+    expect(result.score?.achievements.map((award) => award.id)).toContain('spectrum');
+    expect(result.state.money).toBe(8);
+    expect(counted(result.state)).toEqual([5, 1]);
+    expect(result.relicGrowth).toEqual([{ relic: PURSE, amount: 5, total: 5 }]);
+    // It pays once a Measure.
+    expect(counted(spectrum([PURSE], { power: { gold: true } }).state)).toEqual([0, 3]);
+    expect(counted(spectrum([]).state)).toEqual([0, 3]);
+  });
+
+  it('from mills that form when the board of a Deeper Measure turns', () => {
+    let turned = 0;
+    for (let game = 0; game < 12; game++) {
+      let state = descend({ ...visit([PURSE, 'honest-work'], { round: 3 }), wager: { round: 3, id: 'hourglass' } }).descent!;
+      const stones = allStones(state).map(({ id }, i) => stone({ id, color: ORDINARY_COLORS[(i + game) % 3] }));
+      state = { ...state, hand: stones.slice(0, 4), bag: stones.slice(4), auspices: [], target: 9e9, targetExact: '9000000000', actions: 60 };
+      let rng = streamOf(game, 1);
+      const pick = (n: number) => { const drawn = nextInt(rng, n); rng = drawn.rng; return drawn.value; };
+      for (let step = 0; step < 8; step++) {
+        const points = placementTargets(state, 0);
+        const { score, state: next } = placeStone(state, 0, points[pick(points.length)]);
+        const [growth, rest] = counted(next), [grown, left] = counted(state);
+        expect((growth - grown) * 2 + rest - left).toBe(next.money - state.money);
+        turned += next.money - state.money - score!.money.reduce((sum, gain) => sum + gain.amount, 0);
+        state = next;
+      }
+    }
+    expect(turned).toBeGreaterThan(0);
+  });
+});

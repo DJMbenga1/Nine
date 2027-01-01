@@ -2258,7 +2258,8 @@ function bestow(state: GameState, gift: NatureGift, stones: Stone[]): GameState 
   const opened = remap(state, stone => stones.includes(stone) ? {
     ...stone, intrinsic: nature, rarity: rarityOf(nature), baseValue: limitInventory(stone.baseValue + GEODE.growth),
   } : stone);
-  return geodeGift({ ...opened, virtues: { ...state.virtues, geodes: (state.virtues?.geodes ?? 0) + 1 } }, nature);
+  const rewarded = geodeGift({ ...opened, virtues: { ...state.virtues, geodes: (state.virtues?.geodes ?? 0) + 1 } }, nature);
+  return interestOn(rewarded, rewarded.money - state.money);
 }
 
 function transformStones(state: GameState, nature: NatureGift['nature'], stones: Stone[]): GameState {
@@ -3950,7 +3951,6 @@ function commit(
   if (score.aftermath.lineColors) next = { ...next, lineColors: score.aftermath.lineColors };
   const learned = learn(next, score);
   next = learned.state;
-  if (relics.includes('compound-interest')) next = interestOn(next, next.money - state.money);
   // Every line that scores is kept in the Attempt's record, whatever is owned or silenced, so The
   // Pilgrim bought later, or answering again after The Hollow, knows which lines have scored before.
   if (score.mills.length) {
@@ -3991,6 +3991,8 @@ function commit(
   }
   const geodes = crackGeodes(next, score);
   next = geodes.state;
+  // The Trinity of Gold pays at the end of the action, and its money counts with the rest.
+  if (relics.includes('compound-interest')) next = interestOn(next, limitInventory(next.money + trinityGold(state, score)) - state.money);
   if (clock) next = rewardSurvivor(state, next);
   const relicGrowth = relicsGrown(state, next);
   const snapshot = capture(next);
@@ -5580,7 +5582,8 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
   if (next.due?.round === state.round+1 && next.challenge.upcoming) {
     next = {...next,challenge:{...next.challenge,upcoming:{...next.challenge.upcoming,bargain:next.due.kind}}};
   }
-  return { ...next, money: limitInventory(state.money + ('money' in reward ? reward.money : 0)), proposition: { ...p, accepted, polished } };
+  const money = limitInventory(state.money + ('money' in reward ? reward.money : 0));
+  return interestOn({ ...next, money, proposition: { ...p, accepted, polished } }, money - state.money);
 }
 
 export function descend(g: GameState): GameState {
@@ -5668,6 +5671,11 @@ export function mirrorBoard(g: GameState, board: readonly (Stone|null)[] = g.boa
   });
 }
 
+/** What The Trinity of Gold pays for this score: the first Spectrum of the Measure. */
+function trinityGold(state: GameState, score: ActionScore): number {
+  return hasTreasure(state,'altars') && !state.power?.gold && score.achievements.some(a => a.id === 'spectrum') ? 8 : 0;
+}
+
 function treasureEffects(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean) {
   if (!before.treasures?.length || suppressionOfState(before).relics) return next;
   const power = { ...next.power };
@@ -5679,10 +5687,11 @@ function treasureEffects(before: GameState, next: GameState, score: ActionScore,
     const ids = new Set(score.mills.flatMap(m => m.parts.map(p => p.stoneId)));
     next = remap(next, s => ids.has(s.id) ? { ...s, baseValue:limitInventory(s.baseValue + 8) } : s);
   }
-  if (hasTreasure(before,'altars') && !power.gold && score.achievements.some(a => a.id === 'spectrum')) {
+  const gold = trinityGold(before,score);
+  if (gold) {
     power.gold = true;
     actions += 2;
-    money = limitInventory(money + 8);
+    money = limitInventory(money + gold);
   }
   if (hasTreasure(before,'serpent')) {
     const first = { ...power.first };
@@ -5832,7 +5841,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       paid.actions += wickActions(g, automatic) + (work?.actions ?? 0);
       paid = learn(paid,automatic).state;
       paid = settleDepartures(paid,automatic);
-      Object.assign(g,treasureEffects(g,paid,automatic,false,false));
+      paid = treasureEffects(g,paid,automatic,false,false);
+      Object.assign(g,interestOn(paid,paid.money - g.money));
     }
   }
   if (bonus) {
