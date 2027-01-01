@@ -67,11 +67,21 @@ const placed = page => page.evaluate(() => window.__ninefold.game().descent.boar
     assert.ok(await placed(mouse) >= 1);
     assert.equal(await mouse.locator('.dp-hand button:focus-visible, .dp-hand .selected').count(), 0);
 
-    // The key to discard goes with the last action.
-    const last = await table(browser, 'desktop', { actions: 0, completedMills: [0] }, 'mirror');
+    // The Curator offers two stones for a discard.
+    const keys = page => page.locator('.dp-actions button', { hasText: /^(Draw|Discard)/ });
+    const curator = await table(browser, 'desktop', { relics: ['the-curator'] }, 'mirror');
+    await curator.locator('[data-deep="hand-0"]').click();
+    assert.equal(await keys(curator).count(), 3);
+    const left = () => curator.evaluate(() => window.__ninefold.game().descent.bag.length);
+    const bag = await left();
+    await keys(curator).last().click();
+    assert.equal(await left(), bag - 1);
+
+    // The keys to discard go with the last action.
+    const last = await table(browser, 'desktop', { actions: 0, completedMills: [0], relics: ['the-curator'] }, 'mirror');
     assert.equal(await last.locator('.dp-status').textContent(), '1 standing mill');
     await last.locator('[data-deep="hand-0"]').click();
-    assert.equal(await last.locator('[data-deep="discard"]').count(), 0);
+    assert.equal(await keys(last).count(), 0);
 
     // A finger held on a point reads it. A tap plays it.
     const phone = await table(browser, 'phone');

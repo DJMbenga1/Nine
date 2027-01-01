@@ -298,9 +298,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       const orders=pages.length===3?[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]:pages.length===2?[[0,1],[1,0]]:[[0]];
       for(const order of orders) option('Order · '+order.map(i=>pages[i].color+' '+pages[i].baseValue).join(' / '),()=>rules.arrangeBag(g,order));
     }
-    if (slot>=0 && g.bag.length>1 && rules.activeRelics(g).includes('the-curator')) {
-      for(const pick of [0,1] as const) add('Draw '+nameOf(g.bag[pick]),()=>rules.discardStone(g,slot,{pick}));
-    }
+    if (slot>=0) rules.peekReplacements(g).forEach((s,pick)=>add('Draw '+nameOf(s),()=>rules.discardStone(g,slot,{pick:pick as 0|1})));
     if (rules.pocketsReady(g)) {
       for(let a=0;a<g.hand.length;a++) for(let b=a+1;b<g.hand.length;b++) for(let c=b+1;c<g.hand.length;c++) {
         const step=rules.discardPockets(g,[a,b,c]);
