@@ -6360,6 +6360,13 @@ button.investment-stone:disabled { opacity: .55; }
   .relic-rack .medals { display: flex; flex-wrap: wrap; justify-content: center; }
 }
 
+/* Beside or above the hand in a middling window: small enough for the board's column and the room left under it,
+   and clear of the Crescendo plate on the frame where the window is upright. */
+@media (min-width: 660px) and (max-width: 1060.98px) {
+  :root:not(.edition-engraved) .instrument .stage .hurry-hint { bottom: -4px; font-size: 15px; line-height: 16px; }
+  @media (max-aspect-ratio: 1/1) { :root:not(.edition-engraved) .instrument .stage .hurry-hint { bottom: -10px; } }
+}
+
 /* In one column above a phone's width the hand follows the board too, so the painted tray takes its own
    room between them. (The engraved tray does already.) The stage takes its width from what stands in it, and
    a percentage would not hold the tray back there: its keys would stretch the table in one long row. */

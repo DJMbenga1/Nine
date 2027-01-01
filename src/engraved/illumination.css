@@ -695,6 +695,7 @@
   :root.edition-engraved .instrument .works { gap: 8px; }
   @media (max-height: 640px) {
     :root.edition-engraved .instrument .works { grid-template-columns: var(--status-columns); gap: 4px; }
+    :root.edition-engraved .stage .hurry-hint { bottom: -3px; font-size: 13px; line-height: 12px; }
     :root.edition-engraved .instrument .works .flank.left { display: contents; }
   }
   :root.edition-engraved .instrument .flank.right .drawer { width: 100%; min-width: 0; padding-top: 12px; }
