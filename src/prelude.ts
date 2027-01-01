@@ -114,7 +114,8 @@ export function playPrelude({ app, muted, effects, onDone }: PreludeOptions): vo
     const from = film.volume;
     const t0 = performance.now();
     const fall = (now: number) => {
-      const u = Math.min(1, (now - t0) / FADE_MS);
+      // A frame's time can be from just before the press: never louder than it was.
+      const u = Math.max(0, Math.min(1, (now - t0) / FADE_MS));
       film.volume = from * (1 - u);
       if (u < 1) {
         requestAnimationFrame(fall);

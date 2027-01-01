@@ -161,6 +161,8 @@ type PieceState = 'waiting' | 'playing' | 'resting';
 
 interface Piece {
   scene: MusicScene;
+  /** In the Workshop, the file of the room it was begun in. */
+  part: string | null;
   track: Track;
   buffers: AudioBuffer[];
   gain: GainNode;
@@ -187,7 +189,7 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
   let current: Piece | null = null;
   /** Pieces left and dying away. */
   const leaving: Piece[] = [];
-  let loading: MusicScene | null = null;
+  let loading: Pick<Piece, 'scene' | 'part'> | null = null;
   /** A piece that could not be loaded (missing or undecodable): not tried again until it is next wanted. */
   let failed: MusicScene | null = null;
   let master: GainNode | null = null;
@@ -206,6 +208,8 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
   const decoded = new Map<string, AudioBuffer>();
 
   const audible = () => !muted() && level > 0;
+  /** The accompaniment the room now chosen adds to the Workshop. */
+  const partOf = (scene: MusicScene) => (ENGRAVED && scene === 'workshop' ? `music/workshop-${room()}.mp3` : null);
   const clockOf = (p: Piece) => p.gain.context as AudioContext;
 
   function loadLayer(ctx: AudioContext, src: string): Promise<AudioBuffer> {
@@ -225,6 +229,9 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     return data
       .then((raw) => ctx.decodeAudioData(raw.slice(0)))
       .then((buffer) => {
+        // Asked for again while it was being decoded, a file comes twice: the first is kept.
+        const have = decoded.get(src);
+        if (have) return have;
         decoded.set(src, buffer);
         return buffer;
       });
@@ -321,7 +328,7 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     if (!timer) timer = window.setInterval(tick, TICK_MS);
   }
 
-  function begin(ctx: AudioContext, scene: MusicScene, track: Track, buffers: AudioBuffer[], from: number, at: number): Piece {
+  function begin(ctx: AudioContext, scene: MusicScene, part: string | null, track: Track, buffers: AudioBuffer[], from: number, at: number): Piece {
     const gain = ctx.createGain();
     gain.connect(output(ctx));
     const now = ctx.currentTime;
@@ -337,11 +344,17 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(track.level, at + rise);
     const p: Piece = {
-      scene, track, buffers, gain, layers, passes: [], first: at, next: at, resting: false, last: { at, from },
+      scene, part, track, buffers, gain, layers, passes: [], first: at, next: at, resting: false, last: { at, from },
       env: { kind: 'ramp', at, until: at + rise, from: 0, to: track.level }, quiet: 0, stopper: 0,
     };
     schedule(ctx, p, at, from);
     return p;
+  }
+
+  /** Only pieces still sounding keep their decoded sound; the bytes stay, so coming back is quick. */
+  function release(layers: Layer[]) {
+    const inUse = new Set([current, ...leaving].flatMap((p) => (p ? p.track.layers.map((layer) => layer.src) : [])));
+    for (const { src } of layers) if (!inUse.has(src)) decoded.delete(src);
   }
 
   /** Stop a piece outright and let its sound go. */
@@ -362,9 +375,7 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
     p.passes = [];
     for (const node of p.layers) node.disconnect();
     p.gain.disconnect();
-    // Only pieces still sounding keep their decoded sound; the bytes stay, so coming back is quick.
-    const inUse = new Set([current, ...leaving].flatMap((other) => (other ? other.track.layers.map((layer) => layer.src) : [])));
-    for (const layer of p.track.layers) if (!inUse.has(layer.src)) decoded.delete(layer.src);
+    release(p.track.layers);
   }
 
   /** Let a piece die away over `fade` seconds, from wherever its gain is now. Returns when it will be silent. */
@@ -429,8 +440,11 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       if (!audible()) for (const p of [...leaving]) fadeOut(p, Math.min(HUSH, Math.max(0, p.quiet - ctx.currentTime)));
       return;
     }
-    if (current?.scene === wanted) return;
-    const back = leaving.find((p) => p.scene === wanted && p.quiet > ctx.currentTime + 0.05);
+    const scene = wanted;
+    const part = partOf(scene);
+    const isWanted = (p: Pick<Piece, 'scene' | 'part'> | null) => p?.scene === scene && p.part === part;
+    if (isWanted(current)) return;
+    const back = leaving.find((p) => isWanted(p) && p.quiet > ctx.currentTime + 0.05);
     if (back) {
       if (current) leave(current, current.track.leave);
       loading = null;
@@ -445,16 +459,18 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       hush = Math.min(hush, by);
     }
     // Every touch of the page asks again: a piece that failed is not fetched and decoded on each one.
-    if (loading === wanted || failed === wanted) return;
-    const scene = wanted;
-    loading = scene;
+    if (isWanted(loading) || failed === scene) return;
+    const asked = loading = { scene, part };
     // Share the same transport, including the resume offset and tail. If the
     // optional answer fails to decode, the original accompaniment still plays.
-    const part = ENGRAVED && scene === 'workshop' ? 'music/workshop-' + room() + '.mp3' : null;
     void Promise.all([load(ctx, track), part ? loadLayer(ctx, part).catch(() => null) : null]).then(([loaded, answer]) => {
-      if (loading === scene) loading = null;
+      if (loading === asked) loading = null;
       if (!loaded && wanted === scene) failed = scene;
-      if (!loaded || wanted !== scene || !audible() || current?.scene === scene) return;
+      if (!loaded || wanted !== scene || part !== partOf(scene) || !audible() || isWanted(current)) {
+        // Left before it could begin, or begun already.
+        release([...track.layers, ...(part ? whole(part) : [])]);
+        return;
+      }
       if (current) leave(current, Math.min(current.track.leave, track.cut ?? Infinity));
       const { track: piece, buffers } = loaded;
       const saved = piece.resume || paused === scene ? leftAt.get(scene) : undefined;
@@ -464,7 +480,7 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
       // Once the piece before has died away, a moment of silence; the first piece of all begins at once.
       const at = Math.max(now + 0.05 + track.delay, hush + track.gap);
       const arrangement = part && answer ? { ...piece, layers: [...piece.layers, ...whole(part)] } : piece;
-      current = begin(ctx, scene, arrangement, answer ? [...buffers, answer] : buffers, from, at);
+      current = begin(ctx, scene, part, arrangement, answer ? [...buffers, answer] : buffers, from, at);
       keepTime();
     });
   }
@@ -535,7 +551,7 @@ export function createMusic(muted: () => boolean, random: () => number = Math.ra
         state: p ? stateOf(p, now) : null,
         position: p ? positionOf(p, now) : null,
         passes: p?.passes.length ?? 0,
-        loading,
+        loading: loading?.scene ?? null,
         leaving: leaving.map((other) => other.scene),
         intensity: tension,
         duck: ducked,

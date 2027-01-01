@@ -137,6 +137,15 @@ describe('what ran over what', () => {
     expect(value('style.css', '.reckon-sheet.case-sheet', 'padding-inline', 'max-width: 560px')).toBe('20px');
   });
 
+  it('says that the opened case goes on below with reduced motion too', () => {
+    const note = ':root.edition-engraved .overlay .case-sheet::after';
+    // Stillness takes every animation away. This one only shows and hides the words, as the list is scrolled.
+    expect(value('style.css', ':root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after', 'animation')).toBe('none !important');
+    expect(value('engraved/ledger-sheet.css', note, 'animation')).toBe('eg-catchword linear both !important');
+    expect(value('engraved/ledger-sheet.css', note, 'animation-timeline')).toBe('--specimens !important');
+    expect(read('engraved/ledger-sheet.css').match(/@keyframes eg-catchword \{([^}]*\}[^}]*\})/)![1]).not.toMatch(/transform|translate|scale|rotate/);
+  });
+
   it('leaves a relic’s choice more of the engraved laboratory’s shelf when one row is set apart on it', () => {
     const lab = ':root.edition-engraved .den[data-theme="lab"]';
     const units = (selector: string) => ['top', 'max-height'].map((property) => parseFloat(value('engraved/workshop-sheet.css', selector, property)!.match(/calc\(([\d.]+) \* var\(--pu\)\)/)![1]));

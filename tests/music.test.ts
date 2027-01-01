@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { readFileSync } = await import('node:fs' as string);
+
 /** A context the test can move the clock of, recording what the music asks of it. */
 class FakeParam {
   value = 1;
@@ -98,6 +100,86 @@ describe('the music', () => {
       vi.doUnmock('../src/edition');
       vi.resetModules();
     }
+  });
+
+  it('changes the Workshop’s part with its room, in the same place', async () => {
+    vi.resetModules();
+    vi.doMock('../src/edition', () => ({ ENGRAVED: true }));
+    try {
+      const engraved = await import('../src/music');
+      audio.context = ctx;
+      let room: 'lab' | 'orrery' | 'seance' = 'lab';
+      const music = engraved.createMusic(() => false, steady, () => room);
+      music.scene('workshop');
+      await flush();
+      ctx.currentTime = 40.05;
+      room = 'orrery';
+      music.sync();
+      await flush();
+      expect(fetched()).toEqual(['music/workshop-engraved.mp3', 'music/workshop-lab.mp3', 'music/workshop-orrery.mp3']);
+      const at = 40.05 + TRACKS.workshop!.leave + TRACKS.workshop!.gap;
+      const begun = { at: expect.closeTo(at, 6), offset: expect.closeTo(40, 6) };
+      expect(ctx.sources.slice(2).map((s) => s.started)).toEqual([begun, begun]);
+      // Asked again, as every touch of the page does, it plays on.
+      music.sync();
+      await flush();
+      expect(ctx.sources).toHaveLength(4);
+      // The laboratory's piece dies away and is not the one called back.
+      vi.advanceTimersByTime(3000);
+      expect(ctx.sources.map((s) => s.stopped)).toEqual([true, true, false, false]);
+      expect(music.describe()).toMatchObject({ scene: 'workshop', leaving: [] });
+      // Changed again while the other room's part is still on its way, it is the last one chosen that plays.
+      ctx.currentTime = 60;
+      room = 'lab';
+      music.sync();
+      room = 'seance';
+      music.sync();
+      await flush();
+      expect(fetched().at(-1)).toBe('music/workshop-seance.mp3');
+      expect(music.describe()).toMatchObject({ scene: 'workshop', loading: null });
+      expect(ctx.sources.slice(4)).toHaveLength(2);
+    } finally {
+      vi.doUnmock('../src/edition');
+      vi.resetModules();
+    }
+  });
+
+  it('is asked to look again when Settings changes the room', () => {
+    const main: string = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+    expect(main.match(/\n  setWorkshop\(theme\) \{([\s\S]*?)\n  \},/)![1]).toMatch(/prefer\(\{ workshop: theme \}\);[\s\S]*music\.sync\(\);/);
+  });
+
+  it('lets go of a piece that was left before it had loaded', async () => {
+    audio.context = ctx;
+    const decode = vi.spyOn(ctx, 'decodeAudioData');
+    const nocturnes = () => decode.mock.calls.filter(([raw]) => new Float64Array(raw)[0] === 95.8773).length;
+    const music = createMusic(() => muted, steady);
+    music.scene('study');
+    music.scene('table');
+    await flush();
+    expect(music.describe()).toMatchObject({ scene: 'table', loading: null });
+    expect(nocturnes()).toBe(1);
+    // Nothing of it was kept: it is decoded again when it is wanted, from the bytes already fetched.
+    music.scene('study');
+    await flush();
+    expect(nocturnes()).toBe(2);
+    expect(fetched().filter((src) => src === 'music/study.mp3')).toHaveLength(1);
+  });
+
+  it('keeps one copy of a piece left and come back to while it loaded', async () => {
+    audio.context = ctx;
+    const music = createMusic(() => muted, steady);
+    music.scene('study');
+    music.scene('table');
+    music.scene('study');
+    await flush();
+    ctx.currentTime = 100;
+    // The school plays the study's last bars, from the same file.
+    music.scene('school');
+    await flush();
+    const codas = ctx.sources.map((s) => s.buffer).filter((buffer) => buffer?.duration === 24);
+    expect(codas).toHaveLength(2);
+    expect(codas[0]).toBe(codas[1]);
   });
 
   it('knows where it is as it goes round its loop', () => {
