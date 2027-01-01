@@ -3,16 +3,17 @@ import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
 import { wagerMarkup } from '../src/deeper';
 import { catalog } from '../src/folios';
+import { loanOf } from '../src/game/ash';
 import { measuresKept, tallyOf } from '../src/game/feats';
-import type { Color, GameState, IntrinsicId, StoneType } from '../src/game/types';
+import type { ActionResult, Color, GameState, IntrinsicId, StoneType } from '../src/game/types';
 
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState,
-  drawChalk, hasLegalAction, pullStone, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
+  drawChalk, editMeasure, hasLegalAction, pullStone, returnRelic, returnTreasure, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
 import { eligibleTerms, TERMS, type Term } from '../src/game/propositions';
 import { restockCost } from '../src/game/workshop';
 
@@ -699,4 +700,89 @@ it('counts the Measure completed before a lost wager',()=>{
 
 it('prints targets in the Codex with separators',()=>{
   expect(catalog([]).depths.entries.map(entry=>entry.mark)).toContain('After III · 10 actions · 2,600 points');
+});
+
+describe('relics from the Deeper Measures under Omens',()=>{
+  const under=(omen:'closed-eye'|'borrowed-shelf'|null,...treasures:DepthId[]):GameState=>{
+    const g=plain(createRun(100,{keepsakes:false,challenges:false}));
+    return editMeasure({...laid(g,{0:red,2:red}),treasures},m=>({...m,omens:omen ? [omen] : []}));
+  };
+  // Three actions score the same line: placed, left, and closed again by a slide.
+  const scores=(g:GameState)=>{
+    const out:ActionResult[]=[];
+    for (let n=0;n<3;n++) {
+      const step=n ? moveStone(g,9,1) : placeStone(g,0,1);
+      expect(step.score!.mills).toHaveLength(1);
+      out.push(step);
+      g=moveStone(step.state,1,9).state;
+    }
+    return out;
+  };
+  const labels=(step:ActionResult)=>[...step.score!.mills.flatMap(m=>[...m.flats,...m.multipliers]),...step.score!.bonuses].map(part=>part.label);
+
+  it('lets each of them trigger on one action under The Closed Eye',()=>{
+    const named:[DepthId,(step:ActionResult)=>boolean,number[]][]=[
+      ['chess',step=>labels(step).includes(DEPTHS.chess.relic),[1,2]],
+      ['stair',step=>labels(step).includes(DEPTHS.stair.relic),[1,2]],
+    ];
+    for (const [id,fired,open] of named) {
+      expect(scores(under(null,id)).flatMap((step,i)=>fired(step)?[i]:[])).toEqual(open);
+      const closed=scores(under('closed-eye',id));
+      expect(closed.flatMap((step,i)=>fired(step)?[i]:[])).toEqual([1]);
+      expect(closed[0].state.memory.treasuresSpent).toBeUndefined();
+      expect(closed[1].state.memory.treasuresSpent).toEqual([id]);
+    }
+    const base=(step:ActionResult)=>step.state.board[0]!.baseValue;
+    expect(scores(under(null,'garden')).map(base)).toEqual([28,36,44]);
+    expect(scores(under('closed-eye','garden')).map(base)).toEqual([28,28,28]);
+    const tide=(omen:'closed-eye'|null)=>scores({...under(omen,'flood'),actions:5}).map(step=>labels(step).includes(DEPTHS.flood.relic));
+    expect(tide(null)).toEqual([false,true,true]);
+    expect(tide('closed-eye')).toEqual([false,true,false]);
+    expect(play(under('closed-eye','hourglass'),8,10,12,14,16,18,20,22).actions).toBe(under(null,'hourglass').actions-7);
+    expect(play(under(null,'hourglass'),8,10,12,14,16,18,20,22).actions).toBe(under(null,'hourglass').actions-6);
+  });
+
+  it('keeps what is passive, and what answers only once anyway, under The Closed Eye',()=>{
+    const g=under('closed-eye','cathedral','furnace','chess');
+    const last=scores({...g,power:{fire:true}}).at(-1)!;
+    expect(labels(last)).toContain(DEPTHS.furnace.relic);
+    expect(last.state.memory.treasuresSpent).toEqual(['chess']);
+  });
+
+  it('lends them under The Borrowed Shelf with the rest of the rack',()=>{
+    const start={...under('borrowed-shelf','chess','garden'),relics:['hourglass' as const]};
+    expect(returnTreasure(start,'chess')).toBeNull();
+    const scored=placeStone(start,0,1).state;
+    expect(scored.board[0]!.baseValue).toBe(20);
+    expect(loanOf(scored)!.owed).toBe(1);
+    const away=moveStone(scored,1,9).state;
+    // An ordinary relic that comes back brings no other with it.
+    const ordinary=returnRelic(away,'hourglass')!;
+    expect(returnTreasure(ordinary,'chess')).toBeNull();
+    expect(labels(moveStone(ordinary,9,1))).not.toContain(DEPTHS.chess.relic);
+    const back=returnTreasure(away,'chess')!;
+    expect(loanOf(JSON.parse(JSON.stringify(back)))).toEqual({back:[],treasures:['chess'],owed:0});
+    expect(returnRelic(back,'hourglass')).toBeNull();
+    const step=moveStone(back,9,1);
+    expect(labels(step)).toContain(DEPTHS.chess.relic);
+    expect(step.state.board[0]!.baseValue).toBe(20);
+  });
+
+  it('keeps what a relic on loan will need when it comes back',()=>{
+    const first=placeStone(under('borrowed-shelf','serpent','mirror','chess'),0,1);
+    const score=first.score!.mills[0].total;
+    const coil=returnTreasure(first.state,'serpent')!;
+    const again=moveStone(moveStone(coil,1,9).state,9,1);
+    expect(again.score!.mills[0].formation).toBe('restoration');
+    expect(again.score!.bonuses).toContainEqual(expect.objectContaining({label:DEPTHS.serpent.relic,amount:3*score}));
+    expect(play(returnTreasure(first.state,'mirror')!,3).board.filter(s=>s?.id==='depth-shadow')).toHaveLength(1);
+  });
+
+  it('can bring one back when there is no other relic',()=>{
+    const scored=placeStone(under('borrowed-shelf','chess'),0,1).state;
+    expect(loanOf(scored)!.owed).toBe(1);
+    const back=returnTreasure(scored,'chess')!;
+    expect(returnTreasure(back,'chess')).toBeNull();
+    expect(labels(moveStone(moveStone(back,1,9).state,9,1))).toContain(DEPTHS.chess.relic);
+  });
 });

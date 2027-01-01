@@ -310,6 +310,12 @@ export function returnRelic(state: GameState, id: RelicId): GameState | null {
   return { ...next, completedMills: standing(next, next.board) };
 }
 
+export function returnTreasure(state: GameState, id: DepthId): GameState | null {
+  const loan = loanOf(state);
+  if (state.phase !== 'playing' || !loan?.owed || !state.treasures?.includes(id) || loan.treasures?.includes(id)) return null;
+  return { ...state, memory: { ...state.memory, returnedTreasures: [...(loan.treasures ?? []), id] } };
+}
+
 /** Continuous board rules stay in force even when a relic has a scoring effect. */
 const STANDING_RELIC_RULES = new Set<RelicId>([
   'the-crooked-rule', 'the-empty-seat', 'the-invisible-thread', 'the-dichroscope',
@@ -5088,7 +5094,7 @@ function scoreQuery(
     silverMoves: movedStones(state, natural),
     emberReady: memory.emberReady,
     lineSums: state.lineSums,
-    treasures: state.treasures?.length && !suppressionOfState(state).relics ? state.treasures : undefined,
+    treasures: state.treasures?.length ? activeTreasures(state) : undefined,
     power:state.power,
     sundial: sundialDue(state),
     ledger: state.ledger,
@@ -5647,8 +5653,16 @@ export function finishDescent(g: GameState, forfeit = false): GameState {
   };
 }
 
+/** Relics of the Deeper Measures that can still answer during this Measure. */
+export function activeTreasures(g: GameState): DepthId[] {
+  const rules = suppressionFor(measureOf(g));
+  if (rules.relics || !g.treasures) return [];
+  const {returnedTreasures,treasuresSpent} = g.memory;
+  return g.treasures.filter(id => (!rules.lent || returnedTreasures?.includes(id)) && !(rules.relicsOnce && treasuresSpent?.includes(id)));
+}
+
 export function hasTreasure(g: GameState, id: DepthId) {
-  return !!g.treasures?.includes(id) && !suppressionOfState(g).relics;
+  return activeTreasures(g).includes(id);
 }
 
 export function feedFurnace(g: GameState, index: number): GameState {
@@ -5699,28 +5713,37 @@ export function mirrorBoard(g: GameState, board: readonly (Stone|null)[] = g.boa
 }
 
 function treasureEffects(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean) {
-  if (!before.treasures?.length || suppressionOfState(before).relics) return next;
+  if (!before.treasures?.length) return next;
+  const active = activeTreasures(before);
   const power = { ...next.power };
   let {actions,money} = next;
   const turn = next.memory.actionNumber ?? 0;
-  if (placed) power.placed = true;
-  if (clock && hasTreasure(before,'hourglass') && (turn === 4 || turn === 8)) actions++;
-  if (hasTreasure(before,'garden') && score.mills.length) {
+  if (placed && active.includes('mirror')) power.placed = true;
+  const glass = clock && active.includes('hourglass') && (turn === 4 || turn === 8);
+  const grown = active.includes('garden') && score.mills.length > 0;
+  if (glass) actions++;
+  if (grown) {
     const ids = new Set(score.mills.flatMap(m => m.parts.map(p => p.stoneId)));
     next = remap(next, s => ids.has(s.id) ? { ...s, baseValue:limitInventory(s.baseValue + 8) } : s);
   }
-  if (hasTreasure(before,'altars') && !power.gold && score.achievements.some(a => a.id === 'spectrum')) {
+  if (active.includes('altars') && !power.gold && score.achievements.some(a => a.id === 'spectrum')) {
     power.gold = true;
     actions += 2;
     money = limitInventory(money + 8);
   }
-  if (hasTreasure(before,'serpent')) {
+  if (before.treasures.includes('serpent')) {
     const first = { ...power.first };
     for (const m of score.mills) {
       first[m.millId] ??= m.exact ?? String(m.total);
-      if (m.formation === 'restoration') power.echo = true;
+      if (m.formation === 'restoration' && active.includes('serpent')) power.echo = true;
     }
     power.first = first;
+  }
+  if (suppressionOfState(before).relicsOnce) {
+    const paid = new Set([...score.mills.flatMap(m => [...m.flats,...m.multipliers]),...score.bonuses].map(part => part.label));
+    const spent = active.filter(id => id === 'hourglass' ? glass : id === 'garden' ? grown :
+      ['stair','chess','flood'].includes(id) && paid.has(DEPTHS[id].relic));
+    if (spent.length) next = { ...next, memory:{ ...next.memory, treasuresSpent:[...(next.memory.treasuresSpent ?? []),...spent] } };
   }
   return { ...next, actions, money, power };
 }

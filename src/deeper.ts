@@ -386,7 +386,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
 
 function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
   const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) :
-    `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.suppressionOfState(g).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
+    `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.activeTreasures(g).length?powers(g):'<p>Relics are silent this Measure.</p>'}<footer>${key('close','Close')}</footer></section>`;
   const host=open(content,kind==='deal'?'dp-paper':kind==='wager'?'dp-night':'');
   if (kind==='wager') host.setAttribute('aria-labelledby','dp-wager-name');
   host.onclick=event=>{

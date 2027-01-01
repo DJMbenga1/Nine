@@ -1,6 +1,7 @@
 import { boardOf, oppositeMill } from './board';
 import type { BoardGeometry } from './board';
 import { openingTarget } from './degrees';
+import type { DepthId } from './depths';
 import { toBig } from './points';
 import type { BoardId, FormationLevels, GameState, MeasureChallenge, OmenId, RelicId } from './types';
 
@@ -45,17 +46,20 @@ export function settleAfterimage(
 export interface Loan {
   /** Relics already returned, in the order they were chosen. */
   back: readonly RelicId[];
+  /** The same for the relics of the Deeper Measures. */
+  treasures?: readonly DepthId[];
   /** How many may be chosen now. */
   owed: number;
 }
 
 const formationsScored = (counts: FormationLevels): number => Object.values(counts).filter((n) => n > 0).length;
 
-export function loanOf(state: Pick<GameState, 'challenge' | 'memory' | 'relics' | 'roundFormationCounts'>): Loan | undefined {
+export function loanOf(state: Pick<GameState, 'challenge' | 'memory' | 'relics' | 'treasures' | 'roundFormationCounts'>): Loan | undefined {
   if (!under(state, 'borrowed-shelf')) return undefined;
-  const back = state.memory.returned ?? [];
-  const out = new Set(state.relics).size - back.length;
-  return { back, owed: Math.max(0, Math.min(out, formationsScored(state.roundFormationCounts) - back.length)) };
+  const back = state.memory.returned ?? [], treasures = state.memory.returnedTreasures;
+  const chosen = back.length + (treasures?.length ?? 0);
+  const held = new Set(state.relics).size + (state.treasures?.length ?? 0);
+  return { back, treasures, owed: Math.max(0, Math.min(held, formationsScored(state.roundFormationCounts)) - chosen) };
 }
 
 /* ───────────── The Unfinished Figure ───────────── */

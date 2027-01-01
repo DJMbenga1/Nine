@@ -265,6 +265,7 @@ export interface Model {
   startingRelic?: RelicId;
   relics: RelicId[];
   relicsSpent?: readonly RelicId[];
+  treasuresSpent?: readonly DepthId[];
   millUpgrade: number;
   engravings: EngravingId[][];
   contrastColors?: (OrdinaryColor | null)[];
@@ -505,6 +506,7 @@ export interface Hooks {
   closeCase(): void;
   /** The Borrowed Shelf: bring one relic back. */
   returnRelic(id: RelicId): void;
+  returnTreasure(id: DepthId): void;
   setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
@@ -1085,6 +1087,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     else if (act === 'close-case') hooks.closeCase();
     else if (act === 'return-relic') hooks.returnRelic(actEl.dataset.relic as RelicId);
+    else if (act === 'return-treasure') hooks.returnTreasure(actEl.dataset.treasure as DepthId);
     else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
@@ -4264,7 +4267,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.owed}` : ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${next.treasuresSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.treasures?.join() ?? ''}/${next.loan.owed}` : ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -7054,6 +7057,9 @@ export function caseMarkup(model: Model): string {
     .filter((rarity) => counts[rarity] > 0)
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
     .join(' · ');
+  const stateNotes = (lent: boolean, spent: boolean, back: string, name: string) =>
+    (lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" ${back}>Bring ${name} back</button>` : ''}` : '')
+    + (spent ? '<p class="omen-note">Trigger spent for this Measure.</p>' : '');
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
@@ -7064,15 +7070,16 @@ export function caseMarkup(model: Model): string {
         <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
         <p>${quiet ? def.effect : relicRule(id, model)}</p>
         ${progress ? `<p class="case-progress">${progress}</p>` : ''}
-        ${lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" data-act="return-relic" data-relic="${id}">Bring ${def.name} back</button>` : ''}` : ''}
-        ${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}
+        ${stateNotes(lent, !quiet && !!model.relicsSpent?.includes(id), `data-act="return-relic" data-relic="${id}"`, def.name)}
         ${flavor(RELIC_FLAVOR[id])}
       </div>
     </li>`;
   }).join('');
   const exclusive = (model.treasures ?? []).map(id => {
     const t = DEPTHS[id];
-    return `<li class="case-entry"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
+    const lent = !!model.loan && !model.loan.treasures?.includes(id);
+    const notes = stateNotes(lent, !quiet && !!model.treasuresSpent?.includes(id), `data-act="return-treasure" data-treasure="${id}"`, t.relic);
+    return `<li class="case-entry${quiet || lent ? ' quiet' : ''}"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p>${notes}<p class="flavor">${t.name}</p></div></li>`;
   }).join('');
   const count = model.relics.length + (model.treasures?.length ?? 0);
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.
@@ -7081,7 +7088,7 @@ export function caseMarkup(model: Model): string {
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally ? `<p class="case-tally">${tally}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
-    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
+    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size + (model.treasures?.length ?? 0))}</p>` : ''}
     ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${exclusive}${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
