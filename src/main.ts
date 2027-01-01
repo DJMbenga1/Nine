@@ -1834,18 +1834,16 @@ function newRun(seed?: number) {
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   // Look without claiming the slot. Only a confirmed start may replace the save.
   // The log remembers the lesson even after the guided Measures have ended.
-  if (!readFlag('ninefold-opened') || loadAttempt()?.game.lesson) {
-    session.screen = 'intro';
-    sound.page();
-  } else prepareAttempt();
+  prepareAttempt(!readFlag('ninefold-opened') || !!loadAttempt()?.game.lesson);
   paint();
 }
 
-function prepareAttempt() {
-  session.screen = 'select';
+function prepareAttempt(offerLesson = false) {
+  session.screen = offerLesson ? 'intro' : 'select';
   // An Attempt left early shows what it opened before the next choice.
-  finale = ladderFinale([...ladder.unseen], roomsIn(ladder.unseen));
+  finale = session.screen === 'select' ? ladderFinale([...ladder.unseen], roomsIn(ladder.unseen)) : undefined;
   if (finale) showRewards();
+  if (session.screen === 'intro') sound.page();
 }
 
 function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool' | 'invited'> = { pool: withHis(opened(ladder)?.pool), invited: tenthFinds().invited ?? undefined }) {
