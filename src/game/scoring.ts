@@ -797,7 +797,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = replay ? 0 : astrolabe.bonus.get(millId) ?? 0;
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
-    if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
+    if (!replay && harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     // Board bonuses and their breakthroughs are paid once on the award itself.
     if (isDirectFormation(formation)) {
@@ -813,7 +813,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         multipliers.push({ label: RELIC_DEFS['the-masons-oath'].name, factor: Math.min(5, simpleCount), relic: 'the-masons-oath' });
       }
     }
-    if (query.silverMoves && owns(query, 'silvered-edge') &&
+    if (!replay && query.silverMoves && owns(query, 'silvered-edge') &&
         line.some(p => (query.silverMoves?.[query.board[p]?.id ?? ''] ?? 0) >= 2)) {
       multipliers.push({ label: RELIC_DEFS['silvered-edge'].name, factor: 2, relic: 'silvered-edge' });
     }
@@ -836,7 +836,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       multipliers.push({ label: RELIC_DEFS['the-lituus'].name, factor: 3, relic: 'the-lituus' });
     }
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
-    if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
+    if (!replay && harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
       let rng = { state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) };
@@ -934,7 +934,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (!mult.relic || mult.relic === 'gambler' || uniqueRelics.has(mult.relic)) continue;
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
     }
-    if (query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
+    if (!replay && query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
     if (query.treasures?.includes('counter') && !query.firstMillScored) multipliers.push({label:DEPTHS.counter.relic, factor:4});
     if (query.treasures?.includes('chess') && query.action === 'move') multipliers.push({label:DEPTHS.chess.relic, factor:3});
     if (depth) {
@@ -1064,7 +1064,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
     ...query, replay: true, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
-    firstMillScored: true, finalAction: false, censer: 0, funeralUrn: 0, pyres: undefined,
+    firstMillScored: true, finalAction: false, actionsLeft: undefined, censer: 0, funeralUrn: 0, pyres: undefined,
   });
   // The Altar is an explicit event. Its stones use the ordinary replay path even
   // when an Omen prevents automatic retriggers. It never supplies a direct mill.
