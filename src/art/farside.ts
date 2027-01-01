@@ -28,11 +28,11 @@ export function recordBack(board: BoardId, points: readonly number[], shown: num
   return `<svg class="far-record" data-engraved="true" viewBox="0 0 100 100" role="img" aria-label="${label}"><rect width="100" height="100" fill="#d8c79c"/><g transform="rotate(180 50 50)">${grooves(face)}${lines}${stones}</g></svg>`;
 }
 
-/** What somebody means to do, over a paper board: an arrow from where the stone is, or in from the edge. */
+/** What somebody means to do, over a paper board: an arrow from where the stone is, or in from above, and from below where there is no room over the top row. */
 export function intentArt(board: BoardId, turns: readonly number[] | undefined, from: number | null, to: number): string {
   const { points } = boardOf(board, turns);
   const b = points[to];
-  const a = from === null ? { x: b.x + (b.x < 50 ? -1 : 1) * 9, y: b.y - 11 } : points[from];
+  const a = from === null ? { x: b.x + (b.x < 50 ? -1 : 1) * 9, y: b.y + (b.y < 12 ? 11 : -11) } : points[from];
   const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const u = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
   const tip = { x: b.x - u.x * 6.6, y: b.y - u.y * 6.6 };
