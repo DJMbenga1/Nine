@@ -70,7 +70,7 @@ import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { branch, deal, drawOpen, nextInt, shuffle } from './rng';
 import { lessonAllowsDiscard, lessonPlacements, lessonStep } from './lessonSteps';
 import { lockOmen } from './omen-draw';
-import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
+import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, isAxle, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
 import { butcherShares, drawRelic, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
 import type {
   ActionResult,
@@ -834,7 +834,7 @@ export function reflectionsOn(
     shown.push({
       pos,
       from,
-      stone: { id: `glass-${pos}`, spectral: true, reflection: true, type: 'ordinary', color: source.color, baseValue: source.baseValue },
+      stone: { id: `glass-${pos}`, spectral: true, reflection: true, reflects: source.id, type: 'ordinary', color: source.color, baseValue: source.baseValue },
     });
   });
   return shown;
@@ -847,6 +847,12 @@ export function withReflections(state: GameState, board: readonly (Stone | null)
   const next = board.slice();
   for (const entry of shown) next[entry.pos] = entry.stone;
   return next;
+}
+
+/** All the scorer reads: the reflections, and in The Silver Divide each stone again on the other side. */
+function scoredBoard(state: GameState, board: readonly (Stone | null)[]): (Stone | null)[] {
+  const shown = withReflections(state, board);
+  return state.depths?.id === 'mirror' ? mirrorBoard(state, shown) : shown;
 }
 
 // Movement abilities answer at the point the stone leaves, before any new face is borrowed.
@@ -3821,7 +3827,8 @@ function commit(
     memory = { ...memory, junctions };
     if (!seen.length && relics.includes('millwrights-axle')) {
       const pos = junctions[0];
-      memory.axle = { pos, id: query.board[pos]!.id };
+      const { id, reflects } = query.board[pos]!;
+      memory.axle = { pos, id, ...(reflects ? { reflects } : {}) };
     }
   }
   // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
@@ -4107,9 +4114,15 @@ function commit(
   return result;
 }
 
-function checkAxle(state: GameState): GameState {
+/** The stone that is still the Millwright's Axle, read where the scorer reads it. */
+export function axleStone(state: GameState): Stone | null {
   const axle = state.memory.axle;
-  return axle && withReflections(state, state.board)[axle.pos]?.id !== axle.id
+  const stone = axle && scoredBoard(state, state.board)[axle.pos];
+  return axle && isAxle(stone, axle) ? stone : null;
+}
+
+function checkAxle(state: GameState): GameState {
+  return state.memory.axle && !axleStone(state)
     ? { ...state, memory: { ...state.memory, axle: undefined } } : state;
 }
 
@@ -5052,8 +5065,7 @@ function scoreQuery(
     const faces = new Map(natural.flatMap(s => s?.borrowed ? [[s.id, s] as const] : []));
     collection.forEach((s, i) => { collection[i] = faces.get(s.id) ?? unmask(s); });
   }
-  board = withReflections(state, board);
-  if (state.depths?.id === 'mirror') board = mirrorBoard(state,board);
+  board = scoredBoard(state, board);
   if (state.depths?.id === 'lantern') board = board.map((s,i) => state.depths!.closed.includes(i) ? null : s);
   return {
     board, depths:state.depths,
@@ -5665,7 +5677,7 @@ export function mirrorBoard(g: GameState, board: readonly (Stone|null)[] = g.boa
   return board.map((s,i): Stone|null => {
     const copy = board[shadowAt(geo,i)];
     if (s || !copy) return s;
-    return { id:'depth-'+i, type:'ordinary', color:copy.color,baseValue:copy.baseValue,reflection:true,spectral:true };
+    return { id:'depth-'+i, type:'ordinary', color:copy.color,baseValue:copy.baseValue,reflection:true,reflects:copy.reflects ?? copy.id,spectral:true };
   });
 }
 

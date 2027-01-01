@@ -743,7 +743,7 @@ export interface VirtueRecord {
 
 export interface RoundMemory {
   junctions?: number[];
-  axle?: { pos: number; id: string };
+  axle?: { pos: number; id: string; reflects?: string };
   squareRings?: number[];
   squareFree?: number[];
   picoUsed?: string[];
@@ -979,6 +979,8 @@ export interface Stone {
    * never stored on the board; the scorer and the table read it from the stone it reflects.
    */
   reflection?: boolean;
+  /** The stone a reflection shows. Its own id belongs to the point, whichever stone that is. */
+  reflects?: string;
   /** Drawn by The Scribe for one action. Scored as a reflection is, and never stored on the board. */
   ink?: boolean;
   ghostActions?: number;

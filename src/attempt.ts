@@ -327,7 +327,8 @@ function validVirtues({ memory, virtues, board }: GameState): boolean {
   if (!Array.isArray(board) || !memory || (memory.lastExchange !== undefined && typeof memory.lastExchange !== 'boolean')) return false;
   const { picoUsed, squareRings, squareFree, junctions, axle } = memory;
   if (junctions !== undefined && (!Array.isArray(junctions) || !junctions.every(n => Number.isSafeInteger(n) && n >= 0 && n < board.length))) return false;
-  if (axle !== undefined && (!axle || !Number.isSafeInteger(axle.pos) || axle.pos < 0 || axle.pos >= board.length || typeof axle.id !== 'string')) return false;
+  if (axle !== undefined && (!axle || !Number.isSafeInteger(axle.pos) || axle.pos < 0 || axle.pos >= board.length || typeof axle.id !== 'string'
+    || (axle.reflects !== undefined && typeof axle.reflects !== 'string'))) return false;
   if (picoUsed !== undefined && (!Array.isArray(picoUsed) || picoUsed.length > 2 || !picoUsed.every(id => typeof id === 'string'))) return false;
   for (const rings of [squareRings,squareFree]) {
     if (rings !== undefined && (!Array.isArray(rings) || !rings.every(n => Number.isInteger(n) && n >= 0))) return false;

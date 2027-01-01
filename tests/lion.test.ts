@@ -4,13 +4,13 @@ import { createPlaylog } from '../src/playlog';
 import { boardOf, completeMillIds } from '../src/game/board';
 import { canOwn, RELIC_DEFS, relicPrice } from '../src/game/defs';
 import {
-  allStones, createRun, discardStone, grantRelic, leaveShop, moveStone, placeStone,
+  allStones, createRun, descend, discardStone, exchangeStone, grantRelic, leaveShop, moveStone, placeStone,
   placeVirtue, previewPlace, setActions, setTarget, virtueTargets,
 } from '../src/game/game';
 import { LION_RELICS } from '../src/game/relics';
 import { tallyOf } from '../src/game/feats';
 import { FINDS, findsIn, openedBy, STARTING_POOL } from '../src/game/unlocks';
-import type { ActionResult, RelicId } from '../src/game/types';
+import type { ActionResult, GameState, RelicId } from '../src/game/types';
 import { marksKey } from '../src/discardview';
 import { reckon, totalOf } from '../src/reckoning';
 import { thirtyMarks } from '../src/relictray';
@@ -84,6 +84,36 @@ describe('the millwright', () => {
     const gone = check(moveStone(check(again), 7, 0));
     expect(gone.memory.axle).toBeUndefined();
     expect(thirtyMarks(gone)['millwrights-axle']?.note).toBe('The axle has left its point for this Measure.');
+    // Another stone on the opposite point shows another reflection, under the same id.
+    const heavy = { ...linked, relics: [...linked.relics, 'the-lodestone' as const], hand: [stone({ id: 'heavy', baseValue: 50 })] };
+    const swapped = check(exchangeStone(heavy, 0, 7));
+    expect(swapped.board[7]?.id).toBe('heavy');
+    expect(swapped.memory.axle).toBeUndefined();
+    expect(thirtyMarks(swapped)['millwrights-axle']?.figure).toBe('–');
+  });
+
+  it('keeps a reflection in The Silver Divide as the axle, as it keeps the stone itself', () => {
+    const played = (...points: number[]) => {
+      const shop = { ...createRun(39, { keepsakes: false }), round: 3, phase: 'shop' as const, wager: { round: 3, id: 'mirror' as const } };
+      let g: GameState = { ...setTarget(descend(shop).descent!, 1_000_000), actions: 20, relics: ['millwrights-axle'], auspices: [],
+        hand: points.map(i => stone({ id: 's'+i })), bag: [] };
+      const axles = points.map(pos => {
+        const a = placeStone(g, 0, pos);
+        g = check(a);
+        return a.score!.mills.map(mill => mill.flats.find(flat => flat.relic === 'millwrights-axle')?.amount);
+      });
+      return { g, axles };
+    };
+    // The same lines twice: with the stones on the left of the axis, then on the right. The axle is on the left.
+    const real = played(2, 8, 15, 21, 9, 22, 1, 0);
+    const shown = played(3, 10, 16, 23, 9, 22, 4, 5);
+    expect(real.axles.slice(5)).toEqual([[30], [], [30, 30]]);
+    expect(shown.axles).toEqual(real.axles);
+    expect(real.g.memory.axle).toEqual({ pos: 21, id: 's21' });
+    expect(shown.g.memory.axle).toEqual({ pos: 21, id: 'depth-21', reflects: 's23' });
+    expect(thirtyMarks(shown.g)).toEqual(thirtyMarks(real.g));
+    const gone = check(moveStone(shown.g, 23, 24));
+    expect(gone.memory.axle).toBeUndefined();
   });
 
   it('chooses the whole group, skips isolated lines and never grants practice on replays', () => {
@@ -251,6 +281,9 @@ it('resumes a paid axle and rejects duplicate investment Measures', () => {
     expect(loadAttempt()?.game).toMatchObject({
       virtues:{investments:{b2:[1]}}, memory:{axle:{id:'b2',pos:2},junctions:[2],invested:['b2']},
     });
+    game.memory.axle = { pos:3, id:'glass-3', reflects:'p7' };
+    expect(save()).toBe(true);
+    expect(loadAttempt()?.game.memory.axle).toEqual(game.memory.axle);
     game.virtues!.investments!.b2.push(1);
     save();
     expect(loadAttempt()).toBeNull();

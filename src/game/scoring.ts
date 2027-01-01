@@ -36,6 +36,7 @@ import type {
   OrdinaryColor,
   RelicId,
   ResonanceAward,
+  RoundMemory,
   RubyGain,
   ScoreAftermath,
   Stone,
@@ -100,7 +101,7 @@ export interface ScoreQuery {
   /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
   lampMills?: number;
   lastExchange?: boolean;
-  axle?: { pos: number; id: string };
+  axle?: RoundMemory['axle'];
   linkedAlready?: boolean;
   expiring?: number[];
   unwind?: boolean;
@@ -351,6 +352,11 @@ function dormantAt(query: ScoreQuery, position: number): boolean {
 function stoneAt(query: ScoreQuery, position: number): Stone | null {
   const stone = query.board[position];
   return stone && !stone.spectral ? stone : null;
+}
+
+/** A reflection's id belongs to its point, so the axle also remembers the stone it showed. */
+export function isAxle(stone: Stone | null | undefined, axle: NonNullable<RoundMemory['axle']>): stone is Stone {
+  return stone?.id === axle.id && stone.reflects === axle.reflects;
 }
 
 /** An empty point. A reflection leaves its glass point empty, and a stone may still be placed there; a ghost holds its point. */
@@ -701,7 +707,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ? clustersOf(formed, touch) : undefined;
   const groupOf = (id: number) => formed.filter(line => clusters?.get(line) === clusters?.get(id));
   const connectedFour = formed.length >= 4 && [...new Set(clusters!.values())].some(id => groupOf(id).length >= 4);
-  const axle = query.axle ? (query.board[query.axle.pos]?.id === query.axle.id ? query.axle.pos : undefined)
+  const axle = query.axle ? (isAxle(query.board[query.axle.pos], query.axle) ? query.axle.pos : undefined)
     : !query.linkedAlready ? junctions[0] : undefined;
   const hub = axle !== undefined && owns(query, 'millwrights-axle')
     ? formed.find(id => geometry.mills[id].includes(axle)) : undefined;
