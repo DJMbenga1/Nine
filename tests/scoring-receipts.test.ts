@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MILLS } from '../src/game/board';
 import { createRun, discardPockets, discardStone, editMeasure, grantEngraving, leaveShop, placeStone, previewDiscard, previewPlace, retortStone, setTarget } from '../src/game/game';
-import type { ActionResult } from '../src/game/types';
+import type { ActionResult, RelicId } from '../src/game/types';
 import { forecastMultipliers, reckon, totalOf, winReceipt } from '../src/reckoning';
 import { discardSlip } from '../src/discardview';
 import { reckoningMarkup } from '../src/view';
@@ -144,6 +144,43 @@ describe('scoring previews and receipts', () => {
     const receipt = sheet(discardStone(game, 0));
     expect(receipt).toContain('The drawn stone: base 10 → 15');
     expect(receipt).toContain('The returned stone: base 17 → 68');
+  });
+
+  it.each([1, 2])('credits %i Pressed Flowers to the discarded stone, not the drawn one', count => {
+    const game = line();
+    const grown = 17 + 15 * count;
+    const flowers: RelicId[] = Array(count).fill('pressed-flower');
+    game.hand[0].baseValue = 17;
+    game.bag[0].baseValue = 10;
+    const play = (...relics: RelicId[]) => {
+      const held = { ...game, relics: [...flowers, ...relics] };
+      const slip = discardSlip(held, 0)!.lines;
+      expect(slip).toContainEqual({ text: `The Pressed Flower: the discarded stone +${15 * count} base value`, tone: 'growth', relic: 'pressed-flower' });
+      const result = discardStone(held, 0);
+      return { result, slip, receipt: sheet(result), growth: reckon(result).filter(beat => beat.kind === 'growth') };
+    };
+
+    const alone = play();
+    expect(alone.receipt).toContain(`The discarded stone: base 17 → ${grown}`);
+    expect(alone.receipt).not.toContain('The drawn stone');
+    expect(alone.growth).toMatchObject([{ relics: ['pressed-flower'], stones: [{ stoneId: 'p1', before: 17, after: grown }] }]);
+
+    const inked = play('the-inkwell', 'foundling');
+    expect(inked.receipt).toContain(`The discarded stone: base 17 → ${grown}`);
+    expect(inked.receipt).toContain('The drawn stone: base 10 → 27');
+    expect(inked.slip.filter(row => row.text.includes('the drawn stone')).map(row => row.relic)).toEqual(['foundling', 'the-inkwell']);
+
+    const returned = play('the-pelican');
+    expect(returned.receipt).toContain(`The returned stone: base 17 → ${2 * grown}`);
+    expect(returned.growth).toMatchObject([{ relics: ['pressed-flower', 'the-pelican'], stones: [{ before: 17, after: 2 * grown, sources: [
+      { label: 'The Pressed Flower', amount: 15 * count }, { label: 'The Pelican', amount: grown },
+    ] }] }]);
+
+    // The Phoenix raises the same stone again, in its own beat.
+    game.bag.length = 1;
+    const risen = play('the-phoenix');
+    expect(risen.result.phoenix?.returned).toEqual(['p1']);
+    expect(risen.receipt).toContain(`The discarded stone: base 17 → ${grown}`);
   });
 
   it('identifies the stone Bloodline grew in hand before drawing', () => {

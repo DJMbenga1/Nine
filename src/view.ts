@@ -7203,7 +7203,8 @@ export function reckoningMarkup(record: Reckoned): string {
           let who = stoneName(stoneById(grown.stoneId));
           if (grown.slot != null) {
             if (record.motion.kind !== 'discard') who = `Hand slot ${grown.slot + 1}`;
-            else who = grown.stoneId === record.motion.stoneId ? 'The returned stone' : 'The drawn stone';
+            else if (grown.stoneId !== record.motion.stoneId) who = 'The drawn stone';
+            else who = grown.sources.some(source => source.label === RELIC_DEFS['the-pelican'].name) ? 'The returned stone' : 'The discarded stone';
           }
           const invested = grown.sources.find(source => source.label === 'Malachite');
           const base = grown.after - (invested?.amount ?? 0);

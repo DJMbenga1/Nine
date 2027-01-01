@@ -1888,7 +1888,9 @@ export interface DiscardOutcome {
   /** Actions given back after the discard: The Kaleidoscope. */
   refund: number;
   money: MoneyGain[];
-  /** Permanent growth on the replacement: The Inkwell. */
+  /** The discarded stone's base value before The Pressed Flower and The Pelican. */
+  base: number;
+  /** Permanent growth, on the discarded stone (The Pressed Flower) or on the replacement (The Foundling, The Inkwell). */
   growth: RubyGain[];
   /** The Limner's Brush made the replacement wild. */
   wild: boolean;

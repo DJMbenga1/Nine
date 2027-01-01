@@ -1608,6 +1608,7 @@ function discardOne(state: GameState, handIndex: number, pick: number, first: bo
     cost,
     refund,
     money,
+    base: discarded.baseValue,
     growth,
     wild,
     ...(offer.length === 2 ? { offer: offer.map((stone) => stone.id), chosen: pick } : {}),

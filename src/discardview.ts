@@ -128,11 +128,16 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     lines.push({ text: amber.every(gain => gain.amount === amber[0].amount)
       ? `Amber · ${stones} ${amber[0].amount} base value` : `Amber · ${amber.length} stones gain ${total} base value in total`, tone: 'growth' });
   }
+  for (const gain of outcome.growth) if (gain.stoneId === outcome.stoneId) {
+    lines.push({ text: `${gain.label}: the discarded stone +${gain.amount} base value`, tone: 'growth', relic: 'pressed-flower' });
+  }
   if (outcome.pelican) {
     lines.push({ text: `The Pelican · Returns to your hand at ${outcome.pelican.after} base value`, tone: 'growth', relic: 'the-pelican' });
   }
   // The drawn stone, unnamed.
-  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base value`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
+  for (const gain of outcome.growth) if (gain.stoneId !== outcome.stoneId) {
+    lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base value`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
+  }
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
   if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild until played`, tone: 'wild', relic: 'the-limners-brush' });
 
