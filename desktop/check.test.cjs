@@ -92,10 +92,9 @@ test('a stalled body times out once and the next check can recover', async t => 
   let calls = 0;
   const app = launch({ timeoutMs: 80, fetch: async (url, { signal }) => {
     calls++;
-    if (calls === 1) return {
-      ok: true,
-      arrayBuffer: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('aborted')))),
-    };
+    if (calls === 1) return new Response(new ReadableStream({
+      start: body => signal.addEventListener('abort', () => body.error(Error('aborted'))),
+    }));
     return new Response(url.includes('update.json') ? JSON.stringify(next.manifest) : 'two');
   } });
   const stalled = app.check();
@@ -105,6 +104,32 @@ test('a stalled body times out once and the next check can recover', async t => 
   assert.equal(await app.check(), 'ready');
   assert.equal(app.choose().built, 2);
   assert.equal(text(app, 'index.html'), 'two');
+});
+
+test('a slow download may take longer than the wait for a stalled one', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { launch, version } = setup(t);
+  const next = version(2, { 'index.html': 'slow' });
+  let page;
+  const app = launch({ timeoutMs: 1000, fetch: async (url, { signal }) => new Response(
+    url.includes('update.json') ? JSON.stringify(next.manifest) : new ReadableStream({
+      start(body) {
+        page = body;
+        signal.addEventListener('abort', () => body.error(Error('aborted')));
+      },
+    })) });
+  const check = app.check();
+  const settle = () => new Promise(setImmediate);
+  while (!page) await settle();
+  for (const letter of 'slow') {
+    t.mock.timers.tick(900);
+    page.enqueue(Buffer.from(letter));
+    await settle();
+  }
+  page.close();
+  assert.equal(await check, 'ready');
+  app.choose();
+  assert.equal(text(app, 'index.html'), 'slow');
 });
 
 test('unrelated folders do not spoil an update after verification', async t => {

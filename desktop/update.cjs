@@ -108,13 +108,23 @@ function createUpdates({ root, directory, fetch, site = SITE, enabled = true, ti
   }
 
   async function get(name, query) {
-    // Keep a stalled connection or body from blocking every later check.
+    // Keep a stalled connection or body from blocking every later check. A slow one may take its time.
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timer;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), timeoutMs);
+    };
+    wait();
     try {
       const response = await fetch(`${site}${name}?${query}`, { cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw Error(`${name}: ${response.status}`);
-      return Buffer.from(await response.arrayBuffer());
+      const parts = [];
+      for await (const part of response.body ?? []) {
+        wait();
+        parts.push(part);
+      }
+      return Buffer.concat(parts);
     } finally {
       clearTimeout(timer);
     }
