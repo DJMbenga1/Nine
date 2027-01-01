@@ -50,6 +50,8 @@ jobs:
           - { name: Windows Edge, on: windows-latest, run: edge }
           - { name: Mac app, on: macos-26, app: true, run: electron }
           - { name: Mac Safari, on: macos-26, run: safari }
+          - { name: Mac WebKit, on: macos-26, run: webkit, browser: webkit }
+          - { name: Mac WebKit as a phone, on: macos-26, run: webkit, browser: webkit, with: --touch }
           - { name: iPhone Safari, on: macos-26, device: iPhone 17, run: phone }
           - { name: iPad Safari, on: macos-26, device: iPad (A16), run: phone }
     name: ${{ matrix.name }}
@@ -62,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm install --no-save $PLAYWRIGHT && npx playwright install chromium
+      - run: npm install --no-save $PLAYWRIGHT && npx playwright install chromium ${{ matrix.browser }}
       - uses: actions/download-artifact@v4
         with: { name: resize-game }
       - name: The desktop app
@@ -106,3 +108,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'resize ${{ matrix.name }}', path: looked, retention-days: 7, if-no-files-found: ignore }
+
+  probe:
+    needs: game
+    runs-on: ${{ matrix.on }}
+    strategy: { fail-fast: false, matrix: { on: [macos-26, macos-15] } }
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: resize-game }
+      - run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 > safaridriver.log 2>&1 &
+          npx vite preview --port 5173 --host 127.0.0.1 > preview.log 2>&1 &
+          until curl -sf "$NINEFOLD_URL" > /dev/null; do sleep 1; done
+          node scripts/resize/probe.cjs
