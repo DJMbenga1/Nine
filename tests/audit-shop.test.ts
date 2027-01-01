@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE_PRESETS, DEFAULT_BALANCE, DISCARD_VALUES, PRICES, RELIC_DEFS, WHETSTONE_GROWTH, clearReward, inscriptionPrice, useBalance } from '../src/game/defs';
-import { allStones, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, forceChallenge, setTarget } from '../src/game/game';
+import { allStones, buyRelic, buyService, buyStock, buyStone, chooseCrucible, createRun, crucibleTargets, forceChallenge, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
 import { detailFor, keptMarkup, servicePickMarkup, stonePickMarkup, tipHtml, type Model } from '../src/view';
 import { asOrdinary } from './helpers';
@@ -54,6 +54,39 @@ describe('K30: an inscription is shown at the price it is sold for', () => {
     const detail = detailFor(modelOf({ ...game, shop }), { kind: 'stone', offer: 0 });
     expect(detail).toContain(`<b>$${PRICES.stone}</b></button>`);
     expect(detail).toContain(`will have $${10 - PRICES.stone} after`);
+  });
+});
+
+describe('a relic on the stand that is already owned', () => {
+  // The Divining Rod can bring a relic that was on the stand beside it.
+  const offered = (id: RelicId, relics: RelicId[], money = 50) => {
+    const game = workshop(relics, money);
+    return { ...game, shop: { ...game.shop!, relics: [{ id, sold: false }] } };
+  };
+  const detail = (game: GameState) => detailFor(modelOf(game), { kind: 'relic', offer: 0 });
+
+  it('cannot be bought, and says why', () => {
+    for (const money of [50, 0]) {
+      const game = offered('kings-decree', ['divining-rod', 'kings-decree'], money);
+      expect(buyRelic(game, 0).ok).toBe(false);
+      expect(detail(game)).toContain('aria-disabled="true" data-why="already owned"');
+      expect(detail(game)).toContain('You already own this relic.');
+      expect(detail(game)).not.toContain('Copy 2');
+    }
+  });
+
+  it('is sold again where another copy works, and when it is not owned', () => {
+    for (const game of [offered('whetstone', ['whetstone']), offered('kings-decree', ['divining-rod'])]) {
+      expect(buyRelic(game, 0).ok).toBe(true);
+      expect(detail(game)).not.toContain('aria-disabled');
+      expect(detail(game)).toContain('Your purse');
+    }
+  });
+
+  it('is only sold once it has been bought', () => {
+    const game = offered('kings-decree', ['kings-decree']);
+    const sold = { ...game, shop: { ...game.shop, relics: [{ id: 'kings-decree' as const, sold: true }] } };
+    expect(detail(sold)).toContain('Sold. Restock to see new items.');
   });
 });
 

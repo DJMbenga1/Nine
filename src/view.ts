@@ -7846,13 +7846,16 @@ function plainFacts(model: Model, kind: WareKind, offer: number): WareFacts | nu
     const item = kind === 'bonus' ? shop.bonus?.[offer] : shop.relics[offer];
     if (!item) return null;
     const def = RELIC_DEFS[item.id];
+    const price = relicPrice(item.id, model.degrees?.level);
+    // The Divining Rod can bring a relic that was already on the stand.
+    const open = canOwn(model.relics, item.id);
     return {
       kind, offer, name: def.name, rarity: def.rarity,
       motionId: `relic:${item.id}`,
       art: relicMedallion(item.id, offer + (kind === 'bonus' ? 5 : 0)),
       held: copies(model.relics, item.id),
-      rule: relicRule(item.id, model, !item.sold),
-      price: relicPrice(item.id, model.degrees?.level), sold: item.sold, why: short(relicPrice(item.id, model.degrees?.level)), verb: 'Buy', placard: 'hangs on your rack',
+      rule: relicRule(item.id, model, !item.sold && open),
+      price, sold: item.sold, why: open ? short(price) : 'already owned', verb: 'Buy', placard: 'hangs on your rack',
     };
   }
   if (kind === 'engraving') {
@@ -8068,6 +8071,7 @@ function whyWords(model: Model, facts: WareFacts): string {
   const why = facts.why ?? '';
   if (why.startsWith('short')) return `You need <b>$${facts.price - model.money}</b> more.`;
   if (why === 'all cut') return 'Every stone you own already carries it.';
+  if (why === 'already owned') return 'You already own this relic.';
   if (why === 'one a visit') return 'You already bought a study this visit.';
   if (why === 'not ready') return 'Raise this formation’s mastery to unlock the next Breakthrough.';
   if (why === 'too few') return `You need at least ${MIN_BAG} stones after a cull.`;
