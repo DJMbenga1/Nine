@@ -3688,6 +3688,66 @@ function shed(stone: Stone): Stone {
   return { ...rest, intrinsic: 'chimera' };
 }
 
+/**
+ * What a score earns beside its points, whether an action or a turning board made it: extra actions,
+ * and the marks that keep each of them from paying twice. `left` is the count of actions still to spend.
+ */
+function scoreRewards(state: GameState, score: ActionScore, board: ScoreQuery['board'], memory: RoundMemory, left: number) {
+  const relics = activeRelics(state);
+  const extra: NonNullable<ActionResult['extraActions']> = [];
+  if (score.relics.includes('promissory-note')) {
+    memory = useRelic(memory, 'promissory-note');
+    extra.push({ relic: 'promissory-note', count: 1 });
+  }
+  if (score.junctions?.length) {
+    const seen = memory.junctions ?? [];
+    const junctions = [...new Set([...seen, ...score.junctions])];
+    const count = Math.min(2, junctions.length) - Math.min(2, seen.length);
+    if (count && relics.includes('brass-hinge')) extra.push({ relic: 'brass-hinge', count });
+    memory = { ...memory, junctions };
+    if (!seen.length && relics.includes('millwrights-axle')) {
+      const pos = junctions[0];
+      memory.axle = { pos, id: board[pos]!.id };
+    }
+  }
+  const work = countPlainMills(state, score, relics);
+  if (work?.actions) extra.push({ relic: 'the-journeyman', count: work.actions });
+  const wicks = wickActions(state, score);
+  if (wicks) extra.push({ relic: 'third-wick', count: wicks });
+  if (relics.includes('the-turnstile') && !state.roundFormationCounts.exchange && score.mills.some(m => m.formation === 'exchange')) {
+    extra.push({ relic: 'the-turnstile', count: 2 * copies(relics, 'the-turnstile') });
+  }
+  if (relics.includes('the-twin-cupels') && !state.roundFormationCounts.double && score.double) {
+    extra.push({ relic: 'the-twin-cupels', count: 2 * copies(relics, 'the-twin-cupels') });
+  }
+  if (score.aftermath.separateMills && !memory.used?.includes('the-abutments') && relics.includes('the-abutments')) {
+    memory = useRelic(memory, 'the-abutments');
+    extra.push({ relic: 'the-abutments', count: 2 * copies(relics, 'the-abutments') });
+  }
+  // Restore the opening allowance before adding independent rewards such as Blue Moon.
+  if (relics.includes('the-blue-hour') && relicReady(state, 'the-blue-hour') &&
+      score.mills.filter(mill => mill.formation === 'double' && mill.color === 'blue').length >= 2) {
+    memory = useRelic(memory, 'the-blue-hour');
+    const count = state.openingActions - left;
+    if (count > 0) extra.push({ relic: 'the-blue-hour', count });
+  }
+  const colorsScored = { ...memory.colorsScored };
+  for (const mill of score.mills) {
+    if (mill.color === 'trinity') continue;
+    const n = colorsScored[mill.color] = (colorsScored[mill.color] ?? 0) + 1;
+    if (mill.color === 'blue' && n % 3 === 0 && relics.includes('blue-moon')) {
+      extra.push({ relic: 'blue-moon', count: copies(relics, 'blue-moon') });
+    }
+  }
+  if (relics.includes('threefold-pact')) {
+    const distinct = (counts: typeof colorsScored) => COLORS.filter(color => counts[color]).length;
+    const secondColor = distinct(memory.colorsScored ?? {}) < 2 && distinct(colorsScored) >= 2;
+    const count = Number(secondColor) + score.achievements.filter(a => a.id === 'spectrum').length;
+    if (count) extra.push({ relic: 'threefold-pact', count: count * copies(relics, 'threefold-pact') });
+  }
+  return { memory: { ...memory, colorsScored }, extra, work: work?.progress };
+}
+
 function commit(
   state: GameState,
   board: (Stone | null)[],
@@ -3820,21 +3880,9 @@ function commit(
     }
   }
   if (score.spool) memory = useRelic(memory, 'ariadnes-spool');
-  if (score.relics.includes('promissory-note')) {
-    memory = useRelic(memory, 'promissory-note');
-    extraActions.push({ relic: 'promissory-note', count: 1 });
-  }
-  if (score.junctions?.length) {
-    const seen = memory.junctions ?? [];
-    const junctions = [...new Set([...seen, ...score.junctions])];
-    const count = Math.min(2, junctions.length) - Math.min(2, seen.length);
-    if (count && relics.includes('brass-hinge')) extraActions.push({ relic: 'brass-hinge', count });
-    memory = { ...memory, junctions };
-    if (!seen.length && relics.includes('millwrights-axle')) {
-      const pos = junctions[0];
-      memory.axle = { pos, id: query.board[pos]!.id };
-    }
-  }
+  const rewards = scoreRewards(state, score, query.board, memory, state.actions - cost);
+  memory = rewards.memory;
+  extraActions.push(...rewards.extra);
   // A mill The Broken Serpent keeps from scoring is formed all the same: The Stage Door and Glass
   // House, which ask whether an action forms a mill, count it.
   const formed = formedLines(score).length > 0;
@@ -3842,44 +3890,9 @@ function commit(
     memory = { ...memory, minuteUsed: true };
     if (cost && score.mills.length) extraActions.push({ relic: 'borrowed-minute', count: 1 });
   }
-  const work = countPlainMills(state, score, relics);
-  if (work?.actions) extraActions.push({ relic: 'the-journeyman', count: work.actions });
-  const wicks = wickActions(state, score);
-  if (wicks) extraActions.push({ relic: 'third-wick', count: wicks });
   if (clock && slid && formed && relics.includes('backstage') && !memory.backstage) {
     memory = { ...memory, backstage: true };
     extraActions.push({ relic: 'backstage', count: copies(relics, 'backstage') });
-  }
-  if (relics.includes('the-turnstile') && !state.roundFormationCounts.exchange && score.mills.some(m => m.formation === 'exchange')) {
-    extraActions.push({ relic: 'the-turnstile', count: 2 * copies(relics, 'the-turnstile') });
-  }
-  if (relics.includes('the-twin-cupels') && !state.roundFormationCounts.double && score.double) {
-    extraActions.push({ relic: 'the-twin-cupels', count: 2 * copies(relics, 'the-twin-cupels') });
-  }
-  if (score.aftermath.separateMills && !memory.used?.includes('the-abutments') && relics.includes('the-abutments')) {
-    memory = useRelic(memory, 'the-abutments');
-    extraActions.push({ relic: 'the-abutments', count: 2 * copies(relics, 'the-abutments') });
-  }
-  // Restore the opening allowance before adding independent rewards such as Blue Moon.
-  if (relics.includes('the-blue-hour') && relicReady(state, 'the-blue-hour') &&
-      score.mills.filter(mill => mill.formation === 'double' && mill.color === 'blue').length >= 2) {
-    memory = useRelic(memory, 'the-blue-hour');
-    const count = state.openingActions - (state.actions - cost);
-    if (count > 0) extraActions.push({ relic: 'the-blue-hour', count });
-  }
-  const colorsScored = { ...memory.colorsScored };
-  for (const mill of score.mills) {
-    if (mill.color === 'trinity') continue;
-    const n = colorsScored[mill.color] = (colorsScored[mill.color] ?? 0) + 1;
-    if (mill.color === 'blue' && n % 3 === 0 && relics.includes('blue-moon')) {
-      extraActions.push({ relic: 'blue-moon', count: copies(relics, 'blue-moon') });
-    }
-  }
-  if (relics.includes('threefold-pact')) {
-    const distinct = (counts: typeof colorsScored) => COLORS.filter(color => counts[color]).length;
-    const secondColor = distinct(memory.colorsScored ?? {}) < 2 && distinct(colorsScored) >= 2;
-    const count = Number(secondColor) + score.achievements.filter(a => a.id === 'spectrum').length;
-    if (count) extraActions.push({ relic: 'threefold-pact', count: count * copies(relics, 'threefold-pact') });
   }
   // The relics that answer the step itself, before its score is kept.
   const step = stepRelics(state, board, score, motion, clock ? action : 'event', memory);
@@ -3890,7 +3903,6 @@ function commit(
     memory = { ...memory, running: score.relics.includes('the-running-mill') ? (memory.running ?? 0) + 1 : 0 };
   }
   for (const bonus of extraActions) actions += bonus.count;
-  memory = { ...memory, colorsScored };
   if (clock) {
     memory = { ...memory, reversed: false, reversalUses: 0, springBlocks: undefined, actionNumber: (memory.actionNumber ?? 0) + 1 };
   }
@@ -3954,7 +3966,7 @@ function commit(
   if (ink) boardBeforeUpgrades[ink.pos] = ink.stone;
   next = { ...next, affinity: observe(state.affinity, score, board, state.scoredLines) };
   next = applyScore(next, receipt);
-  if (work) next.plainWork = work.progress;
+  if (rewards.work) next.plainWork = rewards.work;
   if (relics.includes('the-ninth-lamp') && score.mills.length) {
     const counted = score.mills.length;
     next = { ...next, lampMills: (state.lampMills ?? 0) + counted, memory: { ...next.memory, lampMills: (next.memory.lampMills ?? 0) + counted } };
@@ -4578,7 +4590,7 @@ function noteVirtues(state: GameState, score: ActionScore): GameState {
   } });
 }
 
-// A turning board can close direct lines too. Replays never enter these counters.
+// Replays never enter these counters.
 function countPlainMills(state: GameState, score: ActionScore, relics: readonly RelicId[]) {
   const count = score.aftermath.plainMills;
   if (!count) return;
@@ -5729,6 +5741,26 @@ function scoreSpokes(d: DepthState, score: ActionScore) {
   return bonus;
 }
 
+// Offers name points. When the board shifts they go with their stones, and the point a Magnetic stone
+// left goes with its ring. A Whirlpool is cut into its point and stays there.
+function carryOffers(before: GameState, g: GameState, rings: readonly number[]): RoundMemory {
+  const at = new Map(g.board.flatMap((stone, pos) => stone ? [[stone.id, pos] as const] : []));
+  const carried = (points: readonly number[]) => points.flatMap(pos => at.get(before.board[pos]?.id ?? '') ?? []);
+  const memory = { ...g.memory };
+  const { spring, transmute, magnet } = memory;
+  if (spring) memory.spring = carried(spring);
+  if (transmute?.length) memory.transmute = transmute.flatMap(offer => {
+    const open = transmuteTargets(g, offer.millId, offer.color);
+    const targets = carried(offer.targets).filter(pos => open.includes(pos));
+    return targets.length ? [{ ...offer, targets }] : [];
+  });
+  if (magnet) {
+    memory.magnet = { ...magnet, to: magnet.whirlpool ? magnet.to : rings.indexOf(magnet.to), from: carried(magnet.from) };
+    if (!pullTargets({ ...g, memory }).length) memory.magnet = null;
+  }
+  return memory;
+}
+
 // An automatic shift is resolved once, even when the shift scores several new lines.
 function afterDepthAction(before: GameState, next: GameState, score: ActionScore, clock: boolean, placed: boolean, motion?: Motion) {
   next = treasureEffects(before,next,score,clock,placed);
@@ -5736,12 +5768,18 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
   const geo = playGeometry(next);
   const d = structuredClone(next.depths);
   const board = next.board.slice(), discard = next.discard.slice();
+  const rings = board.map((_, pos) => pos);
   const closed = new Set(d.closed), messages: string[] = [];
   const paths = score.mills.map(m => geo.mills[m.millId]);
   const points = new Set(paths.flat());
   const nearby = new Set([...points].flatMap(i => geo.neighbors[i]));
   const turn = d.turn += Number(clock);
   let bonus = 0, shifted = false;
+  const spin = (start: number, size: number, delta: number) => {
+    rotate(board,start,size,delta);
+    rotate(rings,start,size,delta);
+    shifted = true;
+  };
   const remove = (i:number, burn = false) => {
     const stone = board[i];
     if (!stone) return;
@@ -5810,15 +5848,14 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       if (d.rider && !board.slice(0,12).some(s => s?.id === d.rider)) delete d.rider;
       bonus += scoreSpokes(d,score);
       if (clock) {
-        rotate(board,0,12,1);
-        if (turn%2===0) rotate(board,24,12,-1);
-        shifted=true;
+        spin(0,12,1);
+        if (turn%2===0) spin(24,12,-1);
       }
       break;
     case 'observatory':
       if (score.points>0) {
-        rotate(board,0,8,1); rotate(board,8,8,-1);
-        shifted=true;
+        spin(0,8,1);
+        spin(8,8,-1);
       }
       break;
     case 'hourglass':
@@ -5830,23 +5867,32 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       break;
   }
   d.closed = [...closed];
-  let g = { ...next, board, discard, depths:d };
+  let g: GameState = { ...next, board, discard, depths:d };
   if (shifted) {
     const silverMoves = movedStones(next, board);
     if (silverMoves) g.memory = { ...g.memory, silverMoves };
+    // A stone the board has moved scores on arrival, then starts a new stay, as with Llull's Wheels.
+    const stay = (actions: number) => {
+      g.memory = { ...g.memory, tenure: g.board.map((stone, pos) => !stone ? 0
+        : stone.id === next.board[pos]?.id ? g.memory.tenure[pos] : actions) };
+    };
+    stay(0);
+    g = checkAxle(g);
     const query = offTheClock(scoreQuery(g,board,'move',null,g.hand,null));
     const automatic = evaluateTransition({ ...query, action:'event' });
     messages.push((d.id==='hourglass' ? 'Glass turned' : 'Rings turned') + ' · +' + automatic.points);
     if (automatic.mills.length) {
       if (d.id === 'serpent') bonus += scoreSpokes(d,automatic);
-      let paid = applyScore(noteRings(next, { ...g, completedMills: standingLines(query) }),automatic);
-      const work = countPlainMills(g, automatic, activeRelics(g));
-      if (work) paid.plainWork = work.progress;
-      paid.actions += wickActions(g, automatic) + (work?.actions ?? 0);
+      const rewards = scoreRewards(g, automatic, query.board, g.memory, g.actions);
+      let paid = applyScore(noteRings(next, { ...g, memory: rewards.memory, completedMills: standingLines(query) }),automatic);
+      if (rewards.work) paid.plainWork = rewards.work;
+      for (const { count } of rewards.extra) paid.actions += count;
       paid = learn(paid,automatic).state;
       paid = settleDepartures(paid,automatic);
       Object.assign(g,treasureEffects(g,paid,automatic,false,false));
     }
+    stay(1);
+    g.memory = carryOffers(next, g, rings);
   }
   if (bonus) {
     const total = exactAdd(g.scoreExact,bonus);

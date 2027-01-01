@@ -230,7 +230,7 @@ export function cathedral(g: BoardGeometry, formed: number[]) {
   return steps;
 }
 
-export function rotate(board: GameState['board'], start: number, size: number, delta: number) {
+export function rotate<T>(board: T[], start: number, size: number, delta: number) {
   const ring = board.slice(start,start+size);
   for (let i=0;i<size;i++) board[start+(i+size+delta)%size] = ring[i];
 }
