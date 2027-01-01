@@ -846,12 +846,13 @@
 
     :root.edition-engraved .instrument .hurry-hint {
       position: absolute;
+      grid-area: auto;
       left: calc(14 * var(--pu));
       top: calc(288.76 * var(--pu));
       bottom: auto;
       transform: none;
       margin: 0;
-      font: italic 400 calc(4.6 * var(--pu)) / 0 var(--f-fell);
+      font: italic 400 max(11px, calc(4.6 * var(--pu))) / 0 var(--f-fell);
       white-space: nowrap;
       color: var(--print);
     }

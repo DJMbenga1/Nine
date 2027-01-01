@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { clearMeasure } from '../src/game/challenge';
+import { plateMarkup } from '../src/omenview';
 
 // The sources as written: Vitest hands a stylesheet import over empty, and the project carries no Node types.
 const { readFileSync, readdirSync } = await import('node:fs' as string);
@@ -94,15 +96,23 @@ describe('a board that stands still while an action plays', () => {
     expect(style).toContain('.table:not(.tray-out) .relic-tray[hidden] { display: none; }');
     expect(source('view.ts')).toMatch(/if \(next\.animating\) \{\s+if \(!trayKey\) return;\s+trayKey = 'away';/);
   });
-  it('keeps the Affliction’s plate as tall on every turn of its countdown', () => {
-    expect(style).toMatch(/\.plate-text \.plate-turn \{(?![^}]*letter-spacing)[^}]*\}/);
-    expect(style).toContain('@media (max-width: 343.98px) { .plate-text .plate-turn { min-height: 2.2em; } }');
+  it('keeps the Affliction’s plate as tall on every turn of its countdown, whatever signs stand beside it', () => {
+    const rooms = new Set<string>();
+    for (let steps = 0; steps < 6; steps += 1) {
+      const html = plateMarkup({ ...clearMeasure(4), kind: 'affliction', unstable: [2], alternating: [4], steps });
+      const [, room, said] = html.match(/<i class="plate-turn" data-room="([^"]+)"><span>([^<]+)<\/span><\/i>/)!;
+      expect(said.length).toBeLessThanOrEqual(room.length);
+      rooms.add(room);
+    }
+    expect([...rooms]).toEqual(['opens in 3 · now green']);
+    expect(style).toContain('.plate-turn > span, .plate-turn::after { grid-area: 1 / 1; }');
+    expect(style).toContain('.plate-turn::after { content: attr(data-room); visibility: hidden; }');
   });
-  it('says how to hurry an action right under the board, not at the foot of the page', () => {
+  it('says how to hurry an action right under the board, not under what stands below it', () => {
     // An area without an end reaches to the edge of the whole grid for what is placed absolutely.
-    for (const rule of style.match(/^.*\.hurry-hint\)? \{[^}]*grid-area:[^}]*\}/gm) ?? []) expect(rule).toMatch(/grid-area: \S+ \/ \S+ \/ \S+ \/ \S+;/);
+    expect(style).toMatch(/\n\.hurry-hint \{[^}]*position: absolute;[^}]*grid-area: 1 \/ 1 \/ 2 \/ 2;/);
     expect(style).toContain('.instrument .stage :is(.frame, .hurry-hint) { grid-area: 2 / 1 / 3 / 2; }');
-    expect(style).toContain(':root:not(.edition-engraved) .instrument .stage .hurry-hint { grid-area: 1 / 1 / 2 / 2; }');
+    expect(source('engraved/table-sheet.css')).toMatch(/\.instrument \.hurry-hint \{[^}]*grid-area: auto;/);
   });
   it('does not take the relics’ room for the Omen’s ornament or the lesson while an action plays', () => {
     const sheet = source('engraved/table-sheet.css');

@@ -510,7 +510,9 @@ export function plateMarkup(measure: MeasureChallenge): string {
   const turns: string[] = [];
   if (phase) turns.push(`${phase.closed ? 'opens' : 'seals'} in ${phase.left}`);
   if (measure.alternating?.length) turns.push(`now ${alternationColor(measure.steps)}`);
-  const turn = turns.length ? `<i class="plate-turn">${turns.join(' · ')}</i>` : '';
+  // The longest it can say keeps its room (unseen), so the plate is as tall on every turn and the board under it stands still.
+  const room = [phase && 'opens in 3', measure.alternating?.length && 'now green'].filter(Boolean).join(' · ');
+  const turn = turns.length ? `<i class="plate-turn" data-room="${room}"><span>${turns.join(' · ')}</span></i>` : '';
   if (measure.kind === 'omen') {
     return `<span class="plate-sign">${omenSign(measure.omens[0], 'omen-sign')}</span><span class="plate-text"><b>${omenNames(measure.omens)}</b>${turn || `<i>${tierLabel(measure)}</i>`}</span>`;
   }

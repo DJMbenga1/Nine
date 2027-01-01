@@ -3066,9 +3066,11 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .plate-text b { font-family: var(--display); font-weight: 400; font-size: 14px; }
 .plate-text i { font-family: var(--text); font-size: 12px; color: var(--vellum); }
 .plate-text .plate-turn { color: var(--gilt); font-style: normal; font-family: var(--label); }
-/* “Seals in 10 · now green” is set close, to keep to one line: the plate is then as tall on every turn. The
-   narrowest phones have no room for that, so there the plate always has two. */
-@media (max-width: 343.98px) { .plate-text .plate-turn { min-height: 2.2em; } }
+/* The countdown lies over the longest it can say, which is not seen: on one line or on two, the plate is as
+   tall on every turn. */
+.plate-turn { display: grid; }
+.plate-turn > span, .plate-turn::after { grid-area: 1 / 1; }
+.plate-turn::after { content: attr(data-room); visibility: hidden; }
 .challenge-plate.shift { animation: plate-shift 420ms ease; }
 @keyframes plate-shift { 40% { translate: 0 -3px; border-color: var(--gilt); } }
 
@@ -3545,6 +3547,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .stage.record-open { z-index: 13; }
 .hurry-hint {
   position: absolute;
+  /* Under the board itself, and not under the relics' keys, whose room below it is kept while an action plays. */
+  grid-area: 1 / 1 / 2 / 2;
   left: 50%;
   bottom: -2px;
   z-index: 9;
@@ -6361,8 +6365,6 @@ button.investment-stone:disabled { opacity: .55; }
    a percentage would not hold the tray back there: its keys would stretch the table in one long row. */
 @media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px) {
   :root:not(.edition-engraved) .instrument .stage .relic-tray { position: static; transform: none; margin: 8px auto 0; max-width: min(100vw - 62px, max(480px, var(--face) + 44px)); }
-  /* Under the board itself, where the keys stood until the action began. */
-  :root:not(.edition-engraved) .instrument .stage .hurry-hint { grid-area: 1 / 1 / 2 / 2; }
 }
 
 /* Short phones keep the numeric indicators, with room to tap the board and the hand. */

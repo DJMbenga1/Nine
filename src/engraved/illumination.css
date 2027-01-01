@@ -287,6 +287,10 @@
       font-size: clamp(14px, 4.1vw, 17px);
       line-height: 20px;
     }
+    /* On a phone's side the board reaches almost to the foot of the window. */
+    @media (min-width: 660px) and (max-height: 560.98px) {
+      :root.edition-engraved .stage .hurry-hint { bottom: 0; font-size: 13px; line-height: 12px; }
+    }
     :root.edition-engraved .flank .drawer { grid-template-columns: 1fr auto auto; align-items: center; gap: 4px; }
     :root.edition-engraved .drawer .trough { grid-row: 1; grid-column: 1/-1; width: 100%; padding: 6px 0; border-width: 5px; }
     :root.edition-engraved .drawer .hand { grid-template-columns: repeat(auto-fit,minmax(min(17vw,72px),1fr)); min-height: 0; grid-auto-rows: auto; justify-items: center; gap: 6px 0; }
