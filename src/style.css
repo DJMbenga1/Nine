@@ -58,6 +58,8 @@ body {
 
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Pressed, not read: the second click of a double click would mark a word of the page the first one opened. The Codex and the papers can be copied from. */
+button, .table, .den, .overlay, .cabinet, .settings { -webkit-user-select: none; user-select: none; }
 button:focus-visible, select:focus-visible, input:focus-visible {
   outline: 2px dashed var(--gilt);
   outline-offset: 3px;

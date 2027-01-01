@@ -260,3 +260,13 @@ describe('a sheet over the table on a phone', () => {
     expect(source('lesson.css')).toContain('#app .gatefold .lesson-goal .key { white-space: normal; }');
   });
 });
+
+describe('a double click on a key that opens a page', () => {
+  it('marks no word of what it opens', () => {
+    const [keys] = style.filter((one) => one.body.endsWith(' user-select: none;') && one.selector.startsWith('button,'));
+    expect(keys.selector.split(', ')).toEqual(expect.arrayContaining(['.table', '.den', '.overlay', '.cabinet', '.settings']));
+    expect(keys.body).toContain('-webkit-user-select: none;');
+    // The Codex can be copied from, so there only the second press of the pair is refused.
+    expect(view).toMatch(/event\.detail > 1 && event\.target !== pressed && [^\n]*\) event\.preventDefault\(\);\s*else pressed = event\.target;/);
+  });
+});
