@@ -37,7 +37,10 @@ async function check(browser) {
   for (const [width, height] of [[1366, 768], [1024, 600], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
-    await page.mouse.move(...await centre(dial));
+    // After a new window size the game waits for a second place of the mouse, in case only the window moved.
+    const [left, top] = await centre(dial);
+    await page.mouse.move(left - 4, top - 4);
+    await page.mouse.move(left, top);
     await read(1);
     for (let i = 0; i < 9; ++i) {
       // Use the actual engraving, not the invisible hit area, and cross the rim in both directions.
