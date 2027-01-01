@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', {
 
 const T = await import('../src/tenthInk');
 const S = await import('../src/lastSchool');
-const { resetBell } = await import('../src/fourthBell');
+const { DOOR, PEAL, bellFinds, resetBell } = await import('../src/fourthBell');
 const { resetCopyists } = await import('../src/copyists');
 const { resetSky } = await import('../src/constellation');
 const { resetAutomaton } = await import('../src/automaton');
@@ -25,7 +25,7 @@ const { concessionButton } = await import('../src/coldFloorView');
 const { showCompose } = await import('../src/composeView');
 const { automatonDen, showAutomaton, showMeasures } = await import('../src/automatonView');
 const { momentsOf, paperBoard } = await import('../src/copyistView');
-const { wireStudy } = await import('../src/study-toys');
+const { moveStudyStone, resetStudy, studyLayout, wireStudy } = await import('../src/study-toys');
 const { studyScene } = await import('../src/art/study');
 const { reckon } = await import('../src/reckoning');
 const { FIRES } = await import('../src/game/fires');
@@ -100,6 +100,50 @@ describe('the ash sight key in the study', () => {
     six({ 'last-school': SCHOOL, 'first-game': { played: true, won: 5, streak: 5, secret: true } });
     const his = study(concessionButton());
     for (let i = 0; i < 2; i++) { room.settle!(); expect(acts(his)).toEqual(['tenth-sight', 'concession']); }
+  });
+});
+
+describe('the low door in the study', () => {
+  const study = () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const body = tinyPage(`<div id="screen"><div class="screen study">${studyScene('astrolabe', 7)}<nav class="study-menu"></nav>${studyHands(studyLayout())}<p class="study-news"></p></div></div>`);
+    wireStudy(body.querySelector('#screen') as unknown as HTMLElement, quiet);
+    return body;
+  };
+  const peal = (body: Tiny) => PEAL.forEach((weight) => body.querySelector(`[data-hand-bell="${weight}"]`)!.press());
+  /** The figure on the board before anybody has asked for it. */
+  const lay = () => {
+    resetStudy();
+    const wanted = DOOR.flatMap(({ points }) => points);
+    for (const { color, points } of DOOR) for (const to of points) {
+      const there = studyLayout().find(([at]) => at === to);
+      if (there?.[1] === color) continue;
+      const on = studyLayout().map(([at]) => at);
+      if (there) moveStudyStone(to, [...Array(24).keys()].find((at) => !on.includes(at) && !wanted.includes(at))!);
+      moveStudyStone(studyLayout().find(([at, ink]) => ink === color && !wanted.includes(at))![0], to);
+    }
+  };
+  afterEach(() => resetStudy());
+
+  it('opens on coming back, when the study was left just after the peal', () => {
+    lay();
+    peal(study());
+    settle(300);
+    expect(bellFinds()).toMatchObject({ rung: true, open: false });
+    const body = study();
+    settle(700);
+    expect(bellFinds().open).toBe(true);
+    expect(body.querySelector('.study-news')!.textContent).toContain('The low door behind the desk swings open.');
+  });
+
+  it('opens to a later peal too', () => {
+    const body = study();
+    settle(700);
+    save({ 'fourth-bell': { rung: true } });
+    lay();
+    peal(body);
+    settle(1300);
+    expect(bellFinds().open).toBe(true);
   });
 });
 
