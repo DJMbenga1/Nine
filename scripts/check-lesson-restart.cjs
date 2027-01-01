@@ -63,6 +63,8 @@ async function check(browser, edition, width, height) {
   assert.deepEqual(JSON.parse(await save()).attempt.game.lesson, {});
   await pause();
   await act('menu-leave');
+  // The confirming key does not answer a double tap, so wait as a player reading the question would.
+  await page.waitForTimeout(600);
   await act('menu-leave-confirm');
   await key('new-run').waitFor();
   assert.equal(await save(), undefined);

@@ -88,6 +88,7 @@ import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
 import { showCredits } from './creditsView';
 import { desktop } from './desktop';
+import { justOpened } from './doubleTap';
 import { updateGame, updateSettings, watchUpdates } from './updates';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
@@ -866,6 +867,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let overlayKey = '';
   let recordKey = '';
   let pauseKey = '';
+  /** Tells the second tap of the double tap that opened the Escape menu's page in view. */
+  let pauseFresh = (_: MouseEvent) => false;
   let socketStamp = '';
   let plateStamp = '';
   let layerStamp = '';
@@ -1067,7 +1070,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
     else if (act === 'menu-leave') hooks.menu('leave');
-    else if (act === 'menu-leave-confirm') hooks.abandon();
+    else if (act === 'menu-leave-confirm') {
+      if (!pauseFresh(event)) hooks.abandon();
+    }
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
@@ -4389,6 +4394,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.hidden = false;
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
+    else pauseFresh = justOpened();
     const pressed = samePage ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next)) : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
