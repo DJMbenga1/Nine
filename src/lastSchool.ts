@@ -75,7 +75,11 @@ function plays(value: unknown): Play[] | null {
   }
   return out;
 }
-const codes = (value: unknown): string[] => (Array.isArray(value) ? [...new Set(value.filter((code): code is string => typeof code === 'string' && !!decode(code)))].slice(-KEPT) : []);
+/** The codes that can be read, each written as it reads now: its goal may have been lowered since it was kept. */
+function codes(value: unknown): string[] {
+  const read = Array.isArray(value) ? value.flatMap((code) => (typeof code === 'string' && decode(code)) || []) : [];
+  return [...new Set(read.map(encode))].slice(-KEPT);
+}
 
 export function schoolFinds(): Readonly<SchoolFinds> {
   if (!changedElsewhere(KEY) && finds) return finds;
@@ -95,13 +99,14 @@ export function schoolFinds(): Readonly<SchoolFinds> {
       }
       const all = fires.length === FIRES.length;
       const received = open ? codes(saved.received) : [];
+      const solved = codes(saved.solved);
       finds = {
         lifted, aligned, written, open, fires,
         tries: written && whole(saved.tries) ? saved.tries : 0,
         morning: all && saved.morning === true,
         made: open ? codes(saved.made) : [],
         received,
-        solved: Array.isArray(saved.solved) ? received.filter((code) => saved.solved.includes(code)) : [],
+        solved: received.filter((code) => solved.includes(code)),
       };
     }
   } catch { /* Without storage it lasts while the game is open. */ }

@@ -765,26 +765,34 @@ function discardBeats(result: ActionResult): Beat[] {
   if (outcome.dye) beats.push({ kind: 'painted', stoneId: outcome.replacementId, dye: outcome.dye, relics: ['painter'] });
   // The relics the discard grew (The Scavenger, The Patient Purse), with the drawn stone's growth.
   const relicGains = result.relicGrowth ?? [];
-  if (outcome.growth.length) {
+  const source = (gain: { label?: string; amount: number }) => ({ label: gain.label ?? 'Growth', amount: gain.amount });
+  const pressed = outcome.growth.filter((gain) => gain.stoneId === outcome.stoneId);
+  const pressedBy = pressed.reduce((sum, gain) => sum + gain.amount, 0);
+  if (pressed.length && !outcome.pelican) beats.push(growthBeat([{
+    stoneId: outcome.stoneId, slot: outcome.slot, position: null, before: outcome.base, after: outcome.base + pressedBy,
+    sources: pressed.map(source),
+  }], ['pressed-flower'], []));
+  const drew = outcome.growth.filter((gain) => gain.stoneId !== outcome.stoneId);
+  if (drew.length) {
     const drawn = findStone(result.state, outcome.replacementId);
     const after = drawn?.baseValue ?? 0;
-    const amount = outcome.growth.reduce((sum, gain) => sum + gain.amount, 0);
+    const amount = drew.reduce((sum, gain) => sum + gain.amount, 0);
     beats.push(growthBeat([{
       stoneId: outcome.replacementId,
       position: null,
       slot: outcome.slot,
       before: after - amount,
       after,
-      sources: outcome.growth.map((gain) => ({ label: gain.label ?? 'Growth', amount: gain.amount })),
-    }], outcome.growth.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
+      sources: drew.map(source),
+    }], drew.map(gain => gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell'), relicGains));
   } else if (relicGains.length) beats.push(growthBeat([], [], relicGains));
   if (outcome.pelican) {
     const { before, after } = outcome.pelican;
     const slot = result.snapshot?.hand.findIndex(stone => stone.id === outcome.stoneId) ?? -1;
     if (slot >= 0) beats.push(growthBeat([{
       stoneId: outcome.stoneId, slot, position: null, before, after,
-      sources: [{ label: RELIC_DEFS['the-pelican'].name, amount: after - before }],
-    }], ['the-pelican'], []));
+      sources: [...pressed.map(source), { label: RELIC_DEFS['the-pelican'].name, amount: after - before - pressedBy }],
+    }], [...(pressed.length ? ['pressed-flower' as const] : []), 'the-pelican'], []));
   }
   if (outcome.wild) beats.push({ kind: 'brushed', stoneId: outcome.replacementId, slot: outcome.slot, relics: ['the-limners-brush'] });
   if (outcome.refund > 0) beats.push({ kind: 'action', source: 'kaleidoscope', count: outcome.refund, relics: ['the-kaleidoscope'] });

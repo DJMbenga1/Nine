@@ -128,11 +128,16 @@ export function discardSlip(state: GameState | null, slot: number | null): Disca
     lines.push({ text: amber.every(gain => gain.amount === amber[0].amount)
       ? `Amber · ${stones} ${amber[0].amount} base value` : `Amber · ${amber.length} stones gain ${total} base value in total`, tone: 'growth' });
   }
+  for (const gain of outcome.growth) if (gain.stoneId === outcome.stoneId) {
+    lines.push({ text: `${gain.label}: the discarded stone +${gain.amount} base value`, tone: 'growth', relic: 'pressed-flower' });
+  }
   if (outcome.pelican) {
     lines.push({ text: `The Pelican · Returns to your hand at ${outcome.pelican.after} base value`, tone: 'growth', relic: 'the-pelican' });
   }
   // The drawn stone, unnamed.
-  for (const gain of outcome.growth) lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base value`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
+  for (const gain of outcome.growth) if (gain.stoneId !== outcome.stoneId) {
+    lines.push({ text: `${gain.label}: the drawn stone +${gain.amount} base value`, tone: 'growth', relic: gain.label === RELIC_DEFS.foundling.name ? 'foundling' : 'the-inkwell' });
+  }
   // Said whatever is drawn: a stone that is wild already would otherwise be told apart by a missing line.
   if (outcome.wild || held(state, 'the-limners-brush')) lines.push({ text: `${RELIC_DEFS['the-limners-brush'].name}: the drawn stone is wild until played`, tone: 'wild', relic: 'the-limners-brush' });
 
@@ -346,7 +351,7 @@ export function relicMarks(state: GameState | null): Partial<Record<RelicId, Rel
 
 /** A key for the marks, so the rack redraws only when one changes. */
 export function marksKey(marks: Partial<Record<RelicId, RelicMark>>): string {
-  return Object.entries(marks).map(([id, mark]) => `${id}:${mark?.note}`).join('|');
+  return Object.entries(marks).map(([id, mark]) => `${id}:${JSON.stringify(mark)}`).join('|');
 }
 
 /** An ordinary color in its own small shape: round red, square blue, hexagonal green. */
@@ -377,6 +382,7 @@ export function markMarkup(mark: RelicMark | undefined): string {
   }
   if (mark.figure) parts.push(`<b>${mark.figure}</b>`);
   if (mark.state && !mark.pips) parts.push(`<i class="mark-state ${mark.state}"></i>`);
+  if (!parts.length) return '';
   return `<span class="medal-mark${mark.state === 'spent' ? ' spent' : ''}" aria-hidden="true">${parts.join('')}</span>`;
 }
 

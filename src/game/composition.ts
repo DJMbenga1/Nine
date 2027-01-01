@@ -172,7 +172,10 @@ export function encode({ name, by, note, set, goal, proof }: Composition): strin
 
 export const tidy = (words: string, limit: number): string => [...words.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, limit).join('');
 
-/** Read a code. Null unless every part of it is allowed and its own proof does what it asks. */
+/**
+ * Read a code. Null unless every part of it is allowed and its own proof does what it asks. Scoring has been
+ * mended since some codes were sealed, so points that the proof no longer reaches are lowered to what it pays.
+ */
 export function decode(code: string): Composition | null {
   const body = code.replace(/\s+/g, '').match(/^NINE-([\w-]{12,4000})$/i)?.[1];
   if (!body) return null;
@@ -214,6 +217,9 @@ export function decode(code: string): Composition | null {
       goal: { ...(worth ? { points: worth } : {}), ...(names.length ? { names } : {}) },
       proof,
     };
-    return proved(composition) ? composition : null;
+    if (proved(composition)) return composition;
+    const pays = Number(total(playOut(composition.set, proof)?.steps ?? []));
+    const lowered: Composition = { ...composition, goal: { ...composition.goal, points: Math.min(worth, pays) } };
+    return proved(lowered) ? lowered : null;
   } catch { return null; }
 }

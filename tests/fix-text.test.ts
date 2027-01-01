@@ -170,6 +170,18 @@ describe('an Omen names what it silences', () => {
     expect(omenRule('eclipse', null, owning([], [], [['prismatic', 'royal'], ['looking-glass']]))).toMatch(/the (Royal and Prism Cut|Prism Cut and Royal) engravings\./);
   });
 
+  it('says that The Returning Note keeps its ×5 under The Long Shadow', () => {
+    expect(omenRule('eclipse', null)).toContain('relics alike. The Returning Note still counts ×5. Flat bonuses');
+    expect(omenRule('eclipse', null, owning(['the-returning-note']))).toBe('Every multiplier on a single stone counts as ×1. The Returning Note still counts ×5. Flat bonuses and multipliers on the whole mill are not affected.');
+    expect(omenRule('eclipse', null, owning(['the-returning-note', 'looking-glass']))).toContain("including Dee's Black Mirror. The Returning Note still counts ×5.");
+    expect(omenRule('eclipse', null, owning([]))).not.toContain('Returning Note');
+  });
+
+  it('names no line by a number the board never shows', () => {
+    expect(omenRule('division', null)).toContain('on a tie, the preview shows which.');
+    expect(omenRule('division', null)).not.toMatch(/lower line/);
+  });
+
   it('names copies of a relic once under The Hollow, and counts every copy', () => {
     const rule = (...relics: RelicId[]) => omenRule('hollow', null, owning(relics));
     expect(rule('hourglass', 'hourglass', 'ouroboros')).toContain("inactive: Flamel's Hourglass ×2 and Ouroboros.");

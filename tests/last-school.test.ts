@@ -217,6 +217,28 @@ describe('compositions', () => {
     expect(C.decode(` ${code.slice(0, 20)}\n${code.slice(20)} `)).toEqual(simple);
   });
 
+  // Sealed when The Midnight Oil, Empowered and The Balance still paid on replays, each for all that its solution scored.
+  it.each([
+    ['The First Stone and The Midnight Oil', 840, 'NINE-AdrcPUIBAgAAAQAAAAEAAAI_iOSvyAYAAYACGkZpcnN0IFN0b25lICsgTWlkbmlnaHQgT2lsAm1lAFcH'],
+    ['The First Stone and Empowered', 180, 'NINE-AdrcPUIDAgAAAQABAb1yAAEAAAE_iLQBAAGAAhdGaXJzdCBTdG9uZSArIEVtcG93ZXJlZAJtZQDlZg'],
+    ['The Balance and The Opposition', 90, 'NINE-AdrcsmADBgAAAQAEAQUBBgEIAgAAAQAAATAmWgABgAIUQmFsYW5jZSArIE9wcG9zaXRpb24CbWUAVGY'],
+  ])('ask for what they pay now when a code is older than the scoring: %s', (_, sealed, old) => {
+    const read = C.decode(old)!;
+    const pays = Number(C.total(playOut(read.set, read.proof)!.steps));
+    expect(pays).toBeLessThan(sealed);
+    expect(read.goal).toEqual({ points: pays });
+    // Only the points give way.
+    expect(C.decode(C.encode({ ...read, goal: { points: pays, names: ['double'] } }))).toBeNull();
+
+    save({ ...OPEN, made: [old] });
+    const now = C.encode(read);
+    expect(S.schoolFinds().made).toEqual([now]);
+    expect(S.receive(old)).toBe('own');
+    save({ ...OPEN, received: [old], solved: [old] });
+    expect(S.schoolFinds()).toMatchObject({ received: [now], solved: [now] });
+    expect(S.receive(old)).toBe('have');
+  });
+
   it('are kept, received once, and solved', () => {
     const code = C.encode(simple);
     expect(S.keepMade(simple)).toBeNull();

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, emptyBoard, emptyEngravings } from '../src/game/board';
 import { allStones, createRun, forceChallenge, grantEngraving, measureOf, placeStone, standingLineColors } from '../src/game/game';
-import { ENGRAVING_DEFS } from '../src/game/defs';
+import { ENGRAVING_DEFS, ENGRAVING_IDS, SPECIAL_TYPES, repeatCut, repeatMark } from '../src/game/defs';
 import { OMEN_DEFS, OMEN_IDS } from '../src/game/omens';
 import { RELIC_DEFS } from '../src/game/relics';
-import type { Color, GameState, RelicId, Stone } from '../src/game/types';
+import type { Color, EngravingId, GameState, RelicId, Stone, StoneType } from '../src/game/types';
 import { reckon, type Reckoned } from '../src/reckoning';
 import {
   CODEX_UNITS, bagMarkup, caseMarkup, codexMarkup, lineMarkWait, pauseMarkup, positionTip, reckoningMarkup, recordMarkup, relicsQuiet,
@@ -167,6 +167,14 @@ describe("K122: a stone's tip and the Trickster", () => {
     expect(positionTip(model, 1)).not.toContain('Inscriptions inactive');
   });
 
+  it('names a Weir’s line by the points the board shows', () => {
+    const measure = measureOf(forceChallenge(createRun(5, { keepsakes: false }), { severity: 'severe', kinds: ['weir'] }))!;
+    const to = boardOf('classic').mills.findIndex(line => line.join() === '5,13,21');
+    const model = tableModel({});
+    model.challenge = { ...model.challenge, measure: { ...measure, weir: [{ pos: 21, to }] } };
+    expect(positionTip(model, 21)).toContain('by the arrow. Toward VI, XIV, XXII.');
+  });
+
   it('says nothing of a Trickster on the stones a relic key waits on', () => {
     // The Retort (or The Lodestone, or The Procession) marks these stones; no Trickster is selected.
     const model = tableModel({ legal: [0, 1, 9], swaps: [] });
@@ -182,6 +190,18 @@ describe("K122: a stone's tip and the Trickster", () => {
     expect(tip).toContain('gains +90 points in a direct mill, or +270 in a Double. A shared stone gains this bonus once.');
     expect(tip).toContain('gains +40 points, plus +50 for each earlier');
     expect(tip).toContain('Per copy · After retention, this junction adds 10%');
+  });
+
+  it('tells two copies of every repeatable inscription and engraving from one', () => {
+    const rule = (cuts: StoneType[], marks: EngravingId[]) => {
+      const model = tableModel({});
+      model.board[0] = { ...plain('a'), enhancements: cuts };
+      model.engravings[0] = marks;
+      return positionTip(model, 0).match(/<p><b>[^<]*\.<\/b> ([^<]+)/)?.[1];
+    };
+    for (const id of SPECIAL_TYPES.filter(repeatCut)) expect(rule([id, id], []), id).not.toBe(rule([id], []));
+    for (const id of ENGRAVING_IDS.filter(repeatMark)) expect(rule([], [id, id]), id).not.toBe(rule([], [id]));
+    expect(rule(['amethyst', 'amethyst'], [])).toBe('This stone adds 100 percentage points to the retention of resonance passing through it.');
   });
 
   it('scales the Sapphire cap, both Mercury rates and the new engraving amounts for duplicate cuts', () => {

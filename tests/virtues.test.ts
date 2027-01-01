@@ -13,6 +13,7 @@ import type { ActionResult, GameState, RelicId } from '../src/game/types';
 import { FINDS, findsIn, openedBy, STARTING_POOL } from '../src/game/unlocks';
 import { createPlaylog } from '../src/playlog';
 import { geodeReward, reckon, totalOf } from '../src/reckoning';
+import { thirtyMarks } from '../src/relictray';
 import { naturePickMarkup } from '../src/view';
 import { asOrdinary, stone } from './helpers';
 
@@ -124,6 +125,19 @@ describe('Exchange, Moonstone and Crown', () => {
     const other=table([0,1],'weavers-shuttle');
     other.memory.lastExchange=true;
     expect(placeStone(other,0,2).state.memory.lastExchange).toBe(false);
+  });
+
+  it('says on the Shuttle’s medal when an Omen stops the replay', () => {
+    const g=table(exchange,'weavers-shuttle');
+    const note=(s:GameState)=>thirtyMarks(s)['weavers-shuttle'];
+    expect(note(g)).toEqual({note:'Score an Exchange to begin.'});
+    expect(note(moveStone(g,1,9).state)?.state).toBe('ready');
+    for (const omen of ['broken-serpent','extinguished','dissonance'] as const) {
+      const challenged={...g,challenge:forceChallenge(g,{omens:[omen]}).challenge};
+      expect(note(moveStone(challenged,1,9).state)).toEqual({state:'spent',note:'The Omen stops the replay. Each Exchange still gains +60.'});
+    }
+    const still={...g,challenge:forceChallenge(g,{omens:['unchanging']}).challenge};
+    expect(note(still)).toEqual({state:'spent',note:'The Omen prevents movement this Measure.'});
   });
 
   it('restores a full tide on an Exchange, one charge otherwise and nothing for half a tide', () => {

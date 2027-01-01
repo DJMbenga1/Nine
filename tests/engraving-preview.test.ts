@@ -34,6 +34,11 @@ it('shows Omen suppression and seal conditions, and leaves clear boards alone', 
   for (const clear of [null, clearMeasure(10)]) expect(tray(clear, null)).not.toMatch(/challenge-layer|cut-forecast/);
 });
 
+it('names the next Measure’s Weir line by its points', () => {
+  const to = boardOf('classic').mills.findIndex(line => line.join() === '5,13,21');
+  expect(tray({ ...clearMeasure(5), kind: 'affliction', weir: [{ pos: 21, to }] }, 21)).toContain('by the arrow. Toward VI, XIV, XXII.');
+});
+
 it('asks for a Wormhole at two points, the second with no engraving, and draws the way between them', () => {
   const engravings = Array.from({ length: 24 }, (_, pos) => (pos === 1 ? ['empowered' as const] : []));
   const wormhole = (pos: number | null, pair: number | null) => engravingPickMarkup({

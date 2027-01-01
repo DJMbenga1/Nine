@@ -36,6 +36,7 @@ import type {
   OrdinaryColor,
   RelicId,
   ResonanceAward,
+  RoundMemory,
   RubyGain,
   ScoreAftermath,
   Stone,
@@ -100,7 +101,7 @@ export interface ScoreQuery {
   /** The Shopkeeper’s Lamp's count, and how many actions in a row The Running Mill has run. */
   lampMills?: number;
   lastExchange?: boolean;
-  axle?: { pos: number; id: string };
+  axle?: RoundMemory['axle'];
   linkedAlready?: boolean;
   expiring?: number[];
   unwind?: boolean;
@@ -351,6 +352,11 @@ function dormantAt(query: ScoreQuery, position: number): boolean {
 function stoneAt(query: ScoreQuery, position: number): Stone | null {
   const stone = query.board[position];
   return stone && !stone.spectral ? stone : null;
+}
+
+/** A reflection's id belongs to its point, so the axle also remembers the stone it showed. */
+export function isAxle(stone: Stone | null | undefined, axle: NonNullable<RoundMemory['axle']>): stone is Stone {
+  return stone?.id === axle.id && stone.reflects === axle.reflects;
 }
 
 /** An empty point. A reflection leaves its glass point empty, and a stone may still be placed there; a ghost holds its point. */
@@ -701,7 +707,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     ? clustersOf(formed, touch) : undefined;
   const groupOf = (id: number) => formed.filter(line => clusters?.get(line) === clusters?.get(id));
   const connectedFour = formed.length >= 4 && [...new Set(clusters!.values())].some(id => groupOf(id).length >= 4);
-  const axle = query.axle ? (query.board[query.axle.pos]?.id === query.axle.id ? query.axle.pos : undefined)
+  const axle = query.axle ? (isAxle(query.board[query.axle.pos], query.axle) ? query.axle.pos : undefined)
     : !query.linkedAlready ? junctions[0] : undefined;
   const hub = axle !== undefined && owns(query, 'millwrights-axle')
     ? formed.find(id => geometry.mills[id].includes(axle)) : undefined;
@@ -797,7 +803,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
     if (activated.sandal > 0) flats.push({ label: RELIC_DEFS['the-worn-sandal'].name, amount: activated.sandal, relic: 'the-worn-sandal' });
     const discovered = replay ? 0 : astrolabe.bonus.get(millId) ?? 0;
     if (discovered > 0) flats.push({ label: 'Astrolabe', amount: discovered });
-    if (harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
+    if (!replay && harmony?.amount) flats.push({ label: 'Balance', amount: harmony.amount });
     if (knowledge > 0) flats.push({ label: 'Reckoner', amount: knowledge });
     // Board bonuses and their breakthroughs are paid once on the award itself.
     if (isDirectFormation(formation)) {
@@ -813,7 +819,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         multipliers.push({ label: RELIC_DEFS['the-masons-oath'].name, factor: Math.min(5, simpleCount), relic: 'the-masons-oath' });
       }
     }
-    if (query.silverMoves && owns(query, 'silvered-edge') &&
+    if (!replay && query.silverMoves && owns(query, 'silvered-edge') &&
         line.some(p => (query.silverMoves?.[query.board[p]?.id ?? ''] ?? 0) >= 2)) {
       multipliers.push({ label: RELIC_DEFS['silvered-edge'].name, factor: 2, relic: 'silvered-edge' });
     }
@@ -836,7 +842,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       multipliers.push({ label: RELIC_DEFS['the-lituus'].name, factor: 3, relic: 'the-lituus' });
     }
     if (!replay && testament?.fires) multipliers.push({ label: RELIC_DEFS['the-chromatic-testament'].name, factor: 3, relic: 'the-chromatic-testament' });
-    if (harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
+    if (!replay && harmony?.perfect) multipliers.push({ label: 'Balance ×2', factor: 2 });
     if (query.relics.includes('gambler')) {
       // One time in three, ×3; otherwise ×1. The preview shows the roll before it is played.
       let rng = { state: (query.rollSeed ?? 0) ^ Math.imul(millId + 1, 0x9e3779b1) };
@@ -934,7 +940,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
       if (!mult.relic || mult.relic === 'gambler' || uniqueRelics.has(mult.relic)) continue;
       for (let i = 1; i < relicCount(query, mult.relic); i++) multipliers.push({ ...mult });
     }
-    if (query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
+    if (!replay && query.treasures?.includes('stair') && already.size) flats.push({label:DEPTHS.stair.relic, amount:60*already.size});
     if (query.treasures?.includes('counter') && !query.firstMillScored) multipliers.push({label:DEPTHS.counter.relic, factor:4});
     if (query.treasures?.includes('chess') && query.action === 'move') multipliers.push({label:DEPTHS.chess.relic, factor:3});
     if (depth) {
@@ -1005,7 +1011,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         money.push({ source: 'Discovery', amount: 2 * copies(marks, 'discovery'), stoneId: stone.id, position });
         if (plan && !plan.primary.owned.includes(position)) hits.push({ position, id: 'discovery' });
       }
-      if (reformed && !stone.spectral && marks.includes('infusion')) {
+      if (!replay && reformed && !stone.spectral && marks.includes('infusion')) {
         if (!activated.infusion.has(stone.id)) hits.push({ position, id: 'infusion' });
         for (const pos of line) {
           const partner = stoneAt(query, pos);
@@ -1064,7 +1070,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
   const canReplay = !rules.retriggers && !rules.once;
   const replayMill = (id: number) => scoreMill(id, {
     ...query, replay: true, action: 'event', movedStoneId: null, placedStoneId: null, convoy: undefined,
-    firstMillScored: true, finalAction: false, censer: 0, funeralUrn: 0, pyres: undefined,
+    firstMillScored: true, finalAction: false, actionsLeft: undefined, censer: 0, funeralUrn: 0, pyres: undefined,
   });
   // The Altar is an explicit event. Its stones use the ordinary replay path even
   // when an Omen prevents automatic retriggers. It never supplies a direct mill.
@@ -2727,7 +2733,7 @@ function contribute(
   // Read actual partners before borrowing or multiplying. Quartz never feeds itself.
   const own = rules.base ?? stone.baseValue;
   let base = own;
-  if (!context.standing && rules.base == null) {
+  if (!query.replay && !context.standing && rules.base == null) {
     for (const partner of stones) {
       if (partner.id !== stone.id && cut(query, partner, 'quartz')) base = Math.max(base, baseOf(query, partner));
     }
@@ -2852,7 +2858,7 @@ function contribute(
   }
 
   if (context.engravings) {
-    if (!context.standing && marks.includes('empowered')) {
+    if (!query.replay && !context.standing && marks.includes('empowered')) {
       const bonus = context.double ? 90 : 30;
       add(bonus, 'Empowered +' + bonus, copies(marks, 'empowered'));
       hits.push({ position, id: 'empowered' });
@@ -2899,7 +2905,7 @@ function contribute(
       }
     }
     if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
-    if (!context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
+    if (!query.replay && !context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
   }
 
   if (has('opal')) {
@@ -2958,7 +2964,7 @@ function contribute(
   if (has('golden')) purse.push({ source: named('golden', 'Gilded'), amount: count('golden') * (struck ? 2 : 1), stoneId: stone.id, position });
   let infusion = 0;
   if (marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2 * copies(marks, 'gilded'), stoneId: stone.id, position });
-  if (!context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
+  if (!query.replay && !context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
 
   return {
     part: {

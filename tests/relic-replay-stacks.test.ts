@@ -5,7 +5,7 @@ import {
   allStones, chooseCopy, chooseLiving, createRun, discardStone, editMeasure, grantRelic, leaveShop, moveStone,
   placeStone, previewAltar, previewDiscard, previewPlace, reverseStones, sacrificeStone, setTarget,
 } from '../src/game/game';
-import type { GameState, RelicId } from '../src/game/types';
+import type { EngravingId, GameState, RelicId } from '../src/game/types';
 import { reckon, totalOf } from '../src/reckoning';
 import { asOrdinary, stone } from './helpers';
 
@@ -57,6 +57,88 @@ describe('mill replays', () => {
     expect(score.mills[0].total).toBe(60 * 12 ** count);
     expect(score.achievements[0].points).toBe(300);
     expect(score.diptych?.[0].total).toBe(30 * 3 ** count);
+  });
+});
+
+describe('bonuses for a direct mill skip its replays', () => {
+  const altar = (s: GameState) => {
+    const r = sacrificeStone(s, 0, 0);
+    expect(r.score).toEqual(previewAltar(s, 0, 0));
+    expect(r.score?.altarReplay).toBe(true);
+    return r;
+  };
+  const engraved = (s: GameState, pos: number, id: EngravingId) => ({
+    ...s, engravings: s.engravings.map((marks, i) => i === pos ? [id] : marks),
+  });
+
+  it.each([[1, 250], [2, 120]])('pays The Midnight Oil once with %i actions left', (actions, bonus) => {
+    const score = close({ ...table(['the-first-stone', 'night-shift']), actions }).score!;
+    expect(score.mills[0].total).toBe(30 + bonus);
+    expect(score.firstStone?.map(mill => mill.total)).toEqual([30, 30]);
+
+    const opposed = table(['the-opposition', 'night-shift'], [0, 1, 4, 5, 6]);
+    for (const i of [4, 5, 6]) opposed.board[i]!.color = 'blue';
+    const answer = close({ ...opposed, actions }).score!;
+    expect(answer.mills[0].total).toBe(30 + bonus);
+    expect(answer.opposition?.map(mill => mill.total)).toEqual([30]);
+  });
+
+  it('doubles a mill of The Silvered Edge, and neither its First Stone nor its Altar replays', () => {
+    const s = table(['the-first-stone', 'silvered-edge'], [0, 1, 4]);
+    const twice = moveStone(moveStone(s, 4, 3).state, 3, 2);
+    expect(twice.score?.mills[0].total).toBe(60);
+    expect(twice.score?.firstStone?.map(mill => mill.total)).toEqual([30, 30]);
+    expect(altar({ ...twice.state, relics: ['the-sacrificial-altar', 'silvered-edge'] }).score?.points).toBe(30);
+  });
+
+  it.each([['even', [], 150], ['uneven', [23], 75]] as const)('pays The Balance once with %s colors', (_, more, direct) => {
+    const s = table(['the-first-stone'], [0, 1, 8, 11, 14, 16, 19, 22, ...more]);
+    for (const i of [8, 11, 14]) s.board[i]!.color = 'blue';
+    for (const i of [16, 19, 22, ...more]) s.board[i]!.color = 'green';
+    s.instrumentId = 'balance';
+    const r = close(s);
+    expect(r.score?.mills[0].total).toBe(direct);
+    expect(r.score?.firstStone?.map(mill => mill.total)).toEqual([30, 30]);
+    expect(altar({ ...r.state, relics: ['the-sacrificial-altar'] }).score?.points).toBe(30);
+  });
+
+  it('adds The Fallen Step to the direct mill alone', () => {
+    const s: GameState = { ...table(['the-first-stone'], [0, 1, 8, 9, 10]), treasures: ['stair'] };
+    const r = close(s);
+    expect(r.score?.mills[0].total).toBe(90);
+    expect(r.score?.firstStone?.map(mill => mill.total)).toEqual([30, 30]);
+    expect(altar({ ...r.state, relics: ['the-sacrificial-altar'] }).score?.points).toBe(30);
+  });
+
+  it('gives Empowered and Infusion only to the direct mill', () => {
+    const first = close(engraved(table(['the-first-stone']), 1, 'empowered'));
+    expect(first.score?.mills[0].total).toBe(60);
+    expect(first.score?.firstStone?.map(mill => mill.total)).toEqual([30, 30]);
+    expect(altar({ ...first.state, relics: ['the-sacrificial-altar'] }).score?.points).toBe(30);
+
+    const infused = close(engraved(table(['the-first-stone']), 1, 'infusion'));
+    expect(infused.score?.firstStone).toHaveLength(2);
+    expect(infused.state.board[1]?.baseValue).toBe(17);
+    expect(altar({ ...infused.state, relics: ['the-sacrificial-altar'] }).state.board[1]?.baseValue).toBe(17);
+  });
+
+  it('does not count a replayed Restoration as another one for Infusion', () => {
+    const s = engraved(table(['eurydices-farewell']), 0, 'infusion');
+    s.board[1] = stone({ id: 'ghost', spectral: true, ghostActions: 1 });
+    s.scoredLines = [0];
+    s.firstMillScored = true;
+    const r = close(s);
+    expect(r.score?.mills[0].formation).toBe('restoration');
+    expect(r.score?.farewell).toHaveLength(1);
+    expect([0, 2].map(i => r.state.board[i]?.baseValue)).toEqual([17, 17]);
+  });
+
+  it('lends the base value of Quartz only to the direct mill', () => {
+    const s = table(['the-sacrificial-altar'], [0, 1]);
+    Object.assign(s.board[1]!, { type: 'quartz', enhancements: ['quartz'], baseValue: 50 });
+    const r = close(s);
+    expect(r.score?.points).toBe(150);
+    expect(altar(r.state).score?.points).toBe(70);
   });
 });
 
@@ -340,8 +422,8 @@ describe('replay wording matches the score', () => {
 
   it('covers the 74 replay bonuses and keeps direct-only triggers distinct', () => {
     expect(new Set(rows.map(row => row.id)).size).toBe(74);
-    for (const id of ['the-ashen-coin', 'the-ninth-bell', 'the-censer', 'the-pyre', 'ninth-notch'] as const) {
-      expect(RELIC_DEFS[id].effect).toContain('direct mill');
+    for (const id of ['the-ashen-coin', 'the-ninth-bell', 'the-censer', 'the-pyre', 'ninth-notch', 'night-shift', 'silvered-edge'] as const) {
+      expect(RELIC_DEFS[id].effect).toMatch(/direct mill/i);
       expect(RELIC_DEFS[id].effect).not.toMatch(/replay/i);
     }
   });

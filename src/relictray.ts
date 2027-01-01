@@ -20,6 +20,7 @@ import {
   activeRelics,
   allStones,
   altarTargets,
+  axleStone,
   exchangeTargets,
   keyTargets,
   moveTargets,
@@ -131,15 +132,24 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['carpenters-square'] = { figure: String(rings.length), note: rings.length
       ? 'Free placement · ' + rings.map(r => ringName(state,r)).join(', ') : 'Complete a side to earn a free placement.' };
   }
-  if (has('brass-hinge')) marks['brass-hinge'] = { figure: String(Math.max(0, 2 - (memory.junctions?.length ?? 0))), note: 'New junctions that can still earn an action.' };
+  if (has('brass-hinge')) {
+    const left = Math.max(0, 2 - (memory.junctions?.length ?? 0));
+    marks['brass-hinge'] = left && suppressionOfState(state).relicsOnce
+      ? { figure: '1', note: 'The Omen lets it trigger on one action this Measure, for Linked Mills through a new shared point.' }
+      : { figure: String(left), note: left ? `${left} of 2 actions left this Measure, for Linked Mills through a new shared point.` : 'Both actions gained this Measure.' };
+  }
   if (has('millwrights-axle') && memory.junctions?.length) {
-    const axle = memory.axle, stone = axle && state.board[axle.pos];
-    marks['millwrights-axle'] = axle && stone?.id === axle.id
-      ? { figure: '+' + 3 * stone.baseValue, note: 'Axle at point ' + roman(axle.pos + 1) + '. Connected mills and replays gain this bonus.' }
+    const stone = axleStone(state);
+    marks['millwrights-axle'] = stone
+      ? { figure: '+' + 3 * stone.baseValue, note: 'Axle at point ' + roman(memory.axle!.pos + 1) + '. Connected mills and replays gain this bonus.' }
       : { figure: '–', note: 'The axle has left its point for this Measure.' };
   }
-  if (has('weavers-shuttle')) marks['weavers-shuttle'] = memory.lastExchange ?
-    { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
+  if (has('weavers-shuttle')) {
+    const rules = suppressionOfState(state);
+    marks['weavers-shuttle'] = rules.fixed ? { state: 'spent', note: 'The Omen prevents movement this Measure.' }
+      : rules.retriggers || rules.once ? { state: 'spent', note: `The Omen stops the replay. Each Exchange still gains +${60 * copies(relics, 'weavers-shuttle')}.` }
+      : memory.lastExchange ? { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
+  }
   for (const id of ['last-tessera','trestle','camera-obscura','still-point','ariadnes-spool','promissory-note'] as const) if (has(id) && !relicReady(state, id)) {
     marks[id] = { state: 'spent', note: 'Used this Measure.' };
   }

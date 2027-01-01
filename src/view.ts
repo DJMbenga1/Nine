@@ -5696,7 +5696,7 @@ export function positionTip(model: Model, pos: number): string {
     : '';
   const geometry = boardOf(model.boardId, model.turns);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
-  const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
+  const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds, geometry.mills);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
   const secondSun = atWork(model).includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
@@ -7203,7 +7203,8 @@ export function reckoningMarkup(record: Reckoned): string {
           let who = stoneName(stoneById(grown.stoneId));
           if (grown.slot != null) {
             if (record.motion.kind !== 'discard') who = `Hand slot ${grown.slot + 1}`;
-            else who = grown.stoneId === record.motion.stoneId ? 'The returned stone' : 'The drawn stone';
+            else if (grown.stoneId !== record.motion.stoneId) who = 'The drawn stone';
+            else who = grown.sources.some(source => source.label === RELIC_DEFS['the-pelican'].name) ? 'The returned stone' : 'The discarded stone';
           }
           const invested = grown.sources.find(source => source.label === 'Malachite');
           const base = grown.after - (invested?.amount ?? 0);
@@ -7688,7 +7689,7 @@ function cutRule(id: StoneType, n: number): string {
     case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
     case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
     case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
-    case 'amethyst': return ability.replace('50%', 50*n + '%');
+    case 'amethyst': return ability.replace('50 percentage', 50*n + ' percentage');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
     case 'opal': return `Scores ×${2n ** BigInt(n)} per different inscription on its partners, up to ×${8n ** BigInt(n)}.`;
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
@@ -8462,7 +8463,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const upcoming = model.challenge.upcoming;
   // The next Measure starts empty, even when the previous board still holds stones.
   const layer = boardLayer(upcoming, geometry, []);
-  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
+  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id], undefined, undefined, geometry.mills));
   const quiet = engravingNote(upcoming);
   const details = picking.pos == null ? [] : notes[picking.pos];
   const needsCrossing = ['convergence', 'conductor', 'amplifying-seal'].includes(offer.id);

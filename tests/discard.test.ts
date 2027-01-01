@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds, emptyBoard } from '../src/game/board';
-import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS } from '../src/game/defs';
+import { DISCARD_RELICS, DISCARD_VALUES, RELIC_DEFS, RELIC_IDS } from '../src/game/defs';
 import {
   allStones,
   createRun,
@@ -18,7 +18,8 @@ import {
 } from '../src/game/game';
 import { RELIC_TAGS } from '../src/game/tags';
 import { reckon, totalOf } from '../src/reckoning';
-import { curatorOffer, discardSlip, relicMarks } from '../src/discardview';
+import { curatorOffer, discardSlip, markMarkup, relicMarks } from '../src/discardview';
+import { thirtyMarks } from '../src/relictray';
 import type { Color, GameState, InstrumentId, OmenId, RelicId, Stone, StoneType } from '../src/game/types';
 
 function s(id: string, color: Color = 'red', patch: Partial<Stone> = {}): Stone {
@@ -702,6 +703,15 @@ describe('the discard, as the table plays and shows it', () => {
     expect(marks['the-undertaker']?.note).toBe('The discard pile is empty.');
     expect(marks['the-phoenix']).toMatchObject({ state: 'ready' });
     expect(marks['the-curator']).toBeUndefined();
+  });
+
+  it('hangs no empty plate under a medallion that has only a note', () => {
+    const state = table({ hand: [s('a')], bag: [s('b')], relics: RELIC_IDS });
+    const marks = Object.entries({ ...relicMarks(state), ...thirtyMarks(state) });
+    expect(marks.map(([id]) => id)).toEqual(expect.arrayContaining(['weavers-shuttle', 'the-riverbed', 'ninth-notch']));
+    for (const [id, mark] of marks) expect(markMarkup(mark), id).not.toContain('aria-hidden="true"></span>');
+    expect(markMarkup({ note: 'No stone nailed yet this Measure.' })).toBe('');
+    expect(markMarkup({ figure: '1', note: '' })).toContain('<b>1</b>');
   });
 
   it('the Curator’s tray offers the two stones only with the relic, and only while it has two', () => {
