@@ -72,11 +72,12 @@ export function stillUnseen(finale: Finale, unseen: ReadonlySet<string>): Finale
 }
 
 // Only the changes made by this Attempt belong on the counter. None of the reveals grant anything.
+// The last page is no longer new once the unsigned page has been signed, which opens it early.
 export function finaleFor(game: Pick<GameState, 'boardId' | 'instrumentId' | 'degree'>, wins: number,
-  rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = []): Finale {
+  rooms: readonly WorkshopTheme[], improved: boolean, unlocked?: number, deeds: readonly string[] = [], signed = false): Finale {
   const prizes: Prize[] = [...roomPrizes(rooms), ...openedPrizes(deeds)];
   const page = leaves[wins - 1];
-  if (page) prizes.push({
+  if (page && !(signed && wins === leaves.length)) prizes.push({
     kind: 'page', label: 'New ledger page', title: 'The locked drawer',
     detail: 'Page ' + roman(wins) + ' of ' + roman(leaves.length),
   });
