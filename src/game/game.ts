@@ -85,7 +85,6 @@ import type {
   InkMark,
   InversionPreview,
   KeyTarget,
-  LivingBoard,
   MagnetOffer,
   MeasureChallenge,
   MeasureRecord,
@@ -1956,8 +1955,7 @@ export function buyService(state: GameState, offerIndex: number, stoneId: string
     next = { ...minted.state, bag: [...minted.state.bag, inherit(state, ordinaryStone(minted.id, color))], reserved: [minted.id] };
   } else if (offer.id === 'cull' && target) {
     next = dropStone(next, target.id);
-    // The Living Board offers no mill the culled stone belonged to.
-    if (next.living?.options.some((option) => option.stoneIds.includes(target.id))) next = { ...next, living: livingWithout(next.living, target.id) };
+    next = livingWithout(next, target.id);
     // The Copper Alembic: one inscription of the culled stone passes to a stone that lacks it.
     if (crucible) {
       const heir = allStones(next).find((stone) => stone.id === crucible.to);
@@ -2753,15 +2751,29 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
   return { option, stones: present, ids: option.stoneIds };
 }
 
+/** Whether a mill The Living Board offers may stand in the next Measure, as the Workshop has drawn it. */
+export function livingStands(state: GameState, index: number): boolean {
+  return !!state.living && !!livingStart({ ...state, round: state.round + 1, living: { ...state.living, chosen: index } }, allStones(state));
+}
+
+/** The mill chosen until the practitioner chooses: the strongest that may stand, or the strongest if none may. */
+function livingDefault(state: GameState): number | null {
+  const options = state.living?.options ?? [];
+  return options.length ? Math.max(0, options.findIndex((_, index) => livingStands(state, index))) : null;
+}
+
 /**
- * The Living Board's plan once a stone is culled: a mill that needs it can no longer be kept, so it is
- * offered no more. A choice that goes with it falls to the strongest mill still whole, as at the start.
+ * The Living Board once a stone is culled or sold: a mill that needs it can no longer be kept, so it is
+ * offered no more. A choice that goes with it falls to another mill, as at the start.
  */
-function livingWithout(plan: LivingBoard, id: string): LivingBoard {
+function livingWithout(state: GameState, id: string): GameState {
+  const plan = state.living;
+  if (!plan?.options.some((option) => option.stoneIds.includes(id))) return state;
   const options = plan.options.filter((option) => !option.stoneIds.includes(id));
+  const left = { ...state, living: { ...plan, options } };
   const kept = plan.chosen == null ? -1 : options.indexOf(plan.options[plan.chosen]);
-  const chosen = plan.chosen == null ? null : kept >= 0 ? kept : options.length ? 0 : null;
-  return { ...plan, options, chosen };
+  const chosen = plan.chosen == null ? null : kept >= 0 ? kept : livingDefault(left);
+  return { ...left, living: { ...left.living, chosen } };
 }
 
 /** What the Omens silence as a Measure opens, when nothing has yet come back to The Borrowed Shelf. */
@@ -4825,7 +4837,7 @@ export function overflow(state: GameState): number {
 
 /**
  * The Living Board: the mills standing when a Measure is kept, each of three stones of the collection,
- * the strongest first by its last direct score. The first is chosen until the practitioner chooses.
+ * the strongest first by its last direct score. The Workshop chooses one until the practitioner chooses.
  */
 function livingOptions(state: GameState): GameState['living'] {
   const geometry = playGeometry(state);
@@ -4920,6 +4932,7 @@ function openShop(state: GameState): GameState {
     shop.visit = { ...visitOf(shop), soldRestock: true };
   }
   const visit: GameState = { ...state, shop, phase: 'shop', challenge, ...(reservation ? { reservation } : {}) };
+  if (visit.living) visit.living = { ...visit.living, chosen: livingDefault(visit) };
   return { ...visit, proposition: propositionFor(visit, allStones(visit)), wager: wagerFor(visit) };
 }
 
@@ -5559,8 +5572,8 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
     }
     case 'collector': {
       const s = collectorStone(stones);
-      next = { ...dropStone(state,s.id), reserved: state.reserved?.filter(id => id !== s.id),
-        anchored: state.anchored?.filter(id => id !== s.id) };
+      next = livingWithout({ ...dropStone(state,s.id), reserved: state.reserved?.filter(id => id !== s.id),
+        anchored: state.anchored?.filter(id => id !== s.id) }, s.id);
       accepted = s.color + ' stone · base ' + s.baseValue;
       break;
     }

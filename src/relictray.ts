@@ -22,6 +22,7 @@ import {
   altarTargets,
   exchangeTargets,
   keyTargets,
+  livingStands,
   moveTargets,
   openPages,
   overflow,
@@ -701,7 +702,8 @@ export function denTray(state: GameState | null, sigilFrom: { pos: number; id: E
     state.living.options.forEach((option, index) => {
       const points = option.positions.map((pos) => roman(pos + 1)).join('·');
       const color = option.color === 'trinity' ? RELIC_DEFS.trinity.name : option.color;
-      living.push({ label: color ? `The ${color} mill ${points}` : `The mill ${points}`, arg: String(index), on: state.living?.chosen === index });
+      const label = color ? `The ${color} mill ${points}` : `The mill ${points}`;
+      living.push({ label: livingStands(state, index) ? label : `${label} · Cannot stand next Measure`, arg: String(index), on: state.living?.chosen === index });
     });
     living.push({ label: 'None', arg: 'none', on: state.living.chosen == null });
   }
