@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--ink:#231913;--paper:#eee1c2;--red:#8c2d22;--blue:#253f57;--line:#886d47;--soft:#715638;--small:'IM Fell English SC',Georgia,serif;--type:'Fell',Georgia,serif;--italic:'Italic',Georgia,serif;--body:'Garamond',Georgia,serif;
  --board:min(45.6vw,73svh,780px);--side:min(20.7vw,34svh,350px);--gap:min(2.8vw,4.8svh,50px);--unit:min(1.39vw,2.23svh,24px);
- font:var(--unit)/1.25 var(--type);color:var(--ink);background:#ebddbd}
+ font:var(--unit)/1.25 var(--type);color:var(--ink);background:#ebddbd;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100svh;display:grid;place-items:center;position:relative;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body:before,#sheet:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0H200V200H0Z'/%3E%3C/svg%3E");opacity:.31;mix-blend-mode:multiply}
 .rim{position:absolute;inset:.65rem;border:1px solid #a0865b;outline:1px solid #fff2d2;pointer-events:none;border-radius:5px;z-index:-1}

@@ -46,6 +46,8 @@
 * { box-sizing: border-box; }
 
 html, body { margin: 0; min-height: 100%; }
+/* Turned on its side, an iPhone sets long lines larger, and leaves them so when it is turned back. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
   color: var(--bone);

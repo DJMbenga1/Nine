@@ -17,6 +17,7 @@ Every screen of the Engraved and Painted Editions, looked at while its window ch
 - **Table, while playing.** With End Measure showing, the painted table grew and shrank again at every action in a short window.
 - **Workshop.** With a Proposition on offer and a long purse, the till lost a key at some widths. The Shopkeeper's words, the lamp, the Reserve key and Return to the board covered one another in short windows.
 - **Pages.** Engraved settings and opening pages shrank to 8px type in low windows. On phones the Codex contents, the Ledger's rings, the Mastery table, the closing record and the study's news and small keys were cut off or covered one another.
+- **iPhone.** Safari enlarged long lines when the phone was turned on its side, and left them so when it was turned back. The Engraved relic case grew by two thirds.
 - **While resizing.** A tip, a forecast or a relic's question stayed where the old layout had been. A new layout, or a window maximized, under a resting mouse changed the ware picked out.
 - **Desktop.** The window's smallest height was more than some screens have: 1080p at 200% leaves 540. The smallest size now gives way to the screen.
 

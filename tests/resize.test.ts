@@ -84,3 +84,10 @@ describe('a table closed up for End Measure and the relics’ keys', () => {
     for (const file of ['style.css', 'compact.css']) expect(source(file)).not.toMatch(/:has\(#end-round:not\(\[hidden\]\)|:has\([.#]relic-tray:not\(\[hidden\]\)/);
   });
 });
+
+describe('a phone turned on its side and back', () => {
+  it('keeps the size of its type, which iOS would otherwise enlarge for good', () => {
+    expect(source('style.css')).toContain('html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }');
+    expect(source('../concepts/the-first-game/index.html')).toContain('-webkit-text-size-adjust:100%');
+  });
+});
