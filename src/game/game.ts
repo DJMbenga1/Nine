@@ -669,10 +669,10 @@ function hasActionWithCurrentModel(state: GameState): boolean {
   }
   // A relic's ability open now is a legal action too, each one reckoned again once it is used: The
   // Lodestone, Llull's Wheels, The Procession, The Retort, The Black Key, The Sacrificial Altar, the offers of The
-  // Great Work and a Magnetic stone, and The Smaragdine Tablet. The Burin, the Purse and the
+  // Great Work and a Magnetic stone, The Ninth Planet, and The Smaragdine Tablet. The Burin, the Purse and the
   // Manuscript make no move and close nothing, so they do not keep a quiet board open.
   if (state.hand.some((_, hand) => exchangeTargets(state, hand).length > 0 || altarTargets(state, hand).length > 0)) return true;
-  if (wheelTurns(state).length || processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
+  if (wheelTurns(state).length || planetTurns(state).length || processionSteps(state).length > 0 || retortTargets(state).length > 0 || keyTargets(state).length > 0) return true;
   if (pullTargets(state).length || springTargets(state).length || chalcedonyTargets(state).length || reversalSteps(state).length) return true;
   const offers = activeRelics(state).includes('the-great-transmutation') ? state.memory.transmute ?? [] : [];
   if (offers.some((offer) => offer.targets.some((pos) => transmuteTargets(state, offer.millId, offer.color).includes(pos)))) return true;
