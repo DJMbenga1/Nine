@@ -3961,7 +3961,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const hammer = hammerReady(next);
       const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
       // The point is in the label alone, so a slide renames the stone without drawing it again.
-      const label = `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}, base ${stone.baseValue}, point ${pos + 1}`;
+      const label = `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.id === 'depth-shadow' ? `${DEPTHS.mirror.relic}’s copy, stays for the whole Measure` : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}, base ${stone.baseValue}, point ${pos + 1}`;
       if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
       const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}:${hammer}`;
       if (node.dataset.stamp !== stamp) {
@@ -5675,6 +5675,8 @@ export function positionTip(model: Model, pos: number): string {
   const silence = stone && !protectedHere ? stoneNotes(stone, measure) : '';
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
+    : stone?.id === 'depth-shadow'
+    ? `<b>${DEPTHS.mirror.relic}’s copy</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Stays for the whole Measure.</p>`
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
@@ -7010,6 +7012,7 @@ function stoneName(stone: Stone | null | undefined): string {
   // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
   if (stone.chalk) return 'the wild Chalk stone';
   if (stone.ink) return `the ${colorName(stone.color)} ink stone`;
+  if (stone.id === 'depth-shadow') return `${DEPTHS.mirror.relic}’s ${colorName(stone.color)} copy`;
   if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
