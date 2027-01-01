@@ -142,8 +142,12 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
       ? { figure: '+' + 3 * stone.baseValue, note: 'Axle at point ' + roman(axle.pos + 1) + '. Connected mills and replays gain this bonus.' }
       : { figure: '–', note: 'The axle has left its point for this Measure.' };
   }
-  if (has('weavers-shuttle')) marks['weavers-shuttle'] = memory.lastExchange ?
-    { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
+  if (has('weavers-shuttle')) {
+    const rules = suppressionOfState(state);
+    marks['weavers-shuttle'] = rules.fixed ? { state: 'spent', note: 'The Omen prevents movement this Measure.' }
+      : rules.retriggers || rules.once ? { state: 'spent', note: `The Omen stops the replay. Each Exchange still gains +${60 * copies(relics, 'weavers-shuttle')}.` }
+      : memory.lastExchange ? { state: 'ready', note: 'Another Exchange now replays the new mill.' } : { note: 'Score an Exchange to begin.' };
+  }
   for (const id of ['last-tessera','trestle','camera-obscura','still-point','ariadnes-spool','promissory-note'] as const) if (has(id) && !relicReady(state, id)) {
     marks[id] = { state: 'spent', note: 'Used this Measure.' };
   }
