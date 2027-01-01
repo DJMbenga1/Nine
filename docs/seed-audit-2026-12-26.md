@@ -37,12 +37,13 @@ Pairs of players made random moves and purchases on the same seed for up to nine
 | Before | 10,532 | 23.2% |
 | After | 29,888 | 99.3% |
 
-With different boards and devices it is 99.2%. All 217 bays that differed on the same board and device, and all 233 on different ones, have one of the two causes below. `tests/same-seed.test.ts` keeps it so.
+With different boards and devices it is 99.2%. All 217 bays that differed on the same board and device, and all 233 on different ones, had one of the first two causes below. `tests/same-seed.test.ts` keeps it so.
 
 ## What still differs, by design
 
 - **Wares you cannot use.** A relic already owned, a Breakthrough not earned, a Sanctuary with nothing to protect, or a ware not yet unlocked is passed over.
 - **Copies are rarer.** A second copy of something owned has a lower chance (100, 75, 40, 25, 15).
+- **Relics drawn in groups.** Since 28 December the newer relics have a share of the draw of their own (`drawRelic`), taken from the relics open to you. Owning a relic moves the shares a little. Very rarely a draw at the edge then lands in another group, and a relic you do not own changes. With everything unlocked this was 2 of 28,576 bays, comparing players who differed by one relic. With a new player's pool it was none of 28,800.
 - **Omens at III, VI and IX** answer the way you play. The players above met a different Omen in about 23% of comparisons at III and VI.
 - **A bought stone opens the next Measure in hand**, which pushes one other stone back into the bag.
 
