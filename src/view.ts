@@ -3605,7 +3605,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   window.addEventListener('resize', () => {
     noticeWindow();
     // A tip stands at the coordinates of the window it was shown in, and a tray can reflow into new columns.
-    if (!tip.hidden && (otherThan(tipWindow) || (tipBy !== 'touch' && innerHeight !== tipWindow.height) || root.querySelector('.inscription-tray'))) hideTip();
+    if (!tip.hidden && (otherThan(tipWindow) || (tipBy !== 'touch' && innerHeight !== tipWindow.height) || root.querySelector('.inscription-tray'))) {
+      if (tipBy === 'touch') endHold();
+      else hideTip();
+    }
     if (otherThan(lastWindow)) {
       lastWindow = { width: innerWidth, height: innerHeight };
       showRecord();

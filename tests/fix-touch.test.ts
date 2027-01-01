@@ -48,7 +48,9 @@ describe('a finger on the table', () => {
   it('held on a point asks for its forecast, which goes with the tip', () => {
     expect(block('pressTimer = window.setTimeout(() => {')).toMatch(/matches\(POINTED\)\) hooks\.hover\(Number\(/);
     expect(block('const endHold = () => {')).toMatch(/hideTip\(\);\s*hooks\.hover\(null\);/);
-    expect(view.match(/if \(tipBy === 'touch'[^\n]*endHold\(\)/g)).toHaveLength(2);
+    // At a touch elsewhere, at Escape, and when the phone is turned.
+    expect(view.match(/if \(tipBy === 'touch'[^\n]*endHold\(\)/g)).toHaveLength(3);
+    expect(block("window.addEventListener('resize', () => {")).toMatch(/if \(tipBy === 'touch'\) endHold\(\);\s*else hideTip\(\);/);
   });
 
   it('sees the engraved forecast reach inward from the side of the board', () => {
