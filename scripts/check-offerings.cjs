@@ -68,7 +68,10 @@ async function checkBurin(browser) {
   const page = await open(browser, { tempo: 'immediate' });
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    // The vertical mill needs point 9, which the opening deal can seal.
+    // Exercise Burin choices on both lines of a valid Double Mill.
+    const { clearMeasure } = await import('/src/game/challenge.ts');
     window.__ninefold.adopt(game => {
       const board = game.board.map(() => null);
       const engravings = game.engravings.map(() => []);
@@ -78,6 +81,7 @@ async function checkBurin(browser) {
       engravings[9] = ['gilded', 'gilded'];
       return {
         ...game, board, engravings, target: 999999, targetExact: '999999',
+        challenge: { ...game.challenge, measure: clearMeasure(game.round, game.boardId) },
         relics: ['the-self-cutting-burin'], auspices: [], hand: stones.slice(0, 4), bag: stones.slice(4),
       };
     });
