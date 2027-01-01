@@ -5804,7 +5804,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       break;
     case 'chess':
       if ((motion?.kind === 'move' || motion?.kind === 'pull') && paths.length) d.slideMill = true;
-      if (motion?.kind === 'move' && motion.to != null && motion.to % 2) d.pale = motion.stoneId;
+      d.pale = [d.pale ?? []].flat().filter(id => id !== motion?.stoneId && id !== motion?.partnerId);
+      if (motion?.kind === 'move' && motion.to != null && motion.to % 2) d.pale.push(motion.stoneId);
       break;
     case 'garden': {
       for (const i of closed) if (nearby.has(i) || points.has(13)) {

@@ -2,14 +2,17 @@ import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
 import { wagerMarkup } from '../src/deeper';
-import type { GameState } from '../src/game/types';
+import { catalog } from '../src/folios';
+import { measuresKept, tallyOf } from '../src/game/feats';
+import type { Color, GameState, IntrinsicId, StoneType } from '../src/game/types';
 
 import { expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
-  placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState } from '../src/game/game';
+  placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState,
+  drawChalk, hasLegalAction, pullStone, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
 import { eligibleTerms, TERMS, type Term } from '../src/game/propositions';
 import { restockCost } from '../src/game/workshop';
 
@@ -579,4 +582,121 @@ it('resumes the fourth payment and needs the signature before issuing the last r
     expect(discovery(loaded,miss)).toBeUndefined();
     expect(discovery(loaded,placeStone(loaded,0,15))).toBe(paidKey);
   } finally {vi.unstubAllGlobals();}
+});
+
+// Lay stones straight onto the board, each with its color and whatever else is given.
+function laid(g:GameState, at:Record<number,Partial<{color:Color;intrinsic:IntrinsicId;type:StoneType}>>): GameState {
+  return {...g,board:g.board.map((s,i)=>at[i] ? {id:'x'+i,type:'ordinary',color:'red',baseValue:20,...at[i]} : s)};
+}
+const red={}, blue={color:'blue' as const};
+
+it('pays the relics for a mill the turning board scores, once',()=>{
+  const near=laid(table('observatory'),{0:red,10:red,16:red,17:{intrinsic:'malachite'}});
+  const turn=(g:GameState)=>{
+    const step=placeStone(g,0,18);
+    expect(step.score!.mills).toHaveLength(1);
+    expect(step.state.roundMills).toBe(2);
+    return step.state;
+  };
+  expect(turn(near).actions).toBe(near.actions-1);
+  const hinge=turn({...near,relics:['brass-hinge','millwrights-axle']});
+  expect(hinge.actions).toBe(near.actions);
+  expect(hinge.memory.junctions).toEqual([17]);
+  expect(hinge.memory.axle).toEqual({pos:17,id:'x17'});
+  const note=turn({...near,relics:['promissory-note'],memory:{...near.memory,invested:['x17']}});
+  expect(note.money).toBe(near.money+5);
+  expect(note.actions).toBe(near.actions);
+  expect(note.memory.used).toEqual(['promissory-note']);
+});
+
+it('counts the mills of an action and of the turn after it together',()=>{
+  const ring=laid(table('observatory'),{7:blue,0:blue,1:blue,10:blue,17:blue,20:blue,21:blue});
+  const g={...ring,hand:ring.hand.map(s=>({...s,color:'blue' as const}))};
+  expect(placeStone({...g,relics:['blue-moon']},0,22).state.actions).toBe(g.actions);
+  expect(placeStone({...g,relics:['the-twin-cupels']},0,22).state.actions).toBe(g.actions+1);
+});
+
+it('starts a new stay for every stone the board moves',()=>{
+  const g=play(table('observatory'),16,0,1,2);
+  expect(g.board.flatMap((s,i)=>s?[i]:[])).toEqual([1,2,3,16]);
+  expect(g.memory.tenure).toEqual(g.board.map((s,i)=>!s?0:i===16?4:1));
+  const ready={...play(g,9,10),relics:['ancient-foundation' as const]};
+  const parts=placeStone(ready,0,0).score!.mills[0].parts;
+  // Both have stood here since the fourth action: three earlier actions, at 6 points each.
+  expect(parts.map(p=>p.exact ?? String(p.amount))).toEqual(['20','38','38']);
+  const glass=play(table('hourglass'),0,1,2,3);
+  expect(glass.memory.tenure.filter(Boolean)).toEqual([1,1,1,1]);
+  const coil=play(table('serpent'),0,12,24);
+  expect(coil.memory.tenure).toEqual(coil.board.map((s,i)=>!s?0:i===12?2:1));
+});
+
+it('carries every offer with the stones the board has moved',()=>{
+  const plainBoard=table('observatory');
+  const spring=play({...plainBoard,engravings:plainBoard.engravings.map((cuts,i)=>i===1?['spring' as const]:cuts)},3,0,1,2);
+  expect(spring.board.flatMap((s,i)=>s?[i]:[])).toEqual([1,2,3,4]);
+  expect(springTargets(spring)).toEqual([1,2,3]);
+  expect(springStone(spring,3).ok).toBe(true);
+
+  const work=placeStone({...laid(plainBoard,{16:red,17:red,9:blue,10:blue,19:blue}),relics:['the-great-transmutation']},0,18).state;
+  expect(work.memory.transmute).toEqual([expect.objectContaining({color:'red',targets:[19]})]);
+  expect(transmuteStone(work,0,19).ok).toBe(true);
+
+  const slid=moveStone(laid(table('serpent'),{0:{type:'magnetic'},1:red}),0,12).state;
+  expect(slid.board[2]?.id).toBe('x1');
+  expect(pullTargets(slid)).toEqual([2]);
+  expect(pullStone(slid,2).state.board[1]?.id).toBe('x1');
+});
+
+it('accepts any stone left on a pale point for the Chessboard slip, in an older save too',()=>{
+  let g=table('chess');
+  for (const [from,to] of [[-1,0],[0,1],[-1,24],[24,23]]) g=(from<0?placeStone(g,0,to):moveStone(g,from,to)).state;
+  expect(discovery(g,moveStone(g,23,18))).toBe(halfKey('chess'));
+  const last=g.board[23]!.id;
+  expect(discovery({...g,depths:{...g.depths!,pale:last}},placeStone({...g,depths:{...g.depths!,pale:last}},0,8))).toBe(halfKey('chess'));
+  const first=g.board[1]!.id;
+  const away={...g,depths:{...g.depths!,pale:[first]}};
+  expect(discovery(away,moveStone(away,1,2))).toBeUndefined();
+});
+
+it('casts the copy of The Other Hand from the first stone placed, not from Chalk',()=>{
+  const g:GameState={...plain(createRun(100,{keepsakes:false,challenges:false})),relics:['chalk'],treasures:['mirror']};
+  const drawn=drawChalk(g,5).state;
+  expect(drawn.board.filter(Boolean)).toHaveLength(1);
+  const placed=play(drawn,0);
+  expect(placed.board[4]?.id).toBe('depth-shadow');
+  expect(play(placed,1).board.filter(Boolean)).toHaveLength(4);
+});
+
+it('takes the circled ink down to a smaller board, and only what fits there',()=>{
+  const marks=[21,4,23,10,12,6].map(pos=>({pos,color:'red' as const}));
+  const ink=(chosen:number[])=>{
+    const g:GameState={...shop(3),instrumentId:'scribe',strip:{marks,chosen},wager:{round:3,id:'hourglass'}};
+    return descend(g).descent!.instrument.ink!.map(mark=>mark.pos);
+  };
+  expect(ink([3,5])).toEqual([10,6]);
+  expect(ink([5,3])).toEqual([6,10]);
+  expect(ink([0,1,2])).toEqual([4]);
+});
+
+it('keeps a full board open while the free turn of The Ninth Planet is unused',()=>{
+  const g=plain(createRun(100,{keepsakes:false,challenges:false}));
+  const full:GameState={...laid(g,Object.fromEntries(g.board.map((_,i)=>[i,i%2?blue:red]))),hand:[],bag:[],actions:2};
+  expect(hasLegalAction(full)).toBe(false);
+  expect(hasLegalAction({...full,treasures:['observatory']})).toBe(true);
+  expect(hasLegalAction({...full,treasures:['observatory'],power:{turn:true}})).toBe(false);
+  expect(hasLegalAction({...full,treasures:['observatory'],actions:0})).toBe(false);
+});
+
+it('counts the Measure completed before a lost wager',()=>{
+  for (const n of [3,6]) {
+    const g=shop(n);
+    const lost=finishDescent(descend(g),true);
+    expect([measuresKept(g),measuresKept(lost)]).toEqual([n,n]);
+    expect(tallyOf(lost).kept).toBe(n);
+    expect(measuresKept({phase:'defeat',round:n+1,wager:undefined})).toBe(n);
+  }
+});
+
+it('prints targets in the Codex with separators',()=>{
+  expect(catalog([]).depths.entries.map(entry=>entry.mark)).toContain('After III · 10 actions · 2,600 points');
 });

@@ -61,7 +61,8 @@ export type DepthState = {
   signed?: boolean;
   exchanged?: boolean;
   rider?: string;
-  pale?: string;
+  /** Stones slid to a pale point and still there. A game saved earlier has only the last of them. */
+  pale?: string | string[];
   imprint?: boolean;
   rightPage?: boolean;
   message?: string;
