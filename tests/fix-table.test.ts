@@ -270,3 +270,16 @@ describe('a double click on a key that opens a page', () => {
     expect(view).toMatch(/event\.detail > 1 && event\.target !== pressed && [^\n]*\) event\.preventDefault\(\);\s*else pressed = event\.target;/);
   });
 });
+
+describe('the Tab key under the open record', () => {
+  it('passes over the relics it covers, until it is folded or put away', () => {
+    const pass = view.slice(view.indexOf('function passCovered() {'), view.indexOf('function showRecord() {'));
+    expect(pass).toContain("'#measure-record:not([hidden], .folded) .kept-sheet'");
+    expect(pass).toMatch(/medal\.inert = !!sheet && /);
+    // Before the record put away returns early, or a relic would stay out of reach in the next Measure.
+    const update = view.slice(view.indexOf('function updateRecord(next: Model) {'), view.indexOf('function passCovered() {'));
+    expect(update).toMatch(/passCovered\(\);\s*if \(!record\) return;/);
+    const resize = view.slice(view.indexOf("window.addEventListener('resize', () => {"));
+    expect(resize.slice(0, resize.indexOf('\n  });'))).toContain('passCovered();');
+  });
+});

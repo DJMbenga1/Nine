@@ -2321,6 +2321,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const stage = root.querySelector('.stage');
     stage?.classList.toggle('record-open', !!record && !record.folded);
     stage?.classList.toggle('record-folded', !!record?.folded);
+    passCovered();
     if (!record) return;
     tip.hidden = true;
     // The key that keeps the place: on to the Workshop when it first appears, back to the fold or the slip after.
@@ -2330,6 +2331,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       if (!button) return;
       button.focus({ preventScroll: true });
       showRecord();
+    });
+  }
+
+  /** The Tab key passes over the relics that lie under the open record, all but an edge, where no one would see the focus. */
+  function passCovered() {
+    const sheet = root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet')?.getBoundingClientRect();
+    root.querySelectorAll<HTMLElement>('#relics .medal').forEach((medal) => {
+      const { left, right, top, bottom } = medal.getBoundingClientRect();
+      medal.inert = !!sheet && left > sheet.left - 9 && right < sheet.right + 9 && top > sheet.top - 9 && bottom < sheet.bottom + 9;
     });
   }
 
@@ -3632,6 +3642,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (model?.forecast) updateGhost(model);
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
+    passCovered();
     const tray = root.querySelector('#relic-tray') as HTMLElement | null;
     if (tray) fitTray(tray);
   });
