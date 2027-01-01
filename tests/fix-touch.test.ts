@@ -53,6 +53,14 @@ describe('a finger on the table', () => {
     expect(block("window.addEventListener('resize', () => {")).toMatch(/if \(tipBy === 'touch'\) endHold\(\);\s*else hideTip\(\);/);
   });
 
+  it('hurries an action as it lifts, so a scroll that begins on the table leaves the scoring alone', () => {
+    const down = block("root.addEventListener('pointerdown', event => {");
+    expect(down).toMatch(/if \(event\.pointerType === 'touch'\) hurrying = [^\n]*\n\s*else hooks\.hurry\(\);/);
+    const up = block("root.addEventListener('pointerup', event => {");
+    expect(up).toMatch(/hurrying\?\.id === event\.pointerId && Math\.hypot\([^\n]* <= 10\) hooks\.hurry\(\);/);
+    expect(view.match(/hooks\.hurry\(\)/g)).toHaveLength(2);
+  });
+
   it('sees the engraved forecast reach inward from the side of the board', () => {
     const slip = /:root\.edition-engraved \.forecast \{([^}]*)\}/.exec(read('engraved/table.css'))![1];
     expect(slip).toContain('translate: calc(-1 * var(--at, 50%))');

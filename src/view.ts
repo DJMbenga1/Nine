@@ -1313,12 +1313,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const POINTED = '.seat, .piece.swap-target, .piece.swap-refused';
   const pressTold = swallowToldPress(root);
   // A hurry consumes just its own release. A new press can select a stone immediately.
+  let hurrying: { id: number; x: number; y: number } | null = null;
   root.addEventListener('pointerdown', event => {
+    hurrying = null;
     if (!event.isPrimary || event.button !== 0 || !model?.animating || model.menu ||
         !(event.target as Element)?.closest('.table')) return;
     event.stopImmediatePropagation();
     pressTold();
-    hooks.hurry();
+    // A finger may be about to scroll the page, so it hurries as it lifts from where it came down.
+    if (event.pointerType === 'touch') hurrying = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    else hooks.hurry();
+  }, true);
+  root.addEventListener('pointerup', event => {
+    if (hurrying?.id === event.pointerId && Math.hypot(event.clientX - hurrying.x, event.clientY - hurrying.y) <= 10) hooks.hurry();
+    hurrying = null;
   }, true);
   // A key with no tip of its own shows the one it holds: the Curator's keys, each holding a stone.
   const tipHostOf = (el: HTMLElement | null): HTMLElement | null => (el?.closest?.('[data-tip]') as HTMLElement | null)
