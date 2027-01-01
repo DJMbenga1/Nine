@@ -1,6 +1,8 @@
 import { desktop, type UpdateStatus } from './desktop';
 
 let status: UpdateStatus | undefined;
+/** Later holds until the next launch, and each edition is a page of its own. */
+const LATER = 'ninefold-update-later';
 
 const labels: Record<UpdateStatus, string> = {
   idle: 'Check for Updates',
@@ -48,14 +50,17 @@ export function watchUpdates() {
       button.textContent = labels[next];
       button.setAttribute('aria-disabled', String(next === 'checking'));
     }
-    if (next !== 'ready' || document.querySelector('.update-notice')) return;
+    if (next !== 'ready' || sessionStorage.getItem(LATER) || document.querySelector('.update-notice')) return;
     const notice = document.createElement('aside');
     notice.className = 'update-notice';
     notice.innerHTML = `<span role="status">A Ninefold update is ready. It will open next time you play.</span>
       <button type="button">Restart to Update</button><button type="button">Later</button>`;
     const [restart, later] = notice.querySelectorAll('button');
     restart.onclick = updateGame;
-    later.onclick = () => notice.remove();
+    later.onclick = () => {
+      sessionStorage.setItem(LATER, '1');
+      notice.remove();
+    };
     document.body.append(notice);
   }
   updates.listen(show);

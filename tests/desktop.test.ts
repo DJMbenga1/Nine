@@ -33,6 +33,29 @@ describe('a release', () => {
   });
 });
 
+describe('the update notice', () => {
+  it('stays away after Later when the other edition opens', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
+    vi.stubGlobal('window', { ninefoldDesktop: { updates: { status: () => 'ready', listen() {} } } });
+    /** Opens a page, as a change of edition does, and returns the keys of its notice. */
+    const open = async () => {
+      const keys: { onclick?(): void }[] = [];
+      vi.stubGlobal('document', {
+        querySelectorAll: () => [], querySelector: () => null, body: { append() {} },
+        createElement: () => ({ remove() {}, querySelectorAll: () => { keys.push({}, {}); return keys; } }),
+      });
+      vi.resetModules();
+      (await import('../src/updates')).watchUpdates();
+      return keys;
+    };
+    expect(await open()).toHaveLength(2);
+    const [, later] = await open();
+    later.onclick!();
+    expect(await open()).toHaveLength(0);
+  });
+});
+
 describe('achievements', () => {
   it('begin with none and end with all of them', () => {
     const none = { deeds: [], unseen: [], marks: {}, rooms: [] };
