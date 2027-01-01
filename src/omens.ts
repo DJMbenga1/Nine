@@ -4,6 +4,7 @@ import { ENGRAVING_DEFS, FORMATION_DEFS, FORMATION_IDS, STONE_DEFS, SAVED_STONE_
 import { INSTRUMENT_DEFS } from './game/instruments';
 import { INTRINSIC_DEFS } from './game/intrinsic';
 import { OMEN_DEFS, OMEN_IDS, TIER_NAMES, omenEffect } from './game/omens';
+import { TERMS } from './game/propositions';
 import { RELIC_DEFS } from './game/relics';
 import { roman } from './art/notebook';
 import type {
@@ -292,7 +293,8 @@ export function rosettaDoubles(relics: readonly RelicId[], phase: Phase | 'none'
 /** The inactive device stays on the case. */
 export function instrumentNote(measure: MeasureChallenge | null | undefined): string | null {
   const closed = culprit(measure, (rules) => rules.instrument === 'closed');
-  return closed ? `Inactive during ${during(closed)}. Nothing it has learned is lost.` : null;
+  if (closed) return `Inactive during ${during(closed)}. Nothing it has learned is lost.`;
+  return measure?.bargain === 'research' ? `Inactive this Measure. You traded it in ${TERMS.research.name}. Nothing it has learned is lost.` : null;
 }
 
 /** A stone's nature, silenced this Measure. */
