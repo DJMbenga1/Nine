@@ -825,6 +825,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   let revealAll: (() => boolean) | undefined;
   let stopFilm: (() => void) | undefined;
+  let leaveCodex: (() => void) | undefined;
   let mounted: Model['screen'] | null = null;
   let mountKey = '';
   /** The key in the study that led away from it, for the focus on the way back. */
@@ -1792,6 +1793,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       revealAll = undefined;
       stopFilm?.();
       stopFilm = undefined;
+      leaveCodex?.();
+      leaveCodex = undefined;
       if (mounted === 'play') {
         ambience(false);
         window.clearTimeout(speechTimer);
@@ -1890,7 +1893,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
         // The original painted look has no illustrated plates and keeps its text-only reference.
-        if (LOOK_NEW) openCodex(screen, next.metOmens, () => hooks.cue('page'), next.open);
+        if (LOOK_NEW) leaveCodex = openCodex(screen, next.metOmens, () => hooks.cue('page'), next.open);
         else screen.innerHTML = codexMarkup(next.metOmens, next.open);
       }
       else if (next.screen === 'settings') screen.innerHTML = settingsMarkup(next);

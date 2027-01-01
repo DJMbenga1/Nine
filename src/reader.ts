@@ -67,7 +67,8 @@ const intro = (id: string) =>
       ? '<button data-act="mastery">Degrees &amp; mastery</button>'
       : '';
 
-export function openCodex(host: HTMLElement, met: readonly string[], sound: () => void, open?: Opened) {
+/** Opens the book on the page. Call what it returns when the page is left: the window would hold the closed book otherwise. */
+export function openCodex(host: HTMLElement, met: readonly string[], sound: () => void, open?: Opened): () => void {
   const book = catalog(met, open);
   const all = Object.entries(book).flatMap(([key, b]) => b.entries.filter((e) => !e.secret).map((e) => ({ key, e })));
   let key = 'relics',
@@ -281,13 +282,13 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
     render('[data-book-back]');
   }
   /** Closed from two leaves to one, the book keeps a search in sight, and the keys in hand. */
-  mobile.addEventListener('change', function closed() {
-    if (!root.isConnected) return mobile.removeEventListener('change', closed);
+  const refold = () => {
     if (mobile.matches && query && !selected) showIndex = true;
     root.classList.toggle('f-index', showIndex || !!selected);
     const at = document.activeElement;
     if (at === document.body || (at instanceof HTMLElement && root.contains(at) && !at.offsetWidth)) root.focus({ preventScroll: true });
-  });
+  };
+  mobile.addEventListener('change', refold);
   root.addEventListener('input', (ev) => {
     const el = ev.target;
     if (el instanceof HTMLInputElement) {
@@ -404,4 +405,5 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
   });
   root.addEventListener('copyists', () => { if (!selected) fillLeft(); });
   render('', false);
+  return () => mobile.removeEventListener('change', refold);
 }
