@@ -234,4 +234,10 @@ describe('a double tap on a key that opens a page', () => {
     expect(view.match(/hooks\.abandon\(\)/g)).toHaveLength(1);
     expect(block('function updatePause(next: Model) {')).toMatch(/if \(samePage\)[^\n]*\n\s*else pauseFresh = justOpened\(\);/);
   });
+
+  it('never concedes a Deeper Measure, which ends the Attempt too', () => {
+    const deeper = read('deeper.ts');
+    expect(deeper).toContain("if (!action || action==='confirm' && asked(e)) return;");
+    expect(deeper).toMatch(/if \(action==='quit'\) \{\s*asked=justOpened\(\);/);
+  });
 });

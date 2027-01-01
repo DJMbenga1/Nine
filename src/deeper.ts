@@ -4,6 +4,7 @@ import { omenSeal } from './art/omen-night';
 import { offerSpool } from './spool';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
+import { justOpened } from './doubleTap';
 import { relicMedallion, stoneSvg } from './art';
 import { FINDS } from './game/unlocks';
 import { featWords } from './game/feats';
@@ -363,14 +364,16 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     chamber(next,update,null,'+'+number(result.state.score-g.score)+' points',!!fresh);
     animateTurn(g,result.state);
   }
+  let asked=(_:MouseEvent)=>false;
   host.onclick=e=>{
     const action=(e.target as Element).closest<HTMLElement>('[data-deep]')?.dataset.deep;
-    if (!action) return;
+    if (!action || action==='confirm' && asked(e)) return;
     if (action==='receipts') { readReceipts(); return; }
     if (action==='return' || action==='confirm') { dismiss();update(rules.finishDescent(parent,action==='confirm'));return; }
     if (finished) return;
     const [cmd,n]=action.split('-'), i=Number(n);
     if (action==='quit') {
+      asked=justOpened();
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
     } else if(action==='cancel') chamber(parent,update,selected,last);
     else if(cmd==='virtue') chamber(parent,update,modes[i],last);
