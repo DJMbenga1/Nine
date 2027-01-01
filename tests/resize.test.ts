@@ -70,6 +70,8 @@ describe('the record of a Measure on a small Painted board', () => {
     expect(source('style.css')).toMatch(/@media \(min-width: 660px\) \{\s*:root:not\(\.edition-engraved\) \.kept-sheet \{ container-type: inline-size; \}/);
     expect(narrow).toMatch(/^\s*:root:not\(\.edition-engraved\) \.kept-keys \{ display: grid; grid-template-columns: 1fr 1\.15fr;/);
     expect(narrow).toMatch(/\.kept-keys \.key \{ min-width: 0;[^}]*white-space: nowrap;/);
+    // With a scrollbar that takes its own width, two pixels too many would wrap the lines and hide the total again.
+    expect(narrow).toMatch(/\.kept-body \{ padding-bottom: 3px; \}/);
     // The way down to a Deeper Measure is a third key, and has a row of its own.
     expect(narrow).toMatch(/\.kept-keys #dp-wager \{ grid-column: 1 \/ -1;/);
   });
