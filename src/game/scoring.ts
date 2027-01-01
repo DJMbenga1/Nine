@@ -1005,7 +1005,7 @@ export function evaluateTransition(raw: ScoreQuery): ActionScore {
         money.push({ source: 'Discovery', amount: 2 * copies(marks, 'discovery'), stoneId: stone.id, position });
         if (plan && !plan.primary.owned.includes(position)) hits.push({ position, id: 'discovery' });
       }
-      if (reformed && !stone.spectral && marks.includes('infusion')) {
+      if (!replay && reformed && !stone.spectral && marks.includes('infusion')) {
         if (!activated.infusion.has(stone.id)) hits.push({ position, id: 'infusion' });
         for (const pos of line) {
           const partner = stoneAt(query, pos);
@@ -2727,7 +2727,7 @@ function contribute(
   // Read actual partners before borrowing or multiplying. Quartz never feeds itself.
   const own = rules.base ?? stone.baseValue;
   let base = own;
-  if (!context.standing && rules.base == null) {
+  if (!query.replay && !context.standing && rules.base == null) {
     for (const partner of stones) {
       if (partner.id !== stone.id && cut(query, partner, 'quartz')) base = Math.max(base, baseOf(query, partner));
     }
@@ -2852,7 +2852,7 @@ function contribute(
   }
 
   if (context.engravings) {
-    if (!context.standing && marks.includes('empowered')) {
+    if (!query.replay && !context.standing && marks.includes('empowered')) {
       const bonus = context.double ? 90 : 30;
       add(bonus, 'Empowered +' + bonus, copies(marks, 'empowered'));
       hits.push({ position, id: 'empowered' });
@@ -2899,7 +2899,7 @@ function contribute(
       }
     }
     if (marks.includes('gilded')) hits.push({ position, id: 'gilded' });
-    if (!context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
+    if (!query.replay && !context.standing && marks.includes('infusion')) hits.push({ position, id: 'infusion' });
   }
 
   if (has('opal')) {
@@ -2958,7 +2958,7 @@ function contribute(
   if (has('golden')) purse.push({ source: named('golden', 'Gilded'), amount: count('golden') * (struck ? 2 : 1), stoneId: stone.id, position });
   let infusion = 0;
   if (marks.includes('gilded')) purse.push({ source: 'Coffer', amount: 2 * copies(marks, 'gilded'), stoneId: stone.id, position });
-  if (!context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
+  if (!query.replay && !context.standing && context.engravings && marks.includes('infusion')) infusion = 7 * copies(marks, 'infusion');
 
   return {
     part: {
