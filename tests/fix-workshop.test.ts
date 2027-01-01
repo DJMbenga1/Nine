@@ -107,6 +107,16 @@ describe('a double-click on a key that opens a tray', () => {
   });
 });
 
+describe('the focus in the Workshop', () => {
+  it('shows on a ware that is not picked out, in the painted laboratory as elsewhere', () => {
+    // The mount lies over a line drawn inside the card.
+    expect(value(sheet.style, '.ware-mount', 'position')).toBe('relative');
+    const card = ':root:not(.edition-engraved) .den[data-theme="lab"] .ware:not(.picked):has(.ware-pick:focus-visible)';
+    expect(value(sheet.style, card, 'outline')).toBe('2px dashed var(--gilt)');
+    expect(px(sheet.style, card, 'outline-offset')).toBeGreaterThan(0);
+  });
+});
+
 describe('the engraving tray', () => {
   it('gives the stencil no class that the sheet uses for something else', () => {
     const names = stencilPlate('royal').match(/^<svg class="([^"]+)"/)![1].split(' ');

@@ -2295,6 +2295,8 @@ svg.tally { height: 20px; }
 .ware-pick:focus-visible { outline: 1.5px dashed var(--gilt); outline-offset: -9px; }
 .ware.picked .ware-pick:focus-visible { outline: none; }
 .ware.picked:has(.ware-pick:focus-visible) { outline-style: double; outline-width: 4px; }
+/* In the laboratory the mount covers a line inside the card, so the card itself carries it. */
+:root:not(.edition-engraved) .den[data-theme="lab"] .ware:not(.picked):has(.ware-pick:focus-visible) { outline: 2px dashed var(--gilt); outline-offset: 3px; }
 .ware:hover:not(.picked) { translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 2px rgba(179, 138, 62, 0.35), 4px 7px 0 var(--shade); }
 .ware.picked { outline: 2px solid var(--gilt); outline-offset: 3px; }
 /* The velvet, sunk a little into the frame behind a hairline of brass. */
