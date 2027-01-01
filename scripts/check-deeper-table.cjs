@@ -6,8 +6,8 @@ const { begin, debug, grant } = require('./press/screens.cjs');
 
 const size = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 
-/** The Hourglass, open on the screen, with what `edit` changes in it. */
-async function table(browser, kind, edit) {
+/** A Deeper Measure, The Hourglass unless another is named, open on the screen with what `give` changes in it. */
+async function table(browser, kind, give = {}, id = 'hourglass') {
   const page = await (await browser.newContext(size[kind])).newPage();
   page.errors = [];
   page.on('pageerror', error => page.errors.push(error.message));
@@ -20,14 +20,14 @@ async function table(browser, kind, edit) {
   await page.waitForFunction(() => window.__ninefold);
   await begin(page, 21, { board: 'classic', device: 'scribe' });
   await debug(page, false);
-  await grant(page, (game, _, give) => {
+  await grant(page, (game, _, [give, id]) => {
     let g = game.createRun(21, { degree: 5, instrument: 'scribe', keepsakes: false });
     while (g.round < 3) g = game.leaveShop(game.setTarget(g, 0));
-    g = { ...game.setTarget(g, 0), pendingNatures: [], wager: { round: 3, id: 'hourglass' } };
+    g = { ...game.setTarget(g, 0), pendingNatures: [], wager: { round: 3, id } };
     g = { ...g, strip: { marks: [{ pos: 4, color: 'red' }, { pos: 6, color: 'blue' }], chosen: [0, 1] } };
     g = game.descend(g);
     return { ...g, descent: { ...g.descent, ...give } };
-  }, edit);
+  }, [give, id]);
   await page.locator('dialog.dp-table[open]').waitFor();
   return page;
 }
@@ -37,7 +37,7 @@ const placed = page => page.evaluate(() => window.__ninefold.game().descent.boar
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await table(browser, 'desktop', {});
+    const page = await table(browser, 'desktop');
     const at = name => page.locator(`[data-deep="${name}"]`);
     // The ink to come stands on its points.
     assert.equal(await page.locator('.dp-ink .ink-mark').count(), 2);
@@ -61,19 +61,20 @@ const placed = page => page.evaluate(() => window.__ninefold.game().descent.boar
     assert.deepEqual(page.errors, []);
 
     // With a mouse no ring is drawn round the first stone, which would look chosen.
-    const mouse = await table(browser, 'desktop', {});
+    const mouse = await table(browser, 'desktop');
     await mouse.locator('[data-deep="hand-1"]').click();
     await mouse.locator('[data-deep="seat-0"]').click();
     assert.ok(await placed(mouse) >= 1);
     assert.equal(await mouse.locator('.dp-hand button:focus-visible, .dp-hand .selected').count(), 0);
 
     // The key to discard goes with the last action.
-    const last = await table(browser, 'desktop', { actions: 0 });
-    if (await last.locator('[data-deep="hand-0"]').count()) await last.locator('[data-deep="hand-0"]').click();
+    const last = await table(browser, 'desktop', { actions: 0, completedMills: [0] }, 'mirror');
+    assert.equal(await last.locator('.dp-status').textContent(), '1 standing mill');
+    await last.locator('[data-deep="hand-0"]').click();
     assert.equal(await last.locator('[data-deep="discard"]').count(), 0);
 
     // A finger held on a point reads it. A tap plays it.
-    const phone = await table(browser, 'phone', {});
+    const phone = await table(browser, 'phone');
     await phone.locator('[data-deep="hand-0"]').tap();
     const spot = phone.locator('[data-deep="seat-0"]');
     await spot.scrollIntoViewIfNeeded();
