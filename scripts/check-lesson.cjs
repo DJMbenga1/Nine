@@ -67,7 +67,10 @@ async function check(browser, gift) {
   assert.ok(tag.y >= (await box('#hand')).y);
   await resize(768, 1024);
   const note = await box('#lesson-note');
-  assert.ok(note.y + note.height <= (await box('.frame')).y);
+  const frame = await box('.frame');
+  // Painted lays the board beside everything else at this width, the note included.
+  assert.ok(engraved ? note.y + note.height <= frame.y : note.x >= frame.x + frame.width);
+  assert.ok(note.y >= 0 && note.x + note.width <= 768);
   if (engraved) {
     await resize(900, 1100);
     const hand = await box('#hand');
