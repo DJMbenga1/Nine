@@ -28,7 +28,7 @@
     }
 
     /* The lesson can use the empty space below the plate when no relic or Omen needs it. */
-    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note {
+    :root.edition-engraved body:has(.table:not(.tray-out) .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note {
       top: auto;
       bottom: clamp(16px, 3vh, 30px);
       width: min(74vw, 740px);
@@ -36,7 +36,7 @@
       font-size: clamp(16px, 1.4vw, 21px);
       text-wrap: balance;
     }
-    :root.edition-engraved body:has(.instrument .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note::before {
+    :root.edition-engraved body:has(.table:not(.tray-out) .relic-tray[hidden]):not(:has(.omen-foot)) #lesson-note::before {
       content: 'The First Lesson';
       display: block;
       position: absolute;
@@ -284,7 +284,7 @@
       top: -5%;
     }
 
-    :root.edition-engraved .instrument:has(.relic-tray[hidden]):not(:has(.table-foot:not([hidden], .seal-foot))) .omen-foot {
+    :root.edition-engraved .table:not(.tray-out) .instrument:has(.relic-tray[hidden]):not(:has(.table-foot:not([hidden], .seal-foot))) .omen-foot {
       display: block;
       position: absolute;
       top: calc(100% + 7px);

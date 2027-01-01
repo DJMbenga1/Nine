@@ -94,8 +94,20 @@ describe('a board that stands still while an action plays', () => {
     expect(style).toContain('.table:not(.tray-out) .relic-tray[hidden] { display: none; }');
     expect(source('view.ts')).toMatch(/if \(next\.animating\) \{\s+if \(!trayKey\) return;\s+trayKey = 'away';/);
   });
-  it('keeps the Affliction’s countdown to one line where its plate shares a row', () => {
-    expect(style).toContain('@media (max-width: 1060.98px), (max-height: 650.98px) { .plate-text .plate-turn { letter-spacing: 0.01em; } }');
+  it('keeps the Affliction’s plate as tall on every turn of its countdown', () => {
+    expect(style).toMatch(/\.plate-text \.plate-turn \{(?![^}]*letter-spacing)[^}]*\}/);
+    expect(style).toContain('@media (max-width: 343.98px) { .plate-text .plate-turn { min-height: 2.2em; } }');
+  });
+  it('says how to hurry an action right under the board, not at the foot of the page', () => {
+    // An area without an end reaches to the edge of the whole grid for what is placed absolutely.
+    for (const rule of style.match(/^.*\.hurry-hint\)? \{[^}]*grid-area:[^}]*\}/gm) ?? []) expect(rule).toMatch(/grid-area: \S+ \/ \S+ \/ \S+ \/ \S+;/);
+    expect(style).toContain('.instrument .stage :is(.frame, .hurry-hint) { grid-area: 2 / 1 / 3 / 2; }');
+    expect(style).toContain(':root:not(.edition-engraved) .instrument .stage .hurry-hint { grid-area: 1 / 1 / 2 / 2; }');
+  });
+  it('does not take the relics’ room for the Omen’s ornament or the lesson while an action plays', () => {
+    const sheet = source('engraved/table-sheet.css');
+    expect(sheet).toMatch(/\.table:not\(\.tray-out\) \.instrument:has\(\.relic-tray\[hidden\]\)[^{]*\.omen-foot \{/);
+    expect(sheet.match(/body:has\(\.table:not\(\.tray-out\) \.relic-tray\[hidden\]\)[^{]*#lesson-note/g)).toHaveLength(2);
   });
 });
 
