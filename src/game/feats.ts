@@ -19,11 +19,16 @@ export type Tally = Partial<Record<FeatKind, number>>;
 /** A Chimera is a Chimera whatever it wears. A Measure that is lost ends with its disguise still on. */
 const natureOf = (stone: Stone): IntrinsicId => (stone.chimera ? 'chimera' : intrinsicOf(stone));
 
+/** How many Measures an Attempt has completed. A lost wager follows one that was. */
+export function measuresKept(game: Pick<GameState, 'phase' | 'round' | 'wager'>): number {
+  return game.phase === 'shop' || game.phase === 'victory' || game.wager?.outcome === 'lost' ? game.round : game.round - 1;
+}
+
 export function tallyOf(game: GameState): Tally {
   // A lost Measure ends with copied faces still on as well.
   const stones = collection(game).map(unmask);
   const cuts = stones.map(stone => enhancementsOf(stone).length);
-  const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
+  const kept = measuresKept(game);
   const own: Tally = {};
   for (const id of stones.map(natureOf)) if (id !== 'stone') own[`own-${id}`] = (own[`own-${id}`] ?? 0) + 1;
   return {

@@ -11,7 +11,7 @@
  * from everything. That is the complete edition on the web, every fixture, and every Attempt saved before
  * the ladder existed.
  */
-import { achieved, tallyOf, type FeatKind } from './feats';
+import { achieved, measuresKept, tallyOf, type FeatKind } from './feats';
 import { roman } from '../art/notebook';
 import { INTRINSIC_IDS } from './intrinsic';
 import { HIDDEN_RELICS, relicNatureGift } from './relics';
@@ -250,8 +250,8 @@ export function openedBy(deeds: ReadonlySet<Deed>, found: ReadonlySet<string> = 
 }
 
 /** The deeds an Attempt has done as it stands, apart from those the Degree marks prove. */
-export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'board'>): Deed[] {
-  const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
+export function deedsIn(game: Pick<GameState, 'phase' | 'round' | 'endless' | 'board' | 'wager'>): Deed[] {
+  const kept = measuresKept(game);
   const won = game.phase === 'victory' || game.endless;
   // The ninth night: lost with nine stones standing.
   const dark = game.phase === 'defeat' && game.round === 9 && !game.endless && game.board.filter(stone => stone && !stone.spectral).length === 9;

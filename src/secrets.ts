@@ -1,5 +1,6 @@
 import { enhancementsOf } from './game/defs';
 import { tierAt } from './game/challenge';
+import { measuresKept } from './game/feats';
 import { OMEN_IDS } from './game/omens';
 import type { ActionScore, GameState, Stone } from './game/types';
 import { KEY as PROFILE, loadProfile, saveProfile } from './profile';
@@ -135,9 +136,9 @@ export function noteOmens(game: GameState): boolean {
  * Note how far an Attempt has come, for Steam. The rooms and the ladder once stood for these, and now ask more.
  * Measure VI and the two Omens before the Ninth, and one Measure Beyond it.
  */
-export function noteProgress(game: Pick<GameState, 'phase' | 'round'> & { challenge: Pick<GameState['challenge'], 'overcome'> }): void {
+export function noteProgress(game: Pick<GameState, 'phase' | 'round' | 'wager'> & { challenge: Pick<GameState['challenge'], 'overcome'> }): void {
   const tiers = game.challenge.overcome.map(tierAt);
-  const kept = game.phase === 'shop' || game.phase === 'victory' ? game.round : game.round - 1;
+  const kept = measuresKept(game);
   noteSecrets(...tiers.includes('lesser') ? ['kept:lesser'] : [], ...tiers.includes('greater') ? ['kept:greater'] : [],
     ...kept >= 6 ? ['kept:6'] : [], ...kept >= 10 ? ['kept:10'] : []);
 }

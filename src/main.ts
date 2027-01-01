@@ -187,6 +187,7 @@ import { validDegree } from './game/degrees';
 import { AttemptSlot, grantFound, loadAttempt, resumable } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves } from './secrets';
 import { showLeaves } from './secretView';
+import { measuresKept } from './game/feats';
 import { FINDS_PER_ATTEMPT, deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
 import { earnedIds, tellMystery, tellSteam } from './achievements';
@@ -4186,7 +4187,7 @@ function present(): Model {
     tier: strain.tier,
     level: strain.level,
     strainOverride: session.strainOverride,
-    roundsKept: game ? Math.min(9, game.round - 1 + (game.phase === 'shop' || game.phase === 'victory' ? 1 : 0)) : 0,
+    roundsKept: game ? Math.min(9, measuresKept(game)) : 0,
     freshMark: session.freshMark,
     tempo: session.settings.tempo,
     hurryHint: session.hurryHint && session.animating && !session.hurry,
