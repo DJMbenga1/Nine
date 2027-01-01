@@ -221,6 +221,7 @@ export interface Model {
   degrees?: DegreeDisplay;
   canContinue: boolean;
   daily?: boolean;
+  ranked?: boolean;
   screen: 'title' | 'downstairs' | 'cold-floor' | 'school' | 'first-game' | 'intro' | 'select' | 'codex' | 'settings' | 'play' | 'cutscene' | 'rewards' | 'victory' | 'beyond' | 'defeat';
   muted: boolean;
   settings: Settings;
@@ -6848,7 +6849,9 @@ function endMarkup(model: Model): string {
   const stats = model.stats;
   if (!stats) return '';
   const lines = stats.victory ? VICTORY.lines : DEFEAT.lines;
-  const keys = model.daily
+  const keys = model.ranked
+    ? `${keyButton('observance', 'Publish ranked result', 'gilt')}${stats.victory ? keyButton('beyond', 'Continue into Endless') : ''}${keyButton('title', 'Return to the study')}`
+    : model.daily
     ? `${keyButton('observance', 'Daily standings', 'gilt')}${keyButton('title', 'Return to the study')}`
     : stats.victory
     ? `${keyButton('beyond', 'Proceed Beyond the Ninth', 'gilt')}${keyButton('title', 'Conclude Attempt')}`

@@ -53,3 +53,16 @@ dialog.observance .ranks button { padding: 3px 6px; font-size: 15px }
   padding:.3em .7em; border:1px solid currentColor; cursor:pointer;
 }
 @media(max-width:480px){ #app .study .analytics-key {bottom:auto;top:1vh} }
+
+dialog.observance.career { width:min(96vw,840px); padding:24px; }
+dialog.career nav { gap:6px; margin:12px 0 }
+dialog.career section { border-top:1px solid #ac8751; padding-top:12px }
+dialog.career select { font:inherit; color:#342314; background:#fff5d9; padding:6px; max-width:100%; border:1px solid #937143 }
+dialog.career .scroll-table { overflow:auto; max-height:40vh }
+dialog.career table button,dialog.observance .ranks button { font-size:15px; padding:4px 8px }
+dialog.career .career-cards { display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)) }
+dialog.career .career-cards div { border:1px solid #a88756; padding:10px 1px; background:#fff5d956 }
+dialog.career strong { display:block; font-size:23px; color:#70291d }
+dialog.career .rank-chart { display:flex; align-items:flex-end; justify-content:center; gap:2px; height:100px; border-bottom:1px solid #937143; margin:12px 0 }
+dialog.career .rank-chart span { flex:1; max-width:36px; background:#70291d }
+dialog.career small { overflow-wrap:anywhere }

@@ -1,3 +1,4 @@
+import { careerBook, type Ranked } from './career';
 import { watchReplay } from './watchReplay';
 import './observance.css';
 import { challenge, result, rules, utcDay, type Receipt } from './daily';
@@ -39,10 +40,16 @@ function identity() {
   return token;
 }
 
-type Standing = { id: number; place: number; players: number; name: string; mine: boolean; kept: number; total: string; day: string };
+export function linkedProfile(){
+  const match=location.hash.match(/^#practitioner=([a-f0-9]{20})$/);
+  if(match&&!document.querySelector('dialog[open]'))careerBook(endpoint,identity,undefined,'profile',match[1]);
+}
 
-export function showObservance(begin?: (day: string, ticket?: string) => void) {
+type Standing = { profile:string; id: number; place: number; players: number; name: string; mine: boolean; kept: number; total: string; day: string };
+
+export function showObservance(begin?: (day: string, ticket?: string) => void, startRanked?:(r:Ranked)=>void, rankedEnd=false) {
   if (document.querySelector('dialog[open]')) return;
+  if(rankedEnd)return careerBook(endpoint,identity,undefined,'ranked');
   const day = utcDay();
   const setup = challenge(day);
   const receipt = readDaily(day);
@@ -59,13 +66,19 @@ export function showObservance(begin?: (day: string, ticket?: string) => void) {
     <p class="personal"></p>
     <button class="enter" hidden></button>
     <h3>Global standings</h3>
+    <nav><button class="ranked">Ranked play</button><button class="world">All rankings</button><button class="profile">My profile</button></nav>
+    <p>Daily rankings</p>
     <nav><button data-scope="today">Today</button><button data-scope="yesterday">Yesterday</button><button data-scope="all">All-time best</button></nav>
     <p role="status"></p>
-    <div class="ranks"><table><thead><tr><th>Rank</th><th>Practitioner</th><th>Kept</th><th>Points</th><th>Replay</th></tr></thead><tbody></tbody></table></div>
-    <p>Most Measures kept, then total points. One anonymous result per local profile each day. Scores are checked by replay. Publishing shares your moves after midnight UTC.</p>
+    <div class="ranks"><table><thead><tr><th>Rank</th><th>Practitioner</th><th>Percentile</th><th>Kept</th><th>Points</th><th>Replay</th></tr></thead><tbody></tbody></table></div>
+    <p>Most Measures kept, then total points. One anonymous result per local profile each day. Scores are checked by replay. Publishing links scores to your public profile. Your daily moves and build become public after midnight UTC.</p>
     <button class="submit" hidden>Publish my score</button>
     <button class="refresh">Refresh</button>`;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
+  const launch=startRanked?(run:Ranked)=>{dialog.close();startRanked(run);}:undefined;
+  get('.world').onclick=()=>careerBook(endpoint,identity,launch);
+  get('.profile').onclick=()=>careerBook(endpoint,identity,launch,'profile');
+  get('.ranked').onclick=()=>careerBook(endpoint,identity,launch,'ranked');
   const personal = get('.personal');
   const enter = get<HTMLButtonElement>('.enter');
   const submit = get<HTMLButtonElement>('.submit');
@@ -104,7 +117,7 @@ export function showObservance(begin?: (day: string, ticket?: string) => void) {
       }
       if (!dialog.open) return;
       dialog.close();
-      if (utcDay() !== day || readDaily(day)) return showObservance(begin);
+      if (utcDay() !== day || readDaily(day)) return showObservance(begin,startRanked);
       begin(day,ticket);
     };
   }
@@ -141,7 +154,13 @@ export function showObservance(begin?: (day: string, ticket?: string) => void) {
       for (const row of data.rows) {
         const tr = document.createElement('tr');
         if (row.mine) tr.className = 'mine';
-        for (const value of [row.place, (row.mine ? 'You · ' : '') + row.name, row.kept, BigInt(row.total).toLocaleString()]) {
+        tr.insertCell().textContent=String(row.place);
+        const person=document.createElement('button');
+        person.textContent=(row.mine?'You · ':'')+row.name;
+        person.onclick=()=>careerBook(endpoint,identity,launch,'profile',row.profile);
+        tr.insertCell().append(person);
+        const percentile=row.players===1?100:Math.round(1000*(row.players-row.place)/(row.players-1))/10;
+        for (const value of [percentile+'%',row.kept, BigInt(row.total).toLocaleString()]) {
           const td = document.createElement('td');
           td.textContent = String(value);
           tr.append(td);
@@ -182,7 +201,7 @@ export function showObservance(begin?: (day: string, ticket?: string) => void) {
   document.body.append(dialog);
   dialog.showModal();
   const timer = window.setInterval(() => {
-    if (day !== utcDay()) { dialog.close(); showObservance(begin); }
+    if (day !== utcDay()) { dialog.close(); showObservance(begin,startRanked); }
   }, 1000);
   dialog.onclose = () => { ++serial; clearInterval(timer); dialog.remove(); };
   void refresh();

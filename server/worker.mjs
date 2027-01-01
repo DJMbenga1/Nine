@@ -1,7 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { verify } from '../.balance/verifier.mjs';
+import { inspectRun } from '../.balance/verifier.mjs';
 try {
-  parentPort.postMessage(verify(workerData.day, workerData.steps));
+  parentPort.postMessage(inspectRun(workerData.day, workerData.steps, workerData.deal));
 } catch {
   parentPort.postMessage(null);
 }

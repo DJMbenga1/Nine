@@ -1,4 +1,4 @@
-import { advance, opening, maxSteps, type Decision } from './replay';
+import { advance, opening, maxSteps, type Decision, type Deal } from './replay';
 import { boardOf } from './game/board';
 import { RELIC_DEFS, stoneTitle } from './game/defs';
 import type { GameState, Stone } from './game/types';
@@ -21,9 +21,9 @@ function picture(g:GameState) {
 }
 
 // Keep a small, read-only view of the board. Rewinding never touches the live session.
-export function watchReplay(day:string, steps:Decision[]) {
+export function watchReplay(day:string, steps:Decision[], deal?:Deal) {
   if (!Array.isArray(steps) || !steps.length || steps.length>maxSteps) throw Error();
-  let state = opening(day);
+  let state = opening(day,deal);
   const frames = [state];
   for (const step of steps) {
     state = advance(state,step);
@@ -32,7 +32,7 @@ export function watchReplay(day:string, steps:Decision[]) {
   const viewer = document.createElement('dialog');
   viewer.className='observance filmstrip';
   viewer.innerHTML=`<button class="dismiss" aria-label="Close replay">×</button>
-    <small>THE OBSERVANCE · ${day}</small><h3></h3><div class="diagram"></div>
+    <small>${deal?"RANKED":"THE OBSERVANCE"} · ${day}</small><h3></h3><div class="diagram"></div>
     <p class="readout"></p><p class="event"></p>
     <input type="range" min="0" max="${steps.length}" value="0" aria-label="Decision">
     <nav><button aria-label="Previous Measure">«</button><button aria-label="Previous decision">‹</button>

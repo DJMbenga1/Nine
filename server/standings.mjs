@@ -1,3 +1,5 @@
+import { career } from './career.mjs';
+import { validSetup } from '../.balance/catalog.mjs';
 import { analytics } from './analytics.mjs';
 // One SQLite writer. Untrusted recordings run in disposable, bounded workers.
 import { createServer } from 'node:http';
@@ -7,10 +9,10 @@ import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { result, rules, utcDay } from '../src/daily.ts';
 
-function simulate(day, steps) {
+function simulate(day, steps, deal) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./worker.mjs', import.meta.url), {
-      workerData: { day, steps }, resourceLimits: { maxOldGenerationSizeMb: 96 },
+      workerData: { day, steps, deal }, resourceLimits: { maxOldGenerationSizeMb: 96 },
     });
     const timer = setTimeout(() => { worker.terminate(); resolve(null); }, 6000);
     worker.once('message', resolve);
@@ -43,11 +45,12 @@ export function standings(file, clock = () => new Date(), serve) {
     ), places AS (
       SELECT *, row_number() OVER (ORDER BY ${order}) AS place, count(*) OVER () AS players
       FROM attempts WHERE best = 1
-    ) SELECT id,place,players,day,substr(player,1,8) AS name,player = ? AS mine,kept,total
+    ) SELECT id,place,players,day,substr(player,1,8) AS name,substr(player,1,20) AS profile,player = ? AS mine,kept,total
       FROM places WHERE place <= 100 OR player = ? ORDER BY place`);
   let busy = 0;
   const counts = new Map();
   const sweep = setInterval(() => counts.clear(), 60000).unref();
+  const ledger = career(db);
   const insights = analytics(db,clock);
   const server = createServer(async (req, res) => {
     const send = (status, data) => {
@@ -72,9 +75,17 @@ export function standings(file, clock = () => new Date(), serve) {
       const now = clock();
       const today = utcDay(now);
       const key = [today,rules,player];
+      const params=url.searchParams;
+      if(req.method==='GET' && (params.has('boardType')||params.has('profile')))
+        return ledger.query(params,player,today,send);
       const scope = url.searchParams.get('scope') || 'today';
       if (!['today','yesterday','all'].includes(scope)) return send(400, {});
       if (req.method === 'GET' && url.searchParams.has('replay')) {
+        const id=Number(params.get('replay'));
+        if(Number.isSafeInteger(id)&&id<0){
+          const film=ledger.film(id);
+          return film?send(200,film):send(404,{});
+        }
         const row = replay.get(url.searchParams.get('replay'),rules,today,player);
         return row ? send(200,{day:row.day,rules,steps:JSON.parse(row.moves)}) : send(404,{});
       }
@@ -91,6 +102,29 @@ export function standings(file, clock = () => new Date(), serve) {
         }
         let data;
         try { data = JSON.parse(body); } catch { return send(400,{}); }
+        if(params.has('ranked')){
+          if(data?.rules!==rules)return send(422,{});
+          if(params.has('start')){
+            if(!validSetup(data))return send(422,{});
+            return send(200,ledger.start(today,player,data));
+          }
+          if(typeof data.ticket!=='string')return send(403,{});
+          const row=ledger.find(data.ticket,player);
+          if(!row)return send(403,{});
+          const {steps}=data;
+          if(!Array.isArray(steps)||steps.length>2048||!steps.length)return send(422,{});
+          const moves=JSON.stringify(steps);
+          if(row.moves!==moves){
+            if(busy>=2)return send(503,{});
+            busy++;
+            let outcome;
+            try { outcome=await simulate(row.day,steps,JSON.parse(row.deal)); } finally {busy--;}
+            if(!outcome)return send(422,{});
+            const current=ledger.find(data.ticket,player);
+            if(!current||!ledger.publish(current,today,outcome,moves))return send(409,{});
+          }
+          return send(200,{id:-row.seq,rules});
+        }
         if (data?.rules !== rules || data.day !== today || utcDay(clock()) !== today) return send(422,{});
         if (url.searchParams.has('start')) {
           if (lookup.get(...key)) return send(409,{});
@@ -119,6 +153,7 @@ export function standings(file, clock = () => new Date(), serve) {
             try {
               const row = insert.run(...key,score.kept,score.total);
               archive.run(row.lastInsertRowid,moves);
+              ledger.daily(today,player,row.lastInsertRowid,outcome);
               db.exec('COMMIT');
             } catch (err) { db.exec('ROLLBACK'); throw err; }
           }

@@ -1,7 +1,8 @@
+import { finishRanked, rankedSlot, type Ranked } from './career';
 import { analyticsDialog, beginSample, recordSample, flush as flushAnalytics } from './analytics';
 import { track, recordingOf } from './recordMoves';
 import { challenge, utcDay } from './daily';
-import { dailySlot, finishDaily, showObservance } from './observance';
+import { dailySlot, finishDaily, showObservance, linkedProfile } from './observance';
 import { tableCommand, tableControls } from './tableKeys';
 import './controls.css';
 import { storage } from './storage';
@@ -204,6 +205,8 @@ const balanceChoice = new URLSearchParams(switches()).get('balance');
 if (balanceChoice && !useBalance(balanceChoice)) {
   console.warn(`Unknown balance preset "${balanceChoice}". Choose one of: ${Object.keys(BALANCE_PRESETS).join(', ')}.`);
 }
+// Ranked Attempts share the online isolation and recording guards with dailies.
+let rankedRun: Ranked | undefined;
 let dailyDay: string | undefined;
 let checkpoint: GameState | null = null;
 let slot = new AttemptSlot();
@@ -506,11 +509,12 @@ const view = createView(app, {
   },
   analytics: analyticsDialog,
   observance() {
-    if (dailyDay && dailyDay !== utcDay()) {
+    if (dailyDay && !rankedRun && dailyDay !== utcDay()) {
       window.alert('This Observance has closed. Return to the study for today’s deal.');
       return;
     }
-    showObservance(session.screen === 'title' ? beginDaily : undefined);
+    showObservance(session.screen === 'title' ? beginDaily : undefined,
+      session.screen==='title' ? r=>beginDaily(r.day,r.ticket,r) : undefined,!!rankedRun);
   },
   continueAttempt() {
     slot = new AttemptSlot();
@@ -1185,7 +1189,7 @@ const view = createView(app, {
     else sound.passage(kind === 'enter-workshop');
   },
   beyond() {
-    if (dailyDay) return;
+    if (dailyDay && !rankedRun) return;
     if (session.game?.phase !== 'victory') return;
     session.screen = 'beyond';
     sound.page();
@@ -1263,11 +1267,11 @@ const view = createView(app, {
     else navigator.clipboard.writeText(text).then(() => done('copied'), () => done('failed'));
   },
   endless() {
-    if (dailyDay) return;
+    if (dailyDay && !rankedRun) return;
     if (!session.game || session.game.phase !== 'victory') return;
     session.game = continueEndless(session.game);
     recordedEnding = false;
-    noteBeyond();
+    if(!rankedRun)noteBeyond();
     // The next closing record has later Measures in its notes, not yet copied.
     playlogRecord++;
     playlogCopied = 'ready';
@@ -1608,6 +1612,7 @@ function later(task: () => void, ms: number) {
 
 function endAttempt() {
   dailyDay = undefined;
+  rankedRun = undefined;
   finale = undefined;
   recordedEnding = false;
   newDegree = undefined;
@@ -1780,6 +1785,8 @@ if (desktop()) {
   });
 }
 watchPads();
+linkedProfile();
+window.addEventListener('hashchange',linkedProfile);
 void flushAnalytics();
 window.addEventListener('online',()=>void flushAnalytics());
 
@@ -1826,7 +1833,7 @@ function advanceReveal(): void {
   paint();
 }
 
-function beginDaily(day: string, ticket?: string) {
+function beginDaily(day: string, ticket?: string, ranked?:Ranked) {
   if (session.screen !== 'title') return;
   if (trial || session.debug || balanceChoice || '__ninefold' in window) {
     window.alert('Open the standard game with debugging off to play the daily Attempt.');
@@ -1834,11 +1841,12 @@ function beginDaily(day: string, ticket?: string) {
   }
   endAttempt();
   dailyDay = day;
-  slot = dailySlot();
+  rankedRun = ranked;
+  slot = ranked ? rankedSlot() : dailySlot();
   warnedSave = false;
   const saved = slot.open();
-  const setup = challenge(day);
-  if (saved?.game.seed === setup.seed) return resumeAttempt(saved);
+  const setup = ranked?.deal ?? challenge(day);
+  if (saved?.game.seed === setup.seed && (!ranked || saved.playlog.ranked?.ticket===ticket)) return resumeAttempt(saved);
   session.pendingSeed = setup.seed;
   session.choice = { board: setup.board, instrument: setup.instrument };
   startRun(undefined, {}, ticket);
@@ -1892,14 +1900,15 @@ function startRun(lesson?: GameState, { pool, invited }: Pick<RunOptions, 'pool'
   clearRevealTimers();
   const seed = session.pendingSeed == null ? freshSeed() : session.pendingSeed >>> 0;
   const dealt = lesson ? { ...lesson, ...(pool ? { pool } : {}) }
-    : dailyDay ? createRun(seed, session.choice)
+    : dailyDay ? createRun(seed, { ...session.choice, degree:rankedRun?.deal.degree })
     : createRun(seed, { ...session.choice, degree: selectedDegree, pool, reservation: bellFinds().open, lamplight: hasLamp(), invited });
   // The keepsake has already chosen its stone and reserved it for the opening hand.
   session.game = { ...dealt, pendingNatures: [] };
   if (dailyDay) track(session.game, { ticket, steps: [] });
   playlog = createPlaylog();
   playlog.lesson = !!lesson;
-  if (!lesson && !trial && !session.debug && !balanceChoice && !('__ninefold' in window))
+  playlog.ranked = rankedRun;
+  if (!rankedRun && !lesson && !trial && !session.debug && !balanceChoice && !('__ninefold' in window))
     beginSample(playlog,session.game,dailyDay?'daily':'regular');
   playlog.attempt = `${Date.now().toString(36)}-${seed.toString(36)}`;
   playlogCopied = 'ready';
@@ -3845,7 +3854,8 @@ function paint() {
   if (dailyDay && session.game) playlog.recording = recordingOf(session.game);
   if (dailyDay && !recordedEnding && session.game && !resumable(session.game)) {
     recordedEnding = true;
-    finishDaily({ ...challenge(dailyDay), recording: playlog.recording, victory: session.game.phase === 'victory',
+    if(rankedRun)finishRanked(rankedRun,playlog.recording,session.game.round,session.game.phase==='victory');
+    else finishDaily({ ...challenge(dailyDay), recording: playlog.recording, victory: session.game.phase === 'victory',
       scores: playlog.measures.map(m => m.score) });
   }
   // Meet the Shopkeeper before saving so his greeting survives a resumed visit.
@@ -4210,6 +4220,7 @@ function present(): Model {
     },
     open: opened(ladder),
     daily: !!dailyDay,
+    ranked: !!rankedRun,
     canContinue: session.screen === 'title' && !!loadAttempt(),
     muted: session.muted,
     settings: session.settings,

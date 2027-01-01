@@ -1,9 +1,9 @@
 import * as game from './game/game';
-import type { ActionResult, GameState } from './game/types';
+import type { ActionResult, GameState, BoardId, InstrumentId } from './game/types';
 import { challenge } from './daily';
 
 // The public protocol is deliberately smaller than the rules module. No debug,
-// profile, grant, retry, tutorial, Endless or higher-Degree operations.
+// profile, grant, retry or tutorial operations. Only ranked runs may continue past IX.
 type Check = (value: unknown) => boolean;
 const index: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 65535;
 const id: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 128;
@@ -17,6 +17,7 @@ const color: Check = v => v === 'blue' || v === 'red' || v === 'green';
 const pick: Check = v => v === 0 || v === 1;
 const optionalIndex = optional(index);
 const schema = {
+  continueEndless:[],
   placeStone:[index,index], moveStone:[index,index], discardStone:[index,optional(record({pick}))],
   discardPockets:[list(index,3),list(pick,3)], endRound:[], leaveShop:[], restockShop:[],
   buyMastery:[index], buyStock:[index], buyRelic:[index,flag], buyStone:[index,id],
@@ -43,13 +44,14 @@ function check(ok: unknown): asserts ok {
   if (!ok) throw Error('Invalid replay');
 }
 
-export function opening(day: string) {
-  const { seed, board, instrument } = challenge(day);
-  return { ...game.createRun(seed, { board, instrument }), pendingNatures: [] } as GameState;
+export interface Deal { seed:number; board:BoardId; instrument:InstrumentId; degree:number }
+export function opening(day: string, deal?: Deal) {
+  const { seed, board, instrument } = deal ?? challenge(day);
+  return { ...game.createRun(seed, { board, instrument, degree:deal?.degree }), pendingNatures: [] } as GameState;
 }
 
 export function advance(state: GameState, step: Decision): GameState {
-  check(state.phase === 'playing' || state.phase === 'shop');
+  check(step?.op==='continueEndless' ? state.phase==='victory' : state.phase==='playing' || state.phase==='shop');
   check(step && typeof step.op === 'string' && Object.hasOwn(schema,step.op));
   check(Object.keys(step).every(k=>['op','args','offerings','invest'].includes(k)));
   const {op, args} = step;
@@ -90,16 +92,47 @@ export function advance(state: GameState, step: Decision): GameState {
   return action.state;
 }
 
-export function verify(day: string, steps: Decision[]) {
+// Derive every public metric from the replay. Freeze competitive scoring at IX,
+// so continuing a victory cannot inflate the nine-Measure tables.
+export function inspectRun(day:string, steps:Decision[], deal?:Deal) {
   check(Array.isArray(steps) && steps.length > 0 && steps.length <= maxSteps);
-  let state = opening(day);
-  const scores: string[] = [];
-  for (const step of steps) {
-    const previous = state;
-    state = advance(previous,step);
-    if (previous.phase==='playing' && state.phase!=='playing') scores.push(state.scoreExact);
+  let state=opening(day,deal);
+  const scores:string[]=[], purchases:string[]=[], forms:Record<string,string>={};
+  let actions=0, won=false, build:string[]=[], best='0';
+  for(const step of steps){
+    const prev=state;
+    if(!deal) check(step?.op!=='continueEndless');
+    state=advance(prev,step);
+    if(prev.endless || state.endless) continue;
+    if(step.op==='buyRelic'){
+      const offer=(step.args[1]?prev.shop?.bonus:prev.shop?.relics)?.[Number(step.args[0])];
+      check(offer);
+      purchases.push(offer.id);
+    }
+    if(prev.phase!=='playing') continue;
+    const gain=BigInt(state.runExact)-BigInt(prev.runExact);
+    if(gain>0n){
+      for(const key of Object.keys(state.formationCounts) as (keyof GameState['formationCounts'])[]){
+        if(state.formationCounts[key]>prev.formationCounts[key] && gain>BigInt(forms[key]??0))
+          forms[key]=String(gain);
+      }
+    }
+    if(state.phase!=='playing'){
+      scores.push(state.scoreExact);
+      actions+=game.measureOf(state)?.steps ?? 0;
+      best=state.highestExact || '0';
+      build=[...state.relics];
+      won=state.phase==='victory';
+    }
   }
-  check(state.phase === 'defeat' || state.phase === 'victory');
-  check(state.round === scores.length && (state.phase !== 'victory' || scores.length === 9));
-  return { scores, victory: state.phase==='victory' };
+  check(state.phase==='defeat'||state.phase==='victory');
+  check(scores.length>0 && scores.length<=9 && (won?scores.length===9:state.round===scores.length));
+  check(scores.every(s=>/^(0|[1-9][0-9]{0,127})$/.test(s)));
+  return {scores,victory:won,stats:{actions,best,forms,purchases,build,
+    endless:state.endless && state.round>9 ? state.round : 0}};
+}
+
+export function verify(day:string,steps:Decision[]){
+  const {scores,victory}=inspectRun(day,steps);
+  return {scores,victory};
 }

@@ -41,7 +41,7 @@ function wrap(op:Operation) {
 }
 const recorded = Object.fromEntries(operations.map(op=>[op,wrap(op)])) as Pick<typeof game,Operation>;
 export const {
-  placeStone, moveStone, discardStone, discardPockets, endRound,
+  continueEndless, placeStone, moveStone, discardStone, discardPockets, endRound,
   leaveShop, restockShop, buyMastery, buyStock, buyRelic,
   buyStone, buyEngraving, buyService, chooseNature, chooseLiving,
   relocateEngraving, circlePlacement, buyAction, pointNeedle, arrangeBag,

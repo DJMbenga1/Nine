@@ -32,6 +32,7 @@ export interface PlaylogMeasure {
 }
 
 export interface Playlog {
+  ranked?: import('./career').Ranked;
   sample?: import('./analytics').Sample;
   recording?: import("./replay").Recording;
   /** Its own mark, so that an Attempt continued in two tabs is entered in the ledger once (closeBook). */

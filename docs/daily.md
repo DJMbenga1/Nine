@@ -37,3 +37,22 @@ One result per installation is enforceable. One human per account is not. A play
 The rules tag separates this board from earlier unverified results. Before changing gameplay, increment the tag in src/daily.ts, retest the solver and ship both halves together at a UTC boundary. Old-version results remain in SQLite but are excluded from new standings. Recordings require their original engine. The action limit is 2,048 per Attempt and the request limit is 256 KiB.
 
 See the [private playtest ledger](analytics.md) for optional gameplay summaries and owner access.
+
+## Ranked play and public profiles
+
+In the study, open **Daily Run · Standings**. Select **All rankings**, **My profile**, or a practitioner in any table. **Copy public profile link** opens the same profile in a browser. The public identifier is a shortened digest of the local installation key. Back up the installation separately. A link does not sign a player in or recover the key.
+
+**Ranked play** offers a separate save and a server-issued seed. Choose a board, instrument and Degree from Ordinary through XVIII. Discovered boards and instruments appear alongside the standard choices. The ranked rules use the full pool without profile perks or local unlock awards. Resume under **Ranked play**. At the end, choose **Publish ranked result** and then **Publish**. Keep up to ten unpublished results locally. Unpublished tickets can expire after 30 UTC days. The existing 2,048-decision and 256 KiB verification limits also apply to Endless.
+
+After IX, the victory can be published immediately. Continuing through **Endless** and publishing the final defeat updates that same victory. The server accepts only an extension of the exact recorded win. Ranked playbacks are public immediately. Daily replays, build lists and purchases remain sealed to others until the UTC date rolls over.
+
+### How to read the register
+
+- Today, yesterday and the daily all-time list rank Measures kept first and points second. The **Highest total** career table orders by points alone. All career records use a single best verified performance per practitioner, with the top 100 plus your own place shown. Percentile ranges from 0 at last place to 100 at first, with a sole entry at 100.
+- Week and month tables sum daily points from Monday or the first day of the month at 00:00 UTC. Average place includes published days only. Winning and participation streaks allow today's challenge to remain open until midnight. A loss ends a winning streak.
+- Board and instrument tables rank total points. Degree ranks the highest difficulty won. Efficiency ranks the fewest gameplay steps counted by the engine through a victory, excluding shopping.
+- Scoring records use the best Measure and best action. Formation records credit the full action score to each formation completed by that action. The Endless board ranks furthest Measure reached. Other scores, purchases and builds stop at IX.
+- The profile shows daily rank history for the last 90 published dailies, most played setups, frequently purchased relics, and five highest-scoring disclosed builds. Favorites include assigned daily setups. Global rank comes from **Highest total**.
+- Counts and win rates include only published, verified results in this rules edition. Players can withhold losses. Regular saves, private opt-in reports and abandoned runs never feed the public boards. No Steam identity is required.
+
+The existing SQLite service adds the honours table at startup. Daily entries recorded before this version remain on the original daily lists and lack career metrics until separately reverified. No separate hosting or scheduled task is required.
