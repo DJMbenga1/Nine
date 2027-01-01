@@ -1051,6 +1051,8 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
     if (seal.open) return false;
     if (seal.kind === 'pilgrim') return (challenge.pilgrims?.length ?? 0) >= 3;
     if (seal.kind === 'sacrificial') return score.removed.length > 0 || score.returned.length > 0;
+    // A mill kept from scoring is formed all the same.
+    if (seal.kind === 'royal') return score.mills.length + score.suppressed.length + (score.held?.length ?? 0) >= 2;
     if (!score.mills.length) return false;
     switch (seal.kind) {
       case 'crimson': return score.mills.some((mill) => mill.color === 'red');
@@ -1058,7 +1060,6 @@ export function sealsOpenedBy(challenge: MeasureChallenge | null | undefined, sc
       case 'jade': return score.mills.some((mill) => mill.color === 'green');
       // A Bridge, and an Exchange that lands against a standing mill, are linked in shape.
       case 'harmonic': return score.mills.some(linksStanding);
-      case 'royal': return score.mills.length >= 2;
       case 'ancient': return score.mills.some((mill) => mill.formation === 'restoration');
       case 'celestial': return score.achievements.some((award) => award.id === 'perfect-ring');
       case 'resonant': return recipients >= 2;

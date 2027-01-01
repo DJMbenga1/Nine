@@ -196,3 +196,40 @@ describe('a Capstone on The Firmament', () => {
     expect(previewInvert(lone)).toMatchObject({ reason: 'color', illegal: [1] });
   });
 });
+
+describe('a Royal Seal counts every mill an action forms', () => {
+  const sealed = (state: GameState, kind: SealKind, omens: OmenId[] = []) => editMeasure(state, (m) => ({
+    ...m, kind: omens.length ? 'omen' : 'affliction', omens, severity: 'minor', afflictions: [], seals: [{ pos: 20, kind, open: false }],
+  }));
+  const open = (state: GameState) => state.challenge.measure!.seals[0].open;
+
+  it('though an Omen keeps one from scoring again', () => {
+    for (const omens of [['broken-serpent'], ['unchanging'], ['hollow'], []] as OmenId[][]) {
+      // 0, 1 and 2 have scored, and 2, 3 and 4 have not. The corner they share is empty.
+      const scored = lay(run([]), { 0: 'red', 1: 'red', 3: 'red', 4: 'red' }, ['red']);
+      const state = sealed({ ...scored, scoredLines: [0] }, 'royal', omens);
+      const result = placeStone(state, 0, 2);
+      const once = omens.some((id) => id !== 'hollow');
+      expect(result.score?.mills).toHaveLength(once ? 1 : 2);
+      expect(result.score?.suppressed).toEqual(once ? [0] : []);
+      expect(open(result.state), omens.join() || 'no Omen').toBe(true);
+    }
+    const single = lay(run([]), { 0: 'red', 1: 'red' }, ['red']);
+    expect(open(placeStone(sealed(single, 'royal'), 0, 2).state)).toBe(false);
+  });
+
+  it('though The Crooked Rule holds one back', () => {
+    const state = sealed(lay(run(['the-crooked-rule']), { 1: 'red', 7: 'red', 9: 'red' }, ['red']), 'royal');
+    const result = placeStone(state, 0, 0);
+    expect(result.score?.mills).toHaveLength(1);
+    expect(result.score?.held).toHaveLength(1);
+    expect(open(result.state)).toBe(true);
+  });
+
+  it('but a Seal that asks for a scored mill stays shut', () => {
+    const state = sealed({ ...lay(run([]), { 0: 'red', 1: 'red' }, ['red']), scoredLines: [0] }, 'ancient', ['broken-serpent']);
+    const result = placeStone(state, 0, 2);
+    expect(result.score?.suppressed).toEqual([0]);
+    expect(open(result.state)).toBe(false);
+  });
+});
