@@ -5696,7 +5696,7 @@ export function positionTip(model: Model, pos: number): string {
     : '';
   const geometry = boardOf(model.boardId, model.turns);
   const neighbors = geometry.connections.filter(([a, b]) => a === pos || b === pos).map(([a, b]) => (a === pos ? b : a));
-  const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds);
+  const notes = pointNotes(measure, pos, model.board, neighbors, model.engravings, model.wilds, geometry.mills);
   const challenge = notes.length ? `<p class="meta omen-meta">This Measure</p>${notes.map((note) => `<p><b>${note.name}.</b> ${note.text}</p>`).join('')}` : '';
   const auspice = model.phase === 'playing' ? model.auspices.find((entry) => entry.pos === pos) : undefined;
   const secondSun = atWork(model).includes('the-second-sun') && !model.relicsSpent?.includes('the-second-sun') && !suppressionFor(measure).relics;
@@ -8463,7 +8463,7 @@ export function engravingPickMarkup(model: Pick<Model, 'picking' | 'boardId' | '
   const upcoming = model.challenge.upcoming;
   // The next Measure starts empty, even when the previous board still holds stones.
   const layer = boardLayer(upcoming, geometry, []);
-  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id]));
+  const notes = geometry.points.map(({ id }) => pointNotes(upcoming, id, [], geometry.neighbors[id], undefined, undefined, geometry.mills));
   const quiet = engravingNote(upcoming);
   const details = picking.pos == null ? [] : notes[picking.pos];
   const needsCrossing = ['convergence', 'conductor', 'amplifying-seal'].includes(offer.id);

@@ -223,6 +223,14 @@ describe('the Measure\'s marks on the table', () => {
     expect(pointNotes(measure, pos, empty).map((note) => note.name)).toContain('Binding');
   });
 
+  it('names the line a Weir points to by its points, as the board numbers them', () => {
+    const to = geometry.mills.findIndex(line => line.join() === '5,13,21');
+    const measure = { ...clearMeasure(2), weir: [{ pos: 21, to }] };
+    expect(pointNotes(measure, 21, empty, [], undefined, undefined, geometry.mills)).toEqual([
+      { name: 'The Weir', text: 'Resonance crosses here only toward the line indicated by the arrow. Toward VI, XIV, XXII.' },
+    ]);
+  });
+
   it('describes open and closed copies of the same Seal accurately', () => {
     const measure = {
       ...clearMeasure(2),

@@ -167,6 +167,14 @@ describe("K122: a stone's tip and the Trickster", () => {
     expect(positionTip(model, 1)).not.toContain('Inscriptions inactive');
   });
 
+  it('names a Weir’s line by the points the board shows', () => {
+    const measure = measureOf(forceChallenge(createRun(5, { keepsakes: false }), { severity: 'severe', kinds: ['weir'] }))!;
+    const to = boardOf('classic').mills.findIndex(line => line.join() === '5,13,21');
+    const model = tableModel({});
+    model.challenge = { ...model.challenge, measure: { ...measure, weir: [{ pos: 21, to }] } };
+    expect(positionTip(model, 21)).toContain('by the arrow. Toward VI, XIV, XXII.');
+  });
+
   it('says nothing of a Trickster on the stones a relic key waits on', () => {
     // The Retort (or The Lodestone, or The Procession) marks these stones; no Trickster is selected.
     const model = tableModel({ legal: [0, 1, 9], swaps: [] });

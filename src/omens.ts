@@ -225,8 +225,8 @@ function tailored(id: OmenId, pale: IntrinsicId | null, ctx: RuleContext): strin
     }
     case 'eclipse': {
       const sources = stoneMultipliers(ctx);
-      if (!sources.length) return 'Every multiplier on a single stone counts as ×1. Flat bonuses and multipliers on the whole mill are not affected.';
-      return `Every multiplier on a single stone counts as ×1, including ${listed(sources)}. Flat bonuses and multipliers on the whole mill are not affected.`;
+      const note = ctx.relics.includes('the-returning-note') ? ' The Returning Note still counts ×5.' : '';
+      return `Every multiplier on a single stone counts as ×1${sources.length ? `, including ${listed(sources)}` : ''}.${note} Flat bonuses and multipliers on the whole mill are not affected.`;
     }
     case 'dissonance': {
       const silent = [...STONE_AGAIN, ...MILL_AGAIN].filter((relic) => ctx.relics.includes(relic)).length;
@@ -352,7 +352,7 @@ export interface PointNote {
  * it stands, so a closed Instability or a cracked Fracture reads correctly.
  */
 export function pointNotes(measure: MeasureChallenge | null | undefined, pos: number, board: readonly (Stone | null)[], neighbors: readonly number[] = [],
-  engravings?: EntryContext['engravings'], wildIds: readonly string[] = [],
+  engravings?: EntryContext['engravings'], wildIds: readonly string[] = [], mills: readonly (readonly number[])[] = [],
 ): PointNote[] {
   if (!measure) return [];
   const notes: PointNote[] = [];
@@ -393,7 +393,7 @@ export function pointNotes(measure: MeasureChallenge | null | undefined, pos: nu
     else add(kind, kind === 'ash' && measure.wet?.includes(pos) ? 'Closed now.' : '');
   }
   const weir = measure.weir?.find(w => w.pos === pos);
-  if (weir) add('weir', `Toward line ${roman(weir.to + 1)}.`);
+  if (weir) add('weir', mills[weir.to] && `Toward ${mills[weir.to].map(p => roman(p + 1)).join(', ')}.`);
   for (const [a, b] of measure.ratchet ?? []) {
     if (a === pos || b === pos) add('ratchet', `From ${roman(a + 1)} to ${roman(b + 1)}.`);
   }
