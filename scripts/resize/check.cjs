@@ -30,7 +30,7 @@ const STATES = {
   bag: table('#overlay [aria-modal="true"]', 'bag'),
   ledger: table('#overlay *', 'ledger'),
   case: table('#overlay .case-sheet', 'case'),
-  pause: table('#overlay .pause-page', 'pause'),
+  pause: table('#pause .pause-page', 'pause'),
   omen: { see: '#world .table[data-omen]', storage: saves.omen, acts: ['continue-attempt'] },
   record: { see: '#measure-record .kept-sheet', storage: saves.nearly, acts: ['continue-attempt', 'play'] },
   workshop: workshop('lab'),

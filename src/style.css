@@ -1419,6 +1419,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   color: var(--bone);
   transition: transform 140ms ease;
 }
+@media (max-width: 340px) { .tray.collection .pick { width: min(96px, calc(50% - 4px)); } }
 .pick .stone-art { width: 64px; height: 64px; }
 .pick span { font-family: var(--label); font-size: 12px; letter-spacing: 0.04em; text-align: center; line-height: 1.2; }
 button.pick:hover { transform: translateY(-5px) rotate(-2deg); }
@@ -2304,7 +2305,7 @@ svg.tally { height: 20px; }
   filter: drop-shadow(3px 4px 0 rgba(23, 18, 13, 0.5));
 }
 .ware .object svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.mastery-ware .object { width: calc(var(--art) * 1.2); height: calc(var(--art) * 0.92); }
+.mastery-ware .object { width: calc(var(--art) * 1.2); max-width: 100%; height: calc(var(--art) * 0.92); }
 .ware .ticket { transform: none; }
 /* The label, under a dark line where the velvet ends. */
 .ware-label {
@@ -2331,6 +2332,8 @@ svg.tally { height: 20px; }
 .ware-gain { display: grid; gap: 1px; line-height: 1.1; }
 .ware-gain b { font-family: var(--figure); font-weight: 700; font-size: clamp(19px, 2.5vh, 24px); color: var(--oxblood); white-space: nowrap; }
 .breakthrough-ware .ware-gain b { color: var(--lapis); }
+/* Four columns on an upright screen are narrow for two long figures. */
+@media (min-width: 1061px) and (max-width: 1320px) and (aspect-ratio < 5/4) { .wares .ware-gain b { white-space: normal; text-wrap: balance; } }
 .ware-gain i { font-family: var(--label); font-style: normal; font-size: 12px; letter-spacing: 0.08em; color: var(--umber); }
 .ware-price { margin-top: auto; padding: 6px 12px 0; border-top: 1px solid rgba(59, 42, 29, 0.35); font-family: var(--figure); font-weight: 700; font-size: clamp(24px, 3.4vh, 32px); line-height: 1; color: var(--lacquer); }
 .ware-price.free { font-family: var(--label); font-weight: 400; font-size: clamp(19px, 2.6vh, 24px); letter-spacing: 0.08em; color: var(--verdigris); }
@@ -2376,6 +2379,8 @@ svg.tally { height: 20px; }
 .detail-rule .study-head { font-size: 14px; }
 .detail-rule .study-gain { font-size: 24px; }
 .detail-buy { display: grid; align-content: center; justify-items: stretch; gap: 8px; min-width: 250px; padding-left: 22px; border-left: 1px solid rgba(59, 42, 29, 0.35); }
+/* What a reserved ware's line says is long, and would take the description's width. */
+@media (min-width: 1061px) { :root:not(.edition-engraved) .den:not(.staged) .detail-buy { max-width: 262px; } }
 .key.ware-buy { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 26px 12px; font-size: 19px; letter-spacing: 0.06em; }
 .key.ware-buy b { font-family: var(--figure); font-weight: 700; font-size: 22px; letter-spacing: 0; }
 .key.ware-buy.cannot { cursor: default; filter: saturate(0.35) brightness(0.82); }
@@ -2634,11 +2639,13 @@ body.at-den .rarity { font-family: var(--label); font-weight: 400; letter-spacin
   margin: 0;
   padding: 6px 14px 7px;
   transform: translate(-50%, -100%) rotate(-2deg);
+  width: max-content;
+  max-width: calc(100vw - 32px);
   font-family: var(--text);
   font-size: 15px;
   line-height: 1.2;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
   color: var(--lacquer);
   background-color: var(--bone);
   background-image: var(--tex-bone);
@@ -4550,6 +4557,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   container-type: inline-size;
   display: grid;
   justify-items: center;
+}
+/* Where a window is so wide for its height that its foot still covers the bells, it hangs to one side of them. */
+@media (min-width: 1180px) and (min-aspect-ratio: 12/5), (min-width: 1180px) and (min-aspect-ratio: 11/5) and (max-height: 720px),
+  (min-width: 1180px) and (min-aspect-ratio: 15/7) and (max-height: 600px) {
+  :root:not(.edition-engraved) .study-title { justify-self: start; margin-left: 7vw; }
 }
 .title-chain { position: absolute; z-index: 0; bottom: calc(100% - var(--step) * 2 - 2px); height: 120vh; width: 3.2cqw; pointer-events: none; }
 .title-chain.left { left: 3%; }

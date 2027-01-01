@@ -236,9 +236,18 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   .dp-index nav strong {font-size:16px}
   .dp-index .dp-spot i {box-shadow:none}
   .dp-button#dp-wager {grid-column:1/-1}
-  /* On a narrow counter it lies beside the purse, and the keys have the row under them. */
-  #world .den .den-purse:has(#dp-deal) {flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
   .dp-button#dp-deal {font-size:17px;margin:0}
+}
+@media(max-width:659.98px) {
+  /* On a narrow counter it lies beside the purse, and the keys have the row under them. */
+  #world .den .till:has(#dp-deal) {flex-wrap:wrap}
+  #world .den .den-purse:has(#dp-deal) {flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+}
+/* The painted case gives the relics a compartment of a fixed height: the key stands beside their name, not in their place. */
+@media(min-width:1061px) and (max-height:960px) {
+  :root:not(.edition-engraved).look-new .relic-rack:has(#dp-powers) {position:relative}
+  :root:not(.edition-engraved).look-new .relic-rack:has(#dp-powers) .rack-head {justify-content:flex-start;margin-right:auto}
+  :root:not(.edition-engraved).look-new .dp-button#dp-powers {position:absolute;right:0;top:0;padding:2px 6px;font-size:13px;line-height:1.1}
 }
 @media(prefers-reduced-motion:no-preference) {
   dialog.dp[open] {animation:dp-arrive .35s ease-out}

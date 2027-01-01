@@ -442,6 +442,8 @@
   @media (max-width: 1060.98px) {
     /* The page ends above these, and his shelves show behind them. */
     :root:not(.edition-engraved) .den[data-theme="grimoire"] :is(.den-bonus, .den-relics) { padding: 8px 10px; background-color: rgba(23, 18, 13, 0.86); }
+    /* Its cards need the whole of a narrow column, so its ground reaches past it instead. */
+    :root:not(.edition-engraved) .den[data-theme="grimoire"] .den-bonus { padding-inline: 0; box-shadow: 0 0 0 6px rgba(23, 18, 13, 0.86); }
     .den[data-theme="grimoire"] .wares { padding: 14px 16px 6px; background-color: var(--vellum); background-image: var(--tex-label); box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.6), 0 0 0 8px var(--oxblood), 0 0 0 10px var(--lacquer), 6px 8px 0 10px var(--shade); }
   }
 }
@@ -1008,6 +1010,7 @@
   .den[data-theme="seance"] .den-bar { left: 300px; bottom: 18px; }
   /* The purse grows toward his keys with its figures, so the Proposition lies above it. */
   .den[data-theme="seance"] #dp-deal { position: absolute; left: 0; bottom: calc(100% + 8px); }
+  .den[data-theme="seance"]:has(#dp-deal) .den-bonus { max-height: 150px; }
 
   /* What is coming, written in the middle of the board. */
   .den[data-theme="seance"] .omen-notice { left: 350px; top: 486px; width: 380px; }

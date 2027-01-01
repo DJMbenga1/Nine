@@ -21,6 +21,11 @@
 @media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
   .tenth-key, .tenth-key.narrow { display: block; position: static; }
 }
+/* The painted room is cut off at the top in a window this wide, and the moth on the wall with it. Its key stands over the portrait's. */
+@media (min-width: 761px) and (min-aspect-ratio: 19/10) {
+  :root:not(.edition-engraved) .tenth-key.narrow { display: block; right: auto; left: 14px; }
+  :root:not(.edition-engraved) .portrait-button ~ .tenth-key.narrow { bottom: 66px; }
+}
 
 /* ── the pages ── */
 .tenth-page select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; padding: .4em .5em; min-height: 40px; }

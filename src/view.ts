@@ -2886,6 +2886,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       slip.innerHTML += split;
     }
     den.appendChild(slip);
+    // On a phone the purse is a small thing at the window's edge: the slip stands by it, whole.
+    if (!split) {
+      const half = slip.offsetWidth / 2 + 14;
+      const middle = pr.left - box.left + pr.width / 2;
+      if (middle < half) slip.style.left = `${Math.ceil(Math.min(half, box.width / 2))}px`;
+    }
     window.setTimeout(() => slip.remove(), split ? 5200 : prefersStill() ? 2600 : 2900);
   }
 
@@ -3568,7 +3574,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   window.addEventListener('resize', () => {
     noticeWindow();
     // A tip stands at the coordinates of the window it was shown in, and a tray can reflow into new columns.
-    if (!tip.hidden && (otherThan(tipWindow) || root.querySelector('.inscription-tray'))) hideTip();
+    if (!tip.hidden && (otherThan(tipWindow) || (tipBy !== 'touch' && innerHeight !== tipWindow.height) || root.querySelector('.inscription-tray'))) hideTip();
     if (otherThan(lastWindow)) {
       lastWindow = { width: innerWidth, height: innerHeight };
       showRecord();

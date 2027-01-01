@@ -11,4 +11,4 @@
 :root[data-motion="still"] .study-stone.his { animation: none; filter: drop-shadow(0 0 7px #8fe0a8); }
 /* The engraved edition prints without these glows, and has its own (engraved/study.css). */
 /* Said of the stone, so not on top of it. */
-@media (max-width: 760.98px), (max-aspect-ratio: 1/1) { .screen.study .study-news.of-stone { position: fixed; left: 50%; translate: -50% 0; bottom: auto; top: 50%; max-width: 92%; } }
+@media (max-aspect-ratio: 1/1) { .screen.study .study-news.of-stone { position: fixed; left: 50%; translate: -50% 0; bottom: auto; top: 50%; max-width: 92%; } }
