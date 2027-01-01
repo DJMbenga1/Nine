@@ -37,6 +37,18 @@ describe('the two storeys', () => {
   });
 });
 
+describe('the study by touch', () => {
+  it('lets a finger drag a stone: an inline element has no touch-action, and the page would pan', () => {
+    expect(read('style.css')).toMatch(/\.study-scene \.study-stone \{ display: block; cursor: grab; touch-action: none; \}/);
+  });
+
+  it('keeps the value of a stone on one line, and off the small stones of a returned letter', () => {
+    expect(/^\.paper-worth \{([^}]*)\}/m.exec(read('copyists.css'))![1]).toContain('white-space: nowrap');
+    const narrow = read('practitioner.css').split('@media (max-width: 700px) {')[1];
+    expect(narrow).toMatch(/\.far-back \.paper-worth \{ right: -50%; bottom: -55%;/);
+  });
+});
+
 describe('a finger on the table', () => {
   it('lifts no stone, so a scroll that begins on one keeps the choice', () => {
     const lift = block("root.addEventListener('pointerdown', (event) => {", view.indexOf('let pointerDrag:'));

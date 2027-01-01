@@ -4653,7 +4653,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 /* The study's small things show they can be pressed; a stone shows it can be taken up. */
 .study-scene [data-toy] { cursor: pointer; }
 .study-scene .study-board { cursor: default; }
-.study-scene .study-stone { cursor: grab; touch-action: none; }
+/* An inline element has no touch-action of its own, and a finger would pan the page instead of the stone. */
+.study-scene .study-stone { display: block; cursor: grab; touch-action: none; }
 .study-scene .study-stone.in-hand { cursor: grabbing; }
 /* A stone in the hand rides above the board, its printed shadow left on the face below it. */
 .study-scene .study-stone.in-hand, .study-scene .study-stone.held { filter: drop-shadow(-4px 11px 0 rgba(23, 18, 13, 0.42)); }
