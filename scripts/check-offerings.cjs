@@ -5,10 +5,21 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { open, begin, debug, idle } = require('./press/screens.cjs');
 
-async function check(browser, choice) {
-  const page = await open(browser, { tempo: choice === 'invest' ? 'brisk' : 'immediate' });
+/** Seed 7's own first Measure has Seals. The fixtures need every point open. */
+async function beginClear(page) {
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
+  await page.evaluate(async () => {
+    const { clearMeasure } = await import('/src/game/challenge.ts');
+    window.__ninefold.adopt(game => ({
+      ...game, challenge: { ...game.challenge, measure: clearMeasure(1, game.boardId) },
+    }));
+  });
+}
+
+async function check(browser, choice) {
+  const page = await open(browser, { tempo: choice === 'invest' ? 'brisk' : 'immediate' });
+  await beginClear(page);
   const before = await page.evaluate(() => {
     window.__ninefold.adopt(game => {
       const stone = (id, intrinsic = 'stone') => ({ id, type: 'ordinary', color: 'red', intrinsic, baseValue: 10 });
@@ -66,8 +77,7 @@ async function check(browser, choice) {
 
 async function checkBurin(browser) {
   const page = await open(browser, { tempo: 'immediate' });
-  await begin(page, 7, { board: 'classic' });
-  await debug(page, false);
+  await beginClear(page);
   await page.evaluate(() => {
     window.__ninefold.adopt(game => {
       const board = game.board.map(() => null);
@@ -104,8 +114,7 @@ async function checkBurin(browser) {
 
 async function checkFinalDiscard(browser) {
   const page = await open(browser, { tempo: 'immediate' });
-  await begin(page, 7, { board: 'classic' });
-  await debug(page, false);
+  await beginClear(page);
   const ids = await page.evaluate(() => {
     window.__ninefold.adopt(game => ({
       ...game, actions: 1, target: 60, targetExact: '60', auspices: [],

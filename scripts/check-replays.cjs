@@ -8,7 +8,8 @@ async function check(browser, spectrum) {
   const page = await open(browser, { tempo: 'immediate' });
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
-  await page.evaluate(spectrum => {
+  await page.evaluate(async spectrum => {
+    const { clearMeasure } = await import('/src/game/challenge.ts');
     window.__ninefold.adopt(game => {
       const board = game.board.map(() => null);
       const engravings = game.engravings.map(() => []);
@@ -31,8 +32,10 @@ async function check(browser, spectrum) {
         engravings[0] = ['crucible'];
       }
       return {
+        // Seed 7's own first Measure has Seals, one of them on the lines below.
+        ...game, challenge: { ...game.challenge, measure: clearMeasure(1, game.boardId) },
         // Red can be carried by The Living Board. Its first score is a replay, not a direct completion.
-        ...game, board, engravings, completedMills, scoredLines: spectrum ? [4] : completedMills, firstMillScored: true,
+        board, engravings, completedMills, scoredLines: spectrum ? [4] : completedMills, firstMillScored: true,
         // Exercise both storage paths. Only the Returning Note is a new personal best.
         ...(spectrum ? { highestAction: 75000, highestExact: '75000' } : {}),
         target: 999999, targetExact: '999999', auspices: [], relics, money: 10, interestRemainder: 0,
