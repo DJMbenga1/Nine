@@ -111,7 +111,7 @@ Quartz raises each partner’s scoring base to at least the bearer’s in direct
 
 The Compasses now rewards isolated Restorations as well as Simple Mills. In older saves, Swell adds 10% of the retained pulse alongside its flat bonus. The Long Road pays the greater of +60 per hop and 30% of the received points per hop, with the percentage capped at 90%. Only Swell affects onward transmission.
 
-The last regular Workshop for The Apprentice, The Pilgrim, Ashes to Ashes, The Miser, The Survivor, The Patient Purse and The Vault follows VI. The Historian and The Scavenger remain available through the visit after VII. Owned relics keep working, and Endless restores the full pool.
+The last regular Workshop for The Apprentice, The Pilgrim, Ashes to Ashes, The Miser, The Survivor, The Patient Purse and The Vault follows VI. The Historian, The Scavenger and The Unfinished Sum remain available through the visit after VII. Owned relics keep working, and Endless restores the full pool.
 
 For archived routes, use the [original solver rules](https://github.com/DJMbenga1/Nine/tree/7ed3043608eded9ccc6e93941a8d946a53057383) or the [formation support rules](https://github.com/DJMbenga1/Nine/tree/1195f906b6ff8e9ef997dd78115db87066f4374a) for the later specialist panel. Changes to scoring and offers can change the moves needed to replay a seed.
 

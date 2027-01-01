@@ -129,6 +129,7 @@ function serviceUsable(state: GameState, stones: readonly Stone[], id: ServiceId
 const lastUsefulVisit: Partial<Record<RelicId, number>> = {
   smuggler: 5,
   'the-living-board': 7,
+  'unfinished-sum': 7,
   appraiser: 7,
   // Allow three Measures for slow growth, two for repeatable discards and formations.
   apprentice: 6,

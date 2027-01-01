@@ -119,3 +119,10 @@ describe('The Patient Purse counts all the money earned', () => {
     expect(turned).toBeGreaterThan(0);
   });
 });
+
+it('does not sell The Unfinished Sum in the last Workshop, where its points would come too late', () => {
+  const state = visit([], { pool: { relics: [...RELIC_IDS], inscriptions: [], engravings: [], natures: [] } as never });
+  const open = (round: number, endless = false) => eligibleRelic({ ...state, round, endless }, 'unfinished-sum');
+  expect([6, 7, 8].map((round) => open(round))).toEqual([true, true, false]);
+  expect(open(8, true)).toBe(true);
+});
