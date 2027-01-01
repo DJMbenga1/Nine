@@ -66,8 +66,19 @@
     z-index: 2147483001;
   }
   /* Off the sheet the page scrolls, and its number goes with its head. */
-  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     .edition-engraved #app::after { position: absolute; }
+  }
+  /* The Codex lies over the leaf and has its own cover, so neither is drawn across it. */
+  .edition-engraved body:has(> :where(#app) > :where(#screen) > .folio-desk)::before,
+  .edition-engraved #app:has(> :where(#screen) > .folio-desk)::after { visibility: hidden; }
+  /* In its column layout the Workshop's first row of keys runs to where the number stands. */
+  @media (max-width: 1060.98px) {
+    .edition-engraved #app:has(> :where(#screen) > #world[data-at="den"])::after { visibility: hidden; }
+  }
+  /* A short window brings the cabinet and the record up to where the number stands. */
+  @media (max-height: 560.98px) {
+    .edition-engraved #app:has(> :where(#screen) > :is(.cabinet-screen, .end-screen))::after { visibility: hidden; }
   }
   /*
    * The page's own rules ask which screen is up: the screen stands right under #screen, and they

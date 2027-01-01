@@ -172,8 +172,7 @@ const CANVAS_INK = ENGRAVED
  * The window in which the engraved edition lays a screen out on its plate, in the plate's own measure (the
  * stylesheets' media query); a window narrower or taller than this reads the screen as a page instead.
  */
-const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4)';
-const TABLE_SHEET = SHEET + ' and ((min-height: 561px) or (min-width: 1061px))';
+const SHEET = '(min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px))';
 
 export interface RunStats {
   round: number;
@@ -850,6 +849,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let tipPoint: DOMRect | null = null;
   let tipFrame: DOMRect | null = null;
   let previewBottom = 0;
+  /** The window the open tip was placed in. */
+  let tipWindow = { width: 0, height: 0 };
   /** Where the forecast's slip stands in the window, for the tip to keep clear of. */
   let slipBox: SlipPlace | null = null;
   let lookX = 0;
@@ -2269,9 +2270,14 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const button = host.querySelector<HTMLElement>(focus);
       if (!button) return;
       button.focus({ preventScroll: true });
-      if (window.matchMedia('(max-width: 659.98px)').matches)
-        host.parentElement?.scrollIntoView({ block: 'nearest' });
+      showRecord();
     });
+  }
+
+  /** Where the table scrolls with the page, the record is brought into the window; one already in sight stays put. */
+  function showRecord() {
+    if (!model?.record || !window.matchMedia('(max-width: 1060.98px)').matches) return;
+    root.querySelector('#measure-record')?.parentElement?.scrollIntoView({ block: 'nearest' });
   }
 
   /**
@@ -3430,6 +3436,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const purse = `$${next.money}`;
     if (money.textContent !== purse) {
       money.textContent = purse;
+      money.style.setProperty('--digits', String(Math.max(4, purse.length)));
       restart(money, 'bump');
     }
     // The new look's purse swells by steps; the old stack gains a coin a dollar, up to fourteen.
@@ -3540,9 +3547,18 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     more.hidden = !over;
   }
 
+  let lastWindow = { width: innerWidth, height: innerHeight };
+  /** A phone's address bar sliding away as the page scrolls changes the height a little: that is no new window. */
+  const otherThan = (was: { width: number; height: number }) => innerWidth !== was.width || Math.abs(innerHeight - was.height) > 120;
   window.addEventListener('resize', () => {
-    // A tray can reflow into new columns on rotation. Drop the old screen coordinates.
-    if (!tip.hidden && root.querySelector('.inscription-tray')) hideTip();
+    // A tip stands at the coordinates of the window it was shown in, and a tray can reflow into new columns.
+    if (!tip.hidden && (otherThan(tipWindow) || root.querySelector('.inscription-tray'))) hideTip();
+    if (otherThan(lastWindow)) {
+      lastWindow = { width: innerWidth, height: innerHeight };
+      showRecord();
+    }
+    // The forecast stands clear of the window's edge, and is a card or a slip by the window's size.
+    if (model?.forecast) updateGhost(model);
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
     const tray = root.querySelector('#relic-tray') as HTMLElement | null;
@@ -3626,6 +3642,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     trayLeft = !!focused && !next.animating && next.phase === 'playing' && !host.contains(document.activeElement);
     fitTray(host);
+    // Where the page scrolls, a question's answers can open under the window's foot.
+    if (tray?.prompt && tray.prompt !== previousPrompt && window.matchMedia('(max-width: 1060.98px)').matches) host.scrollIntoView({ block: 'nearest' });
   }
 
   let relicLinesKey = '';
@@ -3951,7 +3969,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const card = root.querySelector<HTMLElement>('.score-preview')!;
       const pins = root.querySelector<HTMLElement>('.score-pins')!;
       const f = next.forecast;
-      if (f?.lines?.length && window.matchMedia(TABLE_SHEET).matches) {
+      if (f?.lines?.length && window.matchMedia(SHEET).matches) {
         const point = 'Point ' + roman(f.pos + 1) + ' · ' + (pointFeedback(next, f.pos).status || 'Preview');
         const html = previewLines(f.lines, f.points, f.notes ?? [], f.completes, point, f.peal);
         if (card.hidden || lastPreview !== html) {
@@ -4815,7 +4833,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (model?.animating && !host.closest('#overlay')) return;
     // The wide record dims the whole table. Its margins should not raise a tip
     // over the receipt until the player folds it to study the board.
-    if (model?.record && !model.record.folded && ENGRAVED && window.matchMedia(TABLE_SHEET).matches
+    if (model?.record && !model.record.folded && ENGRAVED && window.matchMedia(SHEET).matches
         && host.closest('.instrument') && !host.closest('#measure-record')) return;
     if (model?.relicLines.links?.length) inspectLinks(host);
     tip.innerHTML = tipHtml(host, model);
@@ -4831,7 +4849,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     tipFrame = null;
     previewBottom = 0;
     tip.style.removeProperty('width');
-    if (measure && ENGRAVED && window.matchMedia(TABLE_SHEET).matches) {
+    if (measure && ENGRAVED && window.matchMedia(SHEET).matches) {
       tipFrame = host.closest('.instrument')!.querySelector('.frame')!.getBoundingClientRect();
       tip.style.width = Math.min(270, tipFrame.left - 24) + 'px';
     } else if (ENGRAVED && !touch && host.matches('.face .seat, .face .piece') && window.matchMedia(SHEET).matches) {
@@ -4844,6 +4862,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       }
     }
     tip.hidden = false;
+    tipWindow = { width: innerWidth, height: innerHeight };
     tip.scrollTop = 0;
     tip.classList.remove('scrollable');
     if ((stone || measure) && tip.scrollHeight > tip.clientHeight) tip.classList.add('scrollable');
@@ -5251,7 +5270,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return layer ? openLedger(layer, entries, first, prefersStill(), brisk) : null;
     },
     millSeal(beat, level, motion, index = 1, count = 1) {
-      const stage = beat.kind === 'mill' && window.matchMedia(TABLE_SHEET).matches
+      const stage = beat.kind === 'mill' && window.matchMedia(SHEET).matches
         ? scoreStage(root.querySelector('.instrument')!, beat, index, count) : null;
       const positions = beat.kind === 'mill' && motion ? new Set(beat.touches.map(touch => touch.position)) : null;
       const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
@@ -5946,12 +5965,14 @@ function titleMarkup(instrument: InstrumentId, canContinue: boolean): string {
       <label class="seed-field" id="title-seed" hidden>Seed <input id="title-seed-input" inputmode="numeric" /></label>
     </div>
     ${studyHands(studyLayout())}
-    ${quillButton()}
-    ${skyButton()}
-    ${portraitButton()}
-    ${tenthButton()}
-    ${schoolKey()}
-    <p class="study-news${ofStone(news) ? ' of-stone' : ''}" role="status">${news}</p>
+    <div class="study-foot">
+      ${quillButton()}
+      ${skyButton()}
+      ${portraitButton()}
+      ${tenthButton()}
+      ${schoolKey()}
+      <p class="study-news${ofStone(news) ? ' of-stone' : ''}" role="status">${news}</p>
+    </div>
   </div>`;
 }
 
@@ -7997,7 +8018,7 @@ function whyWords(model: Model, facts: WareFacts): string {
 
 /** Keep the largest type that fits the engraved plate, including bonuses and extra relic text. */
 function fitWareText(words: HTMLElement): void {
-  if (!ENGRAVED || !words.closest('.den[data-theme="lab"]') || !window.matchMedia(TABLE_SHEET).matches) return;
+  if (!ENGRAVED || !words.closest('.den[data-theme="lab"]') || !window.matchMedia(SHEET).matches) return;
   words.style.removeProperty('--ware-fit');
   const fits = () => words.scrollHeight <= words.clientHeight && words.scrollWidth <= words.clientWidth;
   if (!words.clientHeight || fits()) return;

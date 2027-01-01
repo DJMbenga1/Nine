@@ -104,23 +104,30 @@ describe('the ash sight key in the study', () => {
 });
 
 describe('the study news on a narrow screen', () => {
-  /** Classes and elements in a selector, as the cascade counts them. */
-  const weight = (selector: string) => (selector.match(/\.[\w-]+/g) ?? []).length * 100 + (selector.match(/(^|[\s~])[a-z]+/g) ?? []).length;
-  const rule = (file: string, before: string) => css(file).match(new RegExp(`([^{};/]*${before.replace(/[.]/g, '\\.')} ~ [^{},]*\\.study-news) \\{[^}]*bottom: (\\d+)px`))!;
+  // The sheets that draw a small key on the study: each had a place of its own for it, over the last.
+  const SHEETS = ['bell.css', 'copyists.css', 'constellation.css', 'tenth.css', 'automaton.css', 'school.css', 'firstGame.css'];
+  const SMALL = '@media (max-width: 760.98px), (max-aspect-ratio: 1/1)';
+  /** The text of every block of this query in a sheet. */
+  const small = (file: string) => css(file).split(SMALL).slice(1).map((rest) => {
+    let depth = 0;
+    for (let at = rest.indexOf('{'); at < rest.length; at += 1) {
+      depth += rest[at] === '{' ? 1 : rest[at] === '}' ? -1 : 0;
+      if (depth === 0) return rest.slice(0, at);
+    }
+    return rest;
+  }).join('\n');
 
-  it('stands above the tallest key there is, whichever stylesheet comes last', () => {
-    const [, low, at] = rule('copyists.css', '.quill-key');
-    const [, sky, skyAt] = rule('constellation.css', '.sky-key');
-    const [, ink, inkAt] = rule('tenth.css', '.tenth-key');
-    const [, face, faceAt] = rule('automaton.css', '.portrait-button');
-    const [, school, schoolAt] = rule('school.css', '.school-key');
-    expect([at, skyAt, inkAt, faceAt, schoolAt]).toEqual(['66', '66', '120', '120', '172']);
-    const [lows, tall, tallest] = [Math.max(weight(low), weight(sky)), [weight(ink), weight(face)], weight(school)];
-    expect(Math.min(...tall)).toBeGreaterThan(lows);
-    expect(tallest).toBeGreaterThan(Math.max(...tall));
-    // The news of the green stone stands somewhere else altogether.
-    const [, stoneRule] = css('firstGame.css').match(/([^{}]*\.of-stone) \{/)!;
-    expect(weight(stoneRule)).toBeGreaterThan(tallest);
+  it('stands over the small keys in one row with them, however many there are', () => {
+    expect(small('bell.css')).toMatch(/\.study-foot \{[^}]*display: flex; flex-wrap: wrap;/);
+    expect(small('bell.css')).toMatch(/\.study \.study-foot > \.study-news \{ position: static; order: -2;/);
+    // The news and every key are drawn in the one foot.
+    const title = css('view.ts').slice(css('view.ts').indexOf('<div class="study-foot">'));
+    const foot = title.slice(0, title.indexOf('</div>'));
+    for (const part of ['study-news', 'quillButton', 'skyButton', 'portraitButton', 'tenthButton', 'schoolKey']) expect(foot).toContain(part);
+  });
+
+  it('is given no place of its own by any sheet, which would lay it over the keys', () => {
+    for (const file of SHEETS) expect(css(file).match(/~ [^{},]*\.study-news \{[^}]*bottom: \d/g) ?? []).toEqual([]);
   });
 });
 

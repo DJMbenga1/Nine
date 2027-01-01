@@ -14,7 +14,7 @@
   :root.edition-engraved #app:has(> :where(#screen) > .end-screen) { --plate-no: "Pl. VI."; }
   :root.edition-engraved .record-leaf { display: none; }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     /* The plate carries its own plate mark and number. */
     :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .end-screen)::before { visibility: hidden; }
     :root.edition-engraved #app:has(> :where(#screen) > .end-screen)::after { visibility: hidden; }

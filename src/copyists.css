@@ -18,14 +18,12 @@
 @media (prefers-reduced-motion: reduce) { .quill-drop .ink-bead { animation: none; } }
 :root[data-motion="still"] .quill-drop .ink-bead { animation: none; }
 
-.quill-key { display: none; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .quill-key {
-    display: block; position: fixed; z-index: 5; right: 12px; bottom: 12px; min-height: 44px; padding: 0 .9em; cursor: pointer;
-    font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
-  }
-  .quill-key ~ .study-news { bottom: 66px; }
+.quill-key {
+  display: none; min-height: 44px; padding: 0 .9em; cursor: pointer;
+  font: 400 17px/1.2 'EB Garamond', Georgia, serif; color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
 }
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) { .quill-key { display: block; } }
+@media (max-width: 400px), (max-width: 760.98px) and (max-height: 480px) { .study-foot > button { min-height: 40px; padding: 0 .5em; font-size: 15px; } }
 
 /* ── in the Codex ── */
 .f-specimens button > .f-tick { position: absolute; top: .1em; right: .3em; z-index: 1; font-size: .82em; line-height: 1; }
@@ -133,7 +131,7 @@
   .copy-pages { gap: 6px; }
   .copy-pages li { padding: 3px; }
   .dispute-author { display: none; }
-  .bell-page .dispute-index button { flex: 1; min-width: 0; padding: 0; }
+  .bell-page .dispute-index button { flex: 1; min-width: 0; padding: 0; font-size: clamp(11px, 3.4vw, 17px); }
   .dispute-index .settled::after { content: none; }
   .bell-page .dispute-index .settled { border-bottom-width: 5px; }
   .dispute .paper-table { grid-template-columns: minmax(0, 1fr); }

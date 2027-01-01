@@ -7,7 +7,7 @@
 .piece-written { display: grid; place-items: center; padding: 8%; }
 .piece-written p { margin: 0; font: 1.35em/1.15 var(--hand); text-align: center; }
 .sky-page { width: min(620px, 96vw); }
-.sky-face { position: relative; width: min(400px, 78vw, 52dvh); margin: 14px auto 4px; }
+.sky-face { position: relative; width: min(400px, 78vw, 100%, 52dvh); margin: 14px auto 4px; }
 .sky-plate { display: block; width: 100%; height: auto; }
 .sky-compass { position: absolute; right: -8%; bottom: -2%; width: 22%; height: auto; }
 .sky-said { min-height: 2.8em; text-align: center; }
@@ -19,7 +19,7 @@
 .sky-list > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; border-top: 1px solid; padding: 6px 0; }
 .sky-list dt { font-style: italic; }
 .sky-list dd { margin: 0; }
-.sky-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sky-list ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .sky-list b, .sky-list i { display: block; font-weight: 400; }
 .sky-list i { font-size: .86em; }
 .sky-laid { transform-origin: 0 0; }
@@ -29,11 +29,11 @@
 .sketch-box .star-mark { position: absolute; right: -8px; bottom: 0; width: 18px; height: 18px; }
 @media (max-width: 560px) {
   .sky-compass { right: 0; }
-  .sky-list > div { grid-template-columns: 1fr; gap: 2px; }
+  .sky-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .sky-list ul { gap: 6px; font-size: clamp(14px, 4.6vw, 19px); }
   .sketch-box .star-mark { width: 15px; height: 15px; right: -3px; }
 }
 .disc-slot .sky-disc-mark { display: block; width: 100%; height: 100%; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) { .quill-key.sky-key { right: auto; left: 12px; } .sky-key ~ .study-news { bottom: 66px; } }
 @media (prefers-reduced-motion: reduce) { .sky-ring { transition: none; } .sky-window .sky-star, .sky-face.sliding .sky-plate { animation: none; } }
 :root[data-motion="still"] .sky-ring { transition: none; }
 :root[data-motion="still"] :is(.sky-window .sky-star, .sky-face.sliding .sky-plate) { animation: none; }

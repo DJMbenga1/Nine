@@ -176,7 +176,7 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   .dp-stakes {margin-top:6px}
   .dp-wager .dp-required {padding-top:6px}
 }
-@media(max-width:360px), (orientation:landscape) and (max-width:760px) {
+@media(max-width:360px), (orientation:landscape) and (max-width: 760.98px) {
   .dp .dp-more button:not(.dp-spot) {font-size:14px;padding-inline:0}
   .dp-more button:before {margin-right:2px}
   .dp .dp-wager footer button {font-size:16px}
@@ -236,7 +236,9 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   .dp-index nav strong {font-size:16px}
   .dp-index .dp-spot i {box-shadow:none}
   .dp-button#dp-wager {grid-column:1/-1}
-  .dp-button#dp-deal {font-size:17px;position:absolute;bottom:calc(100% + 4px);left:6px;z-index:3}
+  /* On a narrow counter it lies beside the purse, and the keys have the row under them. */
+  #world .den .den-purse:has(#dp-deal) {flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dp-button#dp-deal {font-size:17px;margin:0}
 }
 @media(prefers-reduced-motion:no-preference) {
   dialog.dp[open] {animation:dp-arrive .35s ease-out}
@@ -271,15 +273,19 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   .edition-engraved .dp .dp-spot small {color:var(--leaf);background:var(--print)}
   .edition-engraved #dp-deal {color:var(--rubric);background:var(--leaf);border:3px double var(--rubric)}
   .edition-engraved #dp-powers {color:var(--rubric);background:var(--leaf)}
-  @media(min-width:880px) and (min-aspect-ratio:5/4) {
-    .edition-engraved .den[data-theme="lab"] #dp-deal {position:absolute;left:32%;top:21%;bottom:auto;font-size:clamp(16px,1.45vw,24px)}
+  @media(min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+    .edition-engraved .den[data-theme="lab"] #dp-deal {position:absolute;left:32%;top:21%;bottom:auto;font-size:calc(6.2 * var(--pu));padding:calc(2 * var(--pu)) calc(2.6 * var(--pu))}
+    /* A long purse has the whole width, and the Proposition lies over it. */
+    .edition-engraved .den[data-theme="lab"] .den-purse.wide #dp-deal {left:calc(2 * var(--pu));top:calc(-1 * var(--pu));font-size:calc(5.6 * var(--pu));padding-block:calc(1 * var(--pu))}
+    .edition-engraved .den[data-theme="lab"] .den-purse.wide:has(#dp-deal) p {top:calc(19 * var(--pu))}
+    .edition-engraved .den[data-theme="lab"] .den-purse.wide:has(#dp-deal) p b {font-size:calc(12 * var(--pu))}
   }
 }
 .dp .dp-trials {display:block;margin:0 auto 12px;text-align:center;font-family:var(--label);text-decoration:underline}
 .dp-case {font-size:32px;text-align:center}
 @media(max-width:680px){.dp-back {left:auto;right:4px;top:48px;font-size:13px;padding:5px}}
 @supports (--engraved: 1) {
-  @media(min-width:880px) and (min-aspect-ratio:5/4) {
+  @media(min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     .edition-engraved .relic-rack #dp-powers {position:absolute;left:calc(365 * var(--pu));top:calc(181 * var(--pu));font-size:calc(5.2 * var(--pu));line-height:1;padding:calc(1.3 * var(--pu)) calc(2 * var(--pu))}
     .edition-engraved .relic-rack:has(#dp-powers) .rack-head {left:calc(403 * var(--pu));width:calc(43 * var(--pu))}
     .edition-engraved .relic-rack:has(#dp-powers) .rack-head .rack-count {left:calc(36 * var(--pu))}
@@ -386,6 +392,14 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
   .dp-table .dp-offer article>:is(h2,.dp-figures,.dp-progress,.dp-hand,.dp-note,#dp-forecast,.dp-actions) {order:-1}
   .dp-table .dp-offer article {font-size:16px}
   .dp-table .dp-offer .dp-board {max-width:41dvh}
+}
+/* On a phone held sideways the board stays in sight while the hand and the words scroll beside it. */
+@media(max-height: 560.98px) and (min-aspect-ratio:5/4) {
+  .dp-table .dp-offer {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start;gap:14px;padding:12px}
+  .dp-table .dp-offer>div {position:sticky;top:8px}
+  .dp-table .dp-offer .dp-board {max-width:min(100%,80dvh)}
+  .dp-table .dp-offer article {align-content:start;font-size:16px}
+  .dp-table .dp-offer article>:is(h2,.dp-figures,.dp-progress,.dp-hand,.dp-note,#dp-forecast,.dp-actions) {order:-1}
 }
 
 /* The wager and the table it opens stay under the light of the Omen.

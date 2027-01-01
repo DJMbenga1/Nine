@@ -82,7 +82,7 @@
   :root.edition-engraved .bell-page.pair-page .paper-hand button:is(:hover, [aria-pressed="true"]):not(.exam-piece) { background: none; }
 }
 /* On the engraved record's sheet everything has its place. This one is above the first key. */
-@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
   :root.edition-engraved .end-screen .far-turn {
     position: absolute; z-index: 1; left: calc(248 * var(--pu)); top: calc(235 * var(--pu)); width: calc(106 * var(--pu)); min-height: calc(17 * var(--pu));
     margin: 0; padding: 0; text-align: left; font-size: calc(6.4 * var(--pu)); line-height: 1.15;

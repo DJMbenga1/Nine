@@ -21,7 +21,7 @@ function rules(css: string, media: string[] = []): Rule[] {
     let at = open + 1;
     for (; depth > 0; at += 1) depth += css[at] === '{' ? 1 : css[at] === '}' ? -1 : 0;
     const body = css.slice(open + 1, at - 1);
-    if (/^@(media|supports|layer)/.test(head)) found.push(...rules(body, [...media, head]));
+    if (/^@(media|container|supports|layer)/.test(head)) found.push(...rules(body, [...media, head]));
     else if (!head.startsWith('@')) found.push({ media, selector: head.replace(/\s+/g, ' '), body });
     from = at;
   }
@@ -41,7 +41,7 @@ function value(file: string, selector: string, property: string, query = ''): st
   return [...bodies.matchAll(new RegExp(`(?:^|[;\\s])${property}\\s*:\\s*([^;]+)`, 'g'))].at(-1)?.[1].trim() ?? null;
 }
 
-const OFF_THE_SHEET = 'not all and (min-width: 880px) and (min-aspect-ratio: 5/4)';
+const OFF_THE_SHEET = 'not all and (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px))';
 
 describe('the Workshop', () => {
   it('keeps the engraved counter at the foot of a small window, where its Start key is', () => {
@@ -81,7 +81,7 @@ describe('the Workshop', () => {
 
 describe('the table', () => {
   it('keeps the folded record on the board of a phone on its side, and in the window under a tall board', () => {
-    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', 'max-height: 560.98px')).toBe('none');
+    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', '@container beside')).toBe('none');
     expect(value('style.css', '.kept-slip', 'transform')).toBe('translateY(min(50%, 17px))');
   });
 
@@ -138,11 +138,12 @@ describe('the pages', () => {
 describe('the keys on the study', () => {
   const beside = '.tenth-key[data-act="tenth-sight"] + .school-key';
 
-  it('stand side by side under a wide plate, and one over the other elsewhere', () => {
+  it('stand side by side under a wide plate, and share the foot of a small window', () => {
     expect(value('school.css', beside, 'bottom', 'min-width: 1001px')).toBe('14px');
     expect(parseFloat(value('school.css', beside, 'right', 'min-width: 1001px')!)).toBeGreaterThanOrEqual(124);
     expect(value('school.css', '.tenth-key:not(.narrow) + .school-key', 'bottom')).toBe('66px');
-    expect(value('school.css', '.study .tenth-key.school-key', 'bottom', 'max-width: 760px')).toBe('118px');
+    expect(value('bell.css', '.study-foot', 'display', 'max-width: 760.98px')).toBe('flex');
+    expect(value('bell.css', '.study-foot', 'flex-wrap', 'max-width: 760.98px')).toBe('wrap');
   });
 
   it('take the place of the remark written there', () => {

@@ -3,7 +3,8 @@
   --rust: var(--rubric, var(--oxblood));
   width: min(94vw, 640px);
   max-height: 88dvh;
-  padding: clamp(16px,3vw,34px);
+  --edge: clamp(16px,3vw,34px);
+  padding: var(--edge);
   color: var(--ink);
   background: var(--leaf,var(--bone)) var(--eg-paper,var(--tex-bone));
   border: 4px double var(--ink);
@@ -15,6 +16,8 @@
 .keeper-page::backdrop { background: #21170694; }
 .keeper-page header { display:flex; justify-content:space-between; align-items:baseline; gap:.5em; }
 .keeper-page header { font: .88em var(--display); border-bottom: 3px double; padding-bottom:.35em; }
+/* Its name and the way out stay in sight while the page under them scrolls. */
+.keeper-page header { position:sticky; top:calc(-1 * var(--edge)); z-index:2; margin-top:calc(-1 * var(--edge)); padding-top:var(--edge); background:inherit; }
 .keeper-page header button { color: var(--rust); background:none; border:none; cursor:pointer; font:inherit; }
 .keeper-page h2 { font: 1.85em/1.1 var(--flavor); margin:.55em 0; text-align:center; }
 .keeper-page h3 { font: 1.15em var(--display); margin:1em 0 .3em; border-bottom:1px solid; }
@@ -29,7 +32,7 @@
 .keeper-page .short, .keeper-page summary { color:var(--rust); }
 .keeper-page summary { cursor:pointer; padding:.35em 0; }
 .den-bar .counsel { color:var(--rubric,var(--oxblood)); background:var(--leaf,var(--bone));padding:4px 8px; border:none; cursor:pointer; text-decoration:underline; font: 17px var(--display); }
-@media (min-width:880px) and (min-aspect-ratio:5/4) {
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
   .edition-engraved .den[data-theme="lab"] .den-bar .counsel {
     position:absolute; right:calc(14 * var(--pu)); top:calc(16 * var(--pu)); font-size:calc(5.6 * var(--pu)); padding:0;
   }

@@ -452,6 +452,7 @@
 
   /* The Crescendo: a slip lettered under the board, its six wires hairlines. */
   :root.edition-engraved .bridge { bottom: -21px; }
+  @media (max-width: 659.98px) { :root.edition-engraved .bridge { bottom: -28px; } }
   :root.edition-engraved .bridge-plate {
     background: var(--leaf);
     clip-path: none;

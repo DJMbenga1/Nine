@@ -801,6 +801,7 @@
     :root.edition-engraved .instrument .bridge-plate {
       display: inline;
       position: static;
+      min-width: 0;
       margin: 0;
       padding: 0;
       border: 0;
@@ -822,6 +823,7 @@
       color: var(--print);
       text-shadow: none;
       animation: none;
+      visibility: visible;
     }
     :root.edition-engraved .instrument .bridge-label::after { content: ", "; }
     :root.edition-engraved .instrument .bridge-count::after { content: " "; }

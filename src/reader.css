@@ -577,6 +577,9 @@
     vertical-align: middle;
     padding: 0 1.4em;
   }
+  .f-leaf .f-turns > span {
+    white-space: nowrap;
+  }
   .f-leaf .f-turns button {
     width: 4.5em;
     color: var(--f-rubric);
@@ -723,6 +726,18 @@
     .f-groups {
       margin: 5% 3.2% 2%;
       column-gap: 6%;
+      grid-template-rows: auto auto;
+    }
+    /* The copyists' lines below leave it less room: the rows keep their height, and the list scrolls. */
+    .f-groups > div,
+    .f-groups > div:last-child {
+      grid-template-rows: auto;
+      grid-auto-rows: minmax(1.5em, auto);
+      min-height: auto;
+    }
+    .f-contents {
+      grid-template-rows: minmax(min-content, 1fr);
+      overflow-y: auto;
     }
     .f-groups h3 {
       font-size: 1.08em;

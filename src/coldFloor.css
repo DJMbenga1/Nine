@@ -11,5 +11,5 @@
 .cold-floor .below-page p { margin: .6em 0; }
 @media (prefers-reduced-motion: reduce) { .cold-stone { transition: none; } }
 :root[data-motion="still"] .cold-stone { transition: none; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) { .cold-floor .below-stage { height: 34dvh; } }
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) { .cold-floor .below-stage { height: 34dvh; } }
 .cold-floor .below-page nav button:first-child:nth-last-child(2) { grid-column: 1 / -1; }

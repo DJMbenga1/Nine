@@ -21,4 +21,31 @@ describe('every window size has a layout', () => {
     expect(upTo.length).toBeGreaterThan(100);
     expect(upTo.filter(({ side, size }) => from.has(side + (size + 1)))).toEqual([]);
   });
+
+  // The Engraved Edition draws each page once as a whole plate and once in a column. Two sheets that disagree
+  // on which of the two a window has would mix them: half a plate, with the other half's sizes.
+  it('asks for the engraved plate in one way everywhere', () => {
+    const plate = '(min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px))';
+    const asked = files.filter((file) => file.endsWith('.css')).flatMap((file) =>
+      [...source(file).matchAll(/@media ?([^{]*\(min-width: 880px\) and \(min-aspect-ratio: 5\/4\)[^{]*)\{/g)].map((found) => ({ file, query: found[1]!.trim().replace('not all and ', '') })));
+    expect(asked.length).toBeGreaterThan(15);
+    // The lesson's leaf is as tall as its words, so it alone asks for a little more height.
+    expect(asked.filter(({ query }) => query !== plate).map(({ file }) => file)).toEqual(['lesson.css']);
+    expect(source('view.ts')).toContain(`const SHEET = '${plate}';`);
+  });
+});
+
+describe('the table with its board beside everything else', () => {
+  const compact = source('compact.css');
+
+  it('is one container, laid by the window, so its rules need no window of their own', () => {
+    expect(compact.match(/container: beside \/ inline-size/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(compact).toContain('@container beside (min-width: 0px)');
+    expect(source('stone-ui.css')).toContain('@container beside (min-width: 0px)');
+  });
+
+  it('leaves the painted case only a window it fits, on either side of every limit', () => {
+    // Beside up to 1060 wide, and on any wider window under 651 high. The case has the rest.
+    expect(compact).toContain('@media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px), (min-width: 1061px) and (max-height: 650.98px)');
+  });
 });

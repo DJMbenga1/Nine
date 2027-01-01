@@ -14,6 +14,8 @@
   :root.edition-engraved #app:has(> :where(#screen) > .screen.study)::after { visibility: hidden; }
 
   :root.edition-engraved .screen.study {
+    /* No taller than the plate itself, or a small phone on its side shows bare paper over the picture. */
+    min-height: min(560px, 62.5vw);
     background: none;
     container-type: size;
     overflow: auto hidden;
@@ -188,6 +190,11 @@
       letter-spacing: .025em;
       white-space: normal;
     }
+    /* The longest of the four, in a key with a frame inside its edge. */
+    :root.edition-engraved #app .study-menu .plate[data-act="continue-attempt"] .plate-name {
+      font-size: clamp(12.5px, 1.6cqw, 17px);
+      letter-spacing: 0;
+    }
   }
 
   /* The seed, for a set Attempt: lettered under the card when it is asked for. */
@@ -249,7 +256,7 @@
     bottom: auto;
     top: calc(100% * 258.75 / 270);
     translate: 0 -50%;
-    font-size: max(8px, 0.84cqw);
+    font-size: max(12px, 0.84cqw);
     padding: 0.33em 1.17em 0.25em;
   }
 }

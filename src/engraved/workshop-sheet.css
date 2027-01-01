@@ -87,7 +87,7 @@
     }
   }
 
-  @media (max-width: 879.98px), (max-width: 1060.98px) and (max-height: 560.98px) {
+  @media (max-width: 879.98px), (max-width: 1060.98px) and (max-height: 560.98px), (max-width: 1060.98px) and (aspect-ratio < 5/4) {
     :root.edition-engraved .den .den-back {
       padding: 4px 8px;
       background: var(--leaf);

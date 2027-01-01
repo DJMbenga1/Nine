@@ -123,7 +123,8 @@
     background-color: var(--vellum);
     background-image: var(--tex-label);
     box-shadow: 0 0 0 3px var(--lacquer), 0 0 0 6px var(--brass), 0 0 0 8px var(--lacquer), 6px 7px 0 8px var(--shade);
-    overflow: hidden;
+    /* Clipped, not hidden: the circle reaches below a short chart, and the focus on a key would scroll it there. */
+    overflow: clip;
   }
   .den[data-theme="orrery"] .ware-detail::before {
     content: "";
@@ -439,6 +440,8 @@
     .den.staged .till .key.lever { flex: 1 1 100%; }
   }
   @media (max-width: 1060.98px) {
+    /* The page ends above these, and his shelves show behind them. */
+    :root:not(.edition-engraved) .den[data-theme="grimoire"] :is(.den-bonus, .den-relics) { padding: 8px 10px; background-color: rgba(23, 18, 13, 0.86); }
     .den[data-theme="grimoire"] .wares { padding: 14px 16px 6px; background-color: var(--vellum); background-image: var(--tex-label); box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.6), 0 0 0 8px var(--oxblood), 0 0 0 10px var(--lacquer), 6px 8px 0 10px var(--shade); }
   }
 }
@@ -896,6 +899,12 @@
     font-weight: 700;
     font-size: 21px;
   }
+  /* The Proposition hangs beside the counter, so the drums keep their place and their frame. */
+  .den[data-theme="automaton"] #dp-deal { position: absolute; left: calc(100% + 4px); top: 50%; translate: 0 -50%; margin: 0; }
+  /* A long purse takes the whole window of the counter. */
+  .den[data-theme="automaton"] .purse-drums:has(b:nth-of-type(6)) i { display: none; }
+  .den[data-theme="automaton"] .purse-drums:has(b:nth-of-type(8)) { gap: 3px; }
+  .den[data-theme="automaton"] .purse-drums:has(b:nth-of-type(8)) b { width: 20px; font-size: 18px; }
 
   /* The crank restocks and the lever goes on: each a picture with its plate, the whole of it the key. */
   .den[data-theme="automaton"] .key.restock-key,
@@ -997,6 +1006,8 @@
   .den[data-theme="seance"] .speech::after { right: -9px; top: 24px; rotate: -45deg; }
 
   .den[data-theme="seance"] .den-bar { left: 300px; bottom: 18px; }
+  /* The purse grows toward his keys with its figures, so the Proposition lies above it. */
+  .den[data-theme="seance"] #dp-deal { position: absolute; left: 0; bottom: calc(100% + 8px); }
 
   /* What is coming, written in the middle of the board. */
   .den[data-theme="seance"] .omen-notice { left: 350px; top: 486px; width: 380px; }

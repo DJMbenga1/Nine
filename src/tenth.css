@@ -18,10 +18,8 @@
 .tenth-key[aria-pressed="true"] { background: var(--ash-pale); }
 .tenth-key:focus-visible, .loan-key:focus-visible { outline: 2px solid var(--bell-mark); outline-offset: 2px; }
 .tenth-key.narrow { display: none; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .tenth-key, .tenth-key.narrow { display: block; right: 12px; bottom: 66px; }
-  /* Clear of this row of keys, whatever keys stand below it too. */
-  .study .tenth-key ~ .study-news { bottom: 120px; }
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
+  .tenth-key, .tenth-key.narrow { display: block; position: static; }
 }
 
 /* ── the pages ── */
@@ -104,4 +102,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .tenth-moth .moth-wings { animation: none; } }
 :root[data-motion="still"] .tenth-moth .moth-wings { animation: none; }
-@media (max-width: 760px) { .ash-omens li { grid-template-columns: minmax(0, 1fr); } .ash-omens svg { max-width: 190px; } }
+@media (max-width: 760.98px) { .ash-omens li { grid-template-columns: minmax(0, 1fr); } .ash-omens svg { max-width: 190px; } }

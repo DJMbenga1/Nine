@@ -422,11 +422,11 @@
   }
 
   /* Off the sheet the case has no drawn leaf, so a rule marks its edge. */
-  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media not all and (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .overlay .reckon-sheet.case-sheet { border: 3px double var(--print); }
   }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .overlay.case-mode { overflow: hidden; }
 
     /* ───────────── the case: the sheet ───────────── */

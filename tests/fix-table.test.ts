@@ -23,7 +23,7 @@ function rules(path: string): Rule[] {
     } else if (text[at] === '}') {
       const selector = heads.pop() ?? '';
       if (!selector.startsWith('@')) {
-        const media = heads.filter((head) => head.startsWith('@media')).join(' and ');
+        const media = heads.filter((head) => /^@(media|container)/.test(head)).join(' and ');
         out.push({ media, selector, body: text.slice(from, at).replace(/\s+/g, ' ').trim() });
       }
       from = at + 1;
@@ -37,7 +37,8 @@ const compact = rules('compact.css');
 const controls = rules('controls.css');
 const table = rules('engraved/table.css');
 const sheet = rules('engraved/table-sheet.css');
-const SHORT = '(max-height: 560.98px)';
+// The table with its board beside everything else: short windows, and in the Painted Edition every middling one.
+const SHORT = '@container beside (min-width: 0px)';
 /** A rule by part of its selector, and of its media query when it is given. */
 const find = (from: Rule[], selector: string, media?: string): Rule[] =>
   from.filter((rule) => rule.selector.includes(selector) && (media == null || (media ? rule.media.includes(media) : !rule.media)));

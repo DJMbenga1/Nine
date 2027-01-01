@@ -43,9 +43,21 @@
   font: italic 400 19px/1.25 'IM Fell English', serif; text-align: center; width: max-content; box-sizing: border-box;
   pointer-events: none; /* It lies over the old board. */
 }
-/* The keys for the things on the desk come up where the strip is, so it goes to the top. */
-.screen.study .study-hands:focus-within ~ .study-news { bottom: auto; top: 14px; z-index: 7; }
 .study-news:empty { padding: 0; border: 0; }
+/* The strip and the small keys each have their own place on a wide window. On a small one they share the foot of it: the strip, and the keys in rows under it. */
+.study-foot { display: contents; }
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
+  .study-foot {
+    position: fixed; z-index: 5; inset: auto 12px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: end; justify-content: center; pointer-events: none;
+  }
+  /* A line's end between the two. */
+  .study-foot::before { content: ''; order: -1; flex: 0 0 100%; }
+  .study .study-foot > .study-news { position: static; order: -2; translate: none; max-width: 100%; }
+  .study-foot > button { pointer-events: auto; }
+}
+@media (max-width: 400px), (max-height: 480px) { .study-news { font-size: 17px; padding: .3em .7em; } }
+/* The keys for the things on the desk come up where the strip is, so it goes to the top. */
+.screen.study .study-hands:focus-within ~ .study-foot .study-news { position: fixed; left: 50%; translate: -50% 0; bottom: auto; top: 14px; z-index: 7; }
 
 /* ── the tag, on the closing record and in the Codex ── */
 .bell-tag-key { padding: 0; border: 0; background: none; cursor: pointer; }
@@ -128,7 +140,7 @@
   .tread, .below-flame, .study-scene .swing.ringing, .below-scene .swing.ringing { animation: none; }
 }
 :root[data-motion="still"] :is(.tread, .below-flame, .swing.ringing) { animation: none; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
   .screen.below { height: auto; min-height: 100dvh; overflow: visible; }
   .below-stage { position: relative; inset: auto; height: 46dvh; }
   .below-page { position: relative; left: auto; top: auto; width: auto; max-height: none; overflow: visible; margin: 0; border-width: 4px 0 0; }
@@ -152,7 +164,7 @@
   :root.edition-engraved .piece-blank { background: #efe5ca; }
 }
 
-@media (max-width: 760px), (max-height: 520px) {
+@media (max-width: 760.98px), (max-height: 520px) {
   .ware-detail .detail-buy .ware-reserve { flex: 0 0 auto; width: auto; min-height: 40px; }
   .ware-reserve:not(.last) span { display: none; }
   /* The last Workshop before the Ninth keeps a ware only for Beyond it, so there the small print stays. */

@@ -43,14 +43,13 @@
 .school-scene .school-desk.next { filter: drop-shadow(0 0 5px #efc766); }
 /* Over the other key; on a wide plate beside Ash sight, in the strip under the picture. */
 .tenth-key:not(.narrow) + .school-key { bottom: 66px; }
-.school-key ~ .study-news { max-width: 60%; }
+.school-key ~ .study-news { max-width: min(60%, calc(100% - 340px)); }
 @media (min-width: 1001px) and (min-aspect-ratio: 1/1) {
   .tenth-key[data-act="tenth-sight"] + .school-key { right: 124px; bottom: 14px; }
   .tenth-key[data-act="tenth-sight"] + .school-key ~ .study-news { max-width: min(60%, calc(100% - 576px)); }
 }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .study .tenth-key.school-key { right: 12px; bottom: 118px; }
-  .study .school-key ~ p.study-news { bottom: 172px; max-width: 92%; }
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
+  .tenth-key.school-key { order: 1; }
   .school .below-stage { height: 50dvh; }
 }
 .dispute-index.fire-index > div { flex-wrap: wrap; }
@@ -105,7 +104,7 @@
 .compose-open { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; border-top: 1px solid; margin-top: 16px; padding-top: 12px; }
 .compose-open label { display: grid; flex: 1 1 220px; }
 .compose-kept { font-size: .92em; }
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+@media (max-width: 760.98px), (max-aspect-ratio: 1/1) {
   .tablet-page .paper-table, .compose-page .compose-table { grid-template-columns: minmax(0, 1fr); }
   .fire-reply { grid-template-columns: 1fr; justify-items: center; }
   .fire-index button { flex-basis: 18%; }

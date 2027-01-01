@@ -1,13 +1,19 @@
 /* Short landscape windows keep the board beside the controls. The Workshop uses
  * the same compact lots in portrait, with the price and purchase key together. */
 @supports (--engraved: 1) {
+  /*
+   * The board stands beside everything else in these windows. The container is laid only where that holds, so
+   * the rules below need no window of their own: in both editions on a short window, and in the Painted
+   * Edition on every window this wide, where the Engraved has its plate or its own two columns. A wider
+   * window too short for the Painted case and its two flanks is laid out so as well.
+   */
   @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {
     body { --board-side: min(100dvh - 18px, 100vw - 360px); }
     body #lesson-note {
       position: absolute;
-      width: calc(100vw - var(--board-side) - 26px);
+      width: min(100vw - var(--board-side) - 26px, 548px);
       top: 6px;
-      right: 7px;
+      right: max(7px, (100vw - var(--board-side) - 560px) / 2);
       left: auto;
       transform: none;
       margin: 0;
@@ -15,10 +21,29 @@
       line-height: 1.12;
       padding: 4px;
     }
-    #app #world .track > .table { padding: 6px; min-height: 100dvh; }
+    #app #world .track > .table { container: beside / inline-size; padding: 6px; min-height: 100dvh; }
+  }
+  @media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px), (min-width: 1061px) and (max-height: 650.98px) {
+    :root:not(.edition-engraved) body { --board-side: min(100dvh - 18px, 100vw - 360px); }
+    :root:not(.edition-engraved) body #lesson-note {
+      position: absolute;
+      width: min(100vw - var(--board-side) - 26px, 548px);
+      top: 6px;
+      right: max(7px, (100vw - var(--board-side) - 560px) / 2);
+      left: auto;
+      transform: none;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.12;
+      padding: 4px;
+    }
+    :root:not(.edition-engraved) #app #world .track > .table { container: beside / inline-size; padding: 6px; min-height: 100dvh; }
+  }
+  @container beside (min-width: 0px) {
     #app #world .table .instrument {
       --face: calc(var(--board-side) - 44px);
       width: 100%;
+      max-width: calc(var(--board-side) + 560px);
       padding: 0;
       min-width: 0;
       display: grid;
@@ -28,8 +53,10 @@
       align-items: start;
     }
     #world .instrument .works { display: contents; }
+    #world .instrument .flank { grid-template-rows: none; min-height: 0; }
+    #world .table-props, #world .instrument .case-props { display: none; }
     #world .instrument .stage { grid-area: 1 / 1 / 4 / 2; margin: 0; min-width: 0; align-self: center; }
-    #world .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; grid-template-columns: minmax(0, 1.2fr) 1fr; gap: 0; min-height: 54px; }
+    #world .instrument .pediment { grid-area: 1 / 2; padding: 0 0 4px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 4px; min-height: 54px; }
     body:has(#lesson-note:not([hidden])) #world .instrument .pediment { margin-top: 48px; }
     #world .instrument .pediment .crest, #world .instrument .well::before, #world .instrument .well::after { display: none; }
     #world .instrument .pediment .odometer { display: grid; grid-template-columns: max-content max-content; align-items: center; gap: 0 5px; min-width: 0; }
@@ -37,7 +64,7 @@
     #world .instrument .odometer #target { font-size: min(1em, 16px, calc(88px / var(--digits, 4))); }
     #world .instrument .gauge { margin: 0; display: flex; gap: 4px; align-items: center; }
     #world .instrument .tally-dial, #world .instrument .composure-dial { width: 40px; }
-    #world .instrument .composure-word { font-size: 16px; }
+    #world .instrument .composure-word { min-width: 0; font-size: 16px; }
     #world .instrument .gauge-label { font-size: 11px; }
     #world .instrument .flank.left {
       grid-area: 2/2;
@@ -56,7 +83,7 @@
     #world .instrument .flank .challenge-plate { margin: 0; padding: 4px; width: 100%; min-width: 0; }
     #world .instrument .flank .purse { grid-area: 1/3; display: flex; flex-direction: row; gap: 4px; padding: 2px; }
     #world .instrument .purse .label { font-size: 11px; }
-    #world .instrument #money { font-size: 18px; }
+    #world .instrument #money { font-size: min(18px, calc(78px / var(--digits, 4))); }
     #world .instrument .flank .bag-key {
       grid-area: 2/3;
       padding: 0 3px;
@@ -93,8 +120,14 @@
     }
     #world .instrument .flank .fitting-card b { font-size: 12px; }
     #world .instrument .flank .fitting-status { font-size: 15px; }
-    /* The board takes the window's whole height, so the folded record lies on its foot. */
+    /* The board takes the window's whole height: an Omen's sign keeps to one line on its frame, and the folded record lies on its foot. */
+    #world .table[data-omen] .board-omen:not([hidden]) { display: block; translate: -50% -3px; padding: 2px 9px; }
+    #world .table[data-omen] .board-omen span { display: none; }
+    /* The darkness gathers at the window's edges, where the controls are here. */
+    #world .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
     #world .measure-record.folded .kept-slip { transform: none; }
+    #world .instrument .bridge { transform: none; translate: -50% 0; scale: .84; transform-origin: 50% 100%; }
+    :root.edition-engraved #world .instrument .bridge { bottom: -24px; }
     #world .instrument .flank.right {
       grid-area: 3/2;
       min-width: 0;
@@ -108,6 +141,8 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) 84px;
       align-items: center;
+      /* The tray keeps to its column, and a long hand scrolls within it. */
+      justify-items: stretch;
       gap: 4px;
       padding: 0;
     }
@@ -143,13 +178,23 @@
     #world .instrument .rack-head { width: auto; min-height: 32px; padding: 4px 9px; border: 1px solid; gap: 4px; }
     #world .instrument #relics { gap: 4px; margin: 0; width: auto; }
     #world .instrument #relics .empty, #world .instrument #rack-starter { display: none; }
+    #world .instrument .flank .key::before, #world .instrument .flank .key::after { content: none; }
     #world .instrument .flank .key { font-size: 14px; padding: 4px 9px; min-width: 0; min-height: 32px; white-space: nowrap; }
-    #world .instrument .flank-keys { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; justify-content: center; }
+    #world .instrument .flank-keys { display: flex; flex-wrap: wrap; width: 100%; gap: 6px; justify-content: center; }
     #world .instrument .stage .relic-tray { max-width: var(--board-side); }
     #world .instrument .relic-rack #relics .medal:not(.empty) { width: 32px; height: 32px; min-height: 0; min-width: 0; }
     #world .instrument .relic-rack #relics .medal svg { width: 100%; height: 100%; }
     #world .instrument #fitting .fitting-status { width: auto; max-width: none; overflow: visible; white-space: normal; }
     #world .instrument .gauge :is(.composure-word, .gauge-label) { position: static; align-self: center; }
+    /* The dial's name is under it, and the figures have the rest of the line. */
+    #world .instrument .gauge.tally { display: grid; grid-template-columns: 40px minmax(0, auto); gap: 0 6px; }
+    #world .instrument .gauge.tally .tally-dial { grid-area: 1 / 1; align-self: end; }
+    #world .instrument .gauge.tally .gauge-label { grid-area: 2 / 1; align-self: start; }
+    #world .instrument .gauge.tally .odometer { grid-area: 1 / 2 / 3 / 3; }
+    /* Its longest word stands under its label, not past the case's edge. */
+    #world .instrument .gauge.composure { display: grid; grid-template-columns: 40px minmax(0, auto); gap: 0 5px; }
+    #world .instrument .gauge.composure .gauge-label { align-self: end; }
+    #world .instrument .gauge.composure .composure-word { align-self: start; line-height: 1; }
     #world .instrument .gauge.tally .gauge-label { order: -1; }
     #world .instrument #reckon-slip {
       grid-column: 1 / -1;
@@ -166,11 +211,12 @@
     #world .instrument #reckon-slip :is(b, i) { font-size: inherit; line-height: inherit; }
     #world .instrument .kept-keys .key { padding-block: 4px; font-size: 15px; }
     #world .instrument .relic-rack #relics {
+      display: flex;
       flex-wrap: nowrap;
       justify-content: flex-start;
       overflow-x: auto;
       max-width: calc(100% - 100px);
-      padding: 1px 4px;
+      padding: 4px;
       align-items: center;
       border: 0;
       box-shadow: none;
@@ -178,13 +224,36 @@
     }
     #world .instrument .relic-rack #relics .medal { flex: none; }
     #world .instrument #fitting .fitting-card { max-width: none; overflow: visible; clip-path: none; transform: none; }
-    #world .instrument .flank-keys .key { padding-block: 1px; line-height: 1; height: 32px; letter-spacing: .02em; }
+    #world .instrument .flank-keys .key { padding: 1px 7px; line-height: 1; height: 32px; letter-spacing: .02em; }
     #world .instrument .flank .book-key svg { height: 24px; }
     #world .instrument .bag-key .pouch { display: none; }
-    #world .instrument .gauge.tally { min-width: 0; }
+    #world .instrument .gauge.tally { min-width: 0; justify-self: start; }
+  }
+  /* A taller window has room for the pegs, a larger hand and every relic. Only the Painted Edition is laid out so there. */
+  @container beside (min-width: 0px) {
+    @media (min-height: 660px) {
+      #app #world .table .instrument { row-gap: 14px; }
+      #world .instrument .stage { align-self: start; }
+      #world .instrument .flank.left { row-gap: 12px; }
+      #world .instrument .measure-disc { width: 64px; }
+      #world .instrument .flank.left { grid-template-columns: 68px 1fr 88px; }
+      #world .instrument .flank .pegboard { display: flex; align-items: center; justify-content: space-between; gap: 6px; grid-column: 1 / 3; }
+      #world .instrument .pegboard .label { font-size: 12px; }
+      #world .instrument .pegs { display: grid; grid-template-columns: repeat(8, 20px); gap: 3px; margin: 0; padding: 5px; }
+      #world .instrument .peg { width: 20px; height: 20px; }
+      #world .instrument .flank #fitting { grid-area: 3 / 1 / 4 / 4; }
+      #world .instrument .flank .fitting { width: 44px; height: 40px; flex: none; }
+      #world .instrument .flank .fitting-card { margin-right: 8px; }
+      #world .instrument .flank.right { gap: 16px; }
+      #world .instrument #hand .card { max-width: 76px; }
+      #world .instrument #hand .card .stone-art { width: min(100%, 56px); height: 52px; }
+      #world .instrument .relic-rack { flex-wrap: wrap; }
+      #world .instrument .relic-rack #relics { flex-wrap: wrap; justify-content: center; max-width: 100%; max-height: 30dvh; overflow: auto; }
+      #world .instrument .relic-rack #relics .medal:not(.empty) { width: 40px; height: 40px; }
+    }
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
-  @media (min-width: 660px) and (max-width: 760px) and (max-height: 560.98px) {
+  @container beside (max-width: 748px) {
     #world .instrument .tally-dial { display: none; }
     #world .instrument .flank-keys { gap: 6px 4px; }
     #world .instrument .flank-keys .key { padding-inline: 6px; }
@@ -237,6 +306,14 @@
     #world .den .till .key { padding: 4px 12px; min-height: 36px; font-size: 15px; min-width: 0; }
     #world .den .den-purse p b { font-size: 23px; }
     #world .den .stand-foot { gap: 6px; }
+    /* The Orrery frames the ware picked out outside its own box. */
+    #world .den[data-theme="orrery"] .stand-foot { gap: 14px; }
+    /* The planchette is drawn for a picture above its name. Beside it, the picture's own ring is enough. */
+    #world .den[data-theme="seance"] .wares > .ware.picked::before { content: none; }
+    /* The notice lies where the talking board's letters are drawn. */
+    #world .den .stand-dress { display: none; }
+    /* Each booth's number stands over its picture, clear of the name beside it. */
+    #world .den[data-theme="automaton"] .wares > .ware::before { left: calc(var(--art) / 2 + 5px); }
     #world .den .stand-foot.with-bonus { grid-template-columns: minmax(0, 1fr) 190px; }
     #world .den .den-bonus { gap: 4px; }
     #world .den .den-bonus .bonus-wares { grid-template-columns: 1fr; }
@@ -320,21 +397,24 @@
       #world .den .den-tools .cull-tool .object { display: none; }
     }
     #world .den .notice-line { flex-wrap: wrap; justify-content: center; }
-    #world .den .notice-summary { flex-basis: 100%; justify-content: center; padding-inline: 6px; gap: 6px; }
+    #world .den .notice-summary { flex-basis: 100%; justify-content: center; padding-inline: 6px; gap: 6px; border-left: 0; }
     #world .den .notice-head :is(b, i) { white-space: normal; text-wrap: balance; }
     #world .den .stand-foot.with-bonus, #world .den .stand-foot .ware-detail { grid-template-columns: 1fr; }
     #world .den .detail-words { max-height: 140px; }
     #world .den .ware-detail .detail-buy { display: flex; align-items: center; border: 0; padding: 0; gap: 10px; }
-    #world .den .ware-detail .detail-buy:has(.ware-reserve.last) { flex-wrap: wrap; }
+    #world .den .ware-detail .detail-buy:has(.ware-reserve) { flex-wrap: wrap; }
     #world .den .ware-detail .detail-buy .ware-reserve.last { order: 1; flex: 1 0 100%; min-height: 32px; }
     #world .den .ware-detail .ware-reserve.last span { display: inline; font-size: inherit; }
-    #world .den .ware-buy { flex: 1; }
+    #world .den .ware-buy { flex: 1 0 auto; max-width: 100%; }
     #world .den .detail-buy .ware-buy { min-height: 42px; padding-inline: 14px; }
     #world .den .den-purse { flex: none; }
+    /* The Automaton's string of bulbs runs along the top of its counter. */
+    #world .den[data-theme="automaton"] .till { padding-top: 14px; }
     #world .den .den-purse svg, #world .den .den-purse p span { display: none; }
     /* The keys go under the purse only where the two do not fit side by side. */
     #world .den .till .till-keys { flex: 1 1 auto; flex-wrap: nowrap; gap: 6px; }
     #world .den .till .key { font-size: 14px; padding: 6px; min-height: 42px; }
+    #world .den .till .key.lever { flex: 1 1 auto; }
     #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
@@ -359,40 +439,48 @@
     #world .den[data-theme="grimoire"] .wares .ware-label { display: flex; flex-direction: column; align-items: center; }
     #world .den[data-theme="grimoire"] .wares .ware.picked::before { left: 0; width: 4px; top: 0; bottom: 0; }
     #world .den[data-theme="grimoire"] .ware-mount { align-self: center; }
+    #world .den[data-theme="grimoire"] .wares .ware-gain { display: grid; justify-items: center; gap: 0; }
     #world .den.staged .till .key.lever { flex: 1 1 auto; }
     #world .den.staged .till .till-keys { display: flex; }
     #world .den.staged .till .restock-key { gap: 3px; flex: none; }
   }
   @media (min-width: 660px) and (max-width: 1060.98px) {
     #world .den.staged .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* Four to a row leave no room for a long name beside its picture. A short window keeps them, to save its height. */
+    @media (max-width: 767.98px) and (min-height: 561px) {
+      #world .den .wares, #world .den.staged .wares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   }
+  /* Every room but the Engraved Lab, which has its own sheet from this width. */
   @media (min-width: 880px) and (max-width: 1060.98px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
-    #world .den.staged { --trader-h: clamp(90px, 100dvh - 550px, 175px); --floor: 0px; }
-    #world .den.staged::after { content: none; }
-    #world .den.staged .den-bar { margin-top: 6px; }
-    #world .den.staged .trader { margin-top: 2px; }
-    #world .den.staged .speech { top: 60px; width: 44vw; padding: 6px 12px; font-size: 20px; }
-    #world .den.staged .stand { gap: 8px; margin: 0 10px; flex: 1 0 auto; padding: 5px 12px; }
-    #world .den.staged .trader { height: var(--trader-h); width: auto; aspect-ratio: 320 / 380; }
-    #world .den.staged .stand-dress { display: none; }
-    #world .den.staged .notice-line { min-height: 0; padding: 4px 8px; }
-    #world .den.staged .wares { --art: clamp(48px, 12dvh, 104px); }
-    #world .den.staged .ware { min-height: 0; padding: 4px; }
-    #world .den.staged .ware-mount { min-height: 0; height: calc(var(--art) + 10px); }
-    #world .den.staged .ware-label { padding: 5px; }
-    #world .den.staged .ware-name { font-size: 17px; }
-    #world .den.staged .ware-detail { min-height: 0; padding: 8px 14px; }
-    #world .den.staged .detail-rule { font-size: 17px; }
-    #world .den.staged .till { margin: 0; padding: 6px 12px; }
-    #world .den.staged[data-theme="grimoire"] .wares .ware-pick { flex-direction: column; gap: 6px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) { --trader-h: clamp(90px, 100dvh - 550px, 175px); --floor: 0px; }
+    #world .den:not(.edition-engraved [data-theme="lab"])::after { content: none; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .den-bar { margin-top: 6px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .trader { margin-top: 2px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .speech { top: 60px; width: 44vw; padding: 6px 12px; font-size: 20px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .stand { gap: 8px; margin: 0 10px; flex: 1 0 auto; padding: 5px 12px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .trader { height: var(--trader-h); width: auto; aspect-ratio: 320 / 380; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .stand-dress { display: none; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .notice-line { min-height: 0; padding: 4px 8px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .wares { --art: clamp(48px, 12dvh, 104px); }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .ware { min-height: 0; padding: 4px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .ware-mount { min-height: 0; height: calc(var(--art) + 10px); }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .ware-label { padding: 5px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .ware-name { font-size: 17px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .ware-detail { min-height: 0; padding: 8px 14px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .detail-rule { font-size: 17px; }
+    #world .den:not(.edition-engraved [data-theme="lab"]) .till { margin: 0; padding: 6px 12px; }
+    #world .den:not(.edition-engraved [data-theme="lab"])[data-theme="grimoire"] .wares .ware-pick { flex-direction: column; gap: 6px; }
     @media (max-height: 720px) {
-      #world .den.staged .wares { --art: 58px; }
-      #world .den.staged .wares .ware-pick { flex-direction: row; gap: 5px; align-items: center; }
-      #world .den.staged .ware-mount { width: 66px; flex: none; }
-      #world .den.staged .ware-label { min-width: 0; }
-      #world .den.staged .ware-name { font-size: 15px; }
-      #world .den.staged .ware :is(.ware-kind, .ware-lot), #world .den.staged .detail-quick { display: none; }
-      #world .den.staged .detail-words { max-height: 106px; overflow: auto; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .wares { --art: 58px; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .wares .ware-pick { flex-direction: row; gap: 5px; align-items: center; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .ware-mount { width: 66px; flex: none; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .ware-label { min-width: 0; }
+      #world .den[data-theme="automaton"] .wares > .ware::before { left: calc(var(--art) / 2 + 9px); }
+      #world .den[data-theme="seance"] .wares > .ware.picked::before { content: none; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .ware-name { font-size: 15px; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .ware :is(.ware-kind, .ware-lot), #world .den:not(.edition-engraved [data-theme="lab"]) .detail-quick { display: none; }
+      #world .den:not(.edition-engraved [data-theme="lab"]) .detail-words { max-height: max(106px, 100dvh - 500px); overflow: auto; }
     }
   }
   @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 380px) {

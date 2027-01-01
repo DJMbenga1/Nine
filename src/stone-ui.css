@@ -182,7 +182,8 @@
     #hand .card { max-width: 100%; }
     #hand .card .name { font-size: clamp(8px, 15cqw, 11px); }
   }
-  @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {
+  /* Where the board stands beside the controls (compact.css). */
+  @container beside (min-width: 0px) {
     #world .instrument .drawer #hand { overflow-x: auto; justify-content: safe center; scrollbar-width: thin; }
     #world .instrument #hand .card { min-width: 54px; }
     #world .instrument #hand .card:is(:hover, .selected, :focus-visible) { transform: none; }

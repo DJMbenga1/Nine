@@ -292,7 +292,7 @@ describe('the study’s strip and its keys', () => {
   it('is out of the way of the keys, and lets the board under it be touched', () => {
     const css = source('src/bell.css');
     expect(/\n\.study-news \{[^}]*pointer-events: none;/.test(css)).toBe(true);
-    expect(css).toMatch(/\.screen\.study \.study-hands:focus-within ~ \.study-news \{ bottom: auto; top: 14px; z-index: 7; \}/);
+    expect(css).toMatch(/\.screen\.study \.study-hands:focus-within ~ \.study-foot \.study-news \{ position: fixed; [^}]*bottom: auto; top: 14px; z-index: 7; \}/);
     const title = source('src/view.ts');
     expect(title.indexOf('${studyHands(studyLayout())}')).toBeLessThan(title.indexOf('<p class="study-news'));
   });

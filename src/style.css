@@ -1170,6 +1170,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   pointer-events: none;
 }
 .bridge[hidden] { display: none; }
+/* A phone's board is small, and the plate with it: it keeps to the frame, off the lowest stones. */
+@media (max-width: 659.98px) { .bridge { transform: none; translate: -50% 0; scale: 0.8; transform-origin: 50% 100%; } }
 .bridge-plate {
   position: relative;
   display: flex;
@@ -1371,7 +1373,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .overlay.pause-mode { z-index: 35; }
 .page.single.pause-page { width: min(420px, 100%); text-align: center; }
 .page.single.pause-page.settings { width: min(680px, 100%); text-align: left; }
-.pause-page .menu .key { min-width: 240px; }
+.pause-page .menu .key { min-width: min(240px, 100%); }
 .page.single .pause-note { margin: 0 0 22px; font-style: italic; color: var(--umber); }
 .page.single.pause-page.pause-leave { width: min(520px, 100%); }
 .pause-leave .manuscript-title { font-size: clamp(24px, 3vw, 28px); line-height: 1.2; }
@@ -1600,7 +1602,7 @@ svg.tally { height: 20px; }
   background: var(--gilt);
   box-shadow: 0 0 0 1px var(--lacquer);
 }
-.entry-text p.foremost-note { margin-top: 0; font-size: 17px; color: var(--brass, var(--umber)); transform: rotate(-1.5deg); }
+.entry-text p.foremost-note { margin-top: 4px; font-size: 17px; color: var(--brass, var(--umber)); transform: rotate(-1.5deg); }
 .tip b.inline { display: inline; font-size: inherit; }
 
 /*
@@ -1664,9 +1666,9 @@ svg.tally { height: 20px; }
 }
 /* Narrower still, the leaves are read one under another, as the two pages are on a small screen. */
 @media (max-width: 1180px) {
-  .notebook.gatefold { grid-template-columns: 1fr; width: min(760px, 100%); }
+  .notebook.gatefold { grid-template-columns: minmax(0, 1fr); width: min(760px, 100%); }
   .gatefold .spine, .gatefold .fold { display: none; }
-  .gatefold .entry { grid-template-columns: 132px 1fr; gap: 12px; }
+  .gatefold .entry { grid-template-columns: clamp(84px, 28vw, 132px) minmax(0, 1fr); gap: 12px; }
   .gatefold .entry-text h3 { font-size: 30px; }
 }
 
@@ -2693,6 +2695,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .den-scene, .den-lights { width: 100%; height: var(--room); }
   .den-wares { display: contents; }
   .den-bar { order: 1; position: relative; z-index: 2; justify-content: center; margin: calc(var(--beam) + 10px) var(--gap) 0; }
+  /* The bar lies over the picture of the room here. */
+  :root:not(.edition-engraved) .den-back { padding-inline: 9px; background-color: rgba(23, 18, 13, 0.82); }
   .trader { order: 2; position: relative; left: auto; bottom: auto; flex: none; margin: 6px auto calc(var(--trader-h) * -0.1); transform: none; }
   /*
    * His slip hangs beside his head, under the bar however many rows its keys wrap to, and never takes a
@@ -2751,7 +2755,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .screen { min-height: 100vh; display: grid; place-items: center; padding: 40px 16px; }
 
 .menu { display: grid; gap: 14px; justify-items: center; }
-.menu .key { min-width: 260px; }
+.menu .key { min-width: min(260px, 100%); }
 .menu.left { justify-items: start; margin-top: 16px; }
 .seed-field[hidden] { display: none; }
 .seed-field { margin-top: 16px; color: var(--vellum); font-size: 15px; display: flex; gap: 8px; justify-content: center; align-items: center; }
@@ -3174,6 +3178,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
       --face: min(calc(86vw - 50px), 620px);
       padding-inline: 3px;
     }
+    /* Wider than that, the columns stand on both sides of the board, and the torches beside them. */
+    @media (min-width: 1061px) {
+      :root.edition-engraved .table[data-omen] .instrument { --face: min(100vw - 744px, 620px); }
+    }
     .table[data-omen] .omen-margin {
       top: 26%;
       height: min(68vw, 500px);
@@ -3438,7 +3446,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--bone), 0 0 0 6px var(--ash), 10px 14px 0 var(--shade);
   rotate: -0.4deg;
 }
-.inspect-sheet .close-x { position: absolute; right: 10px; top: 6px; border: 0; background: none; font-size: 30px; line-height: 1; color: var(--umber); cursor: pointer; }
+.inspect-sheet .close-x { position: absolute; z-index: 1; right: 10px; top: 6px; border: 0; background: none; font-size: 30px; line-height: 1; color: var(--umber); cursor: pointer; }
 .inspect-plate { position: relative; width: 100%; aspect-ratio: 1; background-color: var(--bone); background-image: var(--tex-bone); box-shadow: 0 0 0 1px var(--lacquer), 0 0 0 5px var(--brass), 0 0 0 6px var(--lacquer); }
 .inspect-face { overflow: visible; }
 .inspect-face .i-seat { fill: var(--brass); stroke: var(--lacquer); stroke-width: 0.5; }
@@ -3459,7 +3467,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .aff-legend b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; }
 .aff-legend b i { font-family: var(--figure); font-style: normal; font-size: 14px; color: var(--umber); }
 .aff-legend span { font-size: 15px; line-height: 1.3; }
-@media (max-width: 720.98px) { .inspect-sheet { grid-template-columns: 1fr; } }
+/* One under the other, the board starts below the key that closes the sheet. */
+@media (max-width: 720.98px) { .inspect-sheet { grid-template-columns: minmax(0, 1fr); padding-top: 44px; } }
 
 /* ───────────── the Workshop: what is recorded for the next Measure ───────────── */
 
@@ -4144,7 +4153,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 
 /* ───────────── the collection, the workshop tray ───────────── */
 
-.tray.collection { width: min(1000px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.tray.collection { width: min(1000px, 100%); max-height: calc(100vh - 48px); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .piles { overflow: auto; padding-right: 6px; }
 .pile { border-top: 1px dashed rgba(232, 219, 189, 0.4); padding-top: 6px; }
 .pile:first-child { border-top: 0; }
@@ -4323,16 +4332,16 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   .track > .table { height: auto; min-height: 100vh; overflow: visible; }
   .world[data-at="table"] .den { display: none; }
   .world[data-at="den"] .track > .table { display: none; }
-  .notebook, .notebook.gatefold { grid-template-columns: 1fr; }
+  .notebook, .notebook.gatefold { grid-template-columns: minmax(0, 1fr); }
   .spine, .fold { display: none; }
-  .gatefold .entry { grid-template-columns: 132px 1fr; gap: 12px; }
+  .gatefold .entry { grid-template-columns: clamp(84px, 28vw, 132px) minmax(0, 1fr); gap: 12px; }
 }
 
 /*
  * Short windows: the flanks set the height of the table, and their keys must stay on screen. The
  * cog is ornament, so it goes first (as it does on narrow screens), and the flanks close up.
  */
-@media (max-height: 820px) and (min-width: 1061px) {
+@media (max-height: 880px) and (min-width: 1061px) {
   .flank { gap: 10px; }
   .flank.left .cog { display: none; }
 }
@@ -4533,9 +4542,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
    * The plaque hangs on the wall and never reaches the table. It is 520 of the room's 1600 wide (the
    * room is drawn to cover the window: its scale is the larger of 100vw/1600 and 100vh/900), within the
    * screen, and short enough that, from its padding at the top (about 4vh), its foot stops at the
-   * room's 500, partway down the wainscot and 60 above the table's edge. It is about 0.76 of its width tall.
+   * room's 438, where the four bells hang. It is about 0.76 of its width tall.
+   * In a window far wider than it is tall no wall is left above the table, and there it hangs lower: its
+   * keys must still be read.
    */
-  width: min(94vw, max(32.5vw, 57.78vh), calc((100vh - max(25vw, 44.44vh) - 4vh) / 0.76));
+  width: clamp(min(94vw, 260px), max(36vh, (100vh - max(28.9vw, 51.4vh) - 4vh) / 0.76), min(94vw, max(32.5vw, 57.78vh)));
   container-type: inline-size;
   display: grid;
   justify-items: center;
@@ -4969,6 +4980,12 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 .bridge.held .bridge-held { display: block; animation: scrawl-in 420ms ease-out; color: var(--bone); }
 .bridge.held .bw { animation: wire-hold 520ms ease-out forwards; }
 .bridge.held .bridge-plate { filter: saturate(0.75); }
+/* Only a wide case has room for the note beside the plate. Elsewhere it is written across it. */
+@media (max-width: 1239.98px), (max-height: 650.98px), (aspect-ratio < 5/4) {
+  .bridge:is(.held, .slack) .bridge-plate { min-width: 236px; justify-content: center; }
+  .bridge:is(.held, .slack) :is(.bridge-label, .bridge-count, .bridge-unit) { visibility: hidden; }
+  .bridge:is(.held, .slack) .bridge-held { left: 0; right: 0; text-align: center; font-size: 19px; transform: translateY(-50%) rotate(-1.5deg); }
+}
 @keyframes wire-hold { to { transform: translateY(1.5px) rotate(calc((var(--k) - 2.5) * 0.25deg)); opacity: 0.6; } }
 /* It ends on a cadence, not a snap: the plate bows and the wires ring out once. */
 .bridge.resolved .bridge-plate { animation: bridge-resolve 640ms cubic-bezier(0.3, 1.4, 0.5, 1); }
@@ -5205,7 +5222,11 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   .look-new .well-relics { contain: size; }
 }
 /* On short windows the compartments close up, so the keys stay on screen. */
-@media (min-width: 1061px) and (max-height: 820px) {
+/* A little taller, the case keeps its full size and only the desk around it gives way. */
+@media (min-width: 1061px) and (min-height: 880.02px) and (max-height: 907.98px) {
+  :root:not(.edition-engraved).look-new .table { padding-top: calc(100vh - 868px); padding-bottom: 4px; }
+}
+@media (min-width: 1061px) and (max-height: 880px) {
   .look-new .works { row-gap: 8px; }
   .look-new .well { padding: 8px; gap: 8px; }
   /*
@@ -5358,7 +5379,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 @keyframes moth-flit {
   50% { transform: translate(1.5px, -2px) rotate(-8deg); }
 }
-@media (min-width: 1061px) and (max-height: 820px) {
+@media (min-width: 1061px) and (max-height: 880px) {
   .look-new .well-means .coin-pile { width: 48px; height: 48px; }
 }
 /* On a tall window the purse and the bag fill more of their compartment. */
@@ -5521,7 +5542,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 
 /* The Curator: two stones from the top of the bag, side by side; nothing is drawn until one is chosen. */
 .tray.curator { width: min(460px, 100%); }
-.curate-row { display: flex; justify-content: center; gap: 28px; margin: 16px 0 8px; }
+.curate-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px clamp(12px, 6vw, 28px); margin: 16px 0 8px; }
 .curate-pick {
   border: 0;
   background: none;
@@ -6204,7 +6225,7 @@ button.investment-stone:disabled { opacity: .55; }
   .flank.left .peg { width: 4vw; height: 4vw; }
   .flank.left .purse { grid-area: 1 / 3; display: flex; flex-direction: column; gap: 2px; }
   .flank.left .coin-pile { display: none; }
-  .flank.left #money { font-size: 24px; }
+  .flank.left #money { font-size: min(24px, calc(130px / var(--digits, 4))); }
   .flank.left .bag-key { grid-area: 2 / 3; width: 100%; min-width: 0; padding: 2px; gap: 3px; }
   .flank.left .fitting-mount { grid-column: 1/-1; display: flex; justify-content: center; }
   .flank.left .fitting { width: 48px; height: 42px; flex: none; }
@@ -6241,6 +6262,9 @@ button.investment-stone:disabled { opacity: .55; }
   .instrument .pediment .gauge > svg, .instrument .flank.left .pegs { display: none; }
   .instrument .pediment .tally .gauge-label { grid-row: 1 / 3; align-self: center; }
   .instrument .pediment .odometer { grid-template-columns: auto auto; align-items: center; gap: 4px; }
+  /* Side by side here, so the longer the figures the smaller they are set. */
+  .instrument .pediment .odometer #score { font-size: min(24px, calc(96px / var(--digits, 4))); min-width: 0; }
+  .instrument .pediment .odometer #target { font-size: min(16px, calc(64px / var(--digits, 4))); }
   .instrument .pediment .reckon-slip { grid-column: 1/-1; margin: 0; }
   .instrument .flank.left .bag-key .pouch { display: none; }
   .instrument .flank.left .bag-key span { white-space: nowrap; }
@@ -6422,7 +6446,8 @@ button.investment-stone:disabled { opacity: .55; }
 .game-updates button[aria-disabled=true] { cursor: progress; }
 .update-notice {
   position: fixed;
-  z-index: 10000;
+  /* Over everything, the Engraved Edition's plate number with it (engraved/base.css). */
+  z-index: 2147483002;
   top: 16px;
   right: 16px;
   max-width: min(320px, 92vw);

@@ -271,7 +271,7 @@
     :root.edition-engraved .pegs .peg { width: min(4vw, 19px); height: min(4vw, 19px); }
     :root.edition-engraved .flank.left .purse { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; gap: 2px; }
     :root.edition-engraved .purse .coin-pile { display: none; }
-    :root.edition-engraved .purse-row #money { font-size: 24px; }
+    :root.edition-engraved .purse-row #money { font-size: min(24px, calc(112px / var(--digits, 4))); }
     :root.edition-engraved .flank.left .bag-key { grid-column: 3; grid-row: 2; width: 100%; min-width: 0; padding: 2px; gap: 3px; }
     :root.edition-engraved .fitting-mount { grid-column: 1/-1; width: 100%; min-height: 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
     :root.edition-engraved .fitting-mount .fitting { width: 58px; height: 42px; flex: none; }
@@ -533,11 +533,14 @@
 :root.edition-engraved .den[data-theme="lab"] .wares .ware.sold .ware-label .ware-sold {
   width: fit-content;
   margin-inline: auto;
-  translate: 0 -50%;
   line-height: 1;
   padding: .18em .5em;
   background: #f1dbaf;
   color: #71241a;
+}
+/* On the plate the stamp lies across the leaf's foot. In a column it has a line of its own, under the name. */
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+  :root.edition-engraved .den[data-theme="lab"] .wares .ware.sold .ware-label .ware-sold { translate: 0 -50%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   :root.edition-engraved:not([data-motion="still"]) .ware-buy:not([aria-disabled]):active {
@@ -653,16 +656,18 @@
   :root.edition-engraved .pegboard .pegs { grid-template-columns: repeat(7, 15px); }
   :root.edition-engraved .pegs .peg { width: 15px; height: 15px; }
   :root.edition-engraved .stage .hurry-hint { white-space: normal; width: 100%; text-align: center; }
+  :root.edition-engraved .instrument .bridge { transform: none; translate: -50% 0; scale: .8; transform-origin: 50% 100%; bottom: -26px; }
   :root.edition-engraved .measure-record:not(.folded) { padding: 8px; }
   /* Folded, it hangs under the frame, clear of the board, as far as the window lets it. */
   @media (min-height: 561px) {
     :root.edition-engraved .measure-record.folded { inset: min(100%, 100svh - 104px) 0 auto; place-items: start center; }
     :root.edition-engraved .measure-record.folded .kept-slip { margin-top: 12px; transform: none; }
   }
-  :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) + 22px); padding: 10px 12px; }
+  :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) - 16px); padding: 10px 12px; }
   :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }
-  :root.edition-engraved .kept-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  :root.edition-engraved .kept-keys .key { min-width: 0; padding-inline: 15px; white-space: normal; }
+  :root.edition-engraved .kept-keys { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  :root.edition-engraved .kept-keys .key { flex: 1 1 auto; min-width: 0; padding-inline: 8px; letter-spacing: .02em; white-space: nowrap; }
+  :root.edition-engraved .kept-keys .key::before, :root.edition-engraved .kept-keys .key::after { content: none; }
 }
 
 @media (max-width: 659.98px) {

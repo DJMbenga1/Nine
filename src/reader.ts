@@ -280,6 +280,14 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
     showIndex = false;
     render('[data-book-back]');
   }
+  /** Closed from two leaves to one, the book keeps a search in sight, and the keys in hand. */
+  mobile.addEventListener('change', function closed() {
+    if (!root.isConnected) return mobile.removeEventListener('change', closed);
+    if (mobile.matches && query && !selected) showIndex = true;
+    root.classList.toggle('f-index', showIndex || !!selected);
+    const at = document.activeElement;
+    if (at === document.body || (at instanceof HTMLElement && root.contains(at) && !at.offsetWidth)) root.focus({ preventScroll: true });
+  });
   root.addEventListener('input', (ev) => {
     const el = ev.target;
     if (el instanceof HTMLInputElement) {

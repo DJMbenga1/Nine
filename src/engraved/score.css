@@ -188,7 +188,7 @@
     font: 500 .92em 'Bodoni Moda', serif;
   }
   :root.edition-engraved .reckon-lines tr:is(.flat,.mult) td:first-child { padding-left: 6px; }
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
     :root.edition-engraved .reckon-lines .r-mill table {
       font: 17px/1.2 'IM Fell English', serif;
     }
