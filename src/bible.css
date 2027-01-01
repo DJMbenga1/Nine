@@ -311,3 +311,9 @@ div.plate {
   .grid-paper { gap: 10px; padding: 14px 10px; }
   .boards-grid, .fittings-grid, .bench-row { grid-template-columns: repeat(2, 1fr); }
 }
+/* Three columns are narrower here than the stones and the longest names. */
+@media (max-width: 350px) {
+  .sigils, .medals-grid, .innate-felt { grid-template-columns: repeat(2, 1fr); }
+  /* The formations keep their three rows of three. */
+  .study figcaption { font-size: 17px; }
+}
