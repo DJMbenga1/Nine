@@ -5618,12 +5618,13 @@ export function descend(g: GameState): GameState {
   const geo = depthBoard(id);
   // The paid parent owns the entire Workshop. No mutable inventory or deal is shared.
   const sub = structuredClone(g);
+  const marks = circled(sub).filter(mark => mark.pos < geo.points.length);
   const descent = beginRound({
     ...sub, lineSums: undefined, lesson: undefined, wager: undefined, proposition: undefined, due: undefined,
     depths: initialDepth(id), degree: 0, boardId:'classic', living: undefined, turns:undefined,
     rng: streamOf(g.seed,0x6465616c,g.round), reserved:[], anchored:[], holdRound:false,
     challenge: { ...sub.challenge, upcoming:clearMeasure(g.round) },
-    strip: sub.strip && { ...sub.strip, marks:sub.strip.marks.filter(m => m.pos < geo.points.length) },
+    strip: sub.strip && { marks, chosen:marks.map((_,i) => i) },
     wormholes: sub.wormholes?.filter(pair => pair.every(p => p < geo.points.length)),
     engravings: geo.points.map((_,i) => sub.engravings[i] ?? []),
   },0);
