@@ -85,6 +85,20 @@ describe('a table closed up for End Measure and the relics’ keys', () => {
   });
 });
 
+describe('a board that stands still while an action plays', () => {
+  const style = source('style.css');
+  it('keeps the last score’s place from the first action on, and the relic keys’ room', () => {
+    expect(style).toContain('.reckon-slip[hidden] { display: inline-block; visibility: hidden; }');
+    expect(source('view.ts')).toContain('hidden><i>&nbsp;</i> <b>&nbsp;</b></button>');
+    expect(style).toContain('.relic-tray[hidden] { visibility: hidden; }');
+    expect(style).toContain('.table:not(.tray-out) .relic-tray[hidden] { display: none; }');
+    expect(source('view.ts')).toMatch(/if \(next\.animating\) \{\s+if \(!trayKey\) return;\s+trayKey = 'away';/);
+  });
+  it('keeps the Affliction’s countdown to one line where its plate shares a row', () => {
+    expect(style).toContain('@media (max-width: 1060.98px), (max-height: 650.98px) { .plate-text .plate-turn { letter-spacing: 0.01em; } }');
+  });
+});
+
 describe('a phone turned on its side and back', () => {
   it('keeps the size of its type, which iOS would otherwise enlarge for good', () => {
     expect(source('style.css')).toContain('html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }');

@@ -3066,6 +3066,9 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .plate-text b { font-family: var(--display); font-weight: 400; font-size: 14px; }
 .plate-text i { font-family: var(--text); font-size: 12px; color: var(--vellum); }
 .plate-text .plate-turn { color: var(--gilt); font-style: normal; font-family: var(--label); letter-spacing: 0.06em; }
+/* “Seals in 10 · now green” keeps to one line, so the plate is as tall on every turn. */
+@media (max-width: 1060.98px), (max-height: 650.98px) { .plate-text .plate-turn { letter-spacing: 0.01em; } }
+@media (max-width: 343.98px) { .plate-text .plate-turn { letter-spacing: 0; word-spacing: -0.06em; } }
 .challenge-plate.shift { animation: plate-shift 420ms ease; }
 @keyframes plate-shift { 40% { translate: 0 -3px; border-color: var(--gilt); } }
 
@@ -3531,7 +3534,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   box-shadow: 2px 2px 0 var(--shade);
   clip-path: polygon(0 8%, 40% 0, 100% 5%, 98% 95%, 55% 100%, 0 92%);
 }
-.reckon-slip[hidden] { display: none; }
+/* Before the first action and while one plays it is out of sight, but its place is kept: the board stands under it. */
+.reckon-slip[hidden] { display: inline-block; visibility: hidden; }
 .reckon-slip i { font-style: normal; color: var(--umber); }
 .reckon-slip b { font-family: var(--figure); font-weight: 700; font-size: 14px; color: var(--oxblood); }
 .reckon-slip:hover, .reckon-slip:focus-visible { outline: none; transform: rotate(0deg) translateY(-1px); background-color: var(--gilt); }
@@ -5854,7 +5858,9 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   background: color-mix(in srgb, var(--lacquer) 88%, transparent);
   box-shadow: 2px 3px 0 var(--shade), inset 0 0 0 1px color-mix(in srgb, var(--brass) 60%, transparent);
 }
-.relic-tray[hidden] { display: none; }
+/* The keys go while an action plays. Their room stays, so that nothing under them moves. */
+.relic-tray[hidden] { visibility: hidden; }
+.table:not(.tray-out) .relic-tray[hidden] { display: none; }
 /*
  * Too tall for the room beneath the board's points (fitTray), the tray keeps clear of them and scrolls,
  * and what this moment asks for (its words and its choices) comes before the keys that always stand.

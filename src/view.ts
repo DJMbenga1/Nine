@@ -3666,7 +3666,15 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function updateTray(next: Model) {
     const host = root.querySelector('#relic-tray') as HTMLElement | null;
     if (!host) return;
-    const tray = next.animating || next.phase !== 'playing' || next.record ? null : next.tray;
+    // While an action plays the keys are only put out of sight (.table.tray-out keeps their room), and drawn afresh after it.
+    if (next.animating) {
+      if (!trayKey) return;
+      trayKey = 'away';
+      if (host.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      setHidden(host, true);
+      return;
+    }
+    const tray = next.phase !== 'playing' || next.record ? null : next.tray;
     const key = tray ? JSON.stringify(tray) : '';
     if (key === trayKey) return;
     trayKey = key;
@@ -6530,7 +6538,7 @@ function playMarkup(model: Model): string {
       <header class="pediment">
         <div class="gauge tally">
           ${tallyDial()}
-          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" aria-haspopup="dialog" hidden></button></div>
+          <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" aria-haspopup="dialog" hidden><i>&nbsp;</i> <b>&nbsp;</b></button></div>
           <span class="gauge-label">Score</span>
         </div>
         <div class="crest">
