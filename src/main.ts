@@ -482,12 +482,12 @@ window.setTimeout(() => {
   });
 }, 1200);
 // The engraved plate already fits landscape windows above 560px.
-const compactTable = window.matchMedia(ENGRAVED ? '(max-height: 560px)' : '(max-height: 560px), (min-aspect-ratio: 5/4)');
-function fitTable() {
-  document.documentElement.classList.toggle('compact-table', compactTable.matches);
+if (ENGRAVED) {
+  const shortWindow = window.matchMedia('(max-height: 560px)');
+  const fitTable = () => document.documentElement.classList.toggle('compact-table', shortWindow.matches);
+  shortWindow.addEventListener('change', fitTable);
+  fitTable();
 }
-compactTable.addEventListener('change', fitTable);
-fitTable();
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const controls = tableControls(app, () => {
