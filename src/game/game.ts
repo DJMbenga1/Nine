@@ -2595,6 +2595,10 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
     prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'sacrificial' ? { ...s, open: true } : s) };
   }
   if (!state.depths && state.due?.round === state.round) prepared = { ...prepared, bargain: state.due.kind };
+  // A Quiet Evening taken after the draw would leave a Resonant Seal no way to open.
+  if (prepared.seals.some(s => s.kind === 'resonant') && suppressionFor(prepared).resonance) {
+    prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'resonant' ? { ...s, open: true } : s) };
+  }
   // A second deal of the same Measure (Last Rites or a restart) owes no second lesson.
   if (state.phase === 'shop' && state.relics.includes('next-pupil') && !openingRules(prepared).relics) {
     const stones = allStones(state);

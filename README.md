@@ -348,7 +348,7 @@ From Degree I, watch for a proposition beside the Workshop purse. A visit has a 
 | --- | --- | --- |
 | A Smaller Hand | One hand slot next Measure | Three extra actions that Measure |
 | A Little Research | Your device for the next Measure | Two extra hand slots that Measure |
-| A Quiet Evening | Resonance for the next Measure | Up to three extra Auspices that Measure, where space permits |
+| A Quiet Evening | Resonance for the next Measure | Up to three extra Auspices that Measure, where space permits. A Resonant Seal there starts open |
 | The Apprentice’s Fee | One random inscription | +15 base value on that same stone for the rest of the Attempt |
 
 For local playtesting, start the development server and open `/?showcase=all`. Choose any board or proposition to try with a prepared collection. These trials keep discoveries in this tab only. The illustrated catalogue at `/?showcase=relics` includes a practice Measure for each of the eight Workshop unlocks. For a shortcut to the puzzle, `/?showcase=press` opens a separate trial with all six receipts assembled. Use `/?showcase=counter` to try the thirteenth board directly. The regular game at `/` uses your normal save.

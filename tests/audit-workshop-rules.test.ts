@@ -138,3 +138,18 @@ it('starts a relic\'s count anew once a trade has taken the relic', () => {
   // $14 more is counted while The Patient Purse is held.
   expect(sell('ransom')).toMatchObject({ lineColors: [['red', 'blue']], lampMills: 8, interestRemainder: 0 });
 });
+
+describe('a Resonant Seal', () => {
+  it('starts open after A Quiet Evening, which leaves no resonance to open it', () => {
+    const shop = visit([]);
+    const upcoming: MeasureChallenge = { ...shop.challenge.upcoming!, kind: 'affliction', omens: [], afflictions: [], seals: [
+      { pos: 9, kind: 'resonant', open: false }, { pos: 20, kind: 'royal', open: false },
+    ] };
+    const offered: GameState = { ...shop, proposition: { kind: 'quiet' }, challenge: { ...shop.challenge, upcoming } };
+    const seals = (state: GameState) => state.challenge.measure!.seals.map((seal) => seal.open);
+    expect(seals(leaveShop(answerProposition(offered, false)))).toEqual([false, false]);
+    const quiet = leaveShop(answerProposition(offered, true));
+    expect(seals(quiet)).toEqual([true, false]);
+    expect(seals(restartRound(quiet))).toEqual([true, false]);
+  });
+});
