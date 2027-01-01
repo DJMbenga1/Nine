@@ -661,7 +661,7 @@
   /* Folded, it hangs under the frame, clear of the board, as far as the window lets it. */
   @media (min-height: 561px) {
     :root.edition-engraved .measure-record.folded { inset: min(100%, 100svh - 104px) 0 auto; place-items: start center; }
-    :root.edition-engraved .measure-record.folded .kept-slip { margin-top: 12px; transform: none; }
+    :root.edition-engraved .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }
   }
   :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) - 16px); padding: 10px 12px; }
   :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }

@@ -125,9 +125,18 @@
     #world .table[data-omen] .board-omen span { display: none; }
     /* The darkness gathers at the window's edges, where the controls are here. */
     #world .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
-    /* The folded record lies on the board's foot, where there is nothing under the board for it to hang over. */
+    /* The folded record is one line, so it keeps to the board's frame and hides none of its points. */
+    #world .measure-record.folded .kept-slip { gap: 6px; max-width: 100%; }
+    #world .measure-record.folded .kept-slip-open { display: none; }
+    #world .measure-record.folded .kept-unfold { padding: 3px 9px; gap: 0 8px; min-height: 0; white-space: nowrap; }
+    #world .measure-record.folded .kept-slip-name { font-size: 13px; letter-spacing: .02em; }
+    #world .measure-record.folded .kept-slip-figures { font-size: 15px; }
+    #world .measure-record.folded .kept-slip .key { padding: 4px 9px; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+    #world .measure-record.folded .kept-slip .key::before, #world .measure-record.folded .kept-slip .key::after { content: none; }
+    /* Where the board fills the window's height, it hangs no lower than the frame does. */
     @media (max-height: 650.98px) {
-      #world .measure-record.folded .kept-slip { transform: none; }
+      #world .measure-record.folded .kept-slip { transform: translateY(9px); }
+      :root.edition-engraved #world .measure-record.folded .kept-slip { transform: translateY(14px); }
     }
     #world .instrument .bridge { transform: none; translate: -50% 0; scale: .84; transform-origin: 50% 100%; }
     :root.edition-engraved #world .instrument .bridge { bottom: -24px; }
@@ -257,6 +266,8 @@
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
   @container beside (max-width: 748px) {
+    /* The smallest boards have no room on the frame for the record's name as well: its key says it. */
+    #world .measure-record.folded .kept-slip-name { display: none; }
     #world .instrument .tally-dial { display: none; }
     #world .instrument .flank-keys { gap: 6px 4px; }
     #world .instrument .flank-keys .key { padding-inline: 6px; }
