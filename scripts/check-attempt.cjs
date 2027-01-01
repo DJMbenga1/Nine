@@ -1,4 +1,4 @@
-// Run with Vite and Playwright. NINEFOLD_DEGREE=6 exercises The Weaver's
+// Run with Vite and Playwright, in the Engraved edition. NINEFOLD_DEGREE=6 exercises The Weaver's
 // eight-relic build, 9 tests all three Seals, and 0 plays the original seed.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -9,8 +9,8 @@ async function check(browser) {
   const degree = Number(process.env.NINEFOLD_DEGREE || 0);
   assert.ok([0, 6, 9].includes(degree), 'Supported replay Degrees are 0, 6 and 9');
   // Degree VI needs a route that ends with eight relics, on a two-line action that is also the
-  // Attempt's best, where some relics pay on one line only. A balance change can lose it.
-  const win = degree === 6 ? engine.solve(7295, 3, { board: 'weaver', instrument: 'carillon', degree })
+  // Attempt's best, where a relic pays on one line only. A balance change can lose it.
+  const win = degree === 6 ? engine.solve(21008, 3, { board: 'weaver', instrument: 'carillon', degree })
     : degree === 9 ? engine.solve(6, 16, { ...engine.fixed, degree }) : engine.solve(1, 16);
   assert.equal(win.status, 'win', 'The recorded seed no longer wins at Degree ' + degree + '. Choose another.');
   const { seed, board, instrument, steps } = win.route;
@@ -90,7 +90,7 @@ async function check(browser) {
     console.log('Measure', round, 'complete');
   }
 
-  for (const [index, { move: [kind, a, b, color] }] of steps.entries()) {
+  for (const [index, { move: [kind, a, b, color], invest }] of steps.entries()) {
     const before = await game();
     if (before.phase === 'playing') {
       if (await page.locator('#omen-intro').isVisible()) {
@@ -122,13 +122,19 @@ async function check(browser) {
           await seat.hover();
           const preview = page.locator('.score-preview');
           await preview.locator('.paired-score').waitFor();
-          assert.match(await preview.innerText(), /The Unremarkable\s+\+125\s+—/);
-          assert.match(await preview.innerText(), /The Menagerie\s+—\s+×3/);
+          assert.match(await preview.innerText(), /Twin Crown\s+×4\s+×4/);
+          assert.match(await preview.innerText(), /Alchemist's Eye\s+—\s+×2/);
           assert.ok(await preview.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
         }
         await seat.click();
       }
       await idle(page);
+      // A scored Malachite waits for an answer before its action plays. Give the one on the route.
+      const offer = page.locator('dialog.malachite-choice');
+      if (await offer.count()) {
+        await offer.locator(invest ? '.invest' : '.pass').click();
+        await idle(page);
+      }
       const after = await game();
       if (after.phase === 'victory') {
         await page.locator('.cutscene .film-skip').waitFor();
