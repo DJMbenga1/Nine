@@ -14,7 +14,7 @@ export const RECEIPTS: { title: string; left: Half; right: Half; hole: number; l
   { title: 'Rain', left: 'garden', right: 'flood', hole: 1,
     line: 'The ink has run. Six different hands have gone over the same word. “Next.”' },
   { title: 'Silver', left: 'mirror', right: 'chess', hole: 6,
-    line: 'The name on the back is yours. He has spelt it correctly on the second try.' },
+    line: 'The name on the back is yours. He has spelled it correctly on the second try.' },
   { title: 'Wax', left: 'altars', right: 'cathedral', hole: 2,
     line: 'A thumbprint in the wax. Under it, in very small letters, “I was taught here for nothing.”' },
   { title: 'Slate', left: 'stair', right: 'serpent', hole: 3,

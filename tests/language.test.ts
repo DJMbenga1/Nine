@@ -11,6 +11,7 @@ import { LINES } from '../src/shopkeeper';
 import { ACHIEVEMENTS } from '../src/achievements';
 import { DEGREES } from '../src/game/degrees';
 import { featWords } from '../src/game/feats';
+import { RECEIPTS } from '../src/game/receipts';
 import { FINDS, LADDER } from '../src/game/unlocks';
 import { THEME_INFO } from '../src/themes';
 import { BOARDS } from '../src/game/boards';
@@ -126,13 +127,20 @@ describe('the language of the table', () => {
   });
 
   it('spells in the American way', () => {
-    const british = /\b(colour\w*|neighbour\w*|practis\w+|recognis\w+|favour\w*|harbour\w*|centre\w*|grey\w*|parlour\w*|honour\w*|armour\w*|cancell\w+|travell\w+|quarrell\w+|jewellery)\b/i;
+    const british = /\b(colour\w*|neighbour\w*|practis\w+|recognis\w+|favour\w*|harbour\w*|centre\w*|grey\w*|parlour\w*|honour\w*|armour\w*|cancell\w+|travell\w+|quarrell\w+|jewellery|vapour\w*|spelt)\b/i;
     const broken: string[] = [];
-    for (const [where, text] of [...rules(), ...flavor(), ...ACHIEVEMENTS.map(({ id, name }) => [`achievement ${id}`, name])]) {
+    for (const [where, text] of [...rules(), ...flavor(), ...ACHIEVEMENTS.map(({ id, name }) => [`achievement ${id}`, name]), ...RECEIPTS.map(({ title, line }) => [`receipt ${title}`, line])]) {
       const found = text.match(british);
       if (found) broken.push(`${where}: "${found[0]}"`);
     }
     expect(broken).toEqual([]);
+  });
+
+  it('counts one as one on a medal, and writes an before a vowel', () => {
+    const medals = FINDS.map(({ feat, n }) => featWords(feat, n));
+    expect(medals).toContain('an engraving on the board');
+    expect(medals).toContain('owning an Eclipse');
+    expect(medals.filter((words) => /(^| )1 |\ba [aeiou]/i.test(words))).toEqual([]);
   });
 
   it('names each thing once: no word in the glossary is defined twice', () => {
