@@ -1253,31 +1253,37 @@ export function placeVirtue(state: GameState, pick: VirtuePick, pos: number): Ac
   const p = virtuePlan(state, pick, pos);
   if (!p) return fail(state, 'invalid-placement');
   if (pick.relic === 'still-point') {
-    // A substitution, not a placement. Neither the clock nor the rings turn.
-    const { board, hand, incoming, outgoing } = exchanged(p.game, p.index, pos);
-    board[pos] = arrival(p.game, incoming, pos);
-    const tenure = p.game.memory.tenure.slice();
-    tenure[pos] = 1;
-    const memory = { ...p.game.memory, tenure };
-    const next = checkAxle(spendRelicTriggers({ ...p.game, hand, board, memory, completedMills: standing(p.game, board) }, [pick.relic]));
+    const { next, incoming, outgoing } = substituted(p, pos);
     return { ok: true, ...conclude(next), snapshot: capture(next), score: emptyScore(),
       motion: { kind: 'exchange', stoneId: incoming.id, to: pos, partnerId: outgoing.id, partnerFrom: pos, placementRelic: pick.relic } };
   }
   return placeFrom(p.game, p.index, pos, pick.relic, p.fromBag);
 }
 
+/** The Still Point: a substitution, not a placement. Neither the clock nor the rings turn. */
+function substituted({ game, index }: NonNullable<ReturnType<typeof virtuePlan>>, pos: number) {
+  const { board, hand, incoming, outgoing } = exchanged(game, index, pos);
+  board[pos] = arrival(game, incoming, pos);
+  const tenure = game.memory.tenure.slice();
+  tenure[pos] = 1;
+  const memory = { ...game.memory, tenure };
+  const next = checkAxle(spendRelicTriggers({ ...game, hand, board, memory, completedMills: standing(game, board) }, ['still-point']));
+  return { next, incoming, outgoing };
+}
+
 function hasVirtuePlacement(state: GameState): boolean {
-  // The Still Point scores nothing. With no actions left it helps only if the stone it returns can be placed for free.
-  const swap = state.actions > 0 || !!state.memory.compassStone || !!state.memory.squareFree?.length ||
-    (picoUses(state) > 0 && state.board.some(s => s && (s.chimera || intrinsicOf(s) === 'chimera')));
   if (state.relics.includes('picos-chameleon')) {
     for (const s of virtueStones(state, 'picos-chameleon')) for (const color of COLORS) {
       if (virtueTargets(state, { relic: 'picos-chameleon', stoneId: s.id, color, nature: 'gold' }).length) return true;
     }
   }
   for (const relic of ['last-tessera', 'trestle', 'camera-obscura', 'still-point'] as const) {
-    if (!state.relics.includes(relic) || (relic === 'still-point' && !swap) || (relic === 'last-tessera' && state.actions <= 0 && !state.memory.squareFree?.length)) continue;
-    if (virtueStones(state, relic).some(s => virtueTargets(state, { relic, stoneId: s.id }).length)) return true;
+    if (!state.relics.includes(relic) || (relic === 'last-tessera' && state.actions <= 0 && !state.memory.squareFree?.length)) continue;
+    for (const { id: stoneId } of virtueStones(state, relic)) for (const pos of virtueTargets(state, { relic, stoneId })) {
+      if (relic !== 'still-point' || state.actions > 0) return true;
+      // The Still Point scores nothing. With no actions left it helps only if a legal action can follow it.
+      if (hasLegalAction(substituted(virtuePlan(state, { relic, stoneId }, pos)!, pos).next)) return true;
+    }
   }
   return false;
 }

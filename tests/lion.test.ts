@@ -214,6 +214,10 @@ it('ends a lost Measure at once although The Still Point is unused', () => {
   const pico = last('picos-chameleon');
   pico.board[0]!.intrinsic = 'chimera';
   expect(placeStone(pico,0,20).state.phase).toBe('playing');
+  // The swap returns only a stone of a standing mill. A Chimera elsewhere stays on the board.
+  pico.board[0]!.intrinsic = 'stone';
+  pico.hand[0].intrinsic = 'chimera';
+  expect(placeStone(pico,0,20)).toMatchObject({outcome:'lose',state:{phase:'defeat'}});
 });
 
 it('retires the axle when its stone returns to the hand', () => {
