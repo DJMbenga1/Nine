@@ -78,7 +78,8 @@ export const ENGRAVINGS = ([
 export const NATURES = (['stone', 'ember', 'trickster', 'mirror', 'crown', 'void', 'eternal', 'phantom', 'moonstone', 'eclipse'] as const) satisfies readonly IntrinsicId[];
 export const INSCRIPTIONS = (['ordinary', 'mercury', 'prism', 'amethyst', 'quartz', 'opal', 'hematite', 'unstable', 'lapis'] as const) satisfies readonly StoneType[];
 export const COLORS = ['red', 'blue', 'green', 'prismatic'] as const;
-export const LIMITS = { hand: 9, actions: 12, relics: 5, base: 99, points: 9_999_999, name: 40, by: 30, note: 160, names: 12, strip: 3 } as const;
+/** More plays than actions, because The Automaton and some relics give actions back. */
+export const LIMITS = { hand: 9, actions: 12, plays: 40, relics: 5, base: 99, points: 9_999_999, name: 40, by: 30, note: 160, names: 12, strip: 3 } as const;
 
 export interface StoneParts { color: typeof COLORS[number]; nature: typeof NATURES[number]; cut: typeof INSCRIPTIONS[number]; base: number }
 
@@ -205,7 +206,7 @@ export function decode(code: string): Composition | null {
     const relics = [...new Set(many(LIMITS.relics, () => id(TABLE_RELICS)))];
     const worth = whole();
     const names = many(LIMITS.names, () => pick(FORMATION_IDS));
-    const proof = many(LIMITS.actions, (): Play => { const from = byte(); const to = byte(last); return from & 128 ? { place: from & 127, to } : { from, to }; });
+    const proof = many(LIMITS.plays, (): Play => { const from = byte(); const to = byte(last); return from & 128 ? { place: from & 127, to } : { from, to }; });
     const words = { name: tidy(text(LIMITS.name), LIMITS.name) || 'Untitled', by: text(LIMITS.by), note: text(LIMITS.note) };
     if (i !== bytes.length || actions < 1 || worth > LIMITS.points) return null;
     const composition: Composition = {

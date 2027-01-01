@@ -255,6 +255,17 @@ describe('compositions', () => {
     expect(C.decode(` ${code.slice(0, 20)}\n${code.slice(20)} `)).toEqual(simple);
   });
 
+  it('can be sealed by a proof with more plays than actions, where a device gives some back', () => {
+    const long = { ...simple, set: { ...simple.set, device: 'automaton', actions: 12, at: {}, hand: Array<string>(9).fill('blue') }, proof: line('h0>0 h0>1 h0>3 h0>5 h0>7 h0>8 h0>10 h0>12 12>13 13>12 12>13 13>12 h0>2') } satisfies import('../src/game/composition').Composition;
+    expect(C.proved(long)).toBe(true);
+    save(OPEN);
+    const code = S.keepMade(long);
+    expect(code).toBe(C.encode(long));
+    S.resetSchool();
+    expect(S.schoolFinds().made).toEqual([code]);
+    expect(C.decode(code!)).toEqual(long);
+  });
+
   it('are kept, received once, and solved', () => {
     const code = C.encode(simple);
     expect(S.keepMade(simple)).toBeNull();

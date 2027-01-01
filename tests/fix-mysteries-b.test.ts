@@ -29,7 +29,7 @@ const { wireStudy } = await import('../src/study-toys');
 const { studyScene } = await import('../src/art/study');
 const { reckon } = await import('../src/reckoning');
 const { FIRES } = await import('../src/game/fires');
-const { encode } = await import('../src/game/composition');
+const { decode, encode } = await import('../src/game/composition');
 const { createRun, placeStone } = await import('../src/game/game');
 const { arrange, asOrdinary, stone } = await import('./helpers');
 
@@ -208,6 +208,22 @@ describe('the Composition Table', () => {
     key('[data-tab="set"]').press();
     type(key('[data-field="points"]'), '31', 'change');
     expect(key('[data-tab="seal"]').disabled).toBe(true);
+  });
+
+  it('says the shelf is full only when it is', () => {
+    const seal = () => {
+      const form = key('[data-seal]');
+      Object.assign(form, { elements: { namedItem: (name: string) => form.querySelector(`[name="${name}"]`) } });
+      form.fire('submit');
+      return key('.compose-code').textContent;
+    };
+    solved();
+    key('.fire-end [data-tab="seal"]').press();
+    expect(seal()).toContain('Sealed.');
+    const [code] = S.schoolFinds().made;
+    const shelf = Array.from({ length: S.KEPT }, (_, i) => encode({ ...decode(code)!, name: `No. ${i}` }));
+    six({ 'last-school': { ...SCHOOL, made: shelf } });
+    expect(seal()).toBe('It could not be sealed. There is no room on the shelf. Throw one away in the Archive first.');
   });
 
   it('keeps the focus on the page when the hand is full', () => {
