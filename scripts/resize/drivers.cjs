@@ -1,6 +1,7 @@
 // What check.cjs drives. Each driver offers: sizes, load(edition, storage), run(fn, arg) in the page,
 // resize(size), shot(file), errors() and close().
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -17,8 +18,10 @@ const file = (edition) => (edition === 'painted' ? 'painted.html' : 'index.html'
 const store = (values) => {
   const kept = window.ninefoldStorage || localStorage;
   for (const key of JSON.parse(kept.getItem('ninefold-resize-keys') || '[]')) kept.removeItem(key);
-  for (const [key, value] of Object.entries(values)) kept.setItem(key, value);
-  kept.setItem('ninefold-resize-keys', JSON.stringify(Object.keys(values)));
+  // The desktop app keeps its Attempt under a name of its own (balanceSlot in src/storage.ts).
+  const place = (key) => (window.ninefoldStorage ? key.replace(/^ninefold-attempt-.*/, 'ninefold-attempt-standard') : key);
+  for (const [key, value] of Object.entries(values)) kept.setItem(place(key), value);
+  kept.setItem('ninefold-resize-keys', JSON.stringify(Object.keys(values).map(place)));
 };
 const ready = "!!window.__ninefold && !document.querySelector('#app').inert";
 
@@ -67,6 +70,9 @@ async function electron({ scale = '1' }) {
   let errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.waitForSelector('#screen button');
+  // The app gives up if anything else is opened before its own first page has loaded.
+  const loading = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.isLoading() ?? true);
+  for (let i = 0; i < 120 && await loading(); i++) await wait(250);
   const act = (what, size) => app.evaluate(({ BrowserWindow, screen }, [name, to]) => {
     const win = BrowserWindow.getAllWindows()[0];
     if (name === 'size') {
@@ -102,16 +108,25 @@ async function electron({ scale = '1' }) {
 }
 
 /** Safari itself, over WebDriver: on a Mac by safaridriver, on a simulated iPhone or iPad by Appium. */
-async function safari({ url, server = 'http://127.0.0.1:4444', device }) {
+async function safari({ url, server = 'http://127.0.0.1:4444', device, udid }) {
   const ask = async (method, where, body) => {
-    const reply = await fetch(server + where, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    const { value } = await reply.json();
-    if (!reply.ok) throw Error(`${method} ${where}: ${value?.error} ${value?.message}`.slice(0, 500));
+    // Not fetch, which gives up after five minutes: the first session on a phone builds its driver, and takes longer.
+    const [status, text] = await new Promise((done, fail) => {
+      const call = http.request(server + where, { method, headers: { 'content-type': 'application/json' } }, (reply) => {
+        const parts = [];
+        reply.on('data', (part) => parts.push(part)).on('end', () => done([reply.statusCode, Buffer.concat(parts).toString()])).on('error', fail);
+      });
+      call.on('error', fail);
+      call.end(body ? JSON.stringify(body) : undefined);
+    });
+    const { value } = JSON.parse(text);
+    if (status >= 400) throw Error(`${method} ${where}: ${value?.error} ${value?.message}`.slice(0, 500));
     return value;
   };
   const wanted = device ? {
     platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:deviceName': device,
-    'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:simulatorStartupTimeout': 300000,
+    ...(udid ? { 'appium:udid': udid } : {}), 'appium:showXcodeLog': true,
+    'appium:wdaLaunchTimeout': 900000, 'appium:wdaConnectionTimeout': 900000, 'appium:simulatorStartupTimeout': 600000,
     'appium:newCommandTimeout': 600, 'appium:webviewConnectTimeout': 60000,
   } : { browserName: 'safari' };
   const { sessionId } = await ask('POST', '/session', { capabilities: { alwaysMatch: wanted } });

@@ -50,8 +50,8 @@ jobs:
           - { name: Windows Edge, on: windows-latest, run: edge }
           - { name: Mac app, on: macos-26, app: true, run: electron }
           - { name: Mac Safari, on: macos-26, run: safari }
-          - { name: iPhone Safari, on: macos-26, device: iPhone, run: phone }
-          - { name: iPad Safari, on: macos-26, device: iPad, run: phone }
+          - { name: iPhone Safari, on: macos-26, device: iPhone 17, run: phone }
+          - { name: iPad Safari, on: macos-26, device: iPad (A16), run: phone }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 45
@@ -83,20 +83,23 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list devices available
-          device=$(xcrun simctl list devices available | sed -nE 's/^ +(${{ matrix.device }}.*) \([0-9A-F-]{36}\).*/\1/p' | head -1)
-          [ -n "$device" ] && echo "DEVICE=$device" >> "$GITHUB_ENV"
+          udid=$(xcrun simctl list devices available | grep -F "    ${{ matrix.device }} (" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
           npm install --no-save -g appium
           appium driver install xcuitest
           appium --port 4723 > appium.log 2>&1 &
           until curl -sf http://127.0.0.1:4723/status > /dev/null; do sleep 1; done
+          xcrun simctl bootstatus "$udid" -b
       - name: Look at every screen
         run: |
           npx vite preview --port 5173 --host 127.0.0.1 > preview.log 2>&1 &
           until curl -sf "$NINEFOLD_URL" > /dev/null; do sleep 1; done
-          node scripts/resize/check.cjs ${{ matrix.run }} saves.json looked ${{ matrix.with }} --device "$DEVICE"
+          node scripts/resize/check.cjs ${{ matrix.run }} saves.json looked ${{ matrix.with }} --device "${{ matrix.device }}" --udid "$UDID"
       - name: What the drivers said
         if: failure()
-        run: tail -n 80 appium.log safaridriver.log preview.log 2>/dev/null || true
+        run: |
+          for log in appium.log safaridriver.log preview.log; do [ -f $log ] && echo "== $log" && grep -v ECONNREFUSED $log | tail -n 120; done || true
       - name: The pictures
         if: always()
         run: node scripts/resize/sheets.cjs looked --print

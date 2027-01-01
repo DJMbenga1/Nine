@@ -17,31 +17,32 @@ const secrets = {
   'ninefold-first-game-v1': JSON.stringify({ played: true, won: 5, streak: 5, secret: true, told: true }),
   'ninefold-last-school-v1': JSON.stringify({ lifted: true, aligned: true, written: true, open: true }),
 };
-const table = (...acts) => ({ storage: saves.table, acts: ['continue-attempt', ...acts] });
-const workshop = (room, ...acts) => ({ storage: saves.workshop, room, acts: ['continue-attempt', ...acts] });
+const table = (see, ...acts) => ({ see, storage: saves.table, acts: ['continue-attempt', ...acts] });
+const workshop = (room, ...acts) => ({ see: `#world[data-at="den"] .den[data-theme="${room}"]`, storage: saves.workshop, room, acts: ['continue-attempt', ...acts] });
+// `see` is there once the screen has opened. Without it, a save that did not load would pass as a clean study.
 const STATES = {
-  study: { acts: [] },
-  settings: { acts: ['settings'] },
-  preparation: { acts: ['new-run'] },
-  codex: { acts: ['codex'] },
-  table: table(),
-  hand: table('hand'),
-  bag: table('bag'),
-  ledger: table('ledger'),
-  case: table('case'),
-  pause: table('pause'),
-  omen: { storage: saves.omen, acts: ['continue-attempt'] },
-  record: { storage: saves.nearly, acts: ['continue-attempt', 'play'] },
+  study: { see: '.screen.study', acts: [] },
+  settings: { see: '.screen.desk', acts: ['settings'] },
+  preparation: { see: '.screen.cabinet-screen', acts: ['new-run'] },
+  codex: { see: '.folio-desk', acts: ['codex'] },
+  table: table('#world[data-at="table"] #hand .card'),
+  hand: table('#world[data-at="table"] #hand .card.selected', 'hand'),
+  bag: table('#overlay [aria-modal="true"]', 'bag'),
+  ledger: table('#overlay *', 'ledger'),
+  case: table('#overlay .case-sheet', 'case'),
+  pause: table('#overlay .pause-page', 'pause'),
+  omen: { see: '#world .table[data-omen]', storage: saves.omen, acts: ['continue-attempt'] },
+  record: { see: '#measure-record .kept-sheet', storage: saves.nearly, acts: ['continue-attempt', 'play'] },
   workshop: workshop('lab'),
   ware: workshop('lab', 'pick-ware'),
   orrery: workshop('orrery'),
   automaton: workshop('automaton'),
   seance: workshop('seance'),
   grimoire: workshop('grimoire'),
-  downstairs: { storage: secrets, acts: ['downstairs'] },
-  'cold-floor': { storage: secrets, acts: ['cold-floor'] },
-  school: { storage: secrets, acts: ['downstairs', 'school'] },
-  'first-game': { storage: secrets, acts: ['first-game'] },
+  downstairs: { see: '.screen.below:not(.cold-floor, .school)', storage: secrets, acts: ['downstairs'] },
+  'cold-floor': { see: '.screen.cold-floor', storage: secrets, acts: ['cold-floor'] },
+  school: { see: '.screen.school', storage: secrets, acts: ['downstairs', 'school'] },
+  'first-game': { see: '.screen.first-game', storage: secrets, acts: ['first-game'] },
 };
 
 /** Runs in the page: presses a key, or asks as its key would where the key is not on the screen. */
@@ -73,20 +74,24 @@ const label = (size) => (typeof size === 'string' ? size.toLowerCase() : size.jo
   const d = await ({
     electron: () => drivers.electron({ scale: option('scale') }),
     safari: () => drivers.safari({ url }),
-    phone: () => drivers.safari({ url, server: 'http://127.0.0.1:4723', device: option('device') }),
+    phone: () => drivers.safari({ url, server: 'http://127.0.0.1:4723', device: option('device'), udid: option('udid') }),
   }[driver] ?? (() => drivers.playwright({ browser: driver, url, touch: process.argv.includes('--touch') })))();
   fs.mkdirSync(out, { recursive: true });
   const report = {};
   const names = option('states')?.split(',') ?? Object.keys(STATES);
   for (const edition of option('editions')?.split(',') ?? ['engraved', 'painted']) {
     for (const name of names) {
-      const { storage = {}, acts, room } = STATES[name];
+      const { see, storage = {}, acts, room } = STATES[name];
       const tag = `${d.name}-${edition}-${name}`;
       const found = report[tag] = { sizes: [] };
       try {
         await d.load(edition, { ...storage, ...drivers.settings(room) });
         if (!await d.run(play)) throw Error('The testing panel stayed open');
         for (const act of acts) { await d.run(press, act); await wait(act === 'play' ? 3500 : /continue|first-game/.test(act) ? 2200 : 1000); }
+        for (let i = 0; !await d.run((what) => !!document.querySelector(what), see); i++) {
+          if (i === 20) throw Error(`It did not open: no ${see}`);
+          await wait(500);
+        }
         let first;
         for (const [i, size] of d.sizes.entries()) {
           // The first size is how the screen was opened: it is read before anything changes.
@@ -108,6 +113,9 @@ const label = (size) => (typeof size === 'string' ? size.toLowerCase() : size.jo
       console.log(tag, found.failed ? 'FAILED ' + found.failed : '', Object.entries(kinds).map(([k, n]) => `${k}:${n}`).join(' ') || 'clean', back ? `moved:${back}` : '', found.errors?.length ? `errors:${found.errors[0]}` : '');
     }
   }
-  await d.close();
+  await d.close().catch(() => {});
   fs.writeFileSync(path.join(out, `${d.name}.json`), JSON.stringify(report, null, 1));
+  // What breaks is for a reader to judge, but a screen that was never looked at is a failure.
+  const missed = Object.keys(report).filter((tag) => report[tag].failed);
+  if (missed.length) { console.error(`Not checked: ${missed.join(', ')}`); process.exitCode = 1; }
 })().catch((error) => { console.error(error); process.exit(1); });
