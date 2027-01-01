@@ -134,7 +134,9 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
   }
   if (has('brass-hinge')) {
     const left = Math.max(0, 2 - (memory.junctions?.length ?? 0));
-    marks['brass-hinge'] = { figure: String(left), note: left ? `${left} of 2 actions left this Measure, for Linked Mills through a new shared point.` : 'Both actions gained this Measure.' };
+    marks['brass-hinge'] = left && suppressionOfState(state).relicsOnce
+      ? { figure: '1', note: 'The Omen lets it trigger on one action this Measure, for Linked Mills through a new shared point.' }
+      : { figure: String(left), note: left ? `${left} of 2 actions left this Measure, for Linked Mills through a new shared point.` : 'Both actions gained this Measure.' };
   }
   if (has('millwrights-axle') && memory.junctions?.length) {
     const stone = axleStone(state);

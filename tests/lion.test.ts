@@ -4,7 +4,7 @@ import { createPlaylog } from '../src/playlog';
 import { boardOf, completeMillIds } from '../src/game/board';
 import { canOwn, RELIC_DEFS, relicPrice } from '../src/game/defs';
 import {
-  allStones, createRun, descend, discardStone, exchangeStone, grantRelic, leaveShop, moveStone, placeStone,
+  allStones, createRun, descend, discardStone, exchangeStone, forceChallenge, grantRelic, leaveShop, moveStone, placeStone,
   placeVirtue, previewPlace, setActions, setTarget, virtueTargets,
 } from '../src/game/game';
 import { LION_RELICS } from '../src/game/relics';
@@ -114,6 +114,16 @@ describe('the millwright', () => {
     expect(thirtyMarks(shown.g)).toEqual(thirtyMarks(real.g));
     const gone = check(moveStone(shown.g, 23, 24));
     expect(gone.memory.axle).toBeUndefined();
+  });
+
+  it('promises one trigger of the Hinge under The Closed Eye', () => {
+    const open = board([0,1,2,3,11,9], 'brass-hinge');
+    const g = { ...open, challenge: forceChallenge(open, { omens: ['closed-eye'] }).challenge };
+    expect(thirtyMarks(g)['brass-hinge']).toEqual({ figure: '1', note: 'The Omen lets it trigger on one action this Measure, for Linked Mills through a new shared point.' });
+    const once = check(placeStone(g, 0, 4));
+    const twice = check(placeStone(once, 0, 19));
+    expect([once.actions, twice.actions]).toEqual([g.actions, g.actions - 1]);
+    expect(thirtyMarks(once)['brass-hinge']).toBeUndefined();
   });
 
   it('chooses the whole group, skips isolated lines and never grants practice on replays', () => {
