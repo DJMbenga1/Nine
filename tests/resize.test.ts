@@ -64,6 +64,17 @@ describe('the table with its board beside everything else', () => {
   });
 });
 
+describe('the record of a Measure on a small Painted board', () => {
+  it('keeps its two keys in one row, so the purse total stays in view above them', () => {
+    const narrow = source('style.css').split('@container (max-width: 343.98px) {')[1];
+    expect(source('style.css')).toMatch(/@media \(min-width: 660px\) \{\s*:root:not\(\.edition-engraved\) \.kept-sheet \{ container-type: inline-size; \}/);
+    expect(narrow).toMatch(/^\s*:root:not\(\.edition-engraved\) \.kept-keys \{ display: grid; grid-template-columns: 1fr 1\.15fr;/);
+    expect(narrow).toMatch(/\.kept-keys \.key \{ min-width: 0;[^}]*white-space: nowrap;/);
+    // The way down to a Deeper Measure is a third key, and has a row of its own.
+    expect(narrow).toMatch(/\.kept-keys #dp-wager \{ grid-column: 1 \/ -1;/);
+  });
+});
+
 describe('a mouse that has not moved', () => {
   it('neither picks out the ware nor opens the tip that a new window size puts under it', () => {
     const view = source('view.ts');

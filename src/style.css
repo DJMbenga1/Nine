@@ -3748,6 +3748,33 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .kept-keys { margin-top: 8px; }
   .kept-keys .key { padding: 7px 14px 6px; }
 }
+/* On a Painted sheet too narrow for the two keys as they are, they close up: a second row of them would cover the end of the purse. */
+@media (min-width: 660px) {
+  :root:not(.edition-engraved) .kept-sheet { container-type: inline-size; }
+  @container (max-width: 343.98px) {
+    :root:not(.edition-engraved) .kept-keys { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; }
+    :root:not(.edition-engraved) .kept-keys .key { min-width: 0; padding-inline: 6px; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+    :root:not(.edition-engraved) .kept-keys .key::before, :root:not(.edition-engraved) .kept-keys .key::after { content: none; }
+    :root:not(.edition-engraved) .kept-keys #dp-wager { grid-column: 1 / -1; padding-block: 4px; font-size: 16px; }
+    @media (max-height: 820px) {
+      :root:not(.edition-engraved) .kept-sheet .hand-title { margin-bottom: 3px; font-size: 26px; }
+      :root:not(.edition-engraved) .kept-score > b { font-size: 30px; }
+      :root:not(.edition-engraved) .kept-margin { margin-bottom: 2px; }
+      :root:not(.edition-engraved) .kept-forms, :root:not(.edition-engraved) .kept-sheet .kept-purse-head { margin-top: 3px; }
+      :root:not(.edition-engraved) .kept-purse { line-height: 1.05; }
+    }
+  }
+  /* The board's name stands on the plate above it as well. */
+  @container (max-width: 299.98px) {
+    @media (max-height: 820px) {
+      :root:not(.edition-engraved) .kept-sheet .hand-eyebrow { display: none; }
+      :root:not(.edition-engraved) .kept-score { margin-top: 0; }
+      :root:not(.edition-engraved) .kept-figures { padding: 2px 0 0; }
+      :root:not(.edition-engraved) .kept-figures dd { font-size: 17px; }
+      :root:not(.edition-engraved) .kept-keys { margin-top: 5px; }
+    }
+  }
+}
 
 .tempo-choice { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .tempo-choice .toggle { min-width: 0; }
