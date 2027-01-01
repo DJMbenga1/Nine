@@ -19,6 +19,7 @@ import {
   settleMeasure,
   streamOf,
   suppressionFor,
+  surveyAgain,
   tierAt,
   vanishingSeals,
   type MeasureForce,
@@ -2628,6 +2629,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   const { capacity, hold } = handLimits(state.relics, rules);
   // A small bag can fit entirely in hand. There would be no legal discard.
   if (prepared.offering?.length && order.length <= hold) prepared = { ...prepared, offered: true };
+  if (prepared.offered || prepared.seals.some((seal) => seal.open)) prepared = surveyAgain(prepared, state.boardId);
   const challenge: ChallengeState = {
     ...state.challenge,
     measure: prepared,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { completeMillIds } from '../src/game/board';
+import { clearMeasure, closedPoints } from '../src/game/challenge';
 import {
   allStones, answerProposition, boardNow, createRun, descend, editMeasure, grantRelic, invertWorld, leaveShop, moveStone,
   pendingNature, placementTargets, placeStone, previewInvert, previewMove, previewPlace, restartRound, setTarget,
@@ -10,7 +11,7 @@ import { INK_STROKES } from '../src/game/instruments';
 import { INVENTORY_LIMIT } from '../src/game/inventory';
 import type { Proposition } from '../src/game/propositions';
 import { nextInt, streamOf } from '../src/game/rng';
-import type { Color, GameState, InkMark, MeasureChallenge, OmenId, RelicId, SealKind } from '../src/game/types';
+import type { Color, GameState, InkMark, MeasureChallenge, OmenId, RelicId, SealKind, Stone } from '../src/game/types';
 import { eligibleRelic } from '../src/game/workshop';
 import { asOrdinary, stone } from './helpers';
 
@@ -151,6 +152,43 @@ describe('a Resonant Seal', () => {
     const quiet = leaveShop(answerProposition(offered, true));
     expect(seals(quiet)).toEqual([true, false]);
     expect(seals(restartRound(quiet))).toEqual([true, false]);
+  });
+});
+
+describe('the count of open lines on a Measure\'s sheet', () => {
+  const sheet = (state: GameState) => {
+    const { measure } = state.challenge;
+    const closed = closedPoints(measure, []);
+    const open = boardNow(state).mills.filter((line) => line.every((pos) => !closed.has(pos))).length;
+    return { says: measure.report.usableMills, open, reachable: measure.report.reachableMills };
+  };
+
+  it('has the line that A Quiet Evening opens with the Resonant Seal', () => {
+    const won = (state: GameState) => ({ ...setTarget(state, 0), pendingNatures: undefined });
+    let shop = won(createRun(5112, { degree: 1 }));
+    while (shop.round < 6) shop = won(leaveShop(shop));
+    expect(shop.proposition?.kind).toBe('quiet');
+    const declined = leaveShop(answerProposition(shop, false));
+    expect(sheet(declined)).toEqual({ says: 7, open: 7, reachable: 12 });
+    expect(declined.challenge.measure.report).toEqual(shop.challenge.upcoming!.report);
+    const quiet = leaveShop(answerProposition(shop, true));
+    expect(sheet(quiet)).toEqual({ says: 8, open: 8, reachable: 12 });
+    expect(sheet(restartRound(quiet))).toEqual({ says: 8, open: 8, reachable: 12 });
+  });
+
+  it('has the lines of a Sacrificial Seal, or an Offering, that the bag leaves open', () => {
+    const shop = visit(['the-wax-seal']);
+    const begin = (marks: Partial<MeasureChallenge>, bag: Stone[]) => leaveShop({ ...shop, bag, challenge: {
+      ...shop.challenge, upcoming: { ...clearMeasure(shop.round + 1), kind: 'affliction', ...marks },
+    } });
+    const plain = shop.bag.map((one) => ({ ...one, intrinsic: 'stone' as const }));
+    const sacrificial = begin({ seals: [{ pos: 9, kind: 'sacrificial', open: false }, { pos: 20, kind: 'royal', open: false }] }, plain);
+    expect(sacrificial.challenge.measure.seals.map((seal) => seal.open)).toEqual([true, false]);
+    expect(sheet(sacrificial)).toEqual({ says: 14, open: 14, reachable: 16 });
+    // The Letter Opener draws all six stones: none is left to discard.
+    const offering = begin({ offering: [1, 9] }, plain.slice(0, 6));
+    expect(offering.challenge.measure.offered).toBe(true);
+    expect(sheet(offering)).toEqual({ says: 16, open: 16, reachable: 16 });
   });
 });
 

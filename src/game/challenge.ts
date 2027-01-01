@@ -718,14 +718,14 @@ function entryFeasible(open: Set<number>, geometry: BoardGeometry, overlay: Over
 }
 
 /** Structural measurements of a configuration: what is usable, what can be opened, what still joins up. */
-export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
+export function surveyOverlay(geometry: BoardGeometry, overlay: Overlay & Pick<MeasureChallenge, 'offered'>, sup: Suppression): Omit<ChallengeReport, 'budget' | 'attempts' | 'reduced'> & { sealsFeasible: boolean } {
   const all = geometry.points.map((point) => point.id);
-  const closed = new Set<number>([...overlay.sealed, ...(overlay.offering ?? []), ...overlay.seals.map((seal) => seal.pos)]);
+  const pending = overlay.seals.filter((seal) => !seal.open);
+  const closed = new Set<number>([...overlay.sealed, ...(overlay.offered ? [] : overlay.offering ?? []), ...pending.map((seal) => seal.pos)]);
   const open = new Set(all.filter((pos) => !closed.has(pos)));
   const usable = millsWithin(open, geometry);
   // Open every Seal whose condition can be met, again and again, until nothing more opens.
   const reach = new Set(open);
-  const pending = overlay.seals.slice();
   let progress = true;
   while (progress && pending.length) {
     progress = false;
@@ -980,6 +980,12 @@ export function prepareMeasure(source: MeasureSource, round: number, force: Meas
 /** A Measure with nothing on it, for fixtures and Attempts without challenges. */
 export function clearMeasure(round: number, boardId: BoardId = 'classic'): MeasureChallenge {
   return prepareMeasure({ seed: 0, boardId, enabled: false, schedule: [], pale: 'gold', combinedFrom: null }, round);
+}
+
+/** The Measure with its board measured again, once something on it opens before the first action. */
+export function surveyAgain(challenge: MeasureChallenge, boardId: BoardId): MeasureChallenge {
+  const { sealsFeasible: _ok, ...measured } = surveyOverlay(boardOf(boardId), challenge, suppressionFor(challenge));
+  return { ...challenge, report: { ...challenge.report, ...measured } };
 }
 
 /** Whether the Measure's marks are an Omen's own (Missing Points, Severance, The Ninth Seal): The Black Key cannot lift them. */
