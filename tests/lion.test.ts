@@ -11,7 +11,9 @@ import { LION_RELICS } from '../src/game/relics';
 import { tallyOf } from '../src/game/feats';
 import { FINDS, findsIn, openedBy, STARTING_POOL } from '../src/game/unlocks';
 import type { ActionResult, RelicId } from '../src/game/types';
+import { marksKey } from '../src/discardview';
 import { reckon, totalOf } from '../src/reckoning';
+import { thirtyMarks } from '../src/relictray';
 import { asOrdinary, stone } from './helpers';
 
 function board(points: number[], ...relics: RelicId[]) {
@@ -52,6 +54,23 @@ describe('the millwright', () => {
     expect(last.actions).toBe(g.actions-1);
     expect(tallyOf(last).network).toBe(1);
     expect(findsIn(last,new Set(),999)).toEqual(expect.arrayContaining(['relics:brass-hinge','relics:millwrights-axle','relics:ariadnes-spool']));
+  });
+
+  it('draws the medal marks again when only their figures change', () => {
+    const axle = board([0,1,2,3,11,9], 'millwrights-axle');
+    axle.board[2]!.intrinsic = 'ruby';
+    const first = placeStone(axle, 0, 4).state;
+    const grown = placeStone(first, 0, 19).state;
+    expect([first, grown].map(g => thirtyMarks(g)['millwrights-axle']?.figure)).toEqual(['+60', '+90']);
+    expect(marksKey(thirtyMarks(grown))).not.toBe(marksKey(thirtyMarks(first)));
+
+    const hinge = board([0,1,2,3,11,9], 'brass-hinge');
+    const once = placeStone(hinge, 0, 4).state;
+    const twice = placeStone(once, 0, 19).state;
+    const marks = [hinge, once, twice].map(g => thirtyMarks(g));
+    expect(marks.map(mark => mark['brass-hinge']?.figure)).toEqual(['2', '1', '0']);
+    expect(marks.map(mark => mark['brass-hinge']?.note.slice(0, 1))).toEqual(['2', '1', 'B']);
+    expect(new Set(marks.map(marksKey)).size).toBe(3);
   });
 
   it('chooses the whole group, skips isolated lines and never grants practice on replays', () => {
