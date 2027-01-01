@@ -266,6 +266,32 @@ it('The Still Point swaps from hand or bag without scoring, then supports a five
   }
 });
 
+it('ends a lost Measure at once although The Still Point is unused', () => {
+  const last = (...relics: RelicId[]) => {
+    const g = board([0,1,2], 'still-point', ...relics);
+    g.bag[0].intrinsic = 'eternal';
+    g.actions = 1;
+    return g;
+  };
+  expect(placeStone(last(),0,20)).toMatchObject({outcome:'lose',state:{phase:'defeat'}});
+  const rites = placeStone(last('last-rites'),0,20);
+  expect(rites.replayed).toBe(true);
+  expect(rites.state.phase).toBe('playing');
+  // A swap still helps when the stone it returns can be placed for free.
+  const square = last();
+  square.memory.squareFree = [2];
+  square.hand = [square.hand[0]];
+  square.bag = [stone({id:'e',intrinsic:'eternal'})];
+  expect(placeStone(square,0,8).state.phase).toBe('playing');
+  const pico = last('picos-chameleon');
+  pico.board[0]!.intrinsic = 'chimera';
+  expect(placeStone(pico,0,20).state.phase).toBe('playing');
+  // The swap returns only a stone of a standing mill. A Chimera elsewhere stays on the board.
+  pico.board[0]!.intrinsic = 'stone';
+  pico.hand[0].intrinsic = 'chimera';
+  expect(placeStone(pico,0,20)).toMatchObject({outcome:'lose',state:{phase:'defeat'}});
+});
+
 it('retires the axle when its stone returns to the hand', () => {
   const g = board([0,1,2,3], 'millwrights-axle','still-point');
   g.bag[1].intrinsic = 'eternal';

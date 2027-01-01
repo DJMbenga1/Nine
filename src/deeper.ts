@@ -10,9 +10,13 @@ import { featWords } from './game/feats';
 import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
 import { LION_RELICS, type LionId, VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
+import { inkMarkup, inkWhen } from './ringview';
+import { swallowToldPress } from './view';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
+import { loanOf } from './game/ash';
+import { suppressionFor } from './game/challenge';
 import { account, discovery, halfKey, pocket, pressKey, tablesFor } from './game/receipts';
 import {
   DEPTHS, DEPTH_IDS, ALL_DEPTH_IDS, ALTAR_TARGET, CLASP, STAIR_BONUS, LANTERN_THRESHOLD,
@@ -20,6 +24,7 @@ import {
 } from './game/depths';
 import { enhancementsOf, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { inkAhead } from './game/instruments';
 import { collectorStone, terms, TERMS, type Term } from './game/propositions';
 import { formatPoints } from './game/points';
 import * as rules from './game/game';
@@ -34,7 +39,7 @@ const sign: Record<string,string> = { tide:'↻',lamp:'×2',seed:'+15',purse:'$3
 const seats: Partial<Record<DepthId,number[]>> = {
   counter:[CLASP], garden:[13], furnace:[11], hourglass:[8], cathedral:[19], lantern:[10], altars:[4,13,22], mirror:[9,22],
 };
-const prize = (id:DepthId) => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p></div></div>`;
+const prize = (id:DepthId, note='') => `<div class="dp-prize">${treasureArt(id)}<div><small>Exclusive relic</small><h3>${DEPTHS[id].relic}</h3><p>${DEPTHS[id].power}</p>${note?`<p class="omen-note">${note}</p>`:''}</div></div>`;
 const tier = (id:DepthId) => ALL_DEPTH_IDS.indexOf(id)<6 ? 'The Lesser Depths' : 'The Greater Depths';
 
 type Picked = {hand:number} | {point:number} | VirtueMode | null;
@@ -45,6 +50,7 @@ function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}
   const board = g && (id==='mirror' ? rules.mirrorBoard(g) : g.board);
   const thorn = g ? rules.thorns(g).slice(0,2) : [];
   const d = g?.depths;
+  const ink = g && rules.activeInstrument(g)==='scribe' ? inkAhead(g.instrument).filter(m=>!board![m.pos] && !d!.closed.includes(m.pos)) : [];
   const size = ({cathedral:8.4, serpent:8.2, flood:9.4, altars:13, lantern:15, chess:15} as Partial<Record<DepthId,number>>)[id] ?? 11;
   const rim = Array.from({length:120},(_,i)=>`<path transform="rotate(${3*i} 50 50)" d="M50 1v${i%10===0?1.6:.5}"/>`).join('');
   const grooves = geo.connections.map(([a,b])=>{
@@ -60,15 +66,16 @@ function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}
     const closed=d?.closed.includes(i);
     const active=chosen && 'point' in chosen && chosen.point===i;
     const status = [active?'selected':'',legal.includes(i)?'legal':'',closed?'closed':'',thorn.includes(i)?'thorn':'',
-      mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':''].join(' ');
+      mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':'',ink.some(m=>m.pos===i)?'inked':''].join(' ');
     const feature = id==='counter' ? (i===CLASP?'brass clasp':(x<50?'left':'right')+' page') :
       mark>=0 ? ({hourglass:'waist',garden:'flower',cathedral:'altar',altars:'offering',furnace:'heart',mirror:'silver divide',lantern:'lamp'} as Partial<Record<DepthId,string>>)[id] : '';
-    const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
+    const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[]),
+      ...ink.filter(m=>m.pos===i).map(m=>m.color+' ink returns here with '+inkWhen(m.in))].filter(Boolean).join(' · ');
     const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? seatMark(id) : thorn.includes(i)?'♧':'';
     const tag = play ? 'button' : 'span';
     return `<${tag} class="dp-spot ${status}" style="left:${x}%;top:${y}%;width:${size}%;--altar:${id==='altars'?['#ed846b','#84bffc','#90d190'][Math.floor(i/9)]:'#f4d48a'}" data-deep="seat-${i}" aria-label="${label}" title="${label}">${stone?stoneSvg(stone):`<i>${icon}</i>`}${stone&&auspice?`<small>${sign[auspice.kind]}</small>`:''}</${tag}>`;
   }).join('');
-  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
+  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}${ink.length?`<div class="dp-ink" style="--spot:${size}%" aria-hidden="true">${inkMarkup(ink,geo.points)}</div>`:''}</div>`;
 }
 
 function ledger(d:DepthState) {
@@ -97,7 +104,7 @@ function status(g:GameState) {
     case 'lantern':return (g.board.length-d.closed.length)+' lights · '+(d.illuminated?'Both bonuses ✓':d.kindled?'+250 ✓ · +500 at 21':'+250 at '+LANTERN_THRESHOLD)+' · '+(3-n%3)+' until dusk';
     case 'stair':return '+'+STAIR_BONUS*g.scoredLines.length+' on the next line';
     case 'serpent':return (n%2?'Both rings turn':'Outer ring turns')+' · Best spoke '+Math.max(0,...Object.values(d.spokes).map(s=>s.length))+'/3';
-    default:return g.completedMills.length+' standing mills';
+    default:return g.completedMills.length+(g.completedMills.length===1?' standing mill':' standing mills');
   }
 }
 
@@ -123,10 +130,24 @@ function powers(g:GameState) {
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.dp:not(.receipt-book)');
+/** A finger held on a point reads its forecast, as at the table, and lifting it plays nothing. */
+function holdToRead(host:HTMLElement) {
+  const told=swallowToldPress(host);
+  let timer=0, x=0, y=0;
+  host.addEventListener('pointerdown',e=>{
+    clearTimeout(timer);
+    if (e.pointerType!=='touch' || !e.isPrimary || !(e.target as Element).closest('.dp-table .dp-spot')) return;
+    [x,y]=[e.clientX,e.clientY];
+    timer=window.setTimeout(told,420);
+  });
+  host.addEventListener('pointermove',e=>{if (Math.hypot(e.clientX-x,e.clientY-y)>10) clearTimeout(timer);});
+  for (const end of ['pointerup','pointercancel']) host.addEventListener(end,()=>clearTimeout(timer));
+}
 function open(content:string, kind='', locked=false) {
   let host=dialog();
   if (!host) {
     host=document.createElement('dialog');
+    holdToRead(host);
     document.body.append(host);
   }
   host.className='dp '+kind;
@@ -279,9 +300,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       const orders=pages.length===3?[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]:pages.length===2?[[0,1],[1,0]]:[[0]];
       for(const order of orders) option('Order · '+order.map(i=>pages[i].color+' '+pages[i].baseValue).join(' / '),()=>rules.arrangeBag(g,order));
     }
-    if (slot>=0 && g.bag.length>1 && rules.activeRelics(g).includes('the-curator')) {
-      for(const pick of [0,1] as const) add('Draw '+nameOf(g.bag[pick]),()=>rules.discardStone(g,slot,{pick}));
-    }
+    if (slot>=0) rules.peekReplacements(g).forEach((s,pick)=>add('Draw '+nameOf(s),()=>rules.discardStone(g,slot,{pick:pick as 0|1})));
     if (rules.pocketsReady(g)) {
       for(let a=0;a<g.hand.length;a++) for(let b=a+1;b<g.hand.length;b++) for(let c=b+1;c<g.hand.length;c++) {
         const step=rules.discardPockets(g,[a,b,c]);
@@ -293,13 +312,14 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     `<div class="dp-hand">${hand}</div>
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
-     <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length?key('discard','Discard'):''}${extras.join('')}</div>
+     <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length && g.actions>0?key('discard','Discard'):''}${extras.join('')}</div>
      ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
      <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
-      ${(g.treasures??[]).map(prize).join('')}${powers(g)}
+      ${(g.treasures??[]).map(id=>prize(id)).join('')}${powers(g)}
       <p>${g.bag.map(nameOf).sort().join('<br>')}</p></details>
      <footer>${key('quit','Concede…')}<span>For ${t.relic}</span></footer>`;
+  const pressed=dialog()?.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.deep : undefined;
   const host=open(`<section class="dp-offer"><div>${diagram(id,g,{chosen:selected,legal})}${id==='counter'?ledger(d):''}</div><article>
     <small>${tier(id)} · ${g.instrumentId}</small><h2>${t.name}</h2>
     <div class="dp-figures"><span><b>${formatPoints(g.scoreExact)}</b> of ${number(g.target)}</span><span><b>${g.actions}</b> ${g.actions===1?'action':'actions'} left</span></div>
@@ -307,6 +327,12 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     <p>${t.rule}</p>${receiptLink(id,fresh)}
     ${width && !finished?'<small>Spare pocket · Choose a hand stone for one free exchange.</small>':''}
     ${controls}</article></section>`,'dp-table dp-night',true);
+  // The redraw has replaced the key that had the focus. This comes before the points answer a focus with a forecast.
+  if (pressed) for (const next of [`[data-deep="${pressed==='cancel'?'quit':pressed}"]`,`[data-deep^="${pressed.split('-')[0]}-"]`,'[data-deep="return"]','.dp-hand button','.dp-spot']) {
+    const target=host.querySelector<HTMLElement>(next);
+    target?.focus({preventScroll:true});
+    if (target) break;
+  }
   const forecast=(e:Event)=>{
     const point=(e.target as Element).closest<HTMLElement>('[data-deep^="seat-"]');
     if (!point || finished) return;
@@ -330,16 +356,22 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       });
     }
   };
-  host.onpointerover=forecast;
-  host.onpointerout=e=>{
-    const p=(e.target as Element).closest('.dp-spot');
-    if (!p || p.contains(e.relatedTarget as Node|null)) return;
+  const clear=()=>{
     host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());
     const note=host.querySelector<HTMLElement>('#dp-forecast');
     if (note) note.textContent=[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.';
   };
+  // What a finger has read stays until it touches something else.
+  host.onpointerover=e=>{
+    if (e.pointerType==='touch' && !(e.target as Element).closest('.dp-spot')) clear();
+    forecast(e);
+  };
+  host.onpointerout=e=>{
+    const p=(e.target as Element).closest('.dp-spot');
+    if (p && !p.contains(e.relatedTarget as Node|null) && e.pointerType!=='touch') clear();
+  };
   host.querySelectorAll('.dp-spot').forEach(el=>el.addEventListener('focus',forecast));
-  host.onpointerleave=()=>host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());
+  host.onpointerleave=e=>{if (e.pointerType!=='touch') host.querySelectorAll('.dp-ghost').forEach(s=>s.remove());};
   function take(result:ActionResult|null) {
     if (!result?.ok) return;
     const invest=(step:ActionResult)=>{
@@ -360,6 +392,8 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
       return;
     }
     update(next);
+    // The next turn begins at the hand.
+    if (host.contains(document.activeElement)) host.querySelector<HTMLElement>('.dp-hand button')?.focus({preventScroll:true});
     chamber(next,update,null,'+'+number(result.state.score-g.score)+' points',!!fresh);
     animateTurn(g,result.state);
   }
@@ -372,6 +406,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const [cmd,n]=action.split('-'), i=Number(n);
     if (action==='quit') {
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
+      host.querySelector<HTMLElement>('[data-deep="cancel"]')!.focus({preventScroll:true});
     } else if(action==='cancel') chamber(parent,update,selected,last);
     else if(cmd==='virtue') chamber(parent,update,modes[i],last);
     else if(cmd==='hand') chamber(parent,update,slot===i?null:{hand:i},last);
@@ -384,9 +419,14 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   };
 }
 
+export function powersMarkup(g:GameState) {
+  const loan=loanOf(g);
+  const held=(g.treasures??[]).map(id=>prize(id,loan && !loan.treasures?.includes(id) ? 'Out on loan.' : g.memory.treasuresSpent?.includes(id) ? 'Trigger spent for this Measure.' : ''));
+  return `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${held.join('')}${suppressionFor(rules.measureOf(g)).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
+}
+
 function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
-  const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) :
-    `<section class="dp-power"><small>The Deeper Measures</small><h2>Relics from below</h2>${(g.treasures??[]).map(prize).join('')}${rules.suppressionOfState(g).relics?'<p>Relics are silent this Measure.</p>':powers(g)}<footer>${key('close','Close')}</footer></section>`;
+  const content = kind==='wager' ? wagerMarkup(g) : kind==='deal' ? proposal(g) : powersMarkup(g);
   const host=open(content,kind==='deal'?'dp-paper':kind==='wager'?'dp-night':'');
   if (kind==='wager') host.setAttribute('aria-labelledby','dp-wager-name');
   host.onclick=event=>{

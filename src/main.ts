@@ -19,7 +19,7 @@ import { noteBeyond, tenthFinds } from './tenthInk';
 import { schoolFinds, tellSchool } from './lastSchool';
 import { drawerTablet, showTablet } from './schoolView';
 import { showSightOnRoot } from './tenthView';
-import { bargainReady, returnRelic } from './game/game';
+import { bargainReady, returnRelic, returnTreasure } from './game/game';
 import { copies, pairedEngraving, repeatCut } from './game/defs';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
@@ -187,6 +187,7 @@ import { validDegree } from './game/degrees';
 import { AttemptSlot, grantFound, loadAttempt, resumable } from './attempt';
 import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves, secrets } from './secrets';
 import { showLeaves } from './secretView';
+import { measuresKept } from './game/feats';
 import { FINDS_PER_ATTEMPT, deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
 import { earnedIds, tellMystery, tellSteam } from './achievements';
@@ -722,11 +723,11 @@ const view = createView(app, {
   },
   returnRelic(id) {
     if (!session.game || session.animating) return;
-    const next = returnRelic(session.game, id);
-    if (!next) return;
-    sound.setDown();
-    if (!loanOf(next)?.owed) session.caseOpen = false;
-    adopt(next);
+    bringBack(returnRelic(session.game, id));
+  },
+  returnTreasure(id) {
+    if (!session.game || session.animating) return;
+    bringBack(returnTreasure(session.game, id));
   },
   setFullscreen(on) {
     desktop()?.setFullscreen(on);
@@ -2012,6 +2013,14 @@ function resetAfterRites() {
   resetMeasureReckoning();
   session.chain = 0;
   session.chainHeld = false;
+}
+
+/** The Borrowed Shelf: one relic comes back, and the case closes once no more are owed. */
+function bringBack(next: GameState | null): void {
+  if (!next) return;
+  sound.setDown();
+  if (!loanOf(next)?.owed) session.caseOpen = false;
+  adopt(next);
 }
 
 function adopt(next: GameState, showRecord = false) {
@@ -4187,7 +4196,7 @@ function present(): Model {
     tier: strain.tier,
     level: strain.level,
     strainOverride: session.strainOverride,
-    roundsKept: game ? Math.min(9, game.round - 1 + (game.phase === 'shop' || game.phase === 'victory' ? 1 : 0)) : 0,
+    roundsKept: game ? Math.min(9, measuresKept(game)) : 0,
     freshMark: session.freshMark,
     tempo: session.settings.tempo,
     hurryHint: session.hurryHint && session.animating && !session.hurry,
@@ -4207,6 +4216,7 @@ function present(): Model {
     relics: game?.relics ?? [],
     treasures: game?.treasures,
     relicsSpent: game?.phase === 'playing' ? game.memory.relicsSpent : undefined,
+    treasuresSpent: game?.phase === 'playing' ? game.memory.treasuresSpent : undefined,
     loan: game?.phase === 'playing' && !kept ? loanOf(game) : undefined,
     figure: game?.phase === 'playing' && !kept ? ashFigure(game, game.scoredLines) : undefined,
     afterimage: game?.phase === 'playing' && !kept ? afterimageOf(game) : undefined,

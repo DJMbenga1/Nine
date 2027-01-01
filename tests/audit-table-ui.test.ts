@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
-import { allStones, buyService, chooseLiving, createRun, leaveShop, placeStone, setTarget } from '../src/game/game';
+import { allStones, answerProposition, buyService, chooseLiving, createRun, leaveShop, placeStone, setTarget } from '../src/game/game';
 import type { GameState, RelicId, Stone } from '../src/game/types';
 import { denTray } from '../src/relictray';
 import { bagMarkup, type Model } from '../src/view';
@@ -8,7 +8,11 @@ import { asOrdinary, stone } from './helpers';
 
 /** A plain Attempt on the classic board: no keepsake, no Omens, ordinary stones, a target out of reach. */
 function run(...relics: RelicId[]): GameState {
-  const state = asOrdinary(createRun(101, { keepsakes: false, challenges: false }));
+  return bare(createRun(101, { keepsakes: false, challenges: false }), ...relics);
+}
+
+function bare(game: GameState, ...relics: RelicId[]): GameState {
+  const state = asOrdinary(game);
   return { ...state, instrumentId: null as unknown as GameState['instrumentId'], relics, relicsAcquired: relics, auspices: [], target: 99999, targetExact: '99999', actions: 20 };
 }
 
@@ -21,9 +25,12 @@ function lay(state: GameState, board: Record<number, Stone>, hand: Partial<Stone
 }
 
 /** The Measure kept with The Living Board and two mills standing: blue 5·6·7, the stronger, and red 1·2·3. */
-function twoMills(): GameState {
+function twoMills(seed?: number): GameState {
   const blue = (id: string) => stone({ id, color: 'blue', baseValue: 100 });
-  let state = lay(run('the-living-board'), { 0: stone({ id: 'b0' }), 1: stone({ id: 'b1' }), 4: blue('b4'), 5: blue('b5') }, [{ color: 'red' }, { color: 'blue', baseValue: 100 }]);
+  const clear = run('the-living-board');
+  const drawn = seed ? bare(createRun(seed, { keepsakes: false }), 'the-living-board') : clear;
+  const opening = { ...drawn, challenge: { ...drawn.challenge, measure: clear.challenge.measure } };
+  let state = lay(opening, { 0: stone({ id: 'b0' }), 1: stone({ id: 'b1' }), 4: blue('b4'), 5: blue('b5') }, [{ color: 'red' }, { color: 'blue', baseValue: 100 }]);
   const blueId = state.hand[1].id;
   state = placeStone(state, 0, 2).state;
   state = placeStone(setTarget(state, 200), state.hand.findIndex((entry) => entry.id === blueId), 6).state;
@@ -90,6 +97,55 @@ describe('K209: a culled stone takes its Living Board mill with it', () => {
     const state = twoMills();
     const loose = state.bag.find((entry) => !state.living?.options.some((option) => option.stoneIds.includes(entry.id)))!;
     expect(cull(state, loose.id).living).toBe(state.living);
+  });
+});
+
+describe('a stone sold through The Highest Bid takes its Living Board mill with it', () => {
+  const sold = (state: GameState) => answerProposition({ ...state, degree: 1, proposition: { kind: 'collector' } }, true);
+
+  it('drops the chosen mill and opens the next Measure with the other', () => {
+    const before = twoMills();
+    const state = sold(before);
+    expect(allStones(state)).toHaveLength(allStones(before).length - 1);
+    expect(offered(state)).toEqual([
+      { label: 'The red mill I·II·III', arg: '0', on: true },
+      { label: 'None', arg: 'none', on: false },
+    ]);
+    expect(leaveShop(state).board.slice(0, 7).map((entry) => entry?.color)).toEqual(['red', 'red', 'red', undefined, undefined, undefined, undefined]);
+  });
+
+  it('keeps None, and offers nothing once its only mill is broken', () => {
+    expect(sold(chooseLiving(twoMills(), null)).living?.chosen).toBeNull();
+    expect(offered(sold(oneMill(stone({ id: 'b0', baseValue: 100 }))))).toEqual([]);
+  });
+});
+
+describe('The Living Board reads the Measure ahead', () => {
+  const ahead = (state: GameState, closed: number[]): GameState => ({
+    ...state, challenge: { ...state.challenge, upcoming: { ...state.challenge.upcoming!, undercroft: closed } },
+  });
+
+  it('says which mill cannot stand, and changes no choice already made', () => {
+    const state = ahead(twoMills(), [4]);
+    expect(offered(state)).toEqual([
+      { label: 'The blue mill V·VI·VII · Cannot stand next Measure', arg: '0', on: true },
+      { label: 'The red mill I·II·III', arg: '1', on: false },
+      { label: 'None', arg: 'none', on: false },
+    ]);
+    expect(offered(ahead(state, []))[0].label).toBe('The blue mill V·VI·VII');
+  });
+
+  it('chooses the strongest mill that may stand as the Workshop opens', () => {
+    let passed = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const state = twoMills(seed);
+      const keys = offered(state).slice(0, 2);
+      const stands = keys.map(({ label }) => !label.endsWith('Cannot stand next Measure'));
+      expect(keys.findIndex(({ on }) => on)).toBe(Math.max(0, stands.indexOf(true)));
+      if (!stands[0] && stands[1]) passed++;
+      expect(leaveShop(state).board.some(Boolean)).toBe(stands.includes(true));
+    }
+    expect(passed).toBeGreaterThan(0);
   });
 });
 

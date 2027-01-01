@@ -96,6 +96,9 @@ describe('what an Omen silences is written beside it', () => {
     expect(masteryNote(omenMeasure('great-forgetting', 9), 2)).toMatch(/No formation bonus during The Great Forgetting/);
     expect(instrumentNote(omenMeasure('closed-eye', 6))).toBeNull();
     expect(instrumentNote(omenMeasure('dimmed-instrument', 3))).toMatch(/^Inactive during/);
+    expect(instrumentNote({ ...clearMeasure(4), bargain: 'research' })).toBe('Inactive this Measure. You traded it in A Little Research. Nothing it has learned is lost.');
+    expect(instrumentNote({ ...omenMeasure('dimmed-instrument', 3), bargain: 'research' })).toMatch(/^Inactive during/);
+    expect(instrumentNote({ ...clearMeasure(4), bargain: 'quiet' })).toBeNull();
     expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Unread Marks/);
     expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
   });

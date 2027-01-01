@@ -35,8 +35,8 @@ export function ashMarks(figure: Figure | undefined, image: Readonly<Record<numb
   return out;
 }
 
-export const loanLine = ({ back, owed }: Loan, held: number): string => {
-  const out = held - back.length;
+export const loanLine = ({ back, treasures, owed }: Loan, held: number): string => {
+  const out = held - back.length - (treasures?.length ?? 0);
   if (!out) return 'Every relic is back.';
   return owed ? `Choose ${owed === 1 ? 'one relic' : `${owed} relics`} to bring back.`
     : `${out === 1 ? 'One relic is' : `${out} relics are`} out on loan. The next formation to score for the first time this Measure brings one back.`;

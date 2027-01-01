@@ -80,7 +80,7 @@ import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, s
 import { portraitState } from './automaton';
 import { STROKE_NUMERALS } from './art/headwork';
 import { discMark, starMark } from './art/skywork';
-import { RING_NAMES, inkMarkup, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
+import { RING_NAMES, inkMarkup, inkWhen, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
@@ -267,6 +267,7 @@ export interface Model {
   startingRelic?: RelicId;
   relics: RelicId[];
   relicsSpent?: readonly RelicId[];
+  treasuresSpent?: readonly DepthId[];
   millUpgrade: number;
   engravings: EngravingId[][];
   contrastColors?: (OrdinaryColor | null)[];
@@ -507,6 +508,7 @@ export interface Hooks {
   closeCase(): void;
   /** The Borrowed Shelf: bring one relic back. */
   returnRelic(id: RelicId): void;
+  returnTreasure(id: DepthId): void;
   setFullscreen(on: boolean): void;
   toggleDebug(): void;
   selectHand(index: number): void;
@@ -1087,6 +1089,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     else if (act === 'close-case') hooks.closeCase();
     else if (act === 'return-relic') hooks.returnRelic(actEl.dataset.relic as RelicId);
+    else if (act === 'return-treasure') hooks.returnTreasure(actEl.dataset.treasure as DepthId);
     else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
@@ -3960,7 +3963,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const hammer = hammerReady(next);
       const charged = charges ? `, ${charges} ${charges === 1 ? 'charge' : 'charges'}` : '';
       // The point is in the label alone, so a slide renames the stone without drawing it again.
-      const label = `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}, base ${stone.baseValue}, point ${pos + 1}`;
+      const label = `${stone.ink ? 'Ink, drawn for this action' : stone.chalk ? 'Chalk, wild until it scores' : stone.id === 'depth-shadow' ? `${DEPTHS.mirror.relic}’s copy, stays for the whole Measure` : stone.spectral ? `Ghost, ${stoneTitle(stone)}, ${stone.ghostActions ?? 1} ${stone.ghostActions === 1 ? 'action' : 'actions'} left` : stoneLabel(stone)}, ${colorName(stone.color)}${charged}${wild && !stone.chalk ? ', ' + WILD_LABEL[wild] : ''}, base ${stone.baseValue}, point ${pos + 1}`;
       if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
       const stamp = `${wild}:${next.tithes?.[stone.id] ?? 0}:${stoneLabel(stone)}:${stone.color}:${stone.baseValue}:${stone.rarity ?? ''}:${stone.ghostActions ?? ''}:${charges}:${stone.cracks ?? 0}:${hammer}`;
       if (node.dataset.stamp !== stamp) {
@@ -4266,7 +4269,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       next.engravings.map((marks) => marks.join('.')).join('|'),
       next.challenge.inspect ? `inspect:${layerKey(next.challenge.inspect, next.challenge.inspect === next.challenge.measure ? next.board : [])}:${ruleKey(next.challenge.rules)}:${platesArrived()}` : '',
       next.sheetOpen && next.reckoning ? `reckoning:${next.reckoning.action}` : '',
-      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.owed}` : ''}` : '',
+      next.caseOpen ? `case:${next.relics.join(',')}:${next.relicsSpent?.join(',') ?? ''}:${next.treasuresSpent?.join(',') ?? ''}:${relicsQuiet(next) ?? ''}:${next.loan ? `${next.loan.back.join()}/${next.loan.treasures?.join() ?? ''}/${next.loan.owed}` : ''}` : '',
       next.curating ? `curate:${next.curating.slot}:${next.curating.offer.map((stone) => stone.id).join(',')}` : '',
       next.bagOpen ? `discards:${next.discards.map((entry) => entry.id).join(',')}:${marksKey(next.relicMarks)}` : '',
     ].join('#');
@@ -5678,6 +5681,8 @@ export function positionTip(model: Model, pos: number): string {
   const silence = stone && !protectedHere ? stoneNotes(stone, measure) : '';
   const head = stone?.chalk
     ? '<b>Chalk</b><p>This wild stone vanishes after scoring.</p>'
+    : stone?.id === 'depth-shadow'
+    ? `<b>${DEPTHS.mirror.relic}’s copy</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><p>Stays for the whole Measure.</p>`
     : stone?.spectral
     ? `<b>Phantom’s ghost</b><div class="meta">${colorName(stone.color)} · base ${stone.baseValue}</div><div>${stoneTitle(stone)}</div>${silence}<p>Fades after ${(stone.ghostActions ?? 1) === 1 ? 'your next action' : `another ${stone.ghostActions} actions`}.</p>`
     : stone
@@ -5690,7 +5695,7 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
-  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${inkWhen(mark.in)}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
   const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);
@@ -7018,6 +7023,7 @@ function stoneName(stone: Stone | null | undefined): string {
   // A ghost or a reflection has no nature to name: it is named for what it is, as its tip names it.
   if (stone.chalk) return 'the wild Chalk stone';
   if (stone.ink) return `the ${colorName(stone.color)} ink stone`;
+  if (stone.id === 'depth-shadow') return `${DEPTHS.mirror.relic}’s ${colorName(stone.color)} copy`;
   if (stone.spectral) return stone.reflection ? `the ${colorName(stone.color)} reflection` : `${colorName(stone.color)} Phantom’s ghost`;
   return `${colorName(stone.color)} ${stoneLabel(stone)}`;
 }
@@ -7066,6 +7072,9 @@ export function caseMarkup(model: Model): string {
     .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`);
   const won = model.treasures ?? [];
   if (won.length) tally.push(`<span class="rarity">${won.length} exclusive</span>`);
+  const stateNotes = (lent: boolean, spent: boolean, back: string, name: string) =>
+    (lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" ${back}>Bring ${name} back</button>` : ''}` : '')
+    + (spent ? '<p class="omen-note">Trigger spent for this Measure.</p>' : '');
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
@@ -7076,15 +7085,16 @@ export function caseMarkup(model: Model): string {
         <h3>${stackName(def.name, copies(model.relics, id))} <span class="rarity ${def.rarity}">${def.rarity}</span></h3>
         <p>${quiet ? def.effect : relicRule(id, model)}</p>
         ${progress ? `<p class="case-progress">${progress}</p>` : ''}
-        ${lent ? `<p class="omen-note">Out on loan.</p>${model.loan!.owed ? `<button type="button" class="case-return" data-act="return-relic" data-relic="${id}">Bring ${def.name} back</button>` : ''}` : ''}
-        ${!quiet && model.relicsSpent?.includes(id) ? '<p class="omen-note">Trigger spent for this Measure.</p>' : ''}
+        ${stateNotes(lent, !quiet && !!model.relicsSpent?.includes(id), `data-act="return-relic" data-relic="${id}"`, def.name)}
         ${flavor(RELIC_FLAVOR[id])}
       </div>
     </li>`;
   }).join('');
   const exclusive = won.map(id => {
     const t = DEPTHS[id];
-    return `<li class="case-entry"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
+    const lent = !!model.loan && !model.loan.treasures?.includes(id);
+    const notes = stateNotes(lent, !quiet && !!model.treasuresSpent?.includes(id), `data-act="return-treasure" data-treasure="${id}"`, t.relic);
+    return `<li class="case-entry${quiet || lent ? ' quiet' : ''}"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p>${notes}<p class="flavor">${t.name}</p></div></li>`;
   }).join('');
   const count = model.relics.length + won.length;
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.
@@ -7093,7 +7103,7 @@ export function caseMarkup(model: Model): string {
     <h2 class="hand-title" id="case-title">Relics</h2>
     ${tally.length ? `<p class="case-tally">${tally.join(' · ')}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
-    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
+    ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size + won.length)}</p>` : ''}
     ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}${exclusive}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;

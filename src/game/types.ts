@@ -784,10 +784,13 @@ export interface RoundMemory {
   copyFrom?: number;
   /** Relics returned under The Borrowed Shelf, in the order chosen. */
   returned?: RelicId[];
+  /** The same for the relics of the Deeper Measures. */
+  returnedTreasures?: import('./depths').DepthId[];
   /** Points The Afterimage has written on a line and not yet paid, in full. */
   afterimage?: Record<number, string>;
   /** Relics that have already answered an action under The Closed Eye. */
   relicsSpent?: RelicId[];
+  treasuresSpent?: import('./depths').DepthId[];
   rotated?: boolean;
   backstage?: boolean;
   /** Exact first mill and the action count when it scored. */

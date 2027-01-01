@@ -61,7 +61,8 @@ export type DepthState = {
   signed?: boolean;
   exchanged?: boolean;
   rider?: string;
-  pale?: string;
+  /** Stones slid to a pale point and still there. A game saved earlier has only the last of them. */
+  pale?: string | string[];
   imprint?: boolean;
   rightPage?: boolean;
   message?: string;
@@ -230,7 +231,7 @@ export function cathedral(g: BoardGeometry, formed: number[]) {
   return steps;
 }
 
-export function rotate(board: GameState['board'], start: number, size: number, delta: number) {
+export function rotate<T>(board: T[], start: number, size: number, delta: number) {
   const ring = board.slice(start,start+size);
   for (let i=0;i<size;i++) board[start+(i+size+delta)%size] = ring[i];
 }

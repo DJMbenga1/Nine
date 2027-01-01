@@ -87,7 +87,7 @@ export function discovery(before: GameState, result: ActionResult): string | und
     case 'furnace': found = d.turn === 3 && motion?.to === 11 && d.consumed - prev.consumed >= 2; break;
     case 'cathedral': found = slide && motion.from === 28 && motion.to === 19; break;
     case 'serpent': found = d.turn === 3 && prev.turn === 2 && !!d.rider; break;
-    case 'chess': found = d.turn === 5 && prev.turn === 4 && after.board.some((s,i) => i%2 && s && s.id === d.pale); break;
+    case 'chess': found = d.turn === 5 && prev.turn === 4 && after.board.some((s,i) => i%2 && s && d.pale?.includes(s.id)); break;
   }
   return found ? halfKey(d.id) : undefined;
 }

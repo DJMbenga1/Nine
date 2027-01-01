@@ -157,6 +157,14 @@ describe("K122: a stone's tip and the Trickster", () => {
     }
   });
 
+  it("names the lasting copy of The Other Hand for what it is, not a Phantom's ghost", () => {
+    const model = tableModel({});
+    model.board[4] = { ...plain('depth-shadow', 'blue'), spectral: true, ghostActions: 9999 };
+    const tip = positionTip(model, 4);
+    expect(tip).toContain('<b>The Other Hand’s copy</b><div class="meta">blue · base 10</div><p>Stays for the whole Measure.</p>');
+    expect(tip).not.toMatch(/Phantom|9999/);
+  });
+
   it('shows when an Omen silences ghost inscriptions unless Sanctuary protects them', () => {
     const model = tableModel({});
     model.board[1] = { ...plain('ghost'), spectral: true, ghostActions: 1, type: 'golden' };
@@ -367,6 +375,28 @@ describe('K127: the case over the record of a Hollow Measure', () => {
   });
 });
 
+describe('the case and the relics of the Deeper Measures', () => {
+  const entries = (extra: Partial<Model>) => {
+    const page = parse(caseMarkup({ phase: 'playing', relics: ['apprentice'], treasures: ['chess', 'garden'], challenge: { measure: null }, ...extra } as unknown as Model));
+    const keys = [...elements(page)].filter((el) => el.attrs['data-act'] === 'return-treasure').map((el) => el.attrs['data-treasure']);
+    const notes = [...elements(page)].filter((el) => el.classes.includes('case-entry'))
+      .map((el) => [...elements(el)].filter((child) => child.classes.includes('omen-note')).map(text).join());
+    return { page: text(page), keys, notes };
+  };
+
+  it('offers each of them for return under The Borrowed Shelf', () => {
+    expect(entries({ loan: { back: [], owed: 1 } })).toMatchObject({ keys: ['chess', 'garden'], notes: ['Out on loan.', 'Out on loan.', 'Out on loan.'] });
+    const one = entries({ loan: { back: [], treasures: ['chess'], owed: 0 } });
+    expect(one).toMatchObject({ keys: [], notes: ['', 'Out on loan.', 'Out on loan.'] });
+    expect(one.page).toContain('2 relics are out on loan.');
+    expect(entries({ loan: { back: ['apprentice'], treasures: ['chess', 'garden'], owed: 0 } }).page).toContain('Every relic is back.');
+  });
+
+  it('says which has answered under The Closed Eye', () => {
+    expect(entries({ treasuresSpent: ['garden'] }).notes).toEqual(['', 'Trigger spent for this Measure.', '']);
+  });
+});
+
 /* ───────────── K128 and K129: the reckoning sheet names what scored ───────────── */
 
 /** A plain Attempt on the classic board: plain 10s in the colors given, the bag all green. */
@@ -400,6 +430,17 @@ describe('K128: a Looking Glass reflection on the reckoning sheet', () => {
     expect(who).not.toContain('a stone');
     expect(who.filter((name) => name === 'the red reflection in the Looking Glass')).toHaveLength(1);
     expect(who.filter((name) => name === 'red Stone')).toHaveLength(2);
+  });
+
+  it('names the copy of The Other Hand, which is no ghost of Phantom', () => {
+    const state: GameState = { ...lay({ board: { 2: 'red', 3: 'red' }, hand: ['red'] }), treasures: ['mirror'] };
+    const result = placeStone(state, 0, 0);
+    const sheet = text(parse(reckoningMarkup({
+      beats: reckon(result), board: result.snapshot!.board, before: '0', after: String(result.score!.points), total: result.score!.exact,
+      round: result.state.round, action: 1, motion: result.motion!, mastery: { ...result.state.mastery },
+    })));
+    expect(sheet).toContain('The Other Hand’s red copy');
+    expect(sheet).not.toContain('Phantom');
   });
 
   it('is named as the reflection when The Returning Note plays it once more', () => {

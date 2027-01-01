@@ -84,6 +84,10 @@ export function memoMarkup(marks: readonly (InkMark & { index: number; in: numbe
   }).join('');
 }
 
+/** When the ink is drawn, in words. */
+export const inkWhen = (left: number): string => (left === 1 ? 'your next placement or slide'
+  : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][left - 2]} placement or slide from now`);
+
 /** The Scribe's ink still to come: a pale stone at its point, with the number of placements and slides until it is drawn. */
 export function inkMarkup(marks: readonly (InkMark & { in: number })[], points: readonly { x: number; y: number }[]): string {
   return marks.map(({ pos, color, in: left }) => {
