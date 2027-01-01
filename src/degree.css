@@ -167,11 +167,14 @@
 
   .cabinet .degree-key { font-size: 15px; }
 }
+/* Eight columns of long marks keep to the page. */
+@media (max-width: 480px) {
+  .degree-table { font-size: clamp(8.5px, 2.5vw, .9em); }
+}
 @media (max-width: 359.98px) {
-  .degree-table { font-size: .74em; }
   .degree-table th, .degree-table td { padding: .5em 0; }
 }
-@media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+@media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
   :root.edition-engraved .cabinet .degree-key {
     margin: 0;
     width: calc(74 * var(--pu));

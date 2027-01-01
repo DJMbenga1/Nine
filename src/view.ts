@@ -3607,6 +3607,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (room != null && world && getComputedStyle(world).overflowY === 'clip') {
       host.style.setProperty('--tray-room', `${room}px`);
       host.classList.add('cramped');
+    } else if (room == null && getComputedStyle(host).overflowY === 'auto' && host.scrollHeight > host.clientHeight + 1) {
+      // Beside the board it has a place of its own (src/compact.css), where it may scroll.
+      host.style.setProperty('--tray-room', `${host.clientHeight}px`);
+      host.classList.add('cramped');
     }
   }
 

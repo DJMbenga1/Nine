@@ -410,6 +410,10 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   font-variant-numeric: lining-nums;
 }
 .money.bump { animation: bump 300ms ease; }
+/* A long purse is set smaller, to keep to its compartment. */
+@media (min-width: 1061px) {
+  #money { font-size: min(30px, calc(132px / var(--digits, 4))); }
+}
 
 .relic-rack { width: 100%; }
 /* The rack's name is also the key to the case, where every relic is laid out in full. */
@@ -1564,6 +1568,11 @@ svg.tally { height: 20px; }
 .level-mark:focus-visible { outline: 2px dashed var(--lapis); outline-offset: 3px; }
 .entry-text h3 { justify-content: space-between; align-items: flex-start; }
 .entry-name { flex: 1; min-width: 0; padding-top: 6px; }
+/* On a phone its level takes the next line when the name needs this one. */
+@media (max-width: 460px) {
+  .gatefold .entry-text h3 { flex-wrap: wrap; gap: 0 8px; }
+  .gatefold .entry-name { flex: 1 1 auto; min-width: min-content; }
+}
 .entry .level-ring { min-width: 50px; height: 40px; font-size: 27px; border-width: 2px; }
 .entry-text p.worth { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
 .worth .bonus { font-family: var(--figure); font-size: 27px; line-height: 1; color: var(--oxblood); }
@@ -2816,7 +2825,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   text-align: center;
 }
 /* The record stands whole on one screen: the desk's margin closes up on short windows. */
-.screen.end-screen { padding-block: clamp(10px, 3vh, 40px); }
+.screen.end-screen { padding-block: clamp(10px, 3vh, 40px); grid-template-columns: minmax(0, 1fr); }
 .cert-eyebrow { margin: 0; font-family: var(--label); letter-spacing: 0.24em; font-size: 15px; color: var(--oxblood); }
 .cert-eyebrow.small { margin-top: 10px; font-size: 13px; }
 .cert-title { margin: 4px 0 6px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vh, 40px); line-height: 1.05; letter-spacing: 0.04em; }
@@ -2889,6 +2898,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .record-ledger div + div { border-left: 0; }
   .record-notes { flex-direction: column; gap: 10px; }
   .certificate .menu.record-keys { grid-auto-flow: row; }
+  .certificate .record-keys .key { white-space: normal; max-width: 100%; }
   .record-seed { position: static; margin-top: 10px; }
 }
 
@@ -3181,6 +3191,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .table[data-omen="final"] { --omen-seal-lines: inline; }
   @media (max-width: 879.98px), (aspect-ratio < 5/4) {
     :root.edition-engraved .track > .table[data-omen] { padding-inline: min(7vw, 52px); }
+    /* Where the torches would take the room of the second column, it has it. */
+    @media (min-width: 660px) and (max-width: 780px) {
+      :root.edition-engraved .track > .table[data-omen] { padding-inline: 6px; }
+    }
     :root.edition-engraved .table[data-omen] .instrument {
       --face: min(calc(86vw - 50px), 620px);
       padding-inline: 3px;
@@ -3191,7 +3205,7 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
     }
     .table[data-omen] .omen-margin {
       top: 26%;
-      height: min(68vw, 500px);
+      height: min(68vw, 500px, 74%);
       width: min(7vw, 52px);
     }
     .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
@@ -3670,6 +3684,15 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .measure-record.folded { place-items: end center; padding: 0; }
 /* It hangs below the frame only as far as the case does, so a tall board keeps it in the window. */
 .kept-slip { display: flex; align-items: center; gap: 12px; transform: translateY(min(50%, 17px)); }
+/* On a small board of the Painted case the folded record is one line, which covers none of the points. */
+@media (min-width: 1061px) and (min-height: 651px) and (max-height: 767.98px) {
+  :root:not(.edition-engraved) .measure-record.folded .kept-slip { gap: 6px; max-width: 100%; transform: translateY(17px); }
+  :root:not(.edition-engraved) .measure-record.folded .kept-slip-open { display: none; }
+  :root:not(.edition-engraved) .measure-record.folded .kept-unfold { padding: 3px 9px; gap: 0 8px; white-space: nowrap; }
+  :root:not(.edition-engraved) .measure-record.folded .kept-slip-name { font-size: 13px; letter-spacing: .02em; }
+  :root:not(.edition-engraved) .measure-record.folded .kept-slip-figures { font-size: 15px; }
+  :root:not(.edition-engraved) .measure-record.folded .kept-slip .key { padding: 4px 9px; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+}
 .kept-unfold {
   display: grid;
   grid-template-columns: auto auto;
@@ -3741,6 +3764,10 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   left: 0;
   top: 0;
   rotate: -0.8deg;
+}
+/* In a low window a long tip is broader, to end inside it. */
+@media (max-height: 560.98px) {
+  .tip { max-width: min(440px, 94vw); font-size: .92em; }
 }
 .tip[hidden] { display: none; }
 .tip b { display: block; font-family: var(--label); font-size: 17px; letter-spacing: 0.03em; }
@@ -4993,7 +5020,7 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 .bridge.held .bw { animation: wire-hold 520ms ease-out forwards; }
 .bridge.held .bridge-plate { filter: saturate(0.75); }
 /* Only a wide case has room for the note beside the plate. Elsewhere it is written across it. */
-@media (max-width: 1239.98px), (max-height: 650.98px), (aspect-ratio < 5/4) {
+@media (max-width: 1239.98px), (max-height: 879.98px), (aspect-ratio < 5/4) {
   .bridge:is(.held, .slack) .bridge-plate { min-width: 236px; justify-content: center; }
   .bridge:is(.held, .slack) :is(.bridge-label, .bridge-count, .bridge-unit) { visibility: hidden; }
   .bridge:is(.held, .slack) .bridge-held { left: 0; right: 0; text-align: center; font-size: 19px; transform: translateY(-50%) rotate(-1.5deg); }
@@ -5267,6 +5294,20 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   .look-new .drawer { gap: 8px; }
   .look-new .hand { grid-auto-rows: 72px; }
   .look-new .card .stone-art { width: 50px; height: 50px; }
+}
+/* End Measure is a fifth key, on a row of its own. Where that would stand under the window's foot, the case closes up as it does in a lower window. */
+@media (min-width: 1061px) and (max-height: 764.98px) {
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) { padding-top: 4px; padding-bottom: 4px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .works { row-gap: 6px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .well { padding: 5px 8px; gap: 5px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .pegs { grid-template-columns: repeat(7, 22px); column-gap: 6px; margin-top: 4px; padding: 5px 6px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .drawer { gap: 8px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .drawer > .label { display: none; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .hand { grid-auto-rows: 72px; }
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) .card .stone-art { width: 50px; height: 50px; }
+}
+@media (min-width: 1061px) and (min-height: 880.02px) and (max-height: 919.98px) {
+  :root:not(.edition-engraved).look-new .table:has(#end-round:not([hidden])) { padding-top: calc(100vh - 878px); padding-bottom: 4px; }
 }
 
 /*
@@ -6296,6 +6337,11 @@ button.investment-stone:disabled { opacity: .55; }
   .instrument .works .fitting-mount { grid-row: 5; }
   .instrument .works .stage .relic-tray { grid-area: 6 / 1 / 7 / -1; }
   .instrument .works .flank.right :is(.relic-rack, .flank-keys) { grid-column: 1/-1; }
+}
+
+/* On the narrowest phones the score and the target share one line, so a long score is set smaller beside it. */
+@media (max-width: 343.98px) {
+  #app .instrument .pediment .odometer #score { font-size: min(22px, calc(80px / var(--digits, 4))); padding-inline: 3px; }
 }
 
 /* Long mills keep one subtotal per stone. Open a stone to trace its individual plays. */

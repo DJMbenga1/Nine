@@ -634,6 +634,12 @@
      from the space between them and stack when the hand won't fit. */
   :root.edition-engraved .track > .table { container: board-table / inline-size; }
 }
+/* On an upright monitor the folded record hangs under the frame, clear of the board's points. */
+@media (min-width: 1061px) and (aspect-ratio < 5/4) {
+  :root.edition-engraved .measure-record.folded { inset: 100% 0 auto; place-items: start center; }
+  :root.edition-engraved .measure-record.folded .kept-slip { margin-top: 12px; transform: none; }
+  :root.edition-engraved .instrument:has(.measure-record.folded:not([hidden])) .table-foot { visibility: hidden; }
+}
 @container board-table (min-width: 648px) {
   :root.edition-engraved .track > .table .instrument {
     --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 620px));

@@ -22,7 +22,7 @@
 }
 .study-hands {
   position: fixed; z-index: 6; left: 50%; bottom: 0; translate: -50% 0;
-  width: min(900px, 96%); box-sizing: border-box; padding: 10px 14px;
+  width: min(900px, 96%); max-height: 100dvh; overflow-y: auto; box-sizing: border-box; padding: 10px 14px;
   display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center;
   color: var(--bell-ink); background: var(--bell-leaf); border: 3px double currentColor;
   font: 400 17px/1.2 'EB Garamond', Georgia, serif;

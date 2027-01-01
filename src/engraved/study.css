@@ -186,7 +186,7 @@
       outline-offset: -4px;
     }
     :root.edition-engraved #app .study-menu .plate .plate-name {
-      font: 400 clamp(14px, 1.82cqw, 20px)/1 'IM Fell English SC', serif;
+      font: 400 clamp(13px, 1.82cqw, 20px)/1 'IM Fell English SC', serif;
       letter-spacing: .025em;
       white-space: normal;
     }
@@ -194,6 +194,7 @@
     :root.edition-engraved #app .study-menu .plate[data-act="continue-attempt"] .plate-name {
       font-size: clamp(12.5px, 1.6cqw, 17px);
       letter-spacing: 0;
+      padding-inline: 8px;
     }
   }
 

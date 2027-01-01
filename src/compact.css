@@ -21,7 +21,7 @@
       line-height: 1.12;
       padding: 4px;
     }
-    #app #world .track > .table { container: beside / inline-size; padding: 6px; min-height: 100dvh; }
+    #app #world .track > .table { container: beside board-table / inline-size; padding: 6px; min-height: 100dvh; }
   }
   @media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px), (min-width: 1061px) and (max-height: 650.98px) {
     :root:not(.edition-engraved) body { --board-side: min(100dvh - 18px, 100vw - 360px); }
@@ -81,7 +81,7 @@
     /* The painted disc's label is wider than the disc here, under the Omens' signs. The disc carries its own name. */
     :root:not(.edition-engraved) #world .instrument .measure-disc .label { display: none; }
     #world .instrument .flank .challenge-plate { margin: 0; padding: 4px; width: 100%; min-width: 0; }
-    #world .instrument .flank .purse { grid-area: 1/3; display: flex; flex-direction: row; gap: 4px; padding: 2px; }
+    #world .instrument .flank .purse { grid-area: 1/3; display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 2px; }
     #world .instrument .purse .label { font-size: 11px; }
     #world .instrument #money { font-size: min(18px, calc(78px / var(--digits, 4))); }
     #world .instrument .flank .bag-key {
@@ -115,13 +115,15 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 0;
+      padding: 0 5px 0 0;
       line-height: 1.1;
     }
     #world .instrument .flank .fitting-card b { font-size: 12px; }
     #world .instrument .flank .fitting-status { font-size: 15px; }
     /* The board can take the window's whole height, so an Omen's sign keeps to one line on its frame. */
     #world .table[data-omen] .board-omen:not([hidden]) { display: block; translate: -50% -3px; padding: 2px 9px; }
+    /* The Engraved frame is thicker above the board. */
+    :root.edition-engraved #world .table[data-omen] .board-omen:not([hidden]) { translate: -50% -15px; }
     #world .table[data-omen] .board-omen span { display: none; }
     /* The darkness gathers at the window's edges, where the controls are here. */
     #world .table[data-omen] .omen-night::before { opacity: calc(.65 * var(--dusk)); }
@@ -166,7 +168,14 @@
       justify-content: space-evenly;
       gap: 1px;
       min-height: 56px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--brass) transparent;
     }
+    /* The ring of the stone the keyboard is on is drawn within the stone's box, for the tray cuts what is outside it. */
+    #world .instrument #hand .card:focus-visible { outline-offset: -3px; box-shadow: none; }
+    :root:not(.edition-engraved) #world .instrument #hand .card:focus-visible { outline-color: var(--gilt); }
+    /* The Engraved tray's own rule runs under the names. */
+    :root.edition-engraved #world .instrument .flank .drawer .trough { padding-bottom: 7px; }
     #world .instrument #hand .card { min-width: 0; max-width: 65px; padding: 2px; flex: 1; }
     #world .instrument #hand .card .stone-art { width: min(100%, 46px); height: 42px; }
     #world .instrument #hand .card .name {
@@ -251,8 +260,8 @@
       #world .instrument .flank.left { grid-template-columns: 68px 1fr 88px; }
       #world .instrument .flank .pegboard { display: flex; align-items: center; justify-content: space-between; gap: 6px; grid-column: 1 / 3; }
       #world .instrument .pegboard .label { font-size: 12px; }
-      #world .instrument .pegs { display: grid; grid-template-columns: repeat(8, 20px); gap: 3px; margin: 0; padding: 5px; }
-      #world .instrument .peg { width: 20px; height: 20px; }
+      #world .instrument .pegs { display: grid; grid-template-columns: repeat(8, minmax(0, 20px)); gap: 3px; margin: 0; padding: 5px; min-width: 0; }
+      #world .instrument .peg { width: 100%; height: auto; aspect-ratio: 1; }
       #world .instrument .flank #fitting { grid-area: 3 / 1 / 4 / 4; }
       #world .instrument .flank .fitting { width: 44px; height: 40px; flex: none; }
       #world .instrument .flank .fitting-card { margin-right: 8px; }
@@ -263,6 +272,31 @@
       #world .instrument .relic-rack #relics { flex-wrap: wrap; justify-content: center; max-width: 100%; max-height: 30dvh; overflow: auto; }
       #world .instrument .relic-rack #relics .medal:not(.empty) { width: 40px; height: 40px; }
     }
+    /* Beside a board smaller than the window is tall, the open record runs on below the board. */
+    @media (min-height: 561px) {
+      :root:not(.edition-engraved) #world .measure-record:not(.folded) { bottom: auto; min-height: max(100%, min(540px, 100dvh - 30px)); }
+      :root:not(.edition-engraved) #world .measure-record .kept-sheet { width: min(470px, calc(var(--board-side) - 28px)); max-height: max(calc(var(--face) - 16px), min(530px, 100dvh - 40px)); }
+    }
+    /* A wide case keeps the relics' keys on screen: in the controls' own column, under the other keys. */
+    @media (min-width: 1061px) {
+      #app #world .table .instrument { padding-right: 16px; }
+      @media (min-height: 500px) {
+        #world .instrument .stage .relic-tray {
+          inset: auto auto 8px calc(100% + 12px);
+          transform: none;
+          width: calc(min(560px, 100cqi - var(--board-side)) - 30px);
+          max-width: none;
+          max-height: calc(100dvh - 430px);
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: var(--brass) transparent;
+        }
+      }
+    }
+  }
+  /* Lower than that, the board gives the tray its room. */
+  @media (min-width: 1061px) and (max-height: 499.98px) {
+    :root:not(.edition-engraved) body:has(.relic-tray:not([hidden])) { --board-side: min(100dvh - 104px, 100vw - 360px); }
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
   @container beside (max-width: 748px) {

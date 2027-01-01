@@ -27,7 +27,7 @@
   :root.edition-engraved .opening-puzzle,
   :root.edition-engraved .opening-puzzle b { color: var(--print); }
 
-  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+  @media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved .baize {
       position: relative;
       width: calc(320 * var(--pu));

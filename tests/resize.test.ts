@@ -33,13 +33,25 @@ describe('every window size has a layout', () => {
     expect(asked.filter(({ query }) => query !== plate).map(({ file }) => file)).toEqual(['lesson.css']);
     expect(source('view.ts')).toContain(`const SHEET = '${plate}';`);
   });
+
+  // The pages can scroll, so a low window has them in a column, in type of its own size, where the table
+  // would shrink them to the plate's. All of a page's sheets have to agree on that too.
+  it('asks for the engraved pages in one way, where their type can be read', () => {
+    const page = '(min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4)';
+    for (const sheet of ['settings', 'preparation', 'reveal', 'pages', 'record']) {
+      const asked = [...source(`engraved/${sheet}-sheet.css`).matchAll(/@media ?([^{]*aspect-ratio[^{]*)\{/g)].map((found) => found[1]!.trim().replace('not all and ', ''));
+      expect(asked.length, sheet).toBeGreaterThan(0);
+      expect(asked.filter((query) => query !== page), sheet).toEqual([]);
+    }
+    for (const sheet of ['degree.css', 'practitioner.css', 'keeper.css', 'engraved/base.css']) expect(source(sheet), sheet).toContain(page);
+  });
 });
 
 describe('the table with its board beside everything else', () => {
   const compact = source('compact.css');
 
   it('is one container, laid by the window, so its rules need no window of their own', () => {
-    expect(compact.match(/container: beside \/ inline-size/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(compact.match(/container: beside( board-table)? \/ inline-size/g)!.length).toBeGreaterThanOrEqual(2);
     expect(compact).toContain('@container beside (min-width: 0px)');
     expect(source('stone-ui.css')).toContain('@container beside (min-width: 0px)');
   });
