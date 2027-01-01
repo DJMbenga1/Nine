@@ -1261,13 +1261,16 @@ export function placeVirtue(state: GameState, pick: VirtuePick, pos: number): Ac
 }
 
 function hasVirtuePlacement(state: GameState): boolean {
+  // The Still Point scores nothing. With no actions left it helps only if the stone it returns can be placed for free.
+  const swap = state.actions > 0 || !!state.memory.compassStone || !!state.memory.squareFree?.length ||
+    (picoUses(state) > 0 && state.board.some(s => s && (s.chimera || intrinsicOf(s) === 'chimera')));
   if (state.relics.includes('picos-chameleon')) {
     for (const s of virtueStones(state, 'picos-chameleon')) for (const color of COLORS) {
       if (virtueTargets(state, { relic: 'picos-chameleon', stoneId: s.id, color, nature: 'gold' }).length) return true;
     }
   }
   for (const relic of ['last-tessera', 'trestle', 'camera-obscura', 'still-point'] as const) {
-    if (!state.relics.includes(relic) || (relic === 'last-tessera' && state.actions <= 0 && !state.memory.squareFree?.length)) continue;
+    if (!state.relics.includes(relic) || (relic === 'still-point' && !swap) || (relic === 'last-tessera' && state.actions <= 0 && !state.memory.squareFree?.length)) continue;
     if (virtueStones(state, relic).some(s => virtueTargets(state, { relic, stoneId: s.id }).length)) return true;
   }
   return false;
