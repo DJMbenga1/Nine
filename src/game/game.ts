@@ -4108,7 +4108,7 @@ function commit(
 
 function checkAxle(state: GameState): GameState {
   const axle = state.memory.axle;
-  return axle && state.board[axle.pos]?.id !== axle.id
+  return axle && withReflections(state, state.board)[axle.pos]?.id !== axle.id
     ? { ...state, memory: { ...state.memory, axle: undefined } } : state;
 }
 

@@ -73,6 +73,19 @@ describe('the millwright', () => {
     expect(new Set(marks.map(marksKey)).size).toBe(3);
   });
 
+  it('keeps a Looking Glass reflection as the axle until it fades', () => {
+    const g = board([2,7,11], 'millwrights-axle');
+    g.engravings = g.engravings.map((marks, i) => i === 3 ? ['looking-glass'] : marks);
+    const linked = check(placeStone(check(placeStone(g, 0, 4)), 0, 19));
+    expect(linked.memory).toMatchObject({ junctions: [3], axle: { pos: 3, id: 'glass-3' } });
+    expect(thirtyMarks(linked)['millwrights-axle']?.figure).toBe('+30');
+    const again = placeStone(check(placeStone(linked, 0, 5)), 0, 6);
+    expect(again.score!.mills[0].flats).toContainEqual(expect.objectContaining({ relic: 'millwrights-axle', amount: 30 }));
+    const gone = check(moveStone(check(again), 7, 0));
+    expect(gone.memory.axle).toBeUndefined();
+    expect(thirtyMarks(gone)['millwrights-axle']?.note).toBe('The axle has left its point for this Measure.');
+  });
+
   it('chooses the whole group, skips isolated lines and never grants practice on replays', () => {
     const g = board([0,1,2,3,12,13,14], 'ariadnes-spool');
     const step = placeStone(g,0,4);

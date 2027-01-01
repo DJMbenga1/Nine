@@ -41,6 +41,7 @@ import {
   retortTargets,
   suppressionOfState,
   targetReached,
+  withReflections,
 } from './game/game';
 import { formatPoints } from './game/points';
 import { roman } from './art/notebook';
@@ -136,7 +137,7 @@ export function thirtyMarks(state: GameState | null): Partial<Record<RelicId, Re
     marks['brass-hinge'] = { figure: String(left), note: left ? `${left} of 2 actions left this Measure, for Linked Mills through a new shared point.` : 'Both actions gained this Measure.' };
   }
   if (has('millwrights-axle') && memory.junctions?.length) {
-    const axle = memory.axle, stone = axle && state.board[axle.pos];
+    const axle = memory.axle, stone = axle && withReflections(state, state.board)[axle.pos];
     marks['millwrights-axle'] = axle && stone?.id === axle.id
       ? { figure: '+' + 3 * stone.baseValue, note: 'Axle at point ' + roman(axle.pos + 1) + '. Connected mills and replays gain this bonus.' }
       : { figure: '–', note: 'The axle has left its point for this Measure.' };
