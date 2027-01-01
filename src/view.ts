@@ -159,7 +159,7 @@ import { formatPoints, fullPoints, needleRatio, toBig } from './game/points';
 import type { AfflictionKind, Auspice, BoardId, Color, DiscardRecord, EngravingId, FormationId, FormationLevels, FormationProgress, StudyKind, InstrumentId, InstrumentState, IntrinsicId, MeasureRecord, MillColor, OmenId, OrdinaryColor, Phase, Rarity, RelicId, ServiceId, Severity, Shop, ShopServiceOffer, Stone, StoneType } from './game/types';
 import { TIER_NAMES, type Tier } from './strain';
 import { crossingOf, type Level } from './intensity';
-import { gradeOf, MILESTONES, type Grade } from './crescendo';
+import { gradeOf, heldLine, MILESTONES, type Grade } from './crescendo';
 import type { DenTray, RelicTray, TrayKey, TraySource } from './relictray';
 
 /**
@@ -3422,6 +3422,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     setHidden(bridge, !live);
     if (!live) return;
     bridge.classList.toggle('held', next.chainHeld);
+    // A continued Attempt comes here with its chain already held, and no action to say so.
+    if (next.chainHeld) bridge.querySelector('#held')!.textContent = ENGRAVED ? 'Score next to continue' : heldLine(next.chain);
     bridge.dataset.grade = String(gradeOf(next.chain));
     const count = bridge.querySelector('#chain') as HTMLElement;
     if (count.textContent !== String(next.chain)) count.textContent = String(next.chain);
