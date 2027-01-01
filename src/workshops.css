@@ -33,7 +33,7 @@
  * On a narrow window every room is the same column as the laboratory's: him at the head, then the stand,
  * then the counter. Each room dresses that column in its own materials.
  */
-@media (max-width: 1060px) {
+@media (max-width: 1060.98px) {
   /* Every room's stand-wares sit over their own art; the ones earned apart keep the laboratory's small card. */
   .den[data-theme]:not([data-theme="lab"]) .wares > .ware:hover:not(.picked) { box-shadow: none; }
 
@@ -99,7 +99,7 @@
   .den[data-theme="orrery"] .wares > .ware .ware-pick:focus-visible { outline-offset: 2px; }
   .den[data-theme="orrery"] .wares > .ware.picked:has(.ware-pick:focus-visible) { outline: 3px double var(--gilt); outline-offset: 4px; }
   /* Two to a row, the planets hang level and the orbit is not drawn. */
-  @media (max-width: 720px) {
+  @media (max-width: 720.98px) {
     .den[data-theme="orrery"] .wares > .ware { --rise: 0px; }
     .den[data-theme="orrery"] .wares::before { display: none; }
   }
@@ -112,7 +112,7 @@
   }
   .den[data-theme="orrery"] .notice-more { border-radius: 999px; }
   /* In several rows it is no longer a band, and its words would run out of a round end. */
-  @media (max-width: 720px) {
+  @media (max-width: 720.98px) {
     .den[data-theme="orrery"] .notice-line { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade); }
   }
   /* The ware picked out, on a star chart. */
@@ -262,7 +262,7 @@
   .den[data-theme="automaton"] .ware-detail::before { left: 14px; }
   .den[data-theme="automaton"] .ware-detail::after { right: 14px; }
   /* A small sign or card has no margin for an inner frame: its words would lie across it. */
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     .den[data-theme="automaton"] .notice-line { box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 3px var(--bone), 4px 5px 0 var(--shade); }
     .den[data-theme="automaton"] .ware-detail { box-shadow: inset 0 0 0 1px var(--lacquer), inset 0 0 0 4px var(--lapis), 0 0 0 1px var(--lacquer), 5px 6px 0 var(--shade); }
     .den[data-theme="automaton"] .ware-detail::before, .den[data-theme="automaton"] .ware-detail::after { content: none; }
@@ -299,7 +299,7 @@
   .stand-dress .board-foot { bottom: 4px; left: 60px; right: 60px; height: 30px; width: auto; display: none; }
   .stand-dress .board-foot text { font-size: 38px; fill: var(--vellum); }
   .stand-dress .board-foot .bye { fill: var(--gilt); letter-spacing: 4px; }
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     .den[data-theme="seance"] .stand { padding: 62px 14px 18px; border-radius: 18px; }
     .stand-dress .board-arc { left: 104px; right: 104px; }
     .stand-dress .board-yes, .stand-dress .board-no { height: 36px; }
@@ -357,7 +357,7 @@
   }
   .den[data-theme="seance"] .notice-more { border-radius: 999px; }
   /* On a phone it is as tall as the Orrery's, and it lies over the board's letters. */
-  @media (max-width: 720px) {
+  @media (max-width: 720.98px) {
     .den[data-theme="seance"] .notice-line { border-radius: 14px; background-color: var(--lacquer); }
   }
   .den[data-theme="seance"] .ware-detail { border-radius: 16px; }
@@ -438,7 +438,7 @@
     .den.staged .till-keys { display: contents; }
     .den.staged .till .key.lever { flex: 1 1 100%; }
   }
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     .den[data-theme="grimoire"] .wares { padding: 14px 16px 6px; background-color: var(--vellum); background-image: var(--tex-label); box-shadow: inset 0 0 0 1px rgba(59, 42, 29, 0.6), 0 0 0 8px var(--oxblood), 0 0 0 10px var(--lacquer), 6px 8px 0 10px var(--shade); }
   }
 }

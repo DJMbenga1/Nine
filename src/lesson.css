@@ -54,7 +54,7 @@
     outline: 4px double var(--rubric, var(--oxblood));
     outline-offset: -3px;
   }
-  @media (max-width: 879px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+  @media (max-width: 879.98px), (max-width: 1060.98px) and (aspect-ratio < 5/4) {
     #lesson-note {
       position: relative;
       left: auto;

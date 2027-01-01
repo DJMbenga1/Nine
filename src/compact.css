@@ -1,7 +1,7 @@
 /* Short landscape windows keep the board beside the controls. The Workshop uses
  * the same compact lots in portrait, with the price and purchase key together. */
 @supports (--engraved: 1) {
-  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {
     body { --board-side: min(100dvh - 18px, 100vw - 360px); }
     body #lesson-note {
       position: absolute;
@@ -184,13 +184,13 @@
     #world .instrument .gauge.tally { min-width: 0; }
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
-  @media (min-width: 660px) and (max-width: 760px) and (max-height: 560px) {
+  @media (min-width: 660px) and (max-width: 760px) and (max-height: 560.98px) {
     #world .instrument .tally-dial { display: none; }
     #world .instrument .flank-keys { gap: 6px 4px; }
     #world .instrument .flank-keys .key { padding-inline: 6px; }
   }
 
-  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+  @media (max-width: 879.98px), (max-width: 1060.98px) and (max-height: 560.98px), (max-width: 1060.98px) and (aspect-ratio < 5/4) {
     #world .den { --trader-h: 100px; --room: 122px; --floor: 0px; gap: 6px; padding: 0; min-height: 100dvh; }
     #world .den .den-bar { gap: 7px; margin: 6px; align-items: center; flex-wrap: wrap; }
     #world .den .den-tools { gap: 6px; }
@@ -244,7 +244,7 @@
     #world .den .ware-buy b { font-size: 18px; }
   }
 
-  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {
     #world .den { --room: 90px; }
     #world .den .den-bar { margin: 4px 4px 0 100px; }
     #world .den .trader { position: absolute; left: 12px; top: 3px; --trader-h: 94px; width: 80px; margin: 0; }
@@ -275,7 +275,7 @@
 
   /* Keep the slip in the space beside the Shopkeeper, clear of Rules and the
      first row of offers. A longer line can be scrolled without moving the stand. */
-  @media (min-width: 660px) and (max-width: 1060px) and (min-height: 561px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px) {
     :root:not(.edition-engraved) #world .den .speech, #world .den.staged .speech {
       max-width: min(41vw, 360px);
       width: fit-content;
@@ -287,8 +287,8 @@
       pointer-events: auto;
     }
   }
-  @media (min-width: 660px) and (max-width: 879px) and (min-height: 561px),
-         (min-width: 880px) and (max-width: 1060px) and (min-height: 561px) and (aspect-ratio < 5/4) {
+  @media (min-width: 660px) and (max-width: 879.98px) and (min-height: 561px),
+         (min-width: 880px) and (max-width: 1060.98px) and (min-height: 561px) and (aspect-ratio < 5/4) {
     #world .den { --trader-h: 144px; --room: 166px; }
     #world .den .trader { margin-left: max(8vw, calc(50% - 230px)); }
     #world .den .speech {
@@ -302,7 +302,7 @@
     }
   }
 
-  @media (max-width: 659px) {
+  @media (max-width: 659.98px) {
     #world .den .trader { --trader-h: 110px; width: 92px; margin: 0 0 0 6vw; }
     #world .den .speech {
       max-width: 60%; width: auto; font-size: 17px; line-height: 1.04; padding: 6px 10px;
@@ -340,7 +340,7 @@
 
   /* Study prices and the change in points must fit beside the illustration.
      Let long comparisons break at the arrow on narrow shelves. */
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     #world .den .wares .ware-gain { min-width: 0; grid-template-columns: minmax(0, 1fr); }
     #world .den .wares .ware-gain b { white-space: normal; font-size: 15px; }
     #world .den .wares .ware-gain i { font-size: 11px; letter-spacing: 0; }
@@ -352,7 +352,7 @@
 
   /* The four themed counters move off their full sheets at 1060px.
      Their decorative headings must not occupy an extra merchandise slot. */
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     #world .den[data-theme="grimoire"] .wares::before,
     #world .den[data-theme="grimoire"] .wares::after { content: none; }
     #world .den[data-theme="grimoire"] .wares { padding: 4px; box-shadow: inset 0 0 0 1px; }
@@ -363,10 +363,10 @@
     #world .den.staged .till .till-keys { display: flex; }
     #world .den.staged .till .restock-key { gap: 3px; flex: none; }
   }
-  @media (min-width: 660px) and (max-width: 1060px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) {
     #world .den.staged .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
-  @media (min-width: 880px) and (max-width: 1060px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 880px) and (max-width: 1060.98px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
     #world .den.staged { --trader-h: clamp(90px, 100dvh - 550px, 175px); --floor: 0px; }
     #world .den.staged::after { content: none; }
     #world .den.staged .den-bar { margin-top: 6px; }
@@ -395,7 +395,7 @@
       #world .den.staged .detail-words { max-height: 106px; overflow: auto; }
     }
   }
-  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 380px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 380px) {
     #world .den .stand { margin-top: 35px; }
     #world .den .speech:not([hidden]) { max-height: 35px; font-size: 15px; top: 39px; padding-block: 2px; }
     #world .den .ware-detail { padding-block: 2px; }

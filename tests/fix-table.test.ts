@@ -37,7 +37,7 @@ const compact = rules('compact.css');
 const controls = rules('controls.css');
 const table = rules('engraved/table.css');
 const sheet = rules('engraved/table-sheet.css');
-const SHORT = '(max-height: 560px)';
+const SHORT = '(max-height: 560.98px)';
 /** A rule by part of its selector, and of its media query when it is given. */
 const find = (from: Rule[], selector: string, media?: string): Rule[] =>
   from.filter((rule) => rule.selector.includes(selector) && (media == null || (media ? rule.media.includes(media) : !rule.media)));
@@ -182,7 +182,7 @@ describe('the relic tray while it asks for a choice', () => {
   });
 
   it('has room of its own above the painted hand in one column', () => {
-    const [own] = find(style, '.relic-tray', '(min-width: 660px) and (max-width: 1060px) and (min-height: 561px)');
+    const [own] = find(style, '.relic-tray', '(min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px)');
     expect(own.selector).toContain(':root:not(.edition-engraved)');
     expect(own.body).toContain('position: static');
     expect(own.body).toContain('transform: none');

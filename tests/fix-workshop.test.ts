@@ -205,7 +205,7 @@ describe('a part of the stand that scrolls', () => {
   it('is not held to a height of its own on a phone, where the page scrolls', () => {
     const capped = [...sheet.compact.matchAll(/#world \.den \.den-bonus \{[^}]*max-height/g)];
     expect(capped).toHaveLength(1);
-    const short = '@media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {';
+    const short = '@media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {';
     const blocks = sheet.compact.split(short).slice(1).map((rest) => block(`${short}${rest}`, short));
     expect(blocks.some((text) => text.includes(capped[0][0]))).toBe(true);
   });
@@ -213,7 +213,7 @@ describe('a part of the stand that scrolls', () => {
 
 describe('the Workshop\'s tools on a phone', () => {
   it('wrap onto another row, so that Lamplight does not push them off the screen', () => {
-    const phone = '@media (max-width: 659px) {';
+    const phone = '@media (max-width: 659.98px) {';
     const blocks = sheet.compact.split(phone).slice(1).map((rest) => block(`${phone}${rest}`, phone));
     expect(blocks.map((text) => value(text.slice(phone.length), '#world .den .den-tools', 'flex-wrap'))).toContain('wrap');
   });

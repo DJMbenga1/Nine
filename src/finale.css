@@ -345,7 +345,7 @@
     .prize-sky { opacity: .6; }
     .prize-row { top: 78%; }
   }
-  @media (max-height: 560px) {
+  @media (max-height: 560.98px) {
     .prize-stage { --slot: min(9.2dvh, 84px, calc(40vw / var(--count))); }
     .prize-centre { top: 30%; }
     .prize-caption { top: 52%; width: 94%; font-size: clamp(14px, 3.45dvh, 18px); }

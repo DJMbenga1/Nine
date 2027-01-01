@@ -126,7 +126,7 @@
 
   :root.edition-engraved .den[data-theme="orrery"] .orrery-face :is(small,b,span) { color: #fff0bf; }
   :root.edition-engraved .den[data-theme="seance"] .ware.picked .ware-label { background: var(--leaf); }
-  @media (max-width: 1060px) {
+  @media (max-width: 1060.98px) {
     /* Leave a column for his words. Keep his face and the next offer clear. */
     :root.edition-engraved .den .trader {
       --trader-h: clamp(150px, min(25vh, 52vw), 228px);
@@ -213,7 +213,7 @@
 
   /* Keep the board next to the hand on a scrolling leaf. The landscape plate
      takes over at 880px when the aspect ratio is wide enough. */
-  @media (max-width: 879px), (max-width: 1060px) and (max-height: 560px), (max-width: 1060px) and (aspect-ratio < 5/4) {
+  @media (max-width: 879.98px), (max-width: 1060.98px) and (max-height: 560.98px), (max-width: 1060.98px) and (aspect-ratio < 5/4) {
     /* Hidden with visibility, and asked only under #screen (src/engraved/base.css). */
     :root.edition-engraved body:has(> :where(#app) > :where(#screen) > #world)::before,
     :root.edition-engraved #app:has(> :where(#screen) > #world)::after { visibility: hidden; }
@@ -620,8 +620,8 @@
 
 /* Let the hand sit beside the board when a narrow window has room for two columns.
    Keep the record and the relic keys in the board's own column. */
-@media (min-width: 660px) and (max-width: 1060px) and (max-height: 1250px)
-  and ((max-width: 879px) or (max-height: 560px) or (aspect-ratio < 5/4)) {
+@media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 1250px)
+  and ((max-width: 879.98px) or (max-height: 560.98px) or (aspect-ratio < 5/4)) {
   /* The torch margins leave less room on Omen boards. Size the columns
      from the space between them and stack when the hand won't fit. */
   :root.edition-engraved .track > .table { container: board-table / inline-size; }
@@ -665,7 +665,7 @@
   :root.edition-engraved .kept-keys .key { min-width: 0; padding-inline: 15px; white-space: normal; }
 }
 
-@media (max-width: 659px) {
+@media (max-width: 659.98px) {
   :root.edition-engraved .instrument .works { gap: 8px; }
   @media (max-height: 640px) {
     :root.edition-engraved .instrument .works { grid-template-columns: var(--status-columns); gap: 4px; }

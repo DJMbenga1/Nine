@@ -178,11 +178,11 @@
       .edition-engraved #hand:has(> .card:nth-child(7)) .card { grid-column: auto; }
     }
   }
-  @media (max-width: 659px) {
+  @media (max-width: 659.98px) {
     #hand .card { max-width: 100%; }
     #hand .card .name { font-size: clamp(8px, 15cqw, 11px); }
   }
-  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+  @media (min-width: 660px) and (max-width: 1060.98px) and (max-height: 560.98px) {
     #world .instrument .drawer #hand { overflow-x: auto; justify-content: safe center; scrollbar-width: thin; }
     #world .instrument #hand .card { min-width: 54px; }
     #world .instrument #hand .card:is(:hover, .selected, :focus-visible) { transform: none; }

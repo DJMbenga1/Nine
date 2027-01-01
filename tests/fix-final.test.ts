@@ -244,13 +244,13 @@ describe('the Workshop and the board, where parts lay over each other', () => {
   });
 
   it('Séance on a phone: the notice hides the letters behind it and has no round ends', () => {
-    expect(rooms).toMatch(/@media \(max-width: 720px\) \{\s*\.den\[data-theme="seance"\] \.notice-line \{ border-radius: 14px; background-color: var\(--lacquer\); \}/);
+    expect(rooms).toMatch(/@media \(max-width: 720\.98px\) \{\s*\.den\[data-theme="seance"\] \.notice-line \{ border-radius: 14px; background-color: var\(--lacquer\); \}/);
   });
 
   it('narrow rooms: no inner frame across the words, and no round ends on several rows', () => {
-    const magus = rooms.match(/@media \(max-width: 1060px\) \{\s*\.den\[data-theme="automaton"\] \.notice-line[\s\S]*?\n {2}\}/)?.[0] ?? '';
+    const magus = rooms.match(/@media \(max-width: 1060\.98px\) \{\s*\.den\[data-theme="automaton"\] \.notice-line[\s\S]*?\n {2}\}/)?.[0] ?? '';
     expect(magus).toContain('.ware-detail::after { content: none; }');
-    expect(rooms).toMatch(/@media \(max-width: 720px\) \{\s*\.den\[data-theme="orrery"\] \.notice-line \{ border-radius: 14px;/);
+    expect(rooms).toMatch(/@media \(max-width: 720\.98px\) \{\s*\.den\[data-theme="orrery"\] \.notice-line \{ border-radius: 14px;/);
   });
 
   it('small windows: what is set apart comes up clear of the counter', () => {

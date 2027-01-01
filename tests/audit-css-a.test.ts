@@ -97,7 +97,7 @@ describe('a crescendo callout stays as long as its stamp runs (K175)', () => {
 describe('the board on a short narrow window (K172)', () => {
   /** The narrow layout's board size at a window of w by h, its min/max/calc worked out in pixels. */
   function faceAt(w: number, h: number): number {
-    const narrow = blocks(css, '@media (max-width: 1060px)').map((body) => blocks(body, '.instrument')).flat();
+    const narrow = blocks(css, '@media (max-width: 1060.98px)').map((body) => blocks(body, '.instrument')).flat();
     const face = narrow.map((body) => declared(body, '--face')).find((value) => value != null);
     expect(face).toBeTruthy();
     const expression = (face as string)
@@ -129,7 +129,7 @@ describe('the board on a short narrow window (K172)', () => {
 
 describe("the Shopkeeper's slip on a narrow Workshop (K178)", () => {
   it('never takes a tap, so the key back to the board answers while he talks', () => {
-    const narrow = blocks(css, '@media (max-width: 1060px)').map((body) => rules(body)).flat();
+    const narrow = blocks(css, '@media (max-width: 1060.98px)').map((body) => rules(body)).flat();
     const slip = narrow.filter((rule) => rule.selectors.includes('.speech'));
     expect(slip.length).toBeGreaterThan(0);
     expect(slip.some((rule) => declared(rule.body, 'pointer-events') === 'none')).toBe(true);

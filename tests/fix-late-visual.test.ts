@@ -66,7 +66,7 @@ describe('the Workshop', () => {
   });
 
   it('never lets the purse be squeezed under Restock on a narrow phone', () => {
-    const phone = 'max-width: 659px';
+    const phone = 'max-width: 659.98px';
     expect(value('compact.css', '#world .den .den-purse', 'flex', phone)).toBe('none');
     expect(value('compact.css', '#world .den .till', 'flex-wrap', phone)).not.toBe('nowrap');
   });
@@ -81,7 +81,7 @@ describe('the Workshop', () => {
 
 describe('the table', () => {
   it('keeps the folded record on the board of a phone on its side, and in the window under a tall board', () => {
-    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', 'max-height: 560px')).toBe('none');
+    expect(value('compact.css', '#world .measure-record.folded .kept-slip', 'transform', 'max-height: 560.98px')).toBe('none');
     expect(value('style.css', '.kept-slip', 'transform')).toBe('translateY(min(50%, 17px))');
   });
 

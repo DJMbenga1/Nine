@@ -139,7 +139,7 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
 .dp-insert .tear {justify-content:center}
 .dp .dp-insert button:not(.dp-spot) {color:var(--ink);background:none;border:1px solid var(--rule);font-size:17px;padding:8px;box-shadow:none}
 .dp-insert.tables:not([hidden]) {display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-@media(max-width:720px) and (orientation:portrait) {
+@media(max-width:720.98px) and (orientation:portrait) {
   .dp-wager {
     grid-template-columns:1.6fr 1fr;column-gap:14px;padding:16px;
     grid-template-areas:"title title" "board counts" "goal goal" "stakes stakes" "more more" "extra extra" "buttons buttons"
@@ -452,7 +452,7 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
   }
   .dp-night.dp-table .dp-hand button.selected {outline:2px solid var(--gold)}
   .dp-night.dp-table :is(.dp-hand,.dp-spot) small {color:#131315;background:var(--gold)}
-  @media(max-width:720px) and (orientation:portrait) {
+  @media(max-width:720.98px) and (orientation:portrait) {
     .dp-night .dp-counts>div:first-child {padding-block:4px 16px}
     .dp-night .dp-counts>div+div {padding-block:16px 4px}
     .dp-night .omen-seal {height:24px;width:31px}
@@ -488,7 +488,7 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
   .sw-index nav div small {margin-bottom:3px}
   .sw-index a.dp-button {display:inline-block;background:var(--sw-red);color:var(--leaf,var(--bone));border:3px double var(--leaf,var(--bone));box-shadow:0 0 0 1px var(--sw-red)}
   .sw-index>p {margin:14px 0 0;font-size:17px}
-  @media(max-width:960px) {
+  @media(max-width:960.98px) {
     .sw-index nav {grid-template-columns:1fr}
     .sw-index nav a {display:grid;grid-template-columns:min(27vw,130px) 1fr;gap:3px 12px;padding:14px 4px;text-align:left}
     .sw-index nav a+a {border-left:none;border-top:1px solid var(--sw-ink)}
@@ -525,11 +525,11 @@ dialog.dp .die button[aria-pressed=true] {background:radial-gradient(circle,#211
     .hv-index footer {font-size:15px;min-height:39px}
     .hv-index>p {margin:7px 0 0}
   }
-  @media(max-width:1050px) {
+  @media(max-width:1050.98px) {
     .hv-index nav {grid-template-columns:repeat(2,minmax(0,1fr))}
     .hv-index nav a {grid-template-columns:min(12vw,110px) 1fr}
   }
-  @media(max-width:720px) {
+  @media(max-width:720.98px) {
     .hv-index {padding:16px 10px}
     .hv-index nav {grid-template-columns:1fr}
     .hv-index nav a {padding:12px 7px;grid-template-columns:min(21vw,100px) 1fr}

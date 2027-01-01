@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, screen, session, shell } = require('electron');
 const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -111,9 +111,19 @@ function setMenu(ready = false) {
   ]));
 }
 
+/** The smallest window, never larger than its screen has room for: 1080p at 200% is only 960 by 540. */
+function smallest(display) {
+  const { width, height } = display.workAreaSize;
+  return [Math.min(800, width), Math.min(560, height)];
+}
+function fitMinimum() {
+  if (win && !win.isDestroyed()) win.setMinimumSize(...smallest(screen.getDisplayMatching(win.getBounds())));
+}
+
 async function openGame() {
+  const [minWidth, minHeight] = smallest(screen.getPrimaryDisplay());
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 800, minHeight: 560,
+    width: 1440, height: 900, minWidth, minHeight,
     title: 'Ninefold', backgroundColor: '#17120d', autoHideMenuBar: true,
     show: !smoke, fullscreen: wantsFullscreen(),
     webPreferences: {
@@ -127,6 +137,7 @@ async function openGame() {
     if (!gamePage(url)) event.preventDefault();
   });
   win.on('closed', () => { win = null; });
+  win.on('moved', fitMinimum);
   await loadGame();
   if (smoke) {
     // The native library has to be in the package and load, even with no Steam to talk to.
@@ -229,6 +240,7 @@ async function start() {
     return net.fetch(pathToFileURL(file).href, { method: request.method, headers: request.headers });
   });
   setMenu();
+  screen.on('display-metrics-changed', fitMinimum);
   await openGame();
   if (!smoke) updater.check();
   app.on('activate', () => { if (!win) openGame().catch(fail); });

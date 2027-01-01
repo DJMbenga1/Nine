@@ -91,7 +91,7 @@ describe('the medals of "Yours to keep"', () => {
     const wide = Number(css.match(/--slot: min\(10\.7dvh, 88px, calc\((\d+)vw \/ var\(--count\)\)\)/)?.[1]);
     expect(end(wide)).toBeLessThan(82);
     // A short window moves the key back beside the row, so it needs a cap of its own.
-    const short = css.slice(css.indexOf('@media (max-height: 560px) {\n    .prize-stage'), css.indexOf('@keyframes prize-in'));
+    const short = css.slice(css.indexOf('@media (max-height: 560.98px) {\n    .prize-stage'), css.indexOf('@keyframes prize-in'));
     expect(short).toMatch(/\.prize-skip \{[^}]*right: 6%/);
     expect(end(Number(short.match(/calc\((\d+)vw \/ var\(--count\)\)/)?.[1]))).toBeLessThan(78);
   });

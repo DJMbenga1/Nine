@@ -2269,7 +2269,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const button = host.querySelector<HTMLElement>(focus);
       if (!button) return;
       button.focus({ preventScroll: true });
-      if (window.matchMedia('(max-width: 659px)').matches)
+      if (window.matchMedia('(max-width: 659.98px)').matches)
         host.parentElement?.scrollIntoView({ block: 'nearest' });
     });
   }

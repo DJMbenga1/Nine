@@ -45,7 +45,7 @@ function value(file: string, selector: string, property: string, query = ''): st
 
 describe('the painted relic tray', () => {
   it('is held to the window in one column, where the table takes its width from what stands in it', () => {
-    const width = value('style.css', ':root:not(.edition-engraved) .instrument .stage .relic-tray', 'max-width', '(max-width: 1060px) and (min-height: 561px)')!;
+    const width = value('style.css', ':root:not(.edition-engraved) .instrument .stage .relic-tray', 'max-width', '(max-width: 1060.98px) and (min-height: 561px)')!;
     const [, edge] = width.match(/^min\(100vw - (\d+)px, max\(480px, var\(--face\) \+ 44px\)\)$/)!.map(Number);
     // The room's edge, the instrument's own, and the frame's on either side.
     expect(edge).toBeGreaterThanOrEqual(60);
