@@ -94,7 +94,8 @@ jobs:
           xcrun simctl boot "$udid"
           npm install --no-save -g appium
           appium driver install xcuitest
-          appium --port 4723 > appium.log 2>&1 &
+          # The first session builds its driver, and a slow machine is silent over that for longer than the usual ten minutes.
+          appium --port 4723 --keep-alive-timeout 2400 > appium.log 2>&1 &
           until curl -sf http://127.0.0.1:4723/status > /dev/null; do sleep 1; done
           xcrun simctl bootstatus "$udid" -b
       - name: Look at every screen

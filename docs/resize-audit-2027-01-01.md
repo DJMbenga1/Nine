@@ -16,7 +16,7 @@ Every screen of the Engraved and Painted Editions, looked at while its window ch
 - **Table.** Windows of 1061 to 1240 wide, short windows and square ones cut the painted case off or ran its keys off the edge. An Omen pushed the hand off the screen. A long score, target or purse ran over its neighbour. The Crescendo plate, an Omen's name and the folded record lay on the board's points. End Measure could be below the window.
 - **Workshop.** With a Proposition on offer and a long purse, the till lost a key at some widths. The Shopkeeper's words, the lamp, the Reserve key and Return to the board covered one another in short windows.
 - **Pages.** Engraved settings and opening pages shrank to 8px type in low windows. On phones the Codex contents, the Ledger's rings, the Mastery table, the closing record and the study's news and small keys were cut off or covered one another.
-- **While resizing.** A tip, a forecast or a relic's question stayed where the old layout had been. A new layout moving under a resting mouse changed the ware picked out.
+- **While resizing.** A tip, a forecast or a relic's question stayed where the old layout had been. A new layout, or a window maximized, under a resting mouse changed the ware picked out.
 - **Desktop.** The window's smallest height was more than some screens have: 1080p at 200% leaves 540. The smallest size now gives way to the screen.
 
 ## Looking again
@@ -37,5 +37,5 @@ node scripts/resize/sheets.cjs looked
 - The painted board is larger beside its controls than in the full case, so it changes size at 650/651 high and 1060/1061 wide.
 - An engraved window 1061 or more wide and narrower than 5:4 has a smaller board.
 - The whole-room Workshops have small type in short, wide windows, and so has the First Game on a phone held sideways.
-- The study's picture is cropped on phones and in square windows.
+- The study's picture is cropped on phones and in square windows. On a phone under 400 high held sideways, the engraved menu covers the bells. Held upright, it does not.
 - A page that changes layout does not keep its place in the scroll.
