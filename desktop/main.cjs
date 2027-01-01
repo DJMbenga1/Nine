@@ -64,7 +64,11 @@ async function started(contents) {
 async function loadGame() {
   const window = win;
   const address = 'ninefold://game/index.html' + (smoke ? '?debug&found' : '');
-  if (updates.choose()) {
+  const update = updates.choose();
+  // Before the page loads, because it asks for the status as it does.
+  updater.reopened();
+  setMenu();
+  if (update) {
     const good = await window.loadURL(address).then(() => started(window.webContents), () => false);
     // Closing the window before it has drawn anything is no fault of the update.
     if (good || window.isDestroyed()) return updates.confirm();
@@ -199,6 +203,8 @@ async function openGame() {
       await loadGame();
       const after = await win.webContents.executeJavaScript("Number(document.querySelector('meta[name=ninefold-build]').content)");
       if (after !== before + 1 || after !== updates.active?.built) throw Error('The update did not open');
+      if (updater.status === 'ready' || Menu.getApplicationMenu().items.some(({ submenu }) =>
+        submenu.items.some(({ label }) => label === 'Restart to Update'))) throw Error('The open update is still offered');
       console.log('Ninefold update test passed');
     }
     console.log('Ninefold desktop smoke test passed');
@@ -246,7 +252,7 @@ async function start() {
   screen.on('display-metrics-changed', fitMinimum);
   await openGame();
   if (!smoke) updater.check();
-  app.on('activate', () => { if (!win) openGame().catch(fail); });
+  app.on('activate', () => { if (!win) openGame().then(updater.check).catch(fail); });
 }
 
 function fail(error) {

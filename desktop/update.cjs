@@ -209,7 +209,9 @@ function scheduleUpdates(updates, changed) {
       timer = setTimeout(check, delay * minute);
     }
   }
-  return { check, get status() { return status; } };
+  return { check, get status() { return status; },
+    /** The game opens afresh, as when a Mac's window is opened again: what was ready is open now, or was dropped. */
+    reopened() { if (status === 'ready') status = updates.availability; } };
 }
 
 module.exports = { scheduleUpdates, createUpdates, digest, validManifest, MANIFEST, SHELL };
