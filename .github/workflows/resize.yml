@@ -53,11 +53,14 @@ jobs:
           - { name: Mac Safari, on: macos-15, run: safari }
           - { name: Mac WebKit, on: macos-26, run: webkit, browser: webkit }
           - { name: Mac WebKit as a phone, on: macos-26, run: webkit, browser: webkit, with: --touch }
-          - { name: iPhone Safari, on: macos-26, device: iPhone 17, run: phone }
-          - { name: iPad Safari, on: macos-26, device: iPad (A16), run: phone }
+          # A simulator takes half an hour over one edition when its machine is slow.
+          - { name: iPhone Safari Engraved, on: macos-26, device: iPhone 17, run: phone, with: --editions engraved }
+          - { name: iPhone Safari Painted, on: macos-26, device: iPhone 17, run: phone, with: --editions painted }
+          - { name: iPad Safari Engraved, on: macos-26, device: iPad (A16), run: phone, with: --editions engraved }
+          - { name: iPad Safari Painted, on: macos-26, device: iPad (A16), run: phone, with: --editions painted }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run: { shell: bash }
     steps:

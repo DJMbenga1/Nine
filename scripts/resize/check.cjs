@@ -107,6 +107,8 @@ const label = (size) => (typeof size === 'string' ? size.toLowerCase() : size.jo
         }
         found.errors = await d.errors();
       } catch (error) { found.failed = String(error.message || error).slice(0, 400); }
+      // Written as it goes: a run that is stopped part way still has its pictures.
+      fs.writeFileSync(path.join(out, `${d.name}.json`), JSON.stringify(report, null, 1));
       const kinds = {};
       for (const row of found.sizes) for (const flag of row.flags) kinds[flag.kind] = (kinds[flag.kind] ?? 0) + 1;
       const back = found.sizes.at(-1)?.moved?.length;
@@ -114,7 +116,6 @@ const label = (size) => (typeof size === 'string' ? size.toLowerCase() : size.jo
     }
   }
   await d.close().catch(() => {});
-  fs.writeFileSync(path.join(out, `${d.name}.json`), JSON.stringify(report, null, 1));
   // What breaks is for a reader to judge, but a screen that was never looked at is a failure.
   const missed = Object.keys(report).filter((tag) => report[tag].failed);
   if (missed.length) { console.error(`Not checked: ${missed.join(', ')}`); process.exitCode = 1; }
