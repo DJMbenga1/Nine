@@ -126,6 +126,8 @@ async function openGame() {
     width: 1440, height: 900, minWidth, minHeight,
     title: 'Ninefold', backgroundColor: '#17120d', autoHideMenuBar: true,
     show: !smoke, fullscreen: wantsFullscreen(),
+    // Without this, a Mac window that does not start in full screen can never enter it.
+    fullscreenable: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false,
@@ -140,6 +142,7 @@ async function openGame() {
   win.on('moved', fitMinimum);
   await loadGame();
   if (smoke) {
+    if (!win.isFullScreenable()) throw Error('Full screen cannot be turned on');
     // The native library has to be in the package and load, even with no Steam to talk to.
     if (typeof require('steamworks.js').init !== 'function') throw Error('No Steam library');
     await win.webContents.executeJavaScript(`(async () => {
