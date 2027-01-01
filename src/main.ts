@@ -688,6 +688,7 @@ const view = createView(app, {
     if (theme !== session.settings.workshop) sound.flick();
     prefer({ workshop: theme });
     paint();
+    music.sync();
   },
   hurry() {
     hurry();
