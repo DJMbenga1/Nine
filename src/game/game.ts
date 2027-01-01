@@ -3766,6 +3766,7 @@ function commit(
   if (incoming !== board) board = incoming.slice();
   const arrived = motion.to ?? null;
   const placed = motion.kind === 'place' || motion.kind === 'exchange';
+  const chalked = motion.kind === 'place' && motion.to != null && !!board[motion.to]?.chalk;
   const slid = motion.kind === 'wheel' || motion.kind === 'move' || motion.kind === 'procession' || motion.kind === 'pull';
   const action: ScoreQuery['action'] = options.event ? 'event' : slid ? 'move' : 'place';
   // A free step (a Magnetic pull, Reversal or Undertow slide) scores as the move it is, but it is not one of the Measure's
@@ -3860,7 +3861,7 @@ function commit(
   const circlet = ringDraw('the-circlet');
   const compass = ringDraw('the-compass');
   // Movement and placement permissions can fire on a quiet step without a scoring beat.
-  const permissions: RelicId[] = motion.kind === 'place' && motion.to != null && board[motion.to]?.chalk ? ['chalk'] : [];
+  const permissions: RelicId[] = chalked ? ['chalk'] : [];
   if (options.movementRelic) permissions.push(options.movementRelic);
   if (motion.placementRelic) permissions.push(motion.placementRelic);
   if (score.relics.includes('the-penumbra')) memory = { ...memory, penumbraUsed: true };
@@ -4097,7 +4098,7 @@ function commit(
   ]);
   next = { ...next, memory: offersAfter(state, next, score, action, motion, !!options.free) };
   next = checkAxle(next);
-  next = afterDepthAction(state,next,receipt,clock,placed,motion);
+  next = afterDepthAction(state,next,receipt,clock,motion.kind === 'place' && !chalked,motion);
   const finished = conclude(next);
   const result: ActionResult = {
     ok: true,
