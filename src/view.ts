@@ -80,7 +80,7 @@ import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, s
 import { portraitState } from './automaton';
 import { STROKE_NUMERALS } from './art/headwork';
 import { discMark, starMark } from './art/skywork';
-import { RING_NAMES, inkMarkup, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
+import { RING_NAMES, inkMarkup, inkWhen, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
 import { ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
@@ -5689,7 +5689,7 @@ export function positionTip(model: Model, pos: number): string {
   const glass = reflection
     ? `<p>${ENGRAVING_DEFS['looking-glass'].name} shows the ${colorName(reflection.stone.color)} stone at point ${roman(reflection.from + 1)}: base ${reflection.stone.baseValue}.</p>`
     : '';
-  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${mark.in === 1 ? 'your next placement or slide' : `the ${['second', 'third', 'fourth', 'fifth', 'sixth'][mark.in - 2]} placement or slide from now`}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
+  const due = model.ink.filter((mark) => mark.pos === pos).map((mark) => `<p><b>${INSTRUMENT_DEFS.scribe.name}.</b> ${colorName(mark.color)[0].toUpperCase()}${colorName(mark.color).slice(1)} ink returns here with ${inkWhen(mark.in)}, if the point is empty.</p>`).join('') + model.memo.filter((mark) => mark.pos === pos).map(memoWords).join('') + (model.phase === 'playing' && model.strokes.at(-1) === pos ? STROKE_WORDS : '');
   const ring = model.boardId === 'firmament' ? `<p class="meta">${RING_NAMES[Math.floor(pos / 8)]} ring · turned by ${['red', 'blue', 'green'][Math.floor(pos / 8)]} stones</p>` : '';
   const charges = stone && !stone.spectral ? model.moon[stone.id] ?? 0 : 0;
   const moon = chargeNote(charges);

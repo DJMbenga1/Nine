@@ -10,6 +10,7 @@ import { featWords } from './game/feats';
 import { treasureArt } from './art/treasures';
 import { brokenGlass, rewardSeal, termSeal } from './art/accounts';
 import { LION_RELICS, type LionId, VIRTUE_RELICS, type VirtueId, RECEIPT_RELICS, STONEWORK_RELICS as stonework } from './game/relics';
+import { inkMarkup, inkWhen } from './ringview';
 import { motionStill } from './settings';
 import { noteSecrets, secrets } from './secrets';
 import { readReceipts, receiptLink, receiptPrize } from './receiptBook';
@@ -20,6 +21,7 @@ import {
 } from './game/depths';
 import { enhancementsOf, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { INTRINSIC_DEFS, intrinsicOf, rarityOf } from './game/intrinsic';
+import { inkAhead } from './game/instruments';
 import { collectorStone, terms, TERMS, type Term } from './game/propositions';
 import { formatPoints } from './game/points';
 import * as rules from './game/game';
@@ -45,6 +47,7 @@ function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}
   const board = g && (id==='mirror' ? rules.mirrorBoard(g) : g.board);
   const thorn = g ? rules.thorns(g).slice(0,2) : [];
   const d = g?.depths;
+  const ink = g && rules.activeInstrument(g)==='scribe' ? inkAhead(g.instrument).filter(m=>!board![m.pos] && !d!.closed.includes(m.pos)) : [];
   const size = ({cathedral:8.4, serpent:8.2, flood:9.4, altars:13, lantern:15, chess:15} as Partial<Record<DepthId,number>>)[id] ?? 11;
   const rim = Array.from({length:120},(_,i)=>`<path transform="rotate(${3*i} 50 50)" d="M50 1v${i%10===0?1.6:.5}"/>`).join('');
   const grooves = geo.connections.map(([a,b])=>{
@@ -60,15 +63,16 @@ function diagram(id:DepthId, g?:GameState, play?:{chosen:Picked; legal:number[]}
     const closed=d?.closed.includes(i);
     const active=chosen && 'point' in chosen && chosen.point===i;
     const status = [active?'selected':'',legal.includes(i)?'legal':'',closed?'closed':'',thorn.includes(i)?'thorn':'',
-      mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':''].join(' ');
+      mark>=0?'sacred':'',id==='chess' && (d ? !dark(d,i) : i%2)?'pale':'',stone?.reflection?'shade':'',ink.some(m=>m.pos===i)?'inked':''].join(' ');
     const feature = id==='counter' ? (i===CLASP?'brass clasp':(x<50?'left':'right')+' page') :
       mark>=0 ? ({hourglass:'waist',garden:'flower',cathedral:'altar',altars:'offering',furnace:'heart',mirror:'silver divide',lantern:'lamp'} as Partial<Record<DepthId,string>>)[id] : '';
-    const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[])].filter(Boolean).join(' · ');
+    const label = ['Point '+(i+1),feature,stone && nameOf(stone),closed?'closed':'',auspice?.kind,...(g?.engravings[i]??[]),
+      ...ink.filter(m=>m.pos===i).map(m=>m.color+' ink returns here with '+inkWhen(m.in))].filter(Boolean).join(' · ');
     const icon = closed ? '×' : auspice ? sign[auspice.kind] : mark>=0 ? seatMark(id) : thorn.includes(i)?'♧':'';
     const tag = play ? 'button' : 'span';
     return `<${tag} class="dp-spot ${status}" style="left:${x}%;top:${y}%;width:${size}%;--altar:${id==='altars'?['#ed846b','#84bffc','#90d190'][Math.floor(i/9)]:'#f4d48a'}" data-deep="seat-${i}" aria-label="${label}" title="${label}">${stone?stoneSvg(stone):`<i>${icon}</i>`}${stone&&auspice?`<small>${sign[auspice.kind]}</small>`:''}</${tag}>`;
   }).join('');
-  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}</div>`;
+  return `<div class="dp-board dp-${id}"><svg data-engraved="true" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#dcb96d" stroke-width=".22" opacity=".52">${id==='counter'?'':'<circle cx="50" cy="50" r="49.4"/><circle cx="50" cy="50" r="47"/>'+rim}</g><g class="dp-plate" fill="none" stroke="currentColor" stroke-width=".3" stroke-linejoin="round" stroke-linecap="round">${boardPlate(id,d)}</g><g stroke="#cbac71" stroke-width=".55">${grooves}</g></svg>${points}${ink.length?`<div class="dp-ink" style="--spot:${size}%" aria-hidden="true">${inkMarkup(ink,geo.points)}</div>`:''}</div>`;
 }
 
 function ledger(d:DepthState) {

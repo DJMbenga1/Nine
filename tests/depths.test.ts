@@ -679,6 +679,15 @@ it('takes the circled ink down to a smaller board, and only what fits there',()=
   expect(ink([0,1,2])).toEqual([4]);
 });
 
+it('shows the ink to come on the board of a Deeper Measure',()=>{
+  const strip={marks:[{pos:4,color:'red' as const},{pos:6,color:'blue' as const}],chosen:[0,1]};
+  const g:GameState={...shop(3),instrumentId:'scribe',strip,wager:{round:3,id:'hourglass'}};
+  const sheet=wagerMarkup(g);
+  expect(sheet.match(/class="ink-mark/g)).toHaveLength(2);
+  expect(sheet).toContain('aria-label="Point 5 · red ink returns here with the second placement or slide from now"');
+  expect(wagerMarkup({...g,instrumentId:'prism'})).not.toContain('ink-mark');
+});
+
 it('keeps a full board open while the free turn of The Ninth Planet is unused',()=>{
   const g=plain(createRun(100,{keepsakes:false,challenges:false}));
   const full:GameState={...laid(g,Object.fromEntries(g.board.map((_,i)=>[i,i%2?blue:red]))),hand:[],bag:[],actions:2};

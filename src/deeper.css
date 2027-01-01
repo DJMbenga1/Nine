@@ -44,6 +44,12 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp-spot svg,.dp-hand svg,.dp-ghost svg {width:100%;height:auto;display:block;pointer-events:none}
 .dp-spot small {position:absolute;bottom:0;right:0;font-size:2.2cqw;background:var(--lacquer)}
 .dp-ghost {position:absolute;inset:0;opacity:.6;pointer-events:none}
+.dp-ink {position:absolute;inset:0;pointer-events:none}
+.dp-ink .ink-mark {width:var(--spot)}
+.dp-ink .ink-mark .stone-art {opacity:.6}
+.dp-ink .ink-mark.due .stone-art {opacity:.85}
+.dp-ink .ink-mark::after {border-color:var(--gilt)}
+.dp-spot.inked i:empty {visibility:hidden}
 .dp-figures {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-block:1px solid var(--brass);padding:8px 0}
 .dp-figures b {font:700 clamp(23px,2.4vw,34px)/1.2 var(--figure);color:var(--gilt);margin-right:4px}
 .dp-prize {display:flex;align-items:center;gap:15px;background:rgba(179,138,62,.12);border:1px solid var(--brass);padding:14px}
