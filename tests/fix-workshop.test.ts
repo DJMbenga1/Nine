@@ -115,6 +115,16 @@ describe('the focus in the Workshop', () => {
     expect(value(sheet.style, card, 'outline')).toBe('2px dashed var(--gilt)');
     expect(px(sheet.style, card, 'outline-offset')).toBeGreaterThan(0);
   });
+
+  it('goes to the stand when the key of a declined offer is taken away', () => {
+    const controls = block(read('deeper.ts'), 'export function deeperControls(g:GameState|null,record:boolean,update:Update) {');
+    const asked = controls.indexOf("document.activeElement?.id==='dp-deal'");
+    const removed = controls.indexOf("attach('deal',");
+    const handed = controls.indexOf(".focus({preventScroll:true})");
+    expect(asked).toBeGreaterThan(0);
+    expect(removed).toBeGreaterThan(asked);
+    expect(handed).toBeGreaterThan(removed);
+  });
 });
 
 describe('the engraving tray', () => {
