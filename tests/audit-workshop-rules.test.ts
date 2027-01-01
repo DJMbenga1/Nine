@@ -126,3 +126,15 @@ it('does not sell The Unfinished Sum in the last Workshop, where its points woul
   expect([6, 7, 8].map((round) => open(round))).toEqual([true, true, false]);
   expect(open(8, true)).toBe(true);
 });
+
+it('starts a relic\'s count anew once a trade has taken the relic', () => {
+  const before = visit(['the-palimpsest', 'the-ninth-lamp', PURSE, 'ransom'], {
+    lineColors: [['red', 'blue']], lampMills: 8, interestRemainder: 6,
+  });
+  const sell = (wanted: RelicId) => answerProposition({ ...before, proposition: { kind: 'named', wanted } }, true);
+  expect(sell('the-palimpsest')).toMatchObject({ lineColors: undefined, lampMills: 8 });
+  expect(sell('the-ninth-lamp')).toMatchObject({ lineColors: [['red', 'blue']], lampMills: undefined });
+  expect(sell(PURSE)).toMatchObject({ lineColors: [['red', 'blue']], lampMills: 8, interestRemainder: undefined });
+  // $14 more is counted while The Patient Purse is held.
+  expect(sell('ransom')).toMatchObject({ lineColors: [['red', 'blue']], lampMills: 8, interestRemainder: 0 });
+});

@@ -5554,6 +5554,9 @@ export function answerProposition(state: GameState, accept: boolean): GameState 
       next = { ...state, relics, treasures, relicGrowth,
         plainWork: state.plainWork && !relics.includes('the-journeyman') ? { ...state.plainWork, journey: 0 } : state.plainWork,
         lineSums: relics.includes('unfinished-sum') ? state.lineSums : undefined,
+        lineColors: relics.includes('the-palimpsest') ? state.lineColors : undefined,
+        lampMills: relics.includes('the-ninth-lamp') ? state.lampMills : undefined,
+        interestRemainder: relics.includes('compound-interest') ? state.interestRemainder : undefined,
         startingRelic: state.startingRelic && relics.includes(state.startingRelic) ? state.startingRelic : undefined,
         living: relics.includes('the-living-board') ? state.living : undefined };
       if (relics.includes('ovids-metamorphoses')) next = ovidBonus(next);
