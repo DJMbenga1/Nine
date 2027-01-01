@@ -12,7 +12,7 @@ const { resetBell, bellFinds, goDown } = await import('../src/fourthBell');
 const { resetCopyists } = await import('../src/copyists') as unknown as { resetCopyists(): void };
 const { counterWords, recordKey, strokeMarkup } = await import('../src/practitionerView');
 const { downstairsMarkup, pieces } = await import('../src/bellView');
-const { recordBack, farRoom } = await import('../src/art/farside');
+const { recordBack, farRoom, intentArt } = await import('../src/art/farside');
 const { catalog } = await import('../src/folios');
 const { BOARD_IDS, HIDDEN_BOARD_IDS } = await import('../src/game/boards');
 const { boardOf } = await import('../src/game/board');
@@ -202,6 +202,14 @@ describe('the letters', () => {
 });
 
 describe('Correspondence', () => {
+  it('draws the whole arrow for a stone from the hand, over the top row too', () => {
+    for (const board of [...BOARD_IDS, ...HIDDEN_BOARD_IDS]) for (const at of boardOf(board).points.keys()) {
+      const from = Number(intentArt(board, undefined, null, at).match(/<path d="M-?[\d.]+ (-?[\d.]+)L/)![1]);
+      expect(from, `${board} ${at}`).toBeGreaterThanOrEqual(0);
+      expect(from, `${board} ${at}`).toBeLessThanOrEqual(100);
+    }
+  });
+
   const play = (table: PairTable, limit = 400) => {
     let now = table;
     for (let i = 0; i < limit && (now.phase === 'play' || now.phase === 'gifts'); i++) {

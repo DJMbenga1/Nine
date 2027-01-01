@@ -44,6 +44,17 @@ describe('after the Ninth', () => {
     expect(last.prizes.map(p => p.title)).toEqual(['Degree IX']);
   });
 
+  it('does not call the last page new when the signature has already opened it', () => {
+    const last = (signed: boolean, improved = false) => finaleFor(game, 9, [], improved, undefined, [], signed);
+    expect(last(false).prizes.map(p => p.detail)).toEqual(['Page IX of IX']);
+    expect(last(true).prizes.map(p => p.kind)).toEqual(['beyond']);
+    expect(last(true, true).prizes.map(p => p.kind)).toEqual(['mastery']);
+    expect(last(true).page).toBe(leaves[8]);
+    // It opens the ninth page only, and a page signed by this very victory is new.
+    expect(finaleFor(game, 8, [], false, undefined, [], true).prizes.map(p => p.detail)).toEqual(['Page VIII of IX']);
+    expect(main).toContain("secrets().has('signed') && playlog.freshLeaf !== 'signed')");
+  });
+
   it('gives each deed on the ladder a medal, before the page and the Degree', () => {
     const win = finaleFor(game, 1, ['seance'], true, 1, ['ninth', 'measure-6', 'relics:the-pontifex']);
     expect(win.prizes.map(p => p.kind)).toEqual(['room', 'found', 'opened', 'opened', 'page', 'mastery', 'degree']);

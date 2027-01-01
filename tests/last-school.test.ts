@@ -163,6 +163,44 @@ describe('the tablet', () => {
   });
 });
 
+describe('a save from before the rule for a Reflection changed', () => {
+  // Good on 27 December. The last slide was a Reflection then, and is a Linked Mill now.
+  const OLD_EIGHTH = line('h0>8 h0>15 8>9 h0>8 h0>10 5>13');
+  // Sealed by the game of that day, both asking for a Reflection: the first can still be read.
+  const TWO_SIDES = 'NINE-AdrcPUIGAAAABgEBAQEBAQAAAAEHBoAAgAGAAoAEgAWABglUd28gc2lkZXMDQWRhAKM7';
+  const HIT = 'NINE-AdrcPUIFBQABAQECAQMBBAEAAAIBAQAAAAEHAoAGgAUDSGl0A0FkYQDmWA';
+  const stored = () => JSON.parse(kept.get(KEY)!);
+  const fires = ANSWERS.map((answer, i) => (i === 7 ? OLD_EIGHTH : answer));
+
+  it('keeps its lamps and its morning', () => {
+    save({ ...OPEN, fires, morning: true });
+    expect(S.burns(7, OLD_EIGHTH).good).toBe(false);
+    expect(S.firesLit()).toBe(9);
+    expect(S.morning()).toBe(true);
+    S.setMorning(false);
+    expect(stored().fires).toEqual(fires);
+  });
+
+  it('cannot light a lamp with such an answer now, or with no answer', () => {
+    save({ ...OPEN, fires: fires.slice(0, 7) });
+    expect(S.lightFire(7, OLD_EIGHTH)).toBe(false);
+    expect(S.firesLit()).toBe(7);
+    save({ ...OPEN, fires: [...fires.slice(0, 7), []] });
+    expect(S.firesLit()).toBe(7);
+  });
+
+  it('keeps the compositions that can no longer be read, and does not show them', () => {
+    expect(C.decode(HIT)).toBeNull();
+    save({ ...OPEN, made: [HIT, TWO_SIDES], received: [HIT], solved: [HIT] });
+    expect(S.schoolFinds()).toMatchObject({ made: [TWO_SIDES], received: [], solved: [] });
+    S.lightFire(0, ANSWERS[0]);
+    S.dropCode(TWO_SIDES);
+    expect(stored()).toMatchObject({ fires: [ANSWERS[0]], made: [HIT], received: [HIT], solved: [HIT] });
+    S.resetSchool();
+    expect(S.schoolFinds().made).toEqual([]);
+  });
+});
+
 describe('the paper table', () => {
   it('has no ink on it but the ink a setting asks for', () => {
     expect(setOut({ at: {}, actions: 6 }).instrument.ink).toEqual([]);
@@ -237,6 +275,17 @@ describe('compositions', () => {
     save({ ...OPEN, received: [old], solved: [old] });
     expect(S.schoolFinds()).toMatchObject({ received: [now], solved: [now] });
     expect(S.receive(old)).toBe('have');
+  });
+
+  it('can be sealed by a proof with more plays than actions, where a device gives some back', () => {
+    const long = { ...simple, set: { ...simple.set, device: 'automaton', actions: 12, at: {}, hand: Array<string>(9).fill('blue') }, proof: line('h0>0 h0>1 h0>3 h0>5 h0>7 h0>8 h0>10 h0>12 12>13 13>12 12>13 13>12 h0>2') } satisfies import('../src/game/composition').Composition;
+    expect(C.proved(long)).toBe(true);
+    save(OPEN);
+    const code = S.keepMade(long);
+    expect(code).toBe(C.encode(long));
+    S.resetSchool();
+    expect(S.schoolFinds().made).toEqual([code]);
+    expect(C.decode(code!)).toEqual(long);
   });
 
   it('are kept, received once, and solved', () => {

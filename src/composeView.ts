@@ -235,7 +235,7 @@ export function showCompose(play: Sound): void {
       const code = proved(composition) ? keepMade(composition) : null;
       play(code ? 'drawer' : 'refuse');
       sealed = code ?? '';
-      if (!code) said = 'It could not be sealed. The shelf may be full: throw one away in the Archive first.';
+      if (!code) said = `It could not be sealed. ${schoolFinds().made.length >= KEPT ? 'There is no room on the shelf. Throw one away in the Archive first.' : 'Solve it again in fewer actions.'}`;
       draw(code ? '[data-do="copy"]' : 'button[type="submit"]');
     });
     draw();

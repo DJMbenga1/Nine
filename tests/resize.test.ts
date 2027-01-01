@@ -64,6 +64,30 @@ describe('the table with its board beside everything else', () => {
   });
 });
 
+describe('the record of a Measure on a small Painted board', () => {
+  it('keeps its two keys in one row, so the purse total stays in view above them', () => {
+    const narrow = source('style.css').split('@container (max-width: 343.98px) {')[1];
+    expect(source('style.css')).toMatch(/@media \(min-width: 660px\) \{\s*:root:not\(\.edition-engraved\) \.kept-sheet \{ container-type: inline-size; \}/);
+    expect(narrow).toMatch(/^\s*:root:not\(\.edition-engraved\) \.kept-keys \{ display: grid; grid-template-columns: auto auto;/);
+    // With a scrollbar that takes its own width, two pixels too many would wrap the lines and hide the total again.
+    expect(narrow).toMatch(/\.kept-body \{ padding-bottom: 3px; \}/);
+    // On the narrowest sheets two formations share one line, and three close up.
+    expect(narrow.split('@container (max-width: 299.98px) {')[1]).toMatch(/\.kept-formations \{ font-size: 15px; line-height: 1\.15; \}/);
+    // The way down to a Deeper Measure is a third key, and has a row of its own.
+    expect(narrow).toMatch(/\.kept-keys #dp-wager \{ grid-column: 1 \/ -1;/);
+  });
+
+  it('keeps the words of each key inside it, whichever of its three names the way on has', () => {
+    const narrow = source('style.css').split('@container (max-width: 343.98px) {')[1];
+    const key = narrow.match(/:root:not\(\.edition-engraved\) #world \.kept-keys \.key \{([^}]*)\}/)![1];
+    expect(key).toContain('white-space: normal;');
+    // Never narrower than its longest word, and with #world above it, so the larger type of compact.css does not win.
+    expect(key).not.toContain('min-width');
+    expect(key).toContain('font-size: 13px;');
+    expect(source('compact.css')).toMatch(/\n\s*#world \.instrument \.kept-keys \.key \{[^}]*font-size: 15px;/);
+  });
+});
+
 describe('a mouse that has not moved', () => {
   it('neither picks out the ware nor opens the tip that a new window size puts under it', () => {
     const view = source('view.ts');

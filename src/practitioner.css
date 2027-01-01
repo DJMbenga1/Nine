@@ -64,6 +64,8 @@
 @media (max-width: 700px) {
   .far-letter .paper-table { grid-template-columns: minmax(0, 1fr); }
   .far-back { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); gap: 10px; }
+  /* The stones here are no larger than the figure, so it stands at their corner. */
+  .far-back .paper-worth { right: -50%; bottom: -55%; min-width: 0; padding: 0 .15em; font-size: 10px; }
   .pair-partners { grid-template-columns: minmax(0, 1fr); }
   .far-hand { font-size: 1.45em; }
   .far-stroke { width: 4%; height: 1.3%; }

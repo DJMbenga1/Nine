@@ -562,7 +562,7 @@ export const RELIC_FLAVOR: Record<RelicId, string> = {
   'the-limners-brush': 'An illuminator\'s brush. Lady Frieda Harris painted the seventy-eight cards of Crowley\'s Thoth tarot with brushes like it, over five years.',
   'the-phoenix': 'The bird that burns and rises from its own ashes is one of the oldest emblems of the Stone. This one has brought its own match.',
   'the-inkwell': 'A cut-glass inkwell, full to the neck, with a little windlass and bucket over the mouth.',
-  'the-pelican': 'Alchemists called this vessel a pelican. Its two curved arms carried the rising vapour back into its own belly, drop by drop.',
+  'the-pelican': 'Alchemists called this vessel a pelican. Its two curved arms carried the rising vapor back into its own belly, drop by drop.',
   'philosophers-cabinet': 'In Natural Magic, Giambattista della Porta describes a chest lined with mirrors. When the pearls hanging from its arches stir, a whole treasury stirs with them.',
   'second-creation': 'Christiaan Huygens laid a piece of Iceland spar over a black line and saw two. As he turned the crystal, one line stayed still and the other traveled around it.',
   multiplication: 'The second stroke sounded before the chisel fell.',

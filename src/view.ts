@@ -183,7 +183,9 @@ export interface RunStats {
   highest: string;
   mills: number;
   doubles: number;
+  /** The relics in the case at the close, every copy, and the exclusive ones from the Deeper Measures. */
   relics: RelicId[];
+  treasures?: DepthId[];
   money: number;
   seed: number;
   victory: boolean;
@@ -5398,8 +5400,8 @@ export function calloutLife(grade: Grade, milestone: boolean): number {
  * What a medallion on the rack is called. The starting relic says so whatever progress it reads out:
  * on a short window the rack's label for it folds away, and this is then the rack's only word for it.
  */
-export function medalLabel(id: RelicId, starting: boolean, note?: string): string {
-  return `${starting ? 'Starting relic, ' : ''}${RELIC_DEFS[id].name}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
+export function medalLabel(id: RelicId, starting: boolean, note?: string, count = 1): string {
+  return `${starting ? 'Starting relic, ' : ''}${stackName(RELIC_DEFS[id].name, count)}, ${RELIC_DEFS[id].rarity}${note ? `. ${note}` : ''}`;
 }
 
 /**
@@ -5517,7 +5519,11 @@ export function tipHtml(host: HTMLElement, model: Model | null): string {
       ? lent ? ' · <span class="quiet-state">out on loan</span>' : note ? ' · <span class="quiet-state">inactive this Measure</span>' : spent ? ' · trigger spent' : ' · in effect'
       : '';
     const progress = held && !note ? model?.relicMarks[id]?.note : null;
-    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : 1)}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model && !note ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+    return `<b>${stackName(relic.fullName ?? relic.name, held && model ? copies(model.relics, id) : Number(host.dataset.copies ?? 1))}</b><div class="meta"><span class="rarity ${relic.rarity}">${relic.rarity}</span> ${held && model?.startingRelic === id ? 'starting relic' : 'relic'}${state}</div><p>${held && model && !note ? relicRule(id, model) : relic.effect}</p>${progress ? `<p class="meta relic-progress">${progress}</p>` : ''}${note ? `<p class="omen-note">${note}</p>` : ''}${flavor(RELIC_FLAVOR[id])}`;
+  }
+  if (host.dataset.tip === 'treasure') {
+    const { relic, power } = DEPTHS[host.dataset.depth as DepthId];
+    return `<b>${relic}</b><div class="meta"><span class="rarity">exclusive</span> relic</div><p>${power}</p>`;
   }
   if (host.dataset.tip === 'position' && model) {
     return positionTip(model, Number(host.dataset.pos));
@@ -6858,9 +6864,14 @@ function chainTitle(chain: number): string {
  */
 export function recordMarkup(model: Model, stats: RunStats): string {
   const measure = stats.round > 9 || stats.endless ? `${roman(stats.round)} <small>beyond the Ninth</small>` : roman(stats.round);
-  const relics = stats.relics.length
-    ? `<div class="relic-row">${stats.relics.map((id) => `<span class="medal" data-tip="relic" data-relic="${id}" tabindex="0" role="img" aria-label="${medalLabel(id, false)}">${relicMedallion(id)}</span>`).join('')}</div>`
-    : '<p class="fine">None</p>';
+  const medals = [
+    ...[...new Set(stats.relics)].map((id) => {
+      const count = copies(stats.relics, id);
+      return `<span class="medal" data-tip="relic" data-relic="${id}"${count > 1 ? ` data-copies="${count}"` : ''} tabindex="0" role="img" aria-label="${medalLabel(id, false, undefined, count)}">${relicMedallion(id)}</span>`;
+    }),
+    ...(stats.treasures ?? []).map((id) => `<span class="medal" data-tip="treasure" data-depth="${id}" tabindex="0" role="img" aria-label="${DEPTHS[id].relic}, exclusive">${treasureArt(id)}</span>`),
+  ];
+  const relics = medals.length ? `<div class="relic-row">${medals.join('')}</div>` : '<p class="fine">None</p>';
   const ledger: [string, string][] = [
     ['Mills', String(stats.mills)],
     ['Double mills', String(stats.doubles)],
@@ -7045,15 +7056,16 @@ const nextTarget = (model: Model, lines: number): string =>
 /** The relics that can do anything now: all of them, or what The Borrowed Shelf has given back. */
 export const atWork = (model: Pick<Model, 'relics' | 'loan'>): readonly RelicId[] => (model.loan ? model.relics.filter((id) => model.loan!.back.includes(id)) : model.relics);
 
-/** The case, opened: every relic held, in the order it came, each with its rarity and state. */
+/** The case, opened: every relic held, in the order it came, each with its rarity and state. When the exclusive ones came is not kept, so they stand last. */
 export function caseMarkup(model: Model): string {
   const quiet = relicsQuiet(model);
   const counts = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
   for (const id of model.relics) counts[RELIC_DEFS[id].rarity] += 1;
   const tally = (Object.keys(counts) as (keyof typeof counts)[])
     .filter((rarity) => counts[rarity] > 0)
-    .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`)
-    .join(' · ');
+    .map((rarity) => `<span class="rarity ${rarity}">${counts[rarity]} ${rarity}</span>`);
+  const won = model.treasures ?? [];
+  if (won.length) tally.push(`<span class="rarity">${won.length} exclusive</span>`);
   const entries = [...new Set(model.relics)].map((id) => {
     const def = RELIC_DEFS[id];
     const progress = ENGRAVED && !quiet && model.phase === 'playing' ? model.relicMarks?.[id]?.note : null;
@@ -7070,19 +7082,19 @@ export function caseMarkup(model: Model): string {
       </div>
     </li>`;
   }).join('');
-  const exclusive = (model.treasures ?? []).map(id => {
+  const exclusive = won.map(id => {
     const t = DEPTHS[id];
     return `<li class="case-entry"><span class="case-medal dp-case">${treasureArt(id)}</span><div><h3>${t.relic} <span class="rarity">Exclusive</span></h3><p>${t.power}</p><p class="flavor">${t.name}</p></div></li>`;
   }).join('');
-  const count = model.relics.length + (model.treasures?.length ?? 0);
+  const count = model.relics.length + won.length;
   // The engraved edition lays the case on a catalog leaf of its own, over plate II.
   return `<div class="reckon-sheet case-sheet page" data-act="sheet" role="dialog" aria-modal="true" aria-labelledby="case-title">${ENGRAVED ? `<div class="case-leaf" aria-hidden="true">${egCaseLeaf()}</div>` : ''}
-    <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came</p>
+    <p class="hand-eyebrow">The case · ${count === 1 ? 'one relic' : `${count} relics`}, in the order they came${won.length && model.relics.length ? ', exclusive ones last' : ''}</p>
     <h2 class="hand-title" id="case-title">Relics</h2>
-    ${tally ? `<p class="case-tally">${tally}</p>` : ''}
+    ${tally.length ? `<p class="case-tally">${tally.join(' · ')}</p>` : ''}
     ${quiet ? `<p class="omen-note">${quiet}</p>` : ''}
     ${model.loan ? `<p class="omen-note">${loanLine(model.loan, new Set(model.relics).size)}</p>` : ''}
-    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${exclusive}${entries}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
+    ${count ? `<ol class="case-list"${ENGRAVED ? ' aria-labelledby="case-title"' : ''}>${entries}${exclusive}</ol>` : '<p class="hand-note">The case is empty. Relics are found in the Workshop.</p>'}
     <button type="button" class="ribbon" data-act="close-case">close the case</button>
   </div>`;
 }

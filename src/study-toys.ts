@@ -570,6 +570,8 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
     redrawDoor();
     tell('The low door behind the desk swings open. There is a stair.');
   };
+  // The study can be left after the peal and before the door has looked at the board.
+  later(openStair, 600);
   const ring = (weight: Bell['weight']) => {
     const bell = BELLS.find((entry) => entry.weight === weight);
     if (!bell) return;
@@ -581,7 +583,10 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
     later(() => {
       play('below', NINTH_STEP - 12);
       swing();
-      if (!first) return;
+      if (!first) {
+        later(openStair, 300);
+        return;
+      }
       redrawDoor();
       tell('A fourth bell answers from under the floor. The panel below the bells has come ajar.');
       later(openStair, 1200);

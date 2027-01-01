@@ -33,6 +33,8 @@ const STATES = {
   pause: table('#pause .pause-page', 'pause'),
   omen: { see: '#world .table[data-omen]', storage: saves.omen, acts: ['continue-attempt'] },
   record: { see: '#measure-record .kept-sheet', storage: saves.nearly, acts: ['continue-attempt', 'play'] },
+  // Opened again from the Workshop, its key has a longer name.
+  review: { ...workshop('lab', 'record-open'), see: '#measure-record .kept-sheet' },
   workshop: workshop('lab'),
   ware: workshop('lab', 'pick-ware'),
   orrery: workshop('orrery'),

@@ -75,15 +75,17 @@ function plays(value: unknown): Play[] | null {
   }
   return out;
 }
+const strings = (value: unknown): string[] => (Array.isArray(value) ? [...new Set(value.filter((code): code is string => typeof code === 'string'))] : []);
 /** The codes that can be read, each written as it reads now: its goal may have been lowered since it was kept. */
-function codes(value: unknown): string[] {
-  const read = Array.isArray(value) ? value.flatMap((code) => (typeof code === 'string' && decode(code)) || []) : [];
-  return [...new Set(read.map(encode))].slice(-KEPT);
-}
+const codes = (value: unknown): string[] => [...new Set(strings(value).flatMap((code) => decode(code) || []).map(encode))].slice(-KEPT);
+/** Kept codes whose proof no longer holds, because a rule has changed since. They are not shown, but they stay in the store. */
+const unread = (value: unknown): string[] => strings(value).filter((code) => !decode(code));
+let aside: Pick<SchoolFinds, 'made' | 'received' | 'solved'> = { made: [], received: [], solved: [] };
 
 export function schoolFinds(): Readonly<SchoolFinds> {
   if (!changedElsewhere(KEY) && finds) return finds;
   finds = fresh();
+  aside = { made: [], received: [], solved: [] };
   try {
     const saved = JSON.parse(storage().getItem(KEY) ?? 'null');
     if (saved && typeof saved === 'object') {
@@ -94,17 +96,20 @@ export function schoolFinds(): Readonly<SchoolFinds> {
       const fires: Play[][] = [];
       for (const [i, line] of (open && Array.isArray(saved.fires) ? saved.fires.slice(0, FIRES.length) : []).entries()) {
         const kept = plays(line);
-        if (!kept || !burns(i, kept).good) break;
+        // A lit lamp stays lit when the rules come to call its lines something else. What is kept has only to be a line of play.
+        if (!kept || !playOut(FIRES[i].set, kept)?.steps.length) break;
         fires.push(kept);
       }
       const all = fires.length === FIRES.length;
+      const made = open ? codes(saved.made) : [];
       const received = open ? codes(saved.received) : [];
       const solved = codes(saved.solved);
+      aside = { made: unread(saved.made), received: unread(saved.received), solved: unread(saved.solved) };
       finds = {
         lifted, aligned, written, open, fires,
         tries: written && whole(saved.tries) ? saved.tries : 0,
         morning: all && saved.morning === true,
-        made: open ? codes(saved.made) : [],
+        made,
         received,
         solved: received.filter((code) => solved.includes(code)),
       };
@@ -115,7 +120,9 @@ export function schoolFinds(): Readonly<SchoolFinds> {
 
 function keep(change: Partial<SchoolFinds>): void {
   finds = { ...schoolFinds(), ...change };
-  try { keepStored(KEY, JSON.stringify(finds)); } catch { /* As above. */ }
+  const { made, received, solved } = finds;
+  const all: SchoolFinds = { ...finds, made: [...aside.made, ...made], received: [...aside.received, ...received], solved: [...aside.solved, ...solved] };
+  try { keepStored(KEY, JSON.stringify(all)); } catch { /* As above. */ }
 }
 
 /* ───────────── the tablet ───────────── */

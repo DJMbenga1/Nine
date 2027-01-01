@@ -3748,6 +3748,42 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   .kept-keys { margin-top: 8px; }
   .kept-keys .key { padding: 7px 14px 6px; }
 }
+/* On a Painted sheet too narrow for the two keys as they are, they close up: a second row of them would cover the end of the purse.
+ * Each is as wide as its words, for the way on has three names; where they do not fit, as on a phone on its side, the words take two lines. */
+@media (min-width: 660px) {
+  :root:not(.edition-engraved) .kept-sheet { container-type: inline-size; }
+  @container (max-width: 343.98px) {
+    :root:not(.edition-engraved) .kept-keys { display: grid; grid-template-columns: auto auto; gap: 8px; }
+    :root:not(.edition-engraved) #world .kept-keys .key { min-height: 30px; padding-inline: 5px; font-size: 13px; line-height: 1.15; letter-spacing: 0; white-space: normal; text-wrap: balance; }
+    :root:not(.edition-engraved) .kept-keys .key::before, :root:not(.edition-engraved) .kept-keys .key::after { content: none; }
+    :root:not(.edition-engraved) .kept-keys #dp-wager { grid-column: 1 / -1; padding-block: 4px; font-size: 16px; }
+    @media (max-height: 820px) {
+      /* Room for the last line's figures: a scrollbar for two pixels would narrow the lines and wrap them. */
+      :root:not(.edition-engraved) .kept-body { padding-bottom: 3px; }
+      :root:not(.edition-engraved) .kept-sheet:has(#dp-wager) .hand-eyebrow { display: none; }
+      :root:not(.edition-engraved) .kept-sheet .hand-title { margin-bottom: 3px; font-size: 26px; }
+      :root:not(.edition-engraved) .kept-score > b { font-size: 30px; }
+      :root:not(.edition-engraved) .kept-margin { margin-bottom: 2px; }
+      :root:not(.edition-engraved) .kept-forms, :root:not(.edition-engraved) .kept-sheet .kept-purse-head { margin-top: 3px; }
+      :root:not(.edition-engraved) .kept-purse { line-height: 1.05; }
+    }
+  }
+  /* The board's name stands on the plate above it as well. */
+  @container (max-width: 299.98px) {
+    @media (max-height: 820px) {
+      :root:not(.edition-engraved) .kept-sheet .hand-eyebrow { display: none; }
+      :root:not(.edition-engraved) .kept-score { margin-top: 0; }
+      :root:not(.edition-engraved) .kept-score .kept-reading { max-width: 50px; }
+      :root:not(.edition-engraved) .kept-figures { padding: 2px 0 0; }
+      :root:not(.edition-engraved) .kept-figures dd { font-size: 17px; }
+      :root:not(.edition-engraved) .kept-challenge { line-height: 1.1; }
+      :root:not(.edition-engraved) .kept-forms, :root:not(.edition-engraved) .kept-formations { column-gap: 10px; }
+      :root:not(.edition-engraved) .kept-formations { font-size: 15px; line-height: 1.15; }
+      :root:not(.edition-engraved) .kept-keys { margin-top: 3px; }
+      :root:not(.edition-engraved) .kept-keys .key { padding-block: 5px 4px; }
+    }
+  }
+}
 
 .tempo-choice { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .tempo-choice .toggle { min-width: 0; }
@@ -4653,7 +4689,8 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
 /* The study's small things show they can be pressed; a stone shows it can be taken up. */
 .study-scene [data-toy] { cursor: pointer; }
 .study-scene .study-board { cursor: default; }
-.study-scene .study-stone { cursor: grab; touch-action: none; }
+/* An inline element has no touch-action of its own, and a finger would pan the page instead of the stone. */
+.study-scene .study-stone { display: block; cursor: grab; touch-action: none; }
 .study-scene .study-stone.in-hand { cursor: grabbing; }
 /* A stone in the hand rides above the board, its printed shadow left on the face below it. */
 .study-scene .study-stone.in-hand, .study-scene .study-stone.held { filter: drop-shadow(-4px 11px 0 rgba(23, 18, 13, 0.42)); }

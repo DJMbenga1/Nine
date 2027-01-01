@@ -94,7 +94,7 @@ const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
   rares: n => `owning ${n} rare or legendary relics`,
   cuts: n => `cutting ${n} inscriptions`,
   stack: n => `${n} inscriptions on one stone`,
-  marks: n => `${n} engravings on the board`,
+  marks: n => n === 1 ? 'an engraving on the board' : `${n} engravings on the board`,
   stones: n => `owning ${n} stones`,
   fewest: n => `completing Measure V with ${n} stones or fewer`,
   natures: n => `${n} different natures in one bag`,
@@ -110,12 +110,13 @@ const WORDS: Partial<Record<FeatKind, (n: number) => string>> = {
 export function featWords(feat: FeatKind, n: number): string {
   const words = WORDS[feat];
   if (words) return words(n);
+  const one = (name: string) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
   if (feat.startsWith('own-')) {
     const { name } = INTRINSIC_DEFS[feat.slice(4) as IntrinsicId];
-    return n === 1 ? `owning a ${name}` : `owning ${n} stones of nature ${name}`;
+    return n === 1 ? `owning ${one(name)}` : `owning ${n} stones of nature ${name}`;
   }
   const { name } = FORMATION_DEFS[feat as FormationId];
-  return n === 1 ? `scoring ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `scoring ${n} ${name}s`;
+  return n === 1 ? `scoring ${one(name)}` : `scoring ${n} ${name}s`;
 }
 
 /** A small bag is the one feat that asks for less. */

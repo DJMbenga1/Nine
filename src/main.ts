@@ -185,7 +185,7 @@ import { concessionDue, hasLamp, sitDown, tellFirstGame, tellLamp, withHis } fro
 import { bestMark, loadDegrees, keepNinth, saveDegrees, syncDegrees } from './degrees';
 import { validDegree } from './game/degrees';
 import { AttemptSlot, grantFound, loadAttempt, resumable } from './attempt';
-import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves } from './secrets';
+import { bareMill, endingsFor, nextSlip, noteOmens, noteProgress, noteSecrets, oweLeaf, owedLeaves, secrets } from './secrets';
 import { showLeaves } from './secretView';
 import { FINDS_PER_ATTEMPT, deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
@@ -1955,7 +1955,8 @@ function noteEarned(game: GameState) {
     const improved = bestMark(degreeBook, game.boardId, game.instrumentId) > previous;
     unsavedDegree = !saveDegrees(degreeBook);
     noteDeeds(ladder, game, degreeBook.marks);
-    finale = finaleFor(game, entered ? keptBook().wins : 0, roomsIn(ladder.unseen), improved, newDegree, [...ladder.unseen]);
+    finale = finaleFor(game, entered ? keptBook().wins : 0, roomsIn(ladder.unseen), improved, newDegree, [...ladder.unseen],
+      secrets().has('signed') && playlog.freshLeaf !== 'signed');
     delete playlog.freshRoom;
   }
   noteDeeds(ladder, game, degreeBook.marks);
@@ -5016,7 +5017,8 @@ function statsOf(game: GameState): Omit<NonNullable<Model['stats']>, 'chain'> {
     highest: game.highestExact || String(game.highestAction),
     mills: game.totalMills,
     doubles: game.totalDoubles,
-    relics: game.relicsAcquired,
+    relics: game.relics,
+    treasures: game.treasures,
     money: game.money,
     seed: game.seed,
     victory: game.phase === 'victory',
