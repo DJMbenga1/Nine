@@ -301,7 +301,8 @@ export function texture(name: TextureName): string {
   const canvas = document.createElement('canvas');
   canvas.width = spec.w;
   canvas.height = spec.h;
-  const ctx = canvas.getContext('2d');
+  // Painted once and read straight back, so it is kept in memory. Safari gives nothing back from a graphics card it cannot use.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return '';
   spec.paint(ctx, spec.w, spec.h, rand(spec.seed));
   const url = blobUrl(canvas.toDataURL('image/png'));

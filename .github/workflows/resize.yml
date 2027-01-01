@@ -5,9 +5,6 @@ name: Ninefold at every size
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/resize-audit]
-    paths: ['.github/workflows/resize.yml', 'scripts/resize/**', 'src/**', 'desktop/main.cjs']
 
 permissions:
   contents: read
@@ -103,9 +100,6 @@ jobs:
           npx vite preview --port 5173 --host 127.0.0.1 > preview.log 2>&1 &
           until curl -sf "$NINEFOLD_URL" > /dev/null; do sleep 1; done
           node scripts/resize/check.cjs ${{ matrix.run }} saves.json looked ${{ matrix.with }} --device "${{ matrix.device }}" --udid "$UDID"
-      - name: Temporary, what Safari's canvas gives back
-        if: always() && matrix.run == 'safari'
-        run: node scripts/resize/probe.cjs
       - name: What the drivers said
         if: failure()
         run: |
