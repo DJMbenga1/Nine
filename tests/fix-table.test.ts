@@ -229,3 +229,20 @@ describe('what lies over what', () => {
     expect(bay.body).toBe('grid-template-columns: 1fr;');
   });
 });
+
+describe('two points engraved with The Reversal', () => {
+  it('moves the choice to the second key pressed, instead of closing it', () => {
+    const main = source('main.ts');
+    const keys = main.slice(main.indexOf('function relicKey('));
+    // The case of the other point puts the old choice away first, so the toggle has to look at what is open now.
+    expect(keys).toMatch(/if \(mode\?\.kind === 'reverse' && mode\.from !== Number\(a\)\) session\.relicMode = null;\s*return toggle\(/);
+    expect(keys.slice(0, keys.indexOf('};'))).toContain('session.relicMode = session.relicMode?.kind === next.kind ? null : next;');
+  });
+});
+
+describe('a Crescendo held while the Attempt was left', () => {
+  it('says so again on the page built when the Attempt is continued', () => {
+    const bridge = view.slice(view.indexOf('function updateBridge(next: Model) {'), view.indexOf('function updateTier(next: Model) {'));
+    expect(bridge).toMatch(/if \(next\.chainHeld\) bridge\.querySelector\('#held'\)!\.textContent = ENGRAVED \? 'Score next to continue' : heldLine\(next\.chain\);/);
+  });
+});
