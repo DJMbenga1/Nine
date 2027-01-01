@@ -276,7 +276,6 @@
     }
     /* Beside a board smaller than the window is tall, the open record runs on below the board. */
     @media (min-height: 561px) {
-      :root:not(.edition-engraved) #world .measure-record:not(.folded) { bottom: auto; min-height: max(100%, min(540px, 100dvh - 30px)); }
       :root:not(.edition-engraved) #world .measure-record .kept-sheet { width: min(470px, calc(var(--board-side) - 28px)); max-height: max(calc(var(--face) - 16px), min(530px, 100dvh - 40px)); }
     }
     /* A wide case keeps the relics' keys on screen: in the controls' own column, under the other keys. */
@@ -298,7 +297,7 @@
   }
   /* Lower than that, the board gives the tray its room. */
   @media (min-width: 1061px) and (max-height: 499.98px) {
-    :root:not(.edition-engraved) body:has(.relic-tray:not([hidden])) { --board-side: min(100dvh - 104px, 100vw - 360px); }
+    :root:not(.edition-engraved) body:has(.table.tray-out) { --board-side: min(100dvh - 104px, 100vw - 360px); }
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
   @container beside (max-width: 748px) {

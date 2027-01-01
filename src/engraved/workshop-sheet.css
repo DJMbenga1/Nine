@@ -961,11 +961,12 @@
       font: 400 calc(5.6 * var(--pu)) / 1.25 var(--f-gar);
     }
     :root.edition-engraved .den[data-theme="lab"] .sale-slip b { font: 400 calc(6 * var(--pu)) / 1.25 var(--f-sc); letter-spacing: calc(0.3 * var(--pu)); color: var(--print); }
-    :root.edition-engraved .den[data-theme="lab"] .sale-slip .sale-price { font: 500 calc(6.4 * var(--pu)) / 1 var(--f-bod); color: var(--rubric); }
+    :root.edition-engraved .den[data-theme="lab"] .sale-slip .sale-price { font: 500 calc(6.4 * var(--pu)) / 1 var(--f-bod); color: var(--rubric); white-space: nowrap; }
     :root.edition-engraved .den[data-theme="lab"] .sale-slip i { font: italic 400 calc(5 * var(--pu)) / 1.3 var(--f-fell); color: var(--print); }
     /* Nor does it print through what stands in the same place: an accepted Proposition, or a sum of many figures. */
     :root.edition-engraved .den[data-theme="lab"]:has(.sale-slip:not(.butcher-slip)) {
       & #dp-deal { visibility: hidden; }
+      & .den-purse:not(.wide) p b { font-size: calc(12 * var(--pu)); }
       & .den-purse.wide p b { font-size: calc(6.8 * var(--pu)) !important; }
       & .den-purse[data-large-sum] p b { font-size: calc(5.8 * var(--pu)) !important; }
     }

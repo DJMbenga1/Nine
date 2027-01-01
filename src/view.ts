@@ -1947,6 +1947,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const endRound = root.querySelector('#end-round') as HTMLButtonElement | null;
     setHidden(endRound, !next.canEndRound);
+    // Both go while an action plays. The table keeps the shape it has with them until the action is over.
+    if (!next.animating) {
+      const table = root.querySelector('.track > .table');
+      table?.classList.toggle('can-end', next.canEndRound);
+      table?.classList.toggle('tray-out', !!next.tray && next.phase === 'playing' && !next.record);
+    }
     const hold = root.querySelector('[data-act="debug-hold"]');
     if (hold) hold.textContent = next.holdRound ? 'Holding the Measure' : 'Hold Measure';
     const notes = root.querySelector('[data-act="copy-playlog"] span');

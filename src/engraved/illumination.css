@@ -679,7 +679,6 @@
   :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) - 16px); padding: 10px 12px; }
   /* Open, it runs on below a board smaller than the window is tall. */
   @media (min-height: 561px) {
-    :root.edition-engraved .measure-record:not(.folded) { bottom: auto; min-height: max(100%, min(550px, 100svh - 30px)); }
     :root.edition-engraved .measure-record:not(.folded) .kept-sheet { max-height: max(calc(var(--face) - 16px), min(540px, 100svh - 40px)); }
   }
   :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }

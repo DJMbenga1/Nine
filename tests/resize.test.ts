@@ -76,3 +76,11 @@ describe('a mouse that has not moved', () => {
     expect(view).toMatch(/awaitTipMotion = false;\s+if \([^\n]+\) \{\s+pointerTip\(event\);\s+if \(atDen\) overWare\(event\);/);
   });
 });
+
+describe('a table closed up for End Measure and the relics’ keys', () => {
+  it('stays so while an action plays and both of them are away', () => {
+    expect(source('view.ts')).toMatch(/if \(!next\.animating\) \{\s+const table = [^\n]+\n\s+table\?\.classList\.toggle\('can-end', next\.canEndRound\);/);
+    expect(source('style.css')).toContain('.table.can-end #end-round[hidden] { display: inline-flex; visibility: hidden; }');
+    for (const file of ['style.css', 'compact.css']) expect(source(file)).not.toMatch(/:has\(#end-round:not\(\[hidden\]\)|:has\([.#]relic-tray:not\(\[hidden\]\)/);
+  });
+});

@@ -61,8 +61,8 @@
     .screen.study:has(.study-foot > button) { margin-bottom: 62px; }
     @media (max-width: 400.98px) { :root .screen.study.study:has(.study-foot > button) { margin-bottom: 104px; } }
   }
-  /* The shortest have only the title in view, so these wait at the desk's own foot. */
-  @media (max-height: 340px) {
+  /* The shortest have only the title in view, so these wait at the desk's own foot. Not an upright one, which is narrower than the engraved desk. */
+  @media (max-height: 340px) and (orientation: landscape) {
     .study-foot { position: absolute; }
     .screen.study:has(.study-foot > button) > .study-foot { bottom: -50px; }
     /* That is past the edge the desk is cut at. */

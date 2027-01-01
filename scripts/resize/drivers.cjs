@@ -141,6 +141,21 @@ async function safari({ url, server = 'http://127.0.0.1:4444', device, udid }) {
     throw Error('The game did not open in Safari');
   };
   const note = () => { window.__errors = []; addEventListener('error', (event) => window.__errors.push(String(event.message))); };
+  // A new Safari explains its own buttons in a bubble, which stands over the page until it is closed.
+  let bubble = device ? 6 : 0;
+  const closeBubble = async () => {
+    if (!bubble) return;
+    bubble--;
+    const page = await ask('GET', at + '/context');
+    try {
+      await ask('POST', at + '/context', { name: 'NATIVE_APP' });
+      const keys = await ask('POST', at + '/elements', { using: '-ios predicate string', value: "type == 'XCUIElementTypeButton' AND (label ==[c] 'close' OR label ==[c] 'dismiss' OR name CONTAINS[c] 'tip')" });
+      for (const key of keys) await ask('POST', `${at}/element/${Object.values(key)[0]}/click`, {});
+      console.log(`Safari's own bubbles closed: ${keys.length}`);
+      if (keys.length) bubble = 0;
+    } catch (error) { console.log('Safari\'s bubble stays:', String(error.message).slice(0, 160)); }
+    await ask('POST', at + '/context', { name: page });
+  };
   return {
     name: 'safari-' + (device ? device.replace(/\W+/g, '-').toLowerCase() : 'mac'),
     sizes: device ? ['PORTRAIT', 'LANDSCAPE', 'PORTRAIT'] : [[1440, 900], [1200, 800], [1061, 760], [1060, 760], [900, 1000], [800, 640], [600, 900], [1440, 900]],
@@ -156,7 +171,7 @@ async function safari({ url, server = 'http://127.0.0.1:4444', device, udid }) {
     },
     run,
     async resize(size) {
-      if (device) await ask('POST', at + '/orientation', { orientation: size });
+      if (device) { await ask('POST', at + '/orientation', { orientation: size }); await wait(1200); await closeBubble(); }
       else await ask('POST', at + '/window/rect', { x: 0, y: 0, width: size[0], height: size[1] });
       await wait(device ? 1800 : 700);
     },
