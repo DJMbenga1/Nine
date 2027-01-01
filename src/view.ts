@@ -7689,7 +7689,7 @@ function cutRule(id: StoneType, n: number): string {
     case 'unstable': return ability.replace('×7', '×' + 7n ** BigInt(n));
     case 'crown': return ability.replace('×4', '×' + 4n ** BigInt(n));
     case 'obsidian': case 'onyx': return ability.replace('Triples', 'Scores ×' + 3n ** BigInt(n));
-    case 'amethyst': return ability.replace('50%', 50*n + '%');
+    case 'amethyst': return ability.replace('50 percentage', 50*n + ' percentage');
     case 'topaz': return ability.replace('$2', '$' + 2*n);
     case 'opal': return `Scores ×${2n ** BigInt(n)} per different inscription on its partners, up to ×${8n ** BigInt(n)}.`;
     case 'ruby': return `Gains +${10*n} base value whenever it scores.`;
