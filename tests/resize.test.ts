@@ -49,3 +49,15 @@ describe('the table with its board beside everything else', () => {
     expect(compact).toContain('@media (min-width: 660px) and (max-width: 1060.98px) and (min-height: 561px), (min-width: 1061px) and (max-height: 650.98px)');
   });
 });
+
+describe('a mouse that has not moved', () => {
+  it('neither picks out the ware nor opens the tip that a new window size puts under it', () => {
+    const view = source('view.ts');
+    // Chromium fires pointerover before resize, so both look at the window's size.
+    expect(view).toMatch(/window\.addEventListener\('resize', \(\) => \{\s+noticeWindow\(\);/);
+    expect(view).toMatch(/root\.addEventListener\('pointerover', \(event\) => \{\s+if \(event\.pointerType === 'touch'\) return;\s+noticeWindow\(\);/);
+    expect(view).toContain('if (!awaitTipMotion) overWare(event);');
+    // The first move afterwards does both.
+    expect(view).toMatch(/awaitTipMotion = false;\s+if \([^\n]+\) \{\s+pointerTip\(event\);\s+if \(atDen\) overWare\(event\);/);
+  });
+});

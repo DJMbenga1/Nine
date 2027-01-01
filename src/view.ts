@@ -1498,9 +1498,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     press = null;
   });
 
-  // Closing a sheet can fire pointerover on a stone or plate behind it.
-  // Let the pointer move before showing a new tip under a stationary cursor.
+  // Closing a sheet or changing the window's size can put a stone, a plate or a ware under a stationary cursor,
+  // and fire pointerover on it. Let the pointer move before a tip shows or the ware is picked out.
   let awaitTipMotion = false;
+  let pointedIn = { width: innerWidth, height: innerHeight };
+  /** Called on the pointer's events too: a browser can fire those of a new size before it says the size is new. */
+  function noticeWindow() {
+    if (innerWidth === pointedIn.width && innerHeight === pointedIn.height) return;
+    pointedIn = { width: innerWidth, height: innerHeight };
+    awaitTipMotion = true;
+  }
   function pointerTip(event: PointerEvent) {
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     // Only the storey in view answers, but a tray laid over either one (the bag, a stone to choose) always does.
@@ -1513,20 +1520,24 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   root.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
+    noticeWindow();
     // While a stone is carried, the drag decides the seat under it; no tips pop up along the way.
     if (performance.now() < panUntil || pointerDrag?.active) return;
     if (!awaitTipMotion) pointerTip(event);
     if (atDen) {
-      noticeWare(event.target as HTMLElement);
-      if (ENGRAVED && !event.buttons) {
-        const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
-        if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) hoverWare(card, event);
-      }
+      if (!awaitTipMotion) overWare(event);
       return;
     }
     const seat = (event.target as HTMLElement).closest?.(POINTED) as HTMLElement | null;
     if (seat && model && !model.animating) hooks.hover(Number(seat.dataset.pos));
   });
+
+  function overWare(event: PointerEvent) {
+    noticeWare(event.target as HTMLElement);
+    if (!ENGRAVED || event.buttons) return;
+    const card = (event.target as Element).closest<HTMLElement>('#den-wares .ware');
+    if (card && !card.closest('[inert], .offstage, .picked, .sold') && !card.contains(event.relatedTarget as Node | null)) hoverWare(card, event);
+  }
 
   /**
    * The pointer comes onto another ware. A ware chosen with a click or a key keeps its place until it is
@@ -1564,7 +1575,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('pointermove', (event) => {
     if (awaitTipMotion && event.pointerType !== 'touch') {
       awaitTipMotion = false;
-      if (!pointerDrag?.active && performance.now() >= panUntil) pointerTip(event);
+      if (!pointerDrag?.active && performance.now() >= panUntil) {
+        pointerTip(event);
+        if (atDen) overWare(event);
+      }
     }
     if (!tip.hidden && tipBy === 'pointer') placeTip(event.clientX, event.clientY);
     if (!ENGRAVED || !atDen || event.pointerType === 'touch') return;
@@ -3552,6 +3566,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   /** A phone's address bar sliding away as the page scrolls changes the height a little: that is no new window. */
   const otherThan = (was: { width: number; height: number }) => innerWidth !== was.width || Math.abs(innerHeight - was.height) > 120;
   window.addEventListener('resize', () => {
+    noticeWindow();
     // A tip stands at the coordinates of the window it was shown in, and a tray can reflow into new columns.
     if (!tip.hidden && (otherThan(tipWindow) || root.querySelector('.inscription-tray'))) hideTip();
     if (otherThan(lastWindow)) {
