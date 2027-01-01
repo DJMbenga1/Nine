@@ -20,7 +20,7 @@
   /* Off the sheet the leaves are not shown. */
   :root.edition-engraved :is(.opening-leaf, .beyond-leaf, .pause-leaf, .leave-leaf) { display: none; }
 
-  @media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
     :root.edition-engraved {
       --pu: calc(min(100vw, 160vh) / 480);
       --f-fell: 'IM Fell English', serif;

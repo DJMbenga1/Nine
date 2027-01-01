@@ -38,7 +38,7 @@
   }
   :root.edition-engraved .den[data-theme="lab"] .den-bar:has(.counsel) .den-back { top:calc(31 * var(--pu)); }
 }
-@media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+@media (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
   :root.edition-engraved .end-screen .record-keys .key:nth-child(4) {
     position:absolute; left:0; top:calc(-22 * var(--pu)); height:calc(16 * var(--pu)); font-size:calc(4.5 * var(--pu));
   }

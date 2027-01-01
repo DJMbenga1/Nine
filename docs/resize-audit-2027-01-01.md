@@ -6,7 +6,7 @@ Every screen of the Engraved and Painted Editions, looked at while its window ch
 
 - **No width between two layouts.** Browser zoom and Windows display scaling give the page sizes such as 1060.8px, which neither `max-width: 1060px` nor `min-width: 1061px` matches. An upper limit that meets a lower one ends at `.98px`.
 - **One question for the engraved plate.** The table, the Workshop, the Codex and the Ledger all ask `(min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px))`. `SHEET` in `src/view.ts` is the same words.
-- **One question for the engraved pages.** Settings, preparation, the bag reveal, the opening, the pause and the closing record can scroll, so they are drawn on their plate only where it can be read: `(min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4)`. A smaller window has them in a column.
+- **One question for the engraved pages.** Settings, preparation, the bag reveal, the opening, the pause and the closing record can scroll, so they are drawn on their plate only where it can be read: `(min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4)`. A smaller window has them in a column.
 - **One container beside the board.** A window too small for the whole table, and not upright, has the board on the left and everything else in a container called `beside` (`src/compact.css`). Its rules ask for the container's width, so both editions share them.
 
 `tests/resize.test.ts` holds all four.

@@ -37,7 +37,7 @@ describe('every window size has a layout', () => {
   // The pages can scroll, so a low window has them in a column, in type of its own size, where the table
   // would shrink them to the plate's. All of a page's sheets have to agree on that too.
   it('asks for the engraved pages in one way, where their type can be read', () => {
-    const page = '(min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4)';
+    const page = '(min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4)';
     for (const sheet of ['settings', 'preparation', 'reveal', 'pages', 'record']) {
       const asked = [...source(`engraved/${sheet}-sheet.css`).matchAll(/@media ?([^{]*aspect-ratio[^{]*)\{/g)].map((found) => found[1]!.trim().replace('not all and ', ''));
       expect(asked.length, sheet).toBeGreaterThan(0);
@@ -69,6 +69,9 @@ describe('a mouse that has not moved', () => {
     expect(view).toMatch(/window\.addEventListener\('resize', \(\) => \{\s+noticeWindow\(\);/);
     expect(view).toMatch(/root\.addEventListener\('pointerover', \(event\) => \{\s+if \(event\.pointerType === 'touch'\) return;\s+noticeWindow\(\);/);
     expect(view).toContain('if (!awaitTipMotion) overWare(event);');
+    // Windows sends a move of its own when the window goes to another place under the mouse. Its place on the screen tells.
+    expect(view).toContain('pointerAt = { x: event.screenX, y: event.screenY };');
+    expect(view).toMatch(/noticeWindow\(\);\s+if \(atRest\(event\)\) return;/);
     // The first move afterwards does both.
     expect(view).toMatch(/awaitTipMotion = false;\s+if \([^\n]+\) \{\s+pointerTip\(event\);\s+if \(atDen\) overWare\(event\);/);
   });

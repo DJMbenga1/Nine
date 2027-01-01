@@ -189,6 +189,7 @@
     #world .instrument .drawer .pile-key { grid-column: 2; margin: 0; font-size: 12px; line-height: 1.05; }
     #world .instrument .relic-rack {
       display: flex;
+      flex-direction: row;
       justify-self: center;
       align-items: center;
       gap: 6px;
@@ -196,6 +197,7 @@
       min-width: 0;
       justify-content: center;
     }
+    #world .instrument #dp-powers { position: relative; inset: auto; flex: none; }
     #world .instrument .rack-head { width: auto; min-height: 32px; padding: 4px 9px; border: 1px solid; gap: 4px; }
     #world .instrument #relics { gap: 4px; margin: 0; width: auto; }
     #world .instrument #relics .empty, #world .instrument #rack-starter { display: none; }
@@ -395,7 +397,7 @@
     }
     #world .den .stand { margin-top: 43px; gap: 4px; }
     /* Only a short window holds what is set apart to a height of its own. Elsewhere the page scrolls. */
-    #world .den .den-bonus { max-height: max(110px, 100dvh - 390px); overflow: auto; }
+    #world .den .den-bonus { max-height: max(110px, 100dvh - 315px); overflow: auto; }
     #world .den .wares { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     #world .den .till { padding: 3px 8px; }
     /* Nor is there height for the Automaton's bulbs above the purse. */
@@ -471,7 +473,10 @@
     #world .den .till .key.lever { flex: 1 1 auto; }
     #world .den .wares { --art: clamp(42px, 13vw, 70px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-
+  /* A browser that cannot hang his words below the keys lets the keys be pressed through them. */
+  @supports not (top: anchor(--den-bar bottom)) {
+    :root #world .den[data-theme] .speech { pointer-events: none; }
+  }
   /* Study prices and the change in points must fit beside the illustration.
      Let long comparisons break at the arrow on narrow shelves. */
   @media (max-width: 1060.98px) {

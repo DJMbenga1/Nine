@@ -639,8 +639,10 @@
   :root.edition-engraved .measure-record.folded { inset: 100% 0 auto; place-items: start center; }
   :root.edition-engraved .measure-record.folded .kept-slip { margin-top: 12px; transform: none; }
   :root.edition-engraved .instrument:has(.measure-record.folded:not([hidden])) .table-foot { visibility: hidden; }
+  :root.edition-engraved .instrument .stage:has(.measure-record.folded:not([hidden]))::after { content: none; }
 }
-@container board-table (min-width: 648px) {
+/* The page's scrollbar can take 17px of the 660 the window has. */
+@container board-table (min-width: 630px) {
   :root.edition-engraved .track > .table .instrument {
     --face: min(calc(100cqw - 370px), clamp(272px, 100svh - 64px, 620px));
     width: 100%;
@@ -675,6 +677,11 @@
     :root.edition-engraved .measure-record.folded .kept-slip { flex-direction: column; gap: 8px; margin-top: 12px; transform: none; }
   }
   :root.edition-engraved .kept-sheet { width: 100%; max-height: calc(var(--face) - 16px); padding: 10px 12px; }
+  /* Open, it runs on below a board smaller than the window is tall. */
+  @media (min-height: 561px) {
+    :root.edition-engraved .measure-record:not(.folded) { bottom: auto; min-height: max(100%, min(550px, 100svh - 30px)); }
+    :root.edition-engraved .measure-record:not(.folded) .kept-sheet { max-height: max(calc(var(--face) - 16px), min(540px, 100svh - 40px)); }
+  }
   :root.edition-engraved .kept-figures dt { font-size: 11px; letter-spacing: .02em; }
   :root.edition-engraved .kept-keys { display: flex; flex-wrap: wrap; gap: 6px 8px; }
   :root.edition-engraved .kept-keys .key { flex: 1 1 auto; min-width: 0; padding-inline: 8px; letter-spacing: .02em; white-space: nowrap; }

@@ -110,7 +110,7 @@
   :root.edition-engraved .settings input[type="range"]:hover::-moz-range-thumb,
   :root.edition-engraved .settings input[type="range"]:focus-visible::-moz-range-thumb { background: var(--rubric); }
 
-  @media (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  @media (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
     /* The plate carries its own plate mark and number. */
     :root.edition-engraved body:has(> :where(#app) > :where(#screen) > .screen.desk > .settings)::before { visibility: hidden; }
     :root.edition-engraved #app:has(> :where(#screen) > .screen.desk > .settings)::after { visibility: hidden; }

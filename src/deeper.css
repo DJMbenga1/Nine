@@ -249,6 +249,12 @@ dialog.dp:has(.dp-wager) {width:min(920px,96vw)}
   :root:not(.edition-engraved).look-new .relic-rack:has(#dp-powers) .rack-head {justify-content:flex-start;margin-right:auto}
   :root:not(.edition-engraved).look-new .dp-button#dp-powers {position:absolute;right:0;top:0;padding:2px 6px;font-size:13px;line-height:1.1}
 }
+/* So does the engraved case, where it is drawn without its plate. */
+@media(min-width:1061px) and (max-height:960px) and (aspect-ratio < 5/4) {
+  :root.edition-engraved.look-new .relic-rack:has(#dp-powers) {position:relative}
+  :root.edition-engraved.look-new .relic-rack:has(#dp-powers) .rack-head {justify-content:flex-start;margin-right:auto}
+  :root.edition-engraved.look-new .dp-button#dp-powers {position:absolute;right:0;top:0;padding:2px 6px;font-size:13px;line-height:1.1}
+}
 @media(prefers-reduced-motion:no-preference) {
   dialog.dp[open] {animation:dp-arrive .35s ease-out}
   @keyframes dp-arrive {from{opacity:0;transform:translateY(-20px)}}

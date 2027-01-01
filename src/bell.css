@@ -54,18 +54,22 @@
   .study-foot::before { content: ''; order: -1; flex: 0 0 100%; }
   .study .study-foot > .study-news { position: static; order: -2; translate: none; max-width: 100%; }
   .study-foot > button { pointer-events: auto; }
-  /* A window too short for the whole desk scrolls it. It scrolls on a little, so the keys at its foot are clear of the old board. */
+  /* A window too short for the whole desk scrolls it. It scrolls on a little, so the keys at its foot are clear of the old board.
+     The painted board lies lower in its room than the engraved one. */
+  @media (max-height: 709.98px) { :root:not(.edition-engraved) .screen.study:has(.study-foot > button) { margin-bottom: 62px; } }
   @media (max-height: 620px) {
     .screen.study:has(.study-foot > button) { margin-bottom: 62px; }
-    @media (max-width: 400px) { .screen.study:has(.study-foot > button) { margin-bottom: 104px; } }
+    @media (max-width: 400.98px) { :root .screen.study.study:has(.study-foot > button) { margin-bottom: 104px; } }
   }
   /* The shortest have only the title in view, so these wait at the desk's own foot. */
   @media (max-height: 340px) {
     .study-foot { position: absolute; }
     .screen.study:has(.study-foot > button) > .study-foot { bottom: -50px; }
+    /* That is past the edge the desk is cut at. */
+    :root .screen.study.study:has(.study-foot > button) { overflow: visible; }
   }
 }
-@media (max-width: 400px), (max-height: 480px) { .study-news { font-size: 17px; padding: .3em .7em; } }
+@media (max-width: 400.98px), (max-height: 480px) { .study-news { font-size: 17px; padding: .3em .7em; } }
 /* The keys for the things on the desk come up where the strip is, so it goes to the top. */
 .screen.study .study-hands:focus-within ~ .study-foot .study-news { position: fixed; left: 50%; translate: -50% 0; bottom: auto; top: 14px; z-index: 7; }
 

@@ -77,7 +77,7 @@
     .edition-engraved #app:has(> :where(#screen) > #world[data-at="den"])::after { visibility: hidden; }
   }
   /* A short window brings the cabinet and the record up to where the number stands. */
-  @media not all and (min-width: 1024px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  @media not all and (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
     .edition-engraved #app:has(> :where(#screen) > :is(.cabinet-screen, .end-screen))::after { visibility: hidden; }
   }
   /*

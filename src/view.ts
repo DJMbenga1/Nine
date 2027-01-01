@@ -1506,7 +1506,20 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   function noticeWindow() {
     if (innerWidth === pointedIn.width && innerHeight === pointedIn.height) return;
     pointedIn = { width: innerWidth, height: innerHeight };
-    awaitTipMotion = true;
+    awaitTipMotion = windowMoved = true;
+  }
+  /*
+   * Windows also sends a pointermove when a window moves under a mouse at rest, as it does when it is maximized.
+   * So after a new size the mouse has moved once it is at another place on the screen, not in the page.
+   */
+  let windowMoved = false;
+  let pointerAt: { x: number; y: number } | null = null;
+  function atRest(event: PointerEvent): boolean {
+    const was = pointerAt;
+    pointerAt = { x: event.screenX, y: event.screenY };
+    if (windowMoved && (!was || (was.x === pointerAt.x && was.y === pointerAt.y))) return true;
+    windowMoved = false;
+    return false;
   }
   function pointerTip(event: PointerEvent) {
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
@@ -1559,6 +1572,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   }
 
   root.addEventListener('pointerout', (event) => {
+    if (!event.relatedTarget) pointerAt = null;
     if (pointerDrag?.active || event.pointerType === 'touch') return;
     const host = (event.target as HTMLElement).closest?.('[data-tip]') as HTMLElement | null;
     if (host && tipBy !== 'focus') {
@@ -1573,6 +1587,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   });
 
   root.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'touch') {
+      noticeWindow();
+      if (atRest(event)) return;
+    }
     if (awaitTipMotion && event.pointerType !== 'touch') {
       awaitTipMotion = false;
       if (!pointerDrag?.active && performance.now() >= panUntil) {
@@ -7895,7 +7913,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
   const per = board ? `${def.name} award` : id === 'double' ? 'Double Mill line' : def.name;
   const gain = { head: `Mastery ${roman(level)} → ${roman(to)}`, figure: `${signedNum(from)} → ${signedNum(after)}` };
   const sketch = ENGRAVED
-    ? `<span class="study-caption"><b>${gain.figure}</b><i>${gain.head}</i></span>${studySketch(id, seed)}`
+    ? `<span class="study-caption"><b style="--length:${gain.figure.length}">${gain.figure}</b><i style="--length:${gain.head.length}">${gain.head}</i></span>${studySketch(id, seed)}`
     : formationSketch(id, seed);
   return {
     art: `<span class="page-scrap">${sketch}</span>`,
