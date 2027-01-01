@@ -41,7 +41,7 @@ import { automatonFinds, watchAction } from './automaton';
 import { memoKey } from './automatonView';
 import { noteMeasure } from './measures';
 import { practitionerFinds, strokesOf } from './practitioner';
-import { cabinetIds, isLocked } from './found';
+import { cabinetIds, classicOnly, isLocked } from './found';
 import { bellFinds, goDown } from './fourthBell';
 import { noteGone, noteLeft, noteRack } from './lostThings';
 import { ENGRAVED } from './edition';
@@ -191,8 +191,11 @@ import { FINDS_PER_ATTEMPT, deedsIn } from './game/unlocks';
 import { allSettled, copyFinds } from './copyists';
 import { earnedIds, tellMystery, tellSteam } from './achievements';
 import { desktop, isRelease, switches } from './desktop';
+import { profileRecovery } from './profileRecovery';
+import { askReplace, showRecovery } from './saveDialog';
 import { watchPads } from './pad';
 import './pad.css';
+import './largeText.css';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
 
@@ -205,18 +208,23 @@ if (balanceChoice && !useBalance(balanceChoice)) {
 let checkpoint: GameState | null = null;
 let slot = new AttemptSlot();
 let warnedSave = false;
+let guidedFocus: HTMLElement | null = null;
 
-function replaceAttempt(message: string): boolean {
+function replaceAttempt(message: string, proceed: () => void) {
   const next = new AttemptSlot();
   const saved = next.open();
-  if (saved && !window.confirm(message)) return false;
-  if (!saved && next.hasCheckpoint() && !window.confirm(
-    'This saved Attempt cannot be read by this version of Ninefold. Replace it anyway?'
-  )) return false;
-  if (saved?.playlog.newRooms) oweRooms(ladder, saved.playlog.newRooms);
-  slot = next;
-  warnedSave = false;
-  return true;
+  const claim = () => {
+    if (saved?.playlog.newRooms) oweRooms(ladder, saved.playlog.newRooms);
+    slot = next;
+    warnedSave = false;
+    proceed();
+  };
+  if (!next.hasCheckpoint()) return claim();
+  askReplace(saved ? message : 'This saved Attempt cannot be read by this version of Ninefold. Replace it anyway?', () => {
+    // Another tab may have saved while the question was open.
+    if (next.changed()) return replaceAttempt(message, proceed);
+    claim();
+  });
 }
 // Playback animates links one by one. A mid-animation save needs the settled chain.
 let pendingChain: Chain | null = null;
@@ -433,6 +441,7 @@ const session: Session = {
   sigilOpen: false,
 };
 
+const recovery = profileRecovery();
 /** Every room of the Workshop earned in this browser, and one asked for in the address to look at. */
 const earnedRooms = loadEarned();
 const degreeBook = loadDegrees(earnedRooms.has('seance') || earnedRooms.has('grimoire'));
@@ -459,6 +468,7 @@ const music = createMusic(() => session.muted, Math.random,
   () => themeShown(session.settings.workshop, earnedRooms, askedRoom));
 // The practitioner's settings apply before anything is drawn or heard.
 applyMotion(session.settings.still);
+document.documentElement.classList.toggle('large-text', session.settings.largeText);
 setEffectsVolume(session.settings.effects);
 setEffectsMuted(session.muted);
 music.volume(session.settings.music);
@@ -533,9 +543,13 @@ const view = createView(app, {
   saveAndQuit() {
     if (trial) { location.search='?showcase=all';return; }
     if (!session.game || session.animating || !resumable(session.game)) return;
-    if (slot.changed() && !replaceAttempt('Another tab changed the save. Replace it with this Attempt?')) return;
-    if (storeRun(session.game)) toStudy();
-    else window.alert('Could not save this Attempt. Check your browser storage and try again.');
+    const game = session.game;
+    const save = () => {
+      if (storeRun(game)) toStudy();
+      else window.alert('Could not save this Attempt. Check your storage and try again.');
+    };
+    if (slot.changed()) replaceAttempt('Another tab changed the save. Replace it with this Attempt?', save);
+    else save();
   },
   chooseDegree(n) {
     if (session.screen !== 'select' || !validDegree(n) || n > degreeBook.unlocked) return;
@@ -560,15 +574,16 @@ const view = createView(app, {
     const done = game && (session.screen === 'defeat' || session.screen === 'victory');
     sound.page();
     showBook(keptBook(), bookSaved, done ? { game, log: playlog, retry() {
-      if (!replaceAttempt('Replace your saved Attempt with this retry?')) return;
-      const lesson = playlog.lesson || game.lesson;
-      endAttempt();
-      session.choice = { board: game.boardId, instrument: game.instrumentId };
-      session.pendingSeed = game.seed;
-      selectedDegree = game.degree ?? 0;
-      // The same seed is only the same Attempt from the same pool, with the same guest at the Ninth.
-      startRun(lesson ? firstLesson() : undefined, { pool: game.pool, invited: game.challenge.invited });
-      window.scrollTo(0, 0);
+      replaceAttempt('Replace your saved Attempt with this retry?', () => {
+        const lesson = playlog.lesson || game.lesson;
+        endAttempt();
+        session.choice = { board: game.boardId, instrument: game.instrumentId };
+        session.pendingSeed = game.seed;
+        selectedDegree = game.degree ?? 0;
+        // The same seed is only the same Attempt from the same pool, with the same guest at the Ninth.
+        startRun(lesson ? firstLesson() : undefined, { pool: game.pool, invited: game.challenge.invited });
+        window.scrollTo(0, 0);
+      });
     } } : undefined, () => giveFind(ladder, 'relics:shopkeepers-ledger'),
     done ? undefined : { markup: drawerTablet(), look: () => showTablet((kind, step) => sound.toy(kind, step), enterSchool) });
   },
@@ -582,16 +597,19 @@ const view = createView(app, {
     preparations(game, next.round, next.omens, c.rules);
   },
   firstLesson() {
-    if (!replaceAttempt('Replace your saved Attempt with The First Lesson?')) return;
-    endAttempt();
-    session.choice = { board: 'classic', instrument: 'astrolabe' };
-    session.pendingSeed = undefined;
-    startRun(firstLesson());
-    window.scrollTo(0, 0);
+    replaceAttempt('Replace your saved Attempt with The First Lesson?', () => {
+      endAttempt();
+      session.choice = { board: 'classic', instrument: 'astrolabe' };
+      session.pendingSeed = undefined;
+      startRun(firstLesson());
+      window.scrollTo(0, 0);
+    });
   },
   beginRun() {
-    if (!replaceAttempt('Replace your saved Attempt with a new one?')) return;
-    startRun();
+    replaceAttempt('Replace your saved Attempt with a new one?', () => {
+      if (session.screen === 'intro') writeFlag('ninefold-opened', true);
+      startRun();
+    });
   },
   codex: () => { session.screen = 'codex'; sound.page(); paint(); window.scrollTo(0, 0); },
   settings: () => { session.screen = 'settings'; sound.page(); paint(); window.scrollTo(0, 0); },
@@ -609,6 +627,12 @@ const view = createView(app, {
       rouse();
       sound.clack(Math.round(level * 10));
     }
+  },
+  toggleLargeText() {
+    prefer({ largeText: !session.settings.largeText });
+    document.documentElement.classList.toggle('large-text', session.settings.largeText);
+    sound.flick();
+    paint();
   },
   toggleQuickAttempts() {
     prefer({ quickAttempts: !session.settings.quickAttempts });
@@ -1747,7 +1771,8 @@ void Promise.all([relicsCome, codexArtComes]).then(() => new Promise<void>((done
   }
 }));
 // The Shopkeeper's short film plays over the study as the game opens.
-if (!trial && !(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
+if (recovery) showRecovery(recovery);
+else if (!trial && !(returning && session.settings.quickAttempts) && wantsPrelude(motionStill(), switches())) {
   preludeShowing = true;
   followMusic();
   playPrelude({
@@ -1835,7 +1860,15 @@ function newRun(seed?: number) {
   session.choice = { board: 'classic', instrument: 'astrolabe' };
   // Look without claiming the slot. Only a confirmed start may replace the save.
   // The log remembers the lesson even after the guided Measures have ended.
-  prepareAttempt(!readFlag('ninefold-opened') || !!loadAttempt()?.game.lesson);
+  const lesson = !readFlag('ninefold-opened') || !!loadAttempt()?.game.lesson;
+  // A single setup needs no cabinet visit. Still show rewards, secret choices and Degrees.
+  const open = opened(ladder);
+  const simple = classicOnly(open, degreeBook.unlocked) && !ladder.unseen.size;
+  if (!lesson && simple && !slot.changed() && !loadAttempt()) {
+    replaceAttempt('Replace your saved Attempt with a new one?', () => startRun());
+    return;
+  }
+  prepareAttempt(lesson);
   paint();
 }
 
@@ -3827,6 +3860,15 @@ function paint() {
   deeperControls(visible ? session.game : null, !!session.record, updateDepth);
   paintLesson();
   controls.sync(next, playing());
+  // The Ledger sits outside the hand and board. Give the player the next
+  // legal control after the reveal, a resume or closing the book.
+  if (playing() && session.game?.lesson && !document.querySelector('dialog[open]')) {
+    const step = lessonStep(session.game);
+    const target = step?.kind === 'ledger' ? document.querySelector<HTMLElement>('#lesson-note button')
+      : step?.kind === 'place' && session.selectedHand == null ? document.querySelector<HTMLElement>('#hand .lesson-choice') : null;
+    if (target && guidedFocus !== target) target.focus({ preventScroll: true });
+    guidedFocus = target;
+  } else guidedFocus = null;
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them
   // again (the shelf waits a little between asks); when they come they take the medallions' places.
   if (LOOK_NEW && relicBookFailed()) void fetchRelicArt();
@@ -4152,6 +4194,7 @@ function present(): Model {
     screen: session.screen,
     finale,
     lesson: game?.lesson ? {
+      guided: step?.kind === 'place',
       goal: step ? game.lesson.studied : undefined,
       reservedStone: game.round === 1 ? game.lesson.workshop?.stone : undefined,
       showingEffects: !!game.lesson.effects,

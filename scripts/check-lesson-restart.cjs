@@ -22,12 +22,11 @@ async function check(browser, edition, width, height) {
     await debug(page, false);
   };
   const confirm = async (action, accept) => {
-    const prompt = page.waitForEvent('dialog');
-    const click = act(action);
-    const dialog = await prompt;
-    assert.match(dialog.message(), /Replace your saved Attempt/);
-    await (accept ? dialog.accept() : dialog.dismiss());
-    await click;
+    await act(action);
+    const dialog = page.locator('dialog.save-dialog[open]');
+    assert.match(await dialog.innerText(), /Replace your saved Attempt/);
+    assert.equal(await dialog.locator('button:focus').textContent(), 'Cancel');
+    await dialog.getByRole('button', { name: accept ? 'Replace' : 'Cancel', exact: true }).click();
   };
   const pause = async () => {
     await page.locator('#lesson-note:visible').waitFor();

@@ -7,6 +7,7 @@
  * written.
  */
 import { earnedIds, tellSteam } from './achievements';
+import { readProfileFile, writeProfileFile } from './profileRecovery';
 import { storage } from './storage';
 import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
 import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
@@ -34,14 +35,14 @@ export interface Profile {
 }
 
 const VERSION = 3;
-export const KEY = 'ninefold-profile';
+export { KEY } from './profileRecovery';
 // Marks are kept for every pairing, the hidden ones included.
 const BOARDS = [...BOARD_IDS, ...HIDDEN_BOARD_IDS];
 const DEVICES = [...INSTRUMENT_IDS, ...HIDDEN_INSTRUMENT_IDS];
 const OLD_DEGREES = 'ninefold-degrees-v1';
 const OLD_ROOMS = 'ninefold-workshops';
 
-/** Storage that cannot be read throws. A file that can be read but makes no sense counts as empty. */
+/** Storage that cannot be read throws. Only the optional legacy files use this tolerant reader. */
 function parsed(key: string): unknown {
   const raw = storage().getItem(key);
   try { return JSON.parse(raw ?? 'null'); } catch { return null; }
@@ -71,8 +72,7 @@ function mergeMarks(into: Marks, from: unknown): void {
 type Raw = Partial<Record<keyof Profile, unknown>> & { version?: unknown };
 
 function read(): { profile: Profile; raw: Raw } {
-  const file = parsed(KEY);
-  const saved: Raw = file && typeof file === 'object' && !Array.isArray(file) ? file : {};
+  const saved: Raw = readProfileFile();
   const marks: Marks = {};
   mergeMarks(marks, saved.marks);
   mergeMarks(marks, parsed(OLD_DEGREES));
@@ -149,7 +149,7 @@ export function saveProfile(add: Partial<Profile>, seen: readonly Unseen[] = [])
       rooms: union(profile.rooms, add.rooms ?? []),
       ...(profile.secrets || add.secrets ? { secrets: union(profile.secrets ?? [], add.secrets ?? []) } : {}),
     };
-    storage().setItem(KEY, JSON.stringify(keeping(raw, next)));
+    writeProfileFile(keeping(raw, next));
     refused = null;
     tellSteam(earnedIds(next));
     return true;
@@ -207,7 +207,11 @@ export function ladderOn(search: string): boolean {
 }
 
 export function loadLadder(on: boolean, book: Pick<Book, 'wins' | 'losses' | 'marks'>): Ladder {
-  const profile = loadProfile();
+  let profile: Profile;
+  try { profile = read().profile; } catch {
+    // Never enqueue an empty migration when storage is unavailable.
+    return { on, deeds: new Set(), finds: new Set(), unseen: new Set() };
+  }
   const deeds = union(profile.deeds, deedsBefore(profile, book));
   // Attempts from before there was anything to find are credited with a full share each, the easiest first.
   const finds = profile.finds ?? FINDS.filter(find => find.feat !== 'name').slice(0, FINDS_PER_ATTEMPT * (book.wins + book.losses)).map(find => find.key);
@@ -277,7 +281,7 @@ export function oweRooms(ladder: Ladder, rooms: readonly string[]): void {
   try {
     const { profile, raw } = read();
     const unseen = union(profile.unseen, rooms.map(roomKey));
-    storage().setItem(KEY, JSON.stringify(keeping(raw, { ...profile, unseen })));
+    writeProfileFile(keeping(raw, { ...profile, unseen }));
   } catch { /* They stay with this window. */ }
 }
 

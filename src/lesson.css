@@ -323,3 +323,25 @@
     .lesson-effects h2 { margin-top: .15em; }
   }
 }
+
+@supports (--engraved: 1) {
+  .opening .opening-text { text-align: center; }
+  .opening .first-goal { font: 21px/1.22 'EB Garamond', Georgia, serif; }
+  .opening .first-goal p { margin: .42em auto; text-align: center; max-width: 19em; font: inherit; }
+  .opening .first-goal strong { font-size: .91em; color: var(--rubric, var(--oxblood)); }
+  .opening .first-goal .first-device { margin: .86em auto .55em; font-size: .8em; }
+  .opening .mill-example { display: flex; align-items: center; justify-content: space-between; margin: .4em auto; width: 9em; background: linear-gradient(currentColor, currentColor) center/90% 1px no-repeat; }
+  .opening .mill-example svg { display: block; width: 1.65em; height: 1.65em; }
+  .opening .opening-story, .opening .show-cabinet { display: inline-block; vertical-align: top; padding: .2em .5em; font: 17px/1.3 'EB Garamond', Georgia, serif; }
+  .opening .show-cabinet, .opening .opening-story summary { background: none; color: inherit; text-decoration: underline; cursor: pointer; border: 0; }
+  .opening .opening-story[open] { display: block; text-align: left; }
+  .opening .opening-story[open] summary { margin: 0 auto .6em; }
+  .opening .opening-text:has(details[open]) .first-goal { display: none; }
+  .lesson-effects .double-tip { margin: .35em auto .7em; max-width: 38ch; text-align: center; font: 18px/1.15 'EB Garamond', Georgia, serif; }
+  @media (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .opening .first-goal { font-size: calc(9.5 * var(--pu)); padding-block: calc(9 * var(--pu)); }
+    :root.edition-engraved .opening:not(.beyond-page) > .opening-emblem { display: none; }
+    :root.edition-engraved .opening .opening-text:has(details[open]) { scroll-padding: 6px; }
+    :root.edition-engraved .opening :is(.opening-story, .show-cabinet) { font-size: calc(7 * var(--pu)); }
+  }
+}

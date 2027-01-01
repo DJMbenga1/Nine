@@ -9,8 +9,8 @@ on:
         default: playtest
         required: true
       run_id:
-        description: A Ninefold desktop builds run on main (empty for the latest that passed)
-        required: false
+        description: Run ID of a passing manual Steam candidate built on main
+        required: true
 
 permissions:
   actions: read
@@ -44,12 +44,11 @@ jobs:
         run: |
           runs="repos/$GITHUB_REPOSITORY/actions"
           id="$RUN_ID"
-          [ -n "$id" ] || id=$(gh api "$runs/workflows/desktop.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
           case "$id" in ''|*[!0-9]*) echo '::error::No passing build found'; exit 1;; esac
-          gh api "$runs/runs/$id" --jq 'select(.head_branch == "main" and .event != "pull_request" and .conclusion == "success" and .path == ".github/workflows/desktop.yml") | .head_sha' > sha
+          gh api "$runs/runs/$id" --jq 'select(.head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success" and .path == ".github/workflows/desktop.yml") | .head_sha' > sha
           [ -s sha ] || { echo '::error::That run is not a passing desktop build of main'; exit 1; }
           echo "id=$id" >> "$GITHUB_OUTPUT"
-          echo "sha=$(cut -c1-7 sha)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(cat sha)" >> "$GITHUB_OUTPUT"
 
   # The universal app was launched on Intel when it was made. This is its other half.
   apple-silicon:
@@ -59,12 +58,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Ninefold-macOS-universal
+          name: Steam-Ninefold-macOS-universal
           run-id: ${{ needs.find.outputs.id }}
           github-token: ${{ github.token }}
       - run: |
           ditto -x -k Ninefold-macOS-universal.zip .
           codesign --verify --deep --strict Ninefold.app
+          xcrun stapler validate Ninefold.app
+          spctl --assess --type execute --verbose Ninefold.app
           Ninefold.app/Contents/MacOS/Ninefold --ninefold-smoke
 
   upload:
@@ -78,7 +79,7 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@v4
         with:
-          pattern: Ninefold-{Windows-x64,macOS-universal}
+          pattern: Steam-Ninefold-{Windows-x64,macOS-universal}
           merge-multiple: true
           path: zips
           run-id: ${{ needs.find.outputs.id }}
@@ -93,14 +94,19 @@ jobs:
           test -d content/mac/Ninefold.app/Contents/_CodeSignature
           # A notarized app carries its ticket.
           test -f content/mac/Ninefold.app/Contents/CodeResources || { echo '::error::The Mac build is not notarized, so Steam will not take it. See docs/steam.md'; exit 1; }
-      - name: Write the build script
+      - name: Install the archive reader
+        run: npm ci --prefix desktop --ignore-scripts
+      - name: Verify packaged IDs and revision, then write the build script
         env:
           STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
           STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
           STEAM_DEPOT_MAC: ${{ vars.STEAM_DEPOT_MAC }}
           STEAM_BRANCH: ${{ inputs.branch }}
           STEAM_DESCRIPTION: main ${{ needs.find.outputs.sha }}
-        run: node desktop/steam-build.mjs content steam-output
+          NINEFOLD_SHA: ${{ needs.find.outputs.sha }}
+        run: |
+          node desktop/steam-release.mjs content
+          node desktop/steam-build.mjs content steam-output
       - name: Upload
         env:
           STEAM_BUILDER: ${{ secrets.STEAM_BUILDER }}

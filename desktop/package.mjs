@@ -1,3 +1,4 @@
+import { steamManifest } from './steam-release.mjs';
 import { packager } from '@electron/packager';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -23,13 +24,16 @@ try {
   for (const file of ['package.json', 'index.js', 'LICENSE', `dist/${native}`]) {
     await cp(join(here, steam, file), join(dir, steam, file), { recursive: true, filter: path => !path.endsWith('.lib') });
   }
-  const steamAppId = process.env.STEAM_APP_ID ? Number(process.env.STEAM_APP_ID) : undefined;
-  if (steamAppId !== undefined && !(Number.isSafeInteger(steamAppId) && steamAppId > 0)) throw Error('STEAM_APP_ID is not an app id');
+  // An app ID in the environment must never turn a public download into a Steam build.
+  const candidate = process.env.NINEFOLD_STEAM === 'true' ? steamManifest(process.env) : null;
+  if (candidate && platform === 'darwin' && (!process.env.MAC_SIGN_IDENTITY || arch !== 'universal')) {
+    throw Error('Steam requires a signed universal Mac app');
+  }
   // With a Developer ID in the keychain a Mac build is signed for release, and with an Apple ID notarized.
   const { MAC_SIGN_IDENTITY: identity, APPLE_ID: appleId, APPLE_APP_PASSWORD: appleIdPassword, APPLE_TEAM_ID: teamId } = process.env;
   const release = platform === 'darwin' && !!identity;
   if (release && !(appleId && appleIdPassword && teamId)) throw Error('A signed Mac build also needs APPLE_ID, APPLE_APP_PASSWORD and APPLE_TEAM_ID');
-  const manifest = { name: game.name, productName: 'Ninefold', version: game.version, main: 'main.cjs', steamAppId };
+  const manifest = { name: game.name, productName: 'Ninefold', version: game.version, main: 'main.cjs', ...candidate };
   await writeFile(join(dir, 'package.json'), JSON.stringify(manifest));
   const [output] = await packager({
     dir, name: manifest.productName, platform, arch, appBundleId: 'com.djmbenga1.ninefold',

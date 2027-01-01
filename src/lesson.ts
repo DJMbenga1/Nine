@@ -81,7 +81,7 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
   }
   if (step.kind === 'ledger') {
     return { openLedger: true, text: step.formation === 'simple'
-      ? 'Formations are scoring patterns. Start with a Simple Mill.'
+      ? 'A Simple Mill is three of one color. See how it scores.'
       : 'Find the Double Mill. One stone will score two lines.' };
   }
   const inscription = STONE_DEFS[g.lesson.workshop?.inscription ?? 'ruby'].name;
@@ -108,7 +108,7 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
   if (selectedHand != null && chooseBlue)
     return { text: 'Choose a blue stone for the marked line.', points, chooseBlue };
   if (g.round === 1) {
-    const text = !chooseBlue ? 'Place the blue stone on a ringed point along the top edge.'
+    const text = !chooseBlue ? 'Follow the rings. Place the blue stone along the top edge.'
       : points.length === 3 ? 'Choose a blue stone. Three of one color in a straight line make a mill.'
       : points.length === 2 ? 'Choose another blue stone for the top edge.'
       : 'One more blue stone will complete your Simple Mill.';
@@ -219,6 +219,7 @@ export function showLessonEffects({ growth, gilded, coffer, infusion, relic }: L
     <div class="gift-head"><span>The First Lesson</span><i>Measure II</i></div>
     <div class="lesson-pages" tabindex="0" autofocus>
       <h2 id="lesson-effects-title">Your Double Mill</h2>
+      <p class="double-tip">For another Double, leave the shared corner empty. Set up two matching pairs, then fill that corner to score both lines in one action.</p>
       <div class="lesson-wares" id="lesson-effects-detail">
         ${relic ? giftRecap(relic) : ''}
         ${growth ? `<div>${punchDie('ruby')}<p><strong>Growth · +${growth.amount} base value</strong>

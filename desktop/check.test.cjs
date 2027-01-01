@@ -231,10 +231,10 @@ test('Steam is optional, and is told each achievement once', () => {
 
 test('uploads go to a private branch only', async () => {
   const { appBuild } = await import('./steam-build.mjs');
-  const script = appBuild({ STEAM_APP_ID: '1000', STEAM_DEPOT_MAC: '1009', STEAM_DESCRIPTION: 'v1 "x"' }, '/in', '/out');
+  const script = appBuild({ STEAM_APP_ID: '1000', STEAM_DEPOT_WINDOWS: '1001', STEAM_DEPOT_MAC: '1009', STEAM_DESCRIPTION: 'v1 "x"' }, '/in', '/out');
   for (const part of ['"AppID" "1000"', '"1001"', '"1009"', '"SetLive" "playtest"', '"Desc" "v1  x "']) assert.ok(script.includes(part), part);
   for (const env of [{}, { STEAM_APP_ID: 'x' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'default' }, { STEAM_APP_ID: '1', STEAM_BRANCH: 'a" "b' }]) {
-    assert.throws(() => appBuild(env, '/in', '/out'));
+    assert.throws(() => appBuild({ STEAM_DEPOT_WINDOWS: '1001', STEAM_DEPOT_MAC: '1002', ...env }, '/in', '/out'));
   }
 });
 
@@ -292,4 +292,63 @@ test('Steam and missing bundled manifests do not claim a successful check or sch
   await missing.check();
   assert.equal(missing.status, 'unavailable');
   assert.deepEqual(site.asked, []);
+});
+
+test('profile recovery copies stay outside the Auto-Cloud save pattern', t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'ninefold-recovery-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const store = createStore(dir);
+  store('set', 'ninefold-profile', 'primary');
+  for (const suffix of ['latest', 'previous', 'damaged-123']) {
+    const key = 'ninefold-recovery-' + suffix;
+    store('set', key, suffix);
+    assert.equal(store('get', key), suffix);
+  }
+  assert.deepEqual(readdirSync(dir).filter(name => name.endsWith('.save')), ['ninefold-profile.save']);
+});
+
+test('the renderer can start even when the save folder is inaccessible', t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'ninefold-blocked-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'file');
+  writeFileSync(file, 'original');
+  const blocked = createStore(file);
+  assert.throws(() => blocked('get', 'ninefold-profile'));
+  assert.throws(() => blocked('set', 'ninefold-profile', 'new'));
+  assert.equal(readFileSync(file, 'utf8'), 'original');
+});
+
+test('a Steam account only sees its own saves and local recovery data', t => {
+  const { saveDirectory } = require('./store.cjs');
+  const dir = mkdtempSync(path.join(tmpdir(), 'ninefold-accounts-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const login = id => connect(123, () => ({ init: () => ({ localplayer: { getSteamId: () => ({ steamId64: id }) } }) }));
+  const user = id => createStore(saveDirectory(dir, 123, login(id)));
+  const a = 76561198000000001n, b = a + 1n;
+  for (const key of ['ninefold-profile', 'ninefold-attempt-standard', 'ninefold-recovery-latest']) {
+    user(a)('set', key, 'A');
+    assert.equal(user(b)('get', key), null);
+    user(b)('set', key, 'B');
+    assert.equal(user(a)('get', key), 'A');
+    assert.equal(createStore(saveDirectory(dir))('get', key), null);
+  }
+  for (const invalid of [null, login(0n), { account: '../saves' }]) {
+    assert.throws(() => saveDirectory(dir, 123, invalid));
+  }
+});
+
+test('Steam preflight requires both depot IDs and rejects stale and mismatched packages', async () => {
+  const { steamManifest, verifyRelease } = await import('./steam-release.mjs');
+  const env = { STEAM_APP_ID: '1000', STEAM_DEPOT_WINDOWS: '1001', STEAM_DEPOT_MAC: '1002', NINEFOLD_SHA: 'a'.repeat(40) };
+  const good = { name: 'ninefold', version: '1.0.0', ...steamManifest(env) };
+  verifyRelease(env, good, good);
+  for (const change of [{ STEAM_APP_ID: '' }, { STEAM_DEPOT_WINDOWS: undefined }, { STEAM_DEPOT_MAC: '1001' },
+    { STEAM_APP_ID: '4294967296' }, { NINEFOLD_SHA: 'abc' }]) {
+    assert.throws(() => steamManifest({ ...env, ...change }));
+  }
+  for (const change of [{ steamAppId: undefined }, { steamAppId: 42 }, { revision: 'b'.repeat(40) }, { steamDepots: {} }]) {
+    assert.throws(() => verifyRelease(env, good, { ...good, ...change }));
+    assert.throws(() => verifyRelease(env, { ...good, ...change }, good));
+  }
+  assert.throws(() => verifyRelease(env, good, { ...good, version: '1.0.1' }));
 });

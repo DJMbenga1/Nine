@@ -29,6 +29,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_STEAM_APP_ID: ${{ vars.PUBLIC_STEAM_APP_ID }}
+          VITE_PRESS_EMAIL: ${{ vars.PRESS_EMAIL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

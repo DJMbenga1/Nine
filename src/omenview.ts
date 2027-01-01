@@ -569,6 +569,30 @@ export interface NoticeOptions {
   open?: boolean;
 }
 
+// A quick buying cue at ordinary difficulty. Full, build-specific rules
+// remain in Rules & board and the Shopkeeper's counsel.
+const forecast: Partial<Record<OmenId, string>> = {
+  'short-measure': '3 fewer actions',
+  'empty-hand': '1 fewer hand slot',
+  'missing-points': 'Some points start sealed',
+  severance: 'Some slide paths are cut',
+  fading: 'Half points on repeated lines',
+  stillness: 'Half points for moved mills',
+  waning: 'Half resonance retention',
+  'pale-stone': 'One nature goes silent',
+  'dimmed-instrument': 'Device inactive',
+  'broken-serpent': 'Each line scores once',
+  'great-silence': 'No resonance',
+  erasure: 'Inscriptions suppressed',
+  'closed-eye': 'One trigger action per relic',
+  'fixed-form': 'No moves · 1 extra hand slot',
+  'false-geometry': 'Mastery I · no breakthroughs',
+  unison: 'No Spectrum or Reflection',
+  'broken-circle': 'No Perfect Ring bonus',
+  division: 'Only the best mill scores',
+  extinguished: 'Each stone scores once per mill',
+};
+
 /**
  * The next Measure, across the head of the Workshop: always its number and its target, and in a word the
  * Omen or the Afflictions recorded for it, with their signs. Its rules in full, a small drawing of the
@@ -587,7 +611,8 @@ export function noticeMarkup(upcoming: MeasureChallenge | null, later: Challenge
   if (upcoming.kind === 'omen') {
     const size = ENGRAVED ? sealSize(upcoming.round, options.degree) : 0;
     const seal = size ? ` · Seal ${roman(upcoming.round / 3)} · ${size} lines → ${formatPoints(figureOpening(upcoming, brokenTarget(upcoming.round, options.degree)))}` : '';
-    summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${tierLabel(upcoming)}${seal}</i></span>`;
+    const cue = !size && upcoming.omens.length === 1 && upcoming.round <= 6 ? forecast[upcoming.omens[0]] : undefined;
+    summary = `<span class="notice-sign">${signs(upcoming.omens)}</span><span class="notice-head"><b>${omenNames(upcoming.omens)}</b><i>${cue ?? tierLabel(upcoming)}${seal}</i></span>`;
     rules = upcoming.omens.map((id) => `<p class="notice-rule"><b>${OMEN_DEFS[id].name}.</b> ${omenRule(id, upcoming.pale, ctx)}</p>`).join('') + additionalMarks(upcoming);
   } else if (upcoming.kind === 'affliction') {
     const entries = legend(upcoming);

@@ -35,6 +35,16 @@ function omenMeasure(id: OmenId, round = 3): MeasureChallenge {
 }
 
 describe('the Omen signs', () => {
+  it('previews the next restriction when buying before III and VI, without changing the rules', () => {
+    for (const [id, round, cue] of [['waning', 3, 'Half resonance retention'], ['false-geometry', 6, 'Mastery I · no breakthroughs']] as const) {
+      const next = omenMeasure(id, round);
+      const html = noticeMarkup(next, null);
+      expect(html).toContain(`<i>${cue}</i>`);
+      expect(html).toContain(OMEN_DEFS[id].effect);
+    }
+    expect(noticeMarkup(omenMeasure('waning', 12), null)).not.toContain('Half resonance retention');
+  });
+
   it('fall on the third, sixth and ninth Measures', () => {
     expect(OMEN_MEASURES).toEqual([3, 6, 9]);
   });

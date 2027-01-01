@@ -67,6 +67,8 @@ function focus(el: HTMLElement | undefined): void {
 
 /** With nothing focused, the control nearest to where the focus last was. The first is the page's own first choice. */
 function land(all: HTMLElement[]): void {
+  const guide = all.find(el => el.matches('#lesson-note button, .lesson-choice, .opening [data-act="first-lesson"]'));
+  if (guide) return focus(guide);
   const from = last?.page === page() ? last : middle(all.find((el) => el.matches('[data-act="continue-attempt"], [data-act="new-run"], .site')) ?? all[0] ?? page().body);
   const far = (el: HTMLElement) => { const at = middle(el); return Math.hypot(at.x - from.x, at.y - from.y); };
   focus(all.reduce<HTMLElement | undefined>((near, el) => (!near || far(el) < far(near) ? el : near), undefined));
@@ -132,6 +134,12 @@ function scroll(by: number): void {
 }
 
 function press(button: number): void {
+  // Jump back to the mandatory step even after exploring the table.
+  const guide = document.querySelector<HTMLButtonElement>('#lesson-note:not([hidden]) button');
+  if (guide && !document.querySelector('dialog[open]') && (button === LT || button === A && focused()?.matches(KEYED))) {
+    if (button === A) guide.click(); else focus(guide);
+    return;
+  }
   if (button === A) choose();
   else if (button === B || button === MENU) back();
   else if (button === X) key(document.querySelector('.den:not([inert])') ? 'b' : 'd');
@@ -161,7 +169,7 @@ export function watchPads(): void {
   };
   const frame = (now: number) => {
     const pads = navigator.getGamepads().filter((pad): pad is Gamepad => !!pad?.connected && pad.mapping === 'standard');
-    if (!pads.length) { running = false; down.clear(); way = null; return; }
+    if (!pads.length) { running = false; down.clear(); way = null; last = null; leave(); return; }
     requestAnimationFrame(frame);
     const elapsed = Math.min(50, now - before);
     before = now;

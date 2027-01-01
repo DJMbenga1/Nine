@@ -4,6 +4,8 @@ Everything here is ready to paste: the name and its line, descriptions at every 
 
 The pictures are made from the game itself and can be made again whenever it changes (see [Assets](#assets)). The copy keeps to the house style in `STYLE.md`: **whimsy without cynicism, mystery without pretension, humor without sarcasm**, and the game's own words (see [How to talk about Ninefold](#how-to-talk-about-ninefold)).
 
+The standalone test downloads also have desktop progression. Steam adds client-managed updates, achievements and Cloud once configured and verified. Confirm the support policy for those downloads before announcing the paid release.
+
 Lines in square brackets, such as [Studio name] or [press email], are for the team to fill in.
 
 ## The name and its line
@@ -47,7 +49,7 @@ The long description, for a store page or a press kit:
 >
 > The board resists. Each Measure brings Afflictions: sealed points, severed grooves, locks that admit only one color. On the Third, the Sixth and the Ninth an Omen falls, such as The Waning Moon, The False Geometry or The Black Sun. Each rule is written plainly. Why it happens is left to you.
 >
-> Choose one of six boards and one of six devices before every Attempt. The Labyrinth is layered and small-hearted; the Fractured is cracked at its margins. The Carillon rewards every third scoring action; the Prism makes stones in your hand wild.
+> Begin on the Classic board with the Astrolabe. As your collection grows, choose from six boards and six devices. The Labyrinth is layered and small-hearted; the Fractured is cracked at its margins. The Carillon rewards every third scoring action; the Prism makes stones in your hand wild.
 >
 > Every line in Ninefold is drawn by the game as you play: gently wavering geometry, crosshatched shade and painted textures in nine inks, with a tenth for what cannot be accounted for. Its history is threaded through real esoteric history, from the Magi of Persia and Pythagoras to the alchemists of Alexandria, Baghdad's House of Wisdom, Dr. John Dee and the Golden Dawn, told truly where it is history and as "the schools say" where it is Ninefold's own. Read it in the Codex, or never open the Codex at all: no rule depends on it.
 
@@ -55,14 +57,14 @@ The long description, for a store page or a press kit:
 
 - **A solitaire of mills.** The board of nine men's morris, played alone. Place, slide, glide, swap, jump; three of one color on a line is a mill.
 - **Nine Measures to an Attempt**, with a Lesser, a Greater and a Final Omen on the Third, the Sixth and the Ninth, and Beyond the Ninth for anyone who wants to go on.
-- **Six boards and six devices**, chosen together at the start of every Attempt.
-- **A deep engine to build**: 273 relics, 14 natures, 13 inscriptions, 13 engravings and 9 formations to study and master.
+- **Six boards and six devices**, with the Classic board and Astrolabe as your first pair on desktop.
+- **A deep engine to build**: 273 relics, 14 natures beyond plain Stone, 13 inscriptions, 13 engravings and 9 formations to study and master.
 - **A board that resists**: 29 Omens and 20 kinds of Affliction, each with its rule in plain words.
 - **Engraved, and a little odd.** Each of the 29 Omens has a plate of its own, tipped into its page, and each of the 273 relics is drawn as the object it is, with one thing about it that nobody mentions.
 - **The Workshop and its Shopkeeper**, warm, sincere and a little peculiar, in a laboratory crowded to the ceiling, with stones, relics, inscriptions, engravings, services and studies mounted on his stand like specimens.
 - **Music that answers the board.** Mills that follow one another build a crescendo of plucked strings; the study, the table, the Workshop and the Omens each have a piece of their own.
-- **Made to be read by everyone.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Reduced motion, three tempos, keyboard and touch.
-- **One-time purchase.** The full game is planned at US$14.99.
+- **A shape for every color.** Every color also has a shape (red is round, blue a chamfered square, green a hexagon), and no rule depends on telling colors apart. Large text, reduced motion, three tempos, controller, keyboard and touch.
+- **Desktop progression.** The browser game is free, with the standard collection open. On desktop, play offline and earn boards, devices and Workshop wares. Browser saves stay in your browser. The planned Steam price is US$14.99, paid once.
 
 ## Fact sheet
 
@@ -73,8 +75,8 @@ The long description, for a store page or a press kit:
 | Genre | Solitaire puzzle, roguelike, score-chasing strategy |
 | Players | 1 |
 | Platform | Web browser, desktop and touch screens |
-| Input | Mouse, keyboard, touch |
-| Price | US$14.99 (planned, one-time purchase) |
+| Input | Mouse, keyboard, touch, controller |
+| Price | Free in browser · Steam US$14.99 (planned, one-time purchase) |
 | Status | In development, playable now |
 | Play | https://djmbenga1.github.io/Nine/ |
 | Press kit | https://djmbenga1.github.io/Nine/press.html |
@@ -83,14 +85,14 @@ The long description, for a store page or a press kit:
 | Developer | [Studio name] |
 | Press contact | [press email] |
 
-**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 273 relics (66 common, 98 uncommon, 82 rare, 27 legendary), 14 natures, 13 inscriptions, 13 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 20 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
+**In numbers:** 6 boards, 6 devices, 9 Measures to an Attempt, 273 relics (66 common, 98 uncommon, 82 rare, 27 legendary), 14 natures beyond plain Stone, 13 inscriptions, 13 engravings, 9 formations, 29 Omens (9 Lesser, 10 Greater, 10 Final), 20 kinds of Affliction. These are counted from the game's own definitions; check them again before a release if the game has changed.
 
 ## Social posts
 
 Each fits in 280 characters with its link. The picture to go with it is named after it; all are in `public/press/`.
 
 **Announcement** (`art/social-card-1200x630.jpg`)
-> Ninefold is a solitaire of mills. Set stones on an old board of points and lines, slide them into rows of three, and see an Attempt through nine Measures. The full game is planned at US$14.99. Try the browser build at https://djmbenga1.github.io/Nine/
+> Ninefold is a solitaire of mills. Set stones on an old board of points and lines, slide them into rows of three, and see an Attempt through nine Measures. The browser game is free, with the standard collection open. On desktop, play offline and earn boards, devices and Workshop wares. Browser saves stay in your browser. The planned Steam price is US$14.99, paid once. Try the browser build at https://djmbenga1.github.io/Nine/
 
 **The table** (`screens/03-table.jpg`)
 > Each action places a stone or moves one along a line. Three of one color on a line is a mill, and a mill scores. Reach the Measure's target before your actions run out.
@@ -131,7 +133,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 | 0:34–0:41 | The Workshop: "Oh! A new practitioner! Come in, come in!" A relic picked out and bought, the coins taken. | 273 relics. One purse. | Candles, the creak of the Workshop, a far-off oud. |
 | 0:41–0:49 | The Black Sun's page. The table under it: the candle low, the sign burnt into the lid. | The board does not want to be read. | The table's darker piece, its heartbeat drum. |
 | 0:49–0:55 | The preparation: the six boards, then the six devices. | Six boards. Six devices. Nine Measures. | The bag's cord, a device's case set down. |
-| 0:55–1:00 | The wordmark on lacquer. | A solitaire of mills. Planned price for the full game is US$14.99, paid once. djmbenga1.github.io/Nine | One low bell. |
+| 0:55–1:00 | The wordmark on lacquer. | A solitaire of mills. Planned Steam price is US$14.99, paid once. djmbenga1.github.io/Nine | One low bell. |
 
 ## Press release
 
@@ -147,7 +149,7 @@ The prelude (`public/prelude.mp4`, about eleven seconds) opens it as it stands. 
 >
 > Every line in the game is drawn by the game itself, in a printed, hand-inked style of nine inks, and its history is threaded through real esoteric history, from the Magi of ancient Persia to the Golden Dawn. Scoring plucks strings up a pentatonic ladder, so a long chain of mills plays as music.
 >
-> Ninefold includes six boards, six devices, fourteen natures of stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart.
+> Ninefold includes six boards, six devices, fourteen natures of stone in addition to plain Stone, 29 Omens, three tempos, reduced motion, and a shape for every color so that no rule depends on telling colors apart.
 >
 > **Assets:** https://djmbenga1.github.io/Nine/press.html
 >
@@ -193,7 +195,8 @@ Under `public/press/`, published with the game at https://djmbenga1.github.io/Ni
 | `art/square-1080x1080.jpg` | 1080 × 1080 | Square posts, avatars, icons at size |
 | `art/portrait-1080x1350.jpg` | 1080 × 1350 | Portrait posts |
 | `art/wordmark.png` | transparent | The name alone, in gold |
-| `screens/01-study.jpg` to `screens/11-victory.jpg` | 1920 × 1200 | Screenshots: the study, the preparation, the table, a scoring action, a Measure's record, the Workshop, an Omen's page with its plate, the table under an Omen, the Codex, the closing record, and the record of an Attempt that completed the Ninth |
+| `screens/engraved-opening.jpg`, `screens/engraved-lesson.jpg` | 1280 × 720 | Starting desktop edition, with Large text. Capture with `NINEFOLD_SHOTS` set to an existing folder using `scripts/check-release.cjs` (intro.jpg and selected.jpg). |
+| `screens/01-study.jpg` to `screens/11-victory.jpg` | 1920 × 1200 | Painted edition, available after winning at Degree X on desktop. The study, the preparation, the table, a scoring action, a Measure's record, the Workshop, an Omen's page with its plate, the table under an Omen, the Codex, the closing record, and the record of an Attempt that completed the Ninth |
 
 Both sets are taken from the game, so they follow it:
 

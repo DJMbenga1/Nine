@@ -2,7 +2,7 @@
 
 Desktop builds start a new player with the Classic board, the Astrolabe, 100 relics, 7 inscriptions, 7 engravings and 13 of the 15 natures. The web version stays complete. Add `?ladder` to its address to try the ladder there. Wins already in that browser count, so use a private window to start from nothing.
 
-The game never says how to open anything. A locked piece is a silhouette marked **???**, and so is a Workshop room in Settings that has not been earned. The medal says what was done, once it is done. **This page gives everything away.**
+The opening names the first device milestone. Other unlock conditions are kept secret. A locked piece is a silhouette marked **???**, and so is a Workshop room in Settings that has not been earned. The medal says what was done, once it is done. **This page gives everything away.**
 
 ## Boards, devices and natures
 

@@ -4,12 +4,19 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { open, begin, debug, idle } = require('./press/screens.cjs');
 
-async function check(browser, spectrum) {
+async function check(browser, spectrum, sealed = false) {
   const page = await open(browser, { tempo: 'immediate' });
   await begin(page, 7, { board: 'classic' });
   await debug(page, false);
-  await page.evaluate(spectrum => {
+  await page.evaluate(async ({ spectrum, sealed }) => {
+    const { clearMeasure } = await import('/src/game/challenge.ts');
     window.__ninefold.adopt(game => {
+      // Build the same spectrum with and without a seal on its blue line.
+      if (spectrum) {
+        const measure = clearMeasure(game.round, game.boardId);
+        if (sealed) Object.assign(measure, { kind: 'affliction', afflictions: ['sealed'], sealed: [9] });
+        game = { ...game, challenge: { ...game.challenge, measure } };
+      }
       const board = game.board.map(() => null);
       const engravings = game.engravings.map(() => []);
       const stones = [...game.hand, ...game.bag].map(s => ({
@@ -40,14 +47,14 @@ async function check(browser, spectrum) {
       };
     });
     if (!window.__ninefold.act('place', 0, spectrum ? 18 : 4)) throw Error('Placement failed');
-  }, spectrum);
+  }, { spectrum, sealed });
   await idle(page);
   const summary = () => page.evaluate(() => {
     const g = window.__ninefold.game();
     return [g.money, g.interestRemainder, g.ashes.map(s => s.baseValue).sort((a, b) => a - b), g.completedMills,
       g.scoredLines, g.memory.replayedLines ?? []];
   });
-  const expected = spectrum
+  const expected = sealed ? [17, 7, [], [0, 8], [4, 8], []] : spectrum
     ? [19, 9, [], [0, 4, 8], [4, 8], [0, 4, 8]]
     : [10, 0, [], [1], [0, 1], []];
   assert.deepEqual(await summary(), expected);
@@ -61,7 +68,7 @@ async function check(browser, spectrum) {
   if (spectrum) {
     const purse = await sheet.locator('.reckon-purse').innerText();
     assert.equal(purse.match(/Discovery/g)?.length, 1);
-    assert.ok(purse.includes('+$9'));
+    assert.ok(purse.includes(sealed ? '+$7' : '+$9'));
   } else {
     assert.equal((await sheet.innerText()).match(/shattered and is gone for the rest of this Attempt/g)?.length, 1);
   }
@@ -75,5 +82,6 @@ async function check(browser, spectrum) {
   try {
     await check(browser, false);
     await check(browser, true);
+    await check(browser, true, true);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

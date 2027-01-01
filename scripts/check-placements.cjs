@@ -83,7 +83,10 @@ async function check(browser) {
   assert.equal(await cue(1).getAttribute('data-cue'), 'yes');
   assert.ok(await page.locator('.point-cursor').isVisible());
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.point-cue:visible').count(), 0);
+  // Escape cancels the placement. A sealed point remains marked.
+  assert.equal(await page.locator('.point-cue:visible').count(), 1);
+  assert.equal(await cue(3).getAttribute('data-cue'), 'no');
+  assert.ok(await cue(3).isVisible());
 
   // A refused drag explains itself without spending an action. A valid drop still reaches the seat.
   const actions = () => page.evaluate(() => window.__ninefold.game().actions);

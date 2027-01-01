@@ -73,7 +73,7 @@ import { bezelRub, plaqueArt, purseArt, purseFill, stoneBag } from './art/case';
 import { LOOK_NEW } from './look';
 import { STROKE_WORDS, recordKey, showCounter, showLetters, showRecordBack, strokeMarkup } from './practitionerView';
 import { counterState } from './practitioner';
-import { cabinetIds, foundBoards, foundDevices, isLocked } from './found';
+import { cabinetIds, classicOnly, foundBoards, foundDevices, isLocked } from './found';
 import { allLit, skyFinds } from './constellation';
 import { celestialWall, showAstrolabe, showChart, showDisc, showSky, skyButton, skyNews, windowSky } from './constellationView';
 import { automatonDen, memoWords, portraitButton, portraitNews, showAutomaton, showMeasures, type MemoMark } from './automatonView';
@@ -215,7 +215,7 @@ export interface Model {
   figure?: Figure;
   /** The Afterimage: what is written on each line. */
   afterimage?: Readonly<Record<number, string>>;
-  lesson?: { goal?: 'simple' | 'double'; reservedStone?: string; showingEffects?: boolean };
+  lesson?: { guided?: boolean; goal?: 'simple' | 'double'; reservedStone?: string; showingEffects?: boolean };
   parting?: string;
   finale?: Finale;
   degrees?: DegreeDisplay;
@@ -486,6 +486,7 @@ export interface Hooks {
   setLevel(kind: 'music' | 'effects', level: number): void;
   toggleStill(): void;
   toggleQuickAttempts(): void;
+  toggleLargeText(): void;
   title(): void;
   /** Opens the Escape menu at a page, or closes it with null. */
   menu(page: MenuPage | null): void;
@@ -1085,6 +1086,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     else if (act === 'close-case') hooks.closeCase();
     else if (act === 'return-relic') hooks.returnRelic(actEl.dataset.relic as RelicId);
+    else if (act === 'set-large') hooks.toggleLargeText();
     else if (act === 'set-quick') hooks.toggleQuickAttempts();
     else if (act === 'set-still') hooks.toggleStill();
     else if (act === 'record-fold') hooks.record('fold');
@@ -1786,7 +1788,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     // A new choice in the cabinet is marked in place (see updateCabinet), so the cabinet keeps its scroll and focus.
     const key = next.screen === 'title' ? String(next.canContinue)
       : next.screen === 'play' ? next.boardId
-      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
+      : next.screen === 'settings' ? `${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.largeText}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (mounted !== next.screen || key !== mountKey) {
       revealAll?.();
       revealAll = undefined;
@@ -1886,7 +1888,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         screen.innerHTML = firstGameMarkup();
         wireFirstGame(screen, hooks.firstGameRoom);
       }
-      else if (next.screen === 'intro') screen.innerHTML = openingMarkup();
+      else if (next.screen === 'intro') {
+        screen.innerHTML = openingMarkup(next);
+        screen.querySelector<HTMLElement>('[data-act="first-lesson"]')?.focus({ preventScroll: true });
+      }
       else if (next.screen === 'select') screen.innerHTML = cabinetMarkup(next);
       else if (next.screen === 'codex') {
         // The original painted look has no illustrated plates and keeps its text-only reference.
@@ -2149,6 +2154,13 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     target.textContent = formatPoints(targetExact);
     target.style.setProperty('--digits', String(target.textContent.length));
     target.title = fullPoints(targetExact);
+    const gap = root.querySelector<HTMLElement>('.score-gap')!;
+    const phoneGap = root.querySelector<HTMLElement>('.phone-gap')!;
+    phoneGap.hidden = gap.hidden = !next.settings.largeText || next.phase !== 'playing' || next.animating || next.counting;
+    if (!gap.hidden) {
+      const left = toBig(targetExact) - toBig(liveScore);
+      phoneGap.textContent = gap.textContent = left > 0n ? formatPoints(String(left)) + ' to go' : 'Target reached';
+    }
     const degree = root.querySelector<HTMLButtonElement>('.degree-live');
     if (degree && next.degrees) {
       const { level, lines } = next.degrees;
@@ -4148,7 +4160,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const scores = next.scoring.length;
     const name = stone ? colorName(stone.color) + ' ' + natureName(stone)
       : 'Measure ' + roman(next.round);
-    const detail = stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
+    const detail = stone && next.settings.largeText ? 'Base ' + stone.baseValue + ' · ' + points
+      : stone ? moves + (scores ? ' · ' + scores + (scores === 1 ? ' scoring move' : ' scoring moves') : '') : points;
     const size = sealSize(next.round, next.degrees?.level);
     const lines = next.degrees?.lines ?? 0;
     const seal = size && !stone && next.challenge.measure?.kind === 'omen';
@@ -4374,7 +4387,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
 
   /** The Escape menu: drawn afresh when its page or a setting on it changes, and focus kept on the key pressed. */
   function updatePause(next: Model) {
-    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
+    const key = next.menu ? `${next.menu}:${next.muted}:${next.tempo}:${next.settings.still}:${next.settings.largeText}:${next.settings.quickAttempts}:${next.musicSupplied}:${next.workshop}` : '';
     if (key === pauseKey) return;
     const samePage = !!next.menu && pauseKey.startsWith(`${next.menu}:`);
     pauseKey = key;
@@ -5640,7 +5653,7 @@ export function auspiceStanding(auspice: Auspice, secondSun: boolean): string {
   return awake([auspice], secondSun).length ? 'Auspice, may act once more this Measure' : 'Auspice, used up this Measure';
 }
 
-type TargetModel = Pick<Model, 'phase' | 'animating' | 'board' | 'selectedHand' | 'selectedPos' | 'legal' | 'blocked'>
+type TargetModel = Pick<Model, 'lesson' | 'phase' | 'animating' | 'board' | 'selectedHand' | 'selectedPos' | 'legal' | 'blocked'>
   & { challenge: Pick<ChallengeModel, 'closed'> };
 
 /** Use the same answer for the foreground sign, tooltip and accessible button.
@@ -5659,6 +5672,7 @@ export function pointFeedback(model: TargetModel, pos: number): { cue: 'yes' | '
   if (model.challenge.closed.includes(pos)) return { cue: occupied ? '' : 'no', status: 'Closed' };
   if (model.selectedHand == null && model.selectedPos == null && !model.legal.length) return idle;
   if (occupied) return { cue: '', status: pos === model.selectedPos ? 'Selected' : 'Occupied' };
+  if (model.lesson?.guided) return { cue: '', status: 'Follow the rings for this lesson' };
   return { cue: model.selectedHand != null ? 'no' : '', status: 'Unavailable' };
 }
 
@@ -6075,16 +6089,26 @@ function wireTitle(screen: HTMLElement): void {
 const OPENING_PICTURED = OPENING.findIndex((line) => line.startsWith('The last school has closed'));
 
 /** The opening pages, read once before the first Attempt and kept in the Codex after. */
-function openingMarkup(): string {
+function openingMarkup(model: Model): string {
+  const single = classicOnly(model.open, model.degrees?.book.unlocked);
   const arrival = LOOK_NEW ? codexArt('head-arrival', 'opening-picture') : '';
   const lines = OPENING.map((line, i) => `${i === OPENING_PICTURED ? arrival : ''}<p class="opening-line${line.length < 40 ? ' aside' : ''}${i === OPENING.length - 1 ? ' last' : ''}">${line}</p>`).join('');
   // The engraved edition opens the book at its frontispiece, the title page facing, and sets the lines as the title page's text.
   return `<div class="screen desk"><section class="page single opening" aria-labelledby="opening-title">${ENGRAVED ? `<div class="opening-leaf" aria-hidden="true">${egOpeningPlate()}</div>` : ''}
     <p class="hand-eyebrow">For the new practitioner</p>
     <h2 class="manuscript-title" id="opening-title" tabindex="-1">Ninefold</h2>
-    <div class="opening-emblem">${emblem(6)}</div>
-    ${ENGRAVED ? `<div class="opening-text">${lines}</div>` : lines}
-    <div class="menu">${keyButton('first-lesson', 'The First Lesson', 'gilt')}${keyButton('begin-studies', 'Skip lesson')}</div>
+    <div class="opening-emblem" aria-hidden="true">${emblem(6)}</div>
+    <div class="opening-text">
+      <div class="first-goal">
+        <div class="mill-example" aria-hidden="true">${[0, 1, 2].map(() => stoneSvg({ color: 'blue', type: 'ordinary', intrinsic: 'stone', baseValue: 10, id: 'sample' })).join('')}</div>
+        <p>Line up three stones of one color to score a mill.</p>
+        <strong>First goal · 125 points in 11 actions</strong>
+        ${single ? '<p class="first-device">Classic board · Astrolabe<br>Complete Measure VII to unlock the Carillon.</p>' : ''}
+      </div>
+      <details class="opening-story"><summary>Read the opening</summary>${lines}</details>
+      ${single ? '<button type="button" class="show-cabinet" data-act="begin-studies">View collection</button>' : ''}
+    </div>
+    <div class="menu">${keyButton('first-lesson', 'The First Lesson', 'gilt')}${single ? keyButton('begin-chosen', 'Play Classic') : keyButton('begin-studies', 'Skip lesson')}</div>
   </section></div>`;
 }
 
@@ -6488,6 +6512,7 @@ function settingsControls(model: Model): string {
     </div>
     ${toggle('set-quick', 'Quick attempts', model.settings.quickAttempts, 'On', 'Off', 'Skip repeat openings and shorten Workshop transitions.')}
     ${toggle('set-still', 'Reduced motion', model.settings.still, 'On', 'Off', 'Steadies the candle and stills the room. Your system’s reduced motion setting also applies.')}
+    ${toggle('set-large', 'Large text', model.settings.largeText, 'On', 'Off', 'Enlarge table values and Workshop text.')}
     ${workshopSetting(model)}`;
 }
 
@@ -6539,12 +6564,12 @@ function playMarkup(model: Model): string {
         <div class="gauge tally">
           ${tallyDial()}
           <div class="odometer"><b id="score">0</b><span><i>of</i> <span id="target">${targetForRound(1)}</span></span><button type="button" class="reckon-slip" id="reckon-slip" data-act="reckoning" aria-haspopup="dialog" hidden><i>&nbsp;</i> <b>&nbsp;</b></button></div>
-          <span class="gauge-label">Score</span>
+          <span class="gauge-label"><span>Score</span><span class="phone-gap" hidden></span></span>
         </div>
         <div class="crest">
           ${LOOK_NEW ? plaqueArt() : sunburst()}
           ${wordmark()}
-          <p class="maker" id="maker">${geometry.name}</p>
+          <p class="maker" id="maker">${geometry.name}</p><span class="score-gap" hidden></span>
           <div class="grille" id="grille">${grilleArt()}</div>
         </div>
         <div class="gauge composure">
@@ -6677,9 +6702,11 @@ function cabinetMarkup(model: Model): string {
     </button>`;
   }).join('');
   // The engraved edition lays the preparation on its plate V, the running head and the title set apart.
+  const single = classicOnly(model.open, model.degrees?.book.unlocked);
+  const title = single ? 'Your boards and devices.' : 'Pick a board and a device.';
   const head = ENGRAVED
-    ? '<span class="cabinet-run">Preparation:</span> <span class="cabinet-title">Pick a board and a device.</span>'
-    : '<span>Preparation:</span> Pick a board and a device.';
+    ? '<span class="cabinet-run">Preparation:</span> <span class="cabinet-title">' + title + '</span>'
+    : '<span>Preparation:</span> ' + title;
   return `<div class="screen cabinet-screen"><section class="cabinet" aria-labelledby="cabinet-title">
     ${ENGRAVED ? `<div class="prep-leaf" aria-hidden="true">${egPreparationPlate()}</div>` : ''}
     <h1 class="cabinet-head" id="cabinet-title" tabindex="-1">${head}</h1>
@@ -6696,7 +6723,7 @@ function cabinetMarkup(model: Model): string {
     <div class="menu">
       ${keyButton('title', 'Return to the study')}
       <button type="button" data-act="degrees" aria-haspopup="dialog" class="degree-key"></button>
-      ${keyButton('begin-chosen', model.quickStart ? 'Begin Measure I' : 'Open the bag', 'gilt')}
+      ${keyButton('begin-chosen', single ? 'Play Classic' : model.quickStart ? 'Begin Measure I' : 'Open the bag', 'gilt')}
     </div>
   </section></div>`;
 }
@@ -7931,7 +7958,7 @@ function studyCard(model: Model, id: FormationId, kind: StudyKind, at?: { level:
     : formationSketch(id, seed);
   return {
     art: `<span class="page-scrap">${sketch}</span>`,
-    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${signedNum(after - from)} points per ${per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
+    rule: `<span class="study-card"><b class="study-head">Mastery ${roman(level)} → ${roman(to)}</b><span class="study-gain">${gain.figure}</span><span class="study-line">${id === 'double' ? signedNum(after - from) + ' points on each of the two Double Mill lines' : signedNum(after - from) + ' points per ' + per}${factor > 1 ? ` (×${factor} included)` : ''}</span>${kept > 0 ? `<span class="study-line">+${kept} percentage points of standard resonance retention</span>` : ''}${rosetta ? `<span class="study-line quiet">${RELIC_DEFS['the-rosetta-stone'].name} multiplies the bonus by ${2n ** BigInt(rosetta)}.</span>` : ''}</span>`,
     price: STUDY_PRICES[kind],
     plate: kind === 'advanced' ? { title: 'Advanced Study', sub: 'three levels at once' } : PLATES.mastery,
     variant: kind === 'advanced' ? 'advanced' : undefined,
@@ -8098,6 +8125,16 @@ function fitWareText(words: HTMLElement): void {
  */
 function wareDetail(model: Model, facts: WareFacts | null, seed: number): string {
   if (!facts) return '<section class="ware-detail empty" id="ware-detail"><p class="detail-after">Nothing on the stand today.</p></section>';
+  const next = model.challenge?.upcoming;
+  const omens = next?.omens ?? [];
+  const caution = facts.kind === 'mastery' && omens.includes('false-geometry') ? 'All formations use Mastery I'
+    : facts.kind === 'mastery' && omens.includes('great-forgetting') ? 'Formation bonuses are inactive'
+    : facts.kind === 'stone' && omens.includes('erasure') && facts.motionId !== 'stone:hematite' ? 'Only Hematite protects inscriptions'
+    : (facts.kind === 'relic' || facts.kind === 'bonus') && omens.includes('hollow') ? 'Relics are inactive'
+    : facts.kind === 'engraving' && omens.includes('unwritten') ? 'Engravings are inactive'
+    : null;
+  const warning = caution && next && !facts.sold
+    ? `<strong class="ware-warning">Measure ${roman(next.round)} · ${caution}. </strong>` : '';
   const plate = facts.plate ?? PLATES[facts.kind];
   const figure = priceWords(facts.price);
   const rarity = facts.rarity ? `<span class="rarity ${facts.rarity}">${rarityMark(facts.rarity, seed)}${facts.rarity}</span>` : '';
@@ -8119,7 +8156,7 @@ function wareDetail(model: Model, facts: WareFacts | null, seed: number): string
       <div class="detail-words">
         <p class="detail-kind"><span>${plate.title}</span>${rarity}<span class="detail-where">${plate.sub}</span></p>
         <h2 class="detail-name">${facts.name}</h2>
-        <div class="detail-rule">${facts.rule}</div>
+        <div class="detail-rule">${warning}${facts.rule}</div>
       </div>
       <div class="detail-buy">
         ${key}

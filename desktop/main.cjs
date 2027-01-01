@@ -4,7 +4,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { assetName, gamePage } = require('./assets.cjs');
-const { createStore } = require('./store.cjs');
+const { createStore, saveDirectory } = require('./store.cjs');
 const { createUpdates, scheduleUpdates } = require('./update.cjs');
 const { connect } = require('./steam.cjs');
 
@@ -41,7 +41,7 @@ protocol.registerSchemesAsPrivileged([{
 const updates = createUpdates({
   root, directory: path.join(app.getPath('userData'), 'updates'), fetch: (...args) => net.fetch(...args),
   // Steam replaces its own copy. It names the app in the environment of every game it opens.
-  enabled: !steam && !process.env.SteamAppId,
+  enabled: (smoke || !appId) && !steam && !process.env.SteamAppId,
   // Only the test of a build may look for updates anywhere else.
   ...(smoke && process.env.NINEFOLD_UPDATE_SITE ? { site: process.env.NINEFOLD_UPDATE_SITE } : {}),
 });
@@ -154,6 +154,7 @@ async function openGame() {
       ninefoldDesktop.achieve(['MEASURE_VI']);
       if (ninefoldDesktop.isFullscreen()) throw Error('Unexpected fullscreen');
       if (!(await (await fetch('music/CREDITS.txt')).text()).includes('Attribution 3.0')) throw Error('No music credits');
+      if (!(await (await fetch('font-licenses.txt')).text()).includes('@fontsource/')) throw Error('No font licenses');
       if (!document.querySelector('#screen button')) throw Error('Game did not render');
       if (!(await fetch('music/study.mp3', {method: 'HEAD'})).ok) throw Error('No music');
       if (!(await fetch('prelude-engraved.webm', {headers:{Range:'bytes=0-31'}})).ok) throw Error('No film');
@@ -205,7 +206,19 @@ async function openGame() {
 
 async function start() {
   if (smoke) setTimeout(() => app.exit(1), 60000);
-  const store = createStore(path.join(app.getPath('userData'), 'saves'));
+  // In Steam Offline Mode the client can still identify the player. A direct
+  // launch without Steam must not load a shared profile or report its achievements.
+  if (!smoke && appId && !steam?.account) {
+    const { response } = await dialog.showMessageBox({
+      type: 'warning', message: 'Open Ninefold through Steam',
+      detail: 'Steam could not identify your account. Start the Steam client online or in Offline Mode, then try again. Your saves are unchanged.',
+      buttons: ['Try again', 'Quit'], defaultId: 0, cancelId: 1,
+    });
+    if (response === 0) app.relaunch();
+    app.quit();
+    return;
+  }
+  const store = createStore(saveDirectory(app.getPath('userData'), smoke ? undefined : appId, steam));
   const answer = (channel, act) => ipcMain.on(channel, (event, ...args) => {
     try {
       if (event.sender !== win?.webContents || event.senderFrame !== event.sender.mainFrame ||

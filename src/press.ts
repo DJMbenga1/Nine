@@ -16,6 +16,20 @@ import { installTextures } from './art';
 
 installTextures();
 
+// Public links are opt-in so a private Steam candidate never advertises an unpublished app.
+const env = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
+const appId = env.VITE_STEAM_APP_ID?.trim();
+const contact = env.VITE_PRESS_EMAIL?.trim();
+function pressLink(label: string, href: string): void {
+  const link = document.createElement('a');
+  link.className = 'press-key';
+  link.textContent = label;
+  link.href = href;
+  document.querySelector('.hero-keys')?.append(link);
+}
+if (appId && /^[1-9]\d{0,9}$/.test(appId)) pressLink('View on Steam', 'https://store.steampowered.com/app/' + appId + '/');
+if (contact && /^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(contact)) pressLink('Press contact', 'mailto:' + contact);
+
 /** Each Copy key puts the text of its block on the clipboard, paragraphs apart, and says so. */
 document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
   const label = button.textContent ?? 'Copy';

@@ -12,10 +12,10 @@ async function check(browser, edition) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => {
+  await page.addInitScript(largeText => {
     localStorage.setItem('ninefold-opened', '1');
-    localStorage.setItem('ninefold-settings', JSON.stringify({ still: true, music: 0, effects: 0, tempo: 'immediate' }));
-  });
+    localStorage.setItem('ninefold-settings', JSON.stringify({ largeText, still: true, music: 0, effects: 0, tempo: 'immediate' }));
+  }, process.env.NINEFOLD_LARGE === '1');
   await page.goto(new URL(edition + '.html?debug=1', base).href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => window.__ninefold);
   await page.evaluate(() => {

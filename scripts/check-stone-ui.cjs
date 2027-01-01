@@ -143,10 +143,10 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', hasTouch: true });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript(() => {
+    await page.addInitScript(largeText => {
       localStorage.setItem('ninefold-opened', '1');
-      localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: true, tempo: 'brisk' }));
-    });
+      localStorage.setItem('ninefold-settings', JSON.stringify({ largeText, music: 0, effects: 0, still: true, tempo: 'brisk' }));
+    }, process.env.NINEFOLD_LARGE === '1');
     await page.goto((process.env.NINEFOLD_URL || 'http://localhost:5173/index.html') + '?debug=1');
     await page.waitForFunction(() => window.__ninefold);
     await begin(page, 7, { board: 'classic', device: 'prism' });

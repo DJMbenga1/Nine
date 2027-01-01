@@ -1,5 +1,6 @@
 import { automatonFinds } from './automaton';
-import { skyFinds } from './constellation';
+import { allLit, skyFinds } from './constellation';
+import type { Opened } from './game/unlocks';
 import { BOARD_IDS, HIDDEN_BOARD_IDS } from './game/boards';
 import { HIDDEN_INSTRUMENT_IDS, INSTRUMENT_IDS } from './game/instruments';
 import type { BoardId, InstrumentId } from './game/types';
@@ -27,4 +28,12 @@ export const foundDevices = (): readonly InstrumentId[] => (automatonFinds().ope
 export function isLocked(open: readonly (BoardId | InstrumentId)[] | undefined, id: BoardId | InstrumentId): boolean {
   const hidden: readonly string[] = [...HIDDEN_BOARD_IDS, ...HIDDEN_INSTRUMENT_IDS];
   return !!open && !open.includes(id) && !hidden.includes(id);
+}
+
+/** Keep preparation available for additional Degrees and for the constellation puzzle. */
+export function classicOnly(open: Opened | undefined, unlocked = 0): boolean {
+  if (!open || unlocked || open.boards.length !== 1 || open.devices.length !== 1 || allLit()) return false;
+  const { boards, devices } = cabinetIds();
+  return boards.every(id => id === 'classic' || isLocked(open.boards, id)) &&
+    devices.every(id => id === 'astrolabe' || isLocked(open.devices, id));
 }

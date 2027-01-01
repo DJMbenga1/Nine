@@ -38,7 +38,7 @@ describe('a write that storage refused', () => {
     const write = vi.spyOn(localStorage, 'setItem');
     try {
       profile.markSeen(ladder, ...ladder.unseen);
-      expect(write).toHaveBeenCalledTimes(1);
+      expect(write.mock.calls.filter(([key]) => key === 'ninefold-profile')).toHaveLength(1);
       expect(file().unseen).toEqual(['room:orrery']);
       expect(ladder.unseen.size).toBe(0);
     } finally { write.mockRestore(); }

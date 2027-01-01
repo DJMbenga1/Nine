@@ -1,46 +1,58 @@
-# Putting Ninefold on Steam
+# Ninefold Steam release checklist
 
-What the repository does by itself, and what has to be done by hand in Steamworks, Apple's developer site and GitHub.
+The current plan ships Windows x64 and one universal macOS build. Keep the public Steam branch unchanged until both depots pass an install through the client. The Linux browser checks and the packaged smoke tests use isolated profiles and do not sign in to Steam.
 
-## In the build
+## 1. Configure Steamworks and GitHub
 
-- **Steam** is reached from the main process only (`desktop/steam.cjs`, with steamworks.js). The page stays sandboxed. With Steam closed, or without an app id, the game plays on without it.
-- **Achievements** come from the profile, so anything earned offline is told to Steam the next time the game opens.
-- **The overlay** is drawn on Windows. steamworks.js is not reliable with it on a Mac, so it is left off there. The Deck draws its own.
-- **Updates** come from Steam. The downloads outside Steam update themselves (`desktop/update.cjs`), and that is off whenever Steam opened the game.
-- **Testing switches** (the debug panel and its key, `?balance`, `?found`, `?strain` and the rest) do nothing in a packaged build. They still work on the web and with `npm run desktop`.
-- **Controllers** work everywhere (`src/pad.ts`). Settings has full screen and Quit. A Deck and Big Picture start in full screen.
+- [ ] Create the app and two OS-specific depots in Steamworks. Grant the test package access to both. Set launch options to `Ninefold.exe` for Windows and `Ninefold.app` for macOS. Test both Intel and Apple Silicon.
+- [ ] Create a password-protected beta branch called `playtest`. Verify access from a tester account. A branch name alone provides no access control.
+- [ ] Under **GitHub → Settings → Secrets and variables → Actions**, add repository variables `STEAM_APP_ID`, `STEAM_DEPOT_WINDOWS` and `STEAM_DEPOT_MAC`. Use the actual numeric IDs assigned by Valve. The two depot IDs must differ.
+- [ ] Obtain a Developer ID Application certificate from Apple and export it with its private key. Use an app-specific password for notarization.
+- [ ] Use a dedicated Steam builder with only the necessary app permissions. Run `steamcmd +login <builder> +quit` locally, complete Steam Guard, then use that client's config file. Store the following as **Actions secrets**. Keep the original files and encoded values private.
 
-## Once, by hand
-
-1. **Steamworks.** Create the app. Note the app id and two depot ids: Windows, and macOS. Set the launch options to `Ninefold.exe` for Windows and `Ninefold.app` for macOS, and give the Mac build both Intel and Apple Silicon.
-2. **Private branch.** Make a beta branch called `playtest` with a password.
-3. **GitHub variables** (Settings, Secrets and variables, Actions, Variables): `STEAM_APP_ID`, `STEAM_DEPOT_WINDOWS`, `STEAM_DEPOT_MAC`.
-4. **Apple.** Join the Apple Developer Program and make a *Developer ID Application* certificate. Add the secrets below. Until they are there, Mac builds are signed for testing only, and Steam will not take them.
-5. **Steam builder account.** Make a separate Steam account that may only edit app metadata and publish builds. Log in once with `steamcmd +login <name> +quit` on your own machine, then store its `config/config.vdf`.
-
-| Secret | What it is |
+| Secret | Value |
 |---|---|
-| `MAC_CERT_P12` | The certificate and its key, exported as .p12, in base64 |
-| `MAC_CERT_PASSWORD` | The password it was exported with |
-| `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID` | For notarization. The password is an app-specific one |
-| `STEAM_BUILDER` | The builder account's name |
-| `STEAM_CONFIG_VDF` | Its config.vdf, in base64 |
+| `MAC_CERT_P12` | Base64 of the exported .p12, including its key |
+| `MAC_CERT_PASSWORD` | Password for that export |
+| `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID` | Apple account, app-specific password and developer team ID |
+| `STEAM_BUILDER` | Builder account name |
+| `STEAM_CONFIG_VDF` | Base64 of the builder's authenticated `config/config.vdf` |
 
-## Each upload
+- [ ] Enter all 30 achievements and their icons from the table below. Publish the configuration to testers. The client receives achievements from the active profile when progress is saved and on later launches.
+- [ ] Configure Auto-Cloud for test accounts first. Confirm the actual folder on both platforms before enabling it for everyone.
 
-Push to `main` and let **Ninefold desktop builds** pass. Then run **Upload to Steam** from the Actions tab. It takes the latest passing build of `main`, launches the Mac app on Apple Silicon, and puts both on the private branch. Steam gets the *universal* Mac build. The separate Apple Silicon and Intel downloads are for testing and are not notarized. The public branch is only ever set live by hand in Steamworks.
+## 2. Keep progress separate
 
-## Steam Cloud
+Use a cross-platform root of `WinAppDataRoaming` and a root override to `MacAppSupport` on macOS. Set the same subdirectory on both, with Steam's literal account substitution. Match only `*.save` directly inside the account folder, with recursion off.
 
-Use Auto-Cloud, with these two roots. The files are the same on both, so progress moves between Windows, the Deck and a Mac.
+| Root | Subdirectory | Pattern |
+|---|---|---|
+| `WinAppDataRoaming` | `Ninefold/saves/{64BitSteamID}` | `*.save` |
+| `MacAppSupport` | `Ninefold/saves/{64BitSteamID}` | `*.save` |
 
-| Root | Subdirectory | Pattern | System |
-|---|---|---|---|
-| `WinAppDataRoaming` | `Ninefold/saves` | `*.save` | Windows |
-| `MacAppSupport` | `Ninefold/saves` | `*.save` | macOS |
+Keep `.local` backups, damaged copies, temporary files, window preferences and the parent folder out of Cloud. Check actual late-game save sizes against your quotas. The game loads only the account identified by Steamworks. If Steam cannot identify it, launch the client online or in Offline Mode and retry. A standalone download runs without Steam.
 
-Make the first the root path for all systems, and give macOS a root override to the second. 100 files and 10 MB is ample. The window's own setting is kept outside that folder and does not travel. The volume and other settings do.
+**Existing players.** Browser saves stay in that browser. Standalone downloads still use `%APPDATA%\Ninefold\saves` on Windows or `~/Library/Application Support/Ninefold/saves` on Mac. The Steam build does not guess who owns that progress. For a one-time transfer, confirm ownership, turn off Cloud, quit the game and back up the whole folder. Before the first Steam launch, copy only that player's direct `ninefold-*.save` files into their empty numeric account folder. Never merge over an existing account. Verify locally before enabling sync. Transferred progress can grant achievements.
+
+**Recovery.** Two local generations of the profile are kept when space allows. A damaged or missing profile with backups offers Restore. Inspect the latest and previous find counts before choosing. Restoring a copy or starting fresh requires confirmation. Damaged data must first be copied locally. The current Attempt and records have separate files. A storage error offers a retry and leaves the original alone. Restore free space or permissions and reload before earning further unlocks.
+
+## 3. Build and upload the exact candidate
+
+1. Review changes before merging. A push to `main` updates the web game and public standalone downloads after their checks. Routine builds contain no Steam app ID. The public test downloads already include desktop progression. Decide how to support and distribute them alongside the paid release.
+2. From **Actions → Ninefold desktop builds → Run workflow**, select `main` and enable **Build a private Steam candidate**. Save the full commit SHA and the numeric run ID from the Actions URL. Confirm the artifacts `Steam-Ninefold-Windows-x64` and `Steam-Ninefold-macOS-universal` are present. Rebuild after any app or depot ID change.
+3. Within the 14-day retention period, run **Actions → Upload to Steam** on `main`, enter that exact desktop run ID and choose `playtest`. The workflow checks the universal app on Apple Silicon, validates its signatures and notarization ticket, and compares the app ID, depot IDs, SHA and game versions inside both archives before SteamPipe runs.
+4. In Steamworks, verify the installed build ID, branch and depot contents. Save the run ID, SHA and Steam build ID together with the previous known-good build for rollback. Steam handles its own updates. This workflow leaves promotion to the public Steam branch to you.
+
+## 4. Verify the install before announcing
+
+- [ ] On clean Windows, Intel Mac and Apple Silicon Mac installs, launch through Steam. Confirm Settings shows the intended build. Check fullscreen, quit, relaunch and the Windows overlay. The Mac overlay is disabled.
+- [ ] With disposable saves, earn progress as A. Sign out, sign in as B on the same OS user, then return to A. Check Attempts, unlocks and achievements. Test Offline Mode, then reconnect and verify the offline achievement. Close Steam and check that direct launch cannot load somebody else's progress.
+- [ ] Save in the Workshop, quit, wait for Cloud, resume on another OS, then repeat in reverse. Test a client update, conflict resolution and a deliberate damaged-profile restore with Cloud off on copies. Verify `font-licenses.txt` and `music/CREDITS.txt` in the actual depot.
+- [ ] On real hardware, try the Windows depot on Deck and a controller on desktop. Cover the Ledger, first mill, replacement prompt, unplug and reconnect, suspend and resume, and Big Picture. Verify all controls before claiming controller or Deck support.
+- [ ] Observe ten new players. Aim for eight making a mill within 90 seconds of choosing the lesson. Ask them to build a Double Mill without rings, explain the next Omen and make a purchase unaided. Record failures at III and VI before changing targets.
+- [ ] Record a 30-minute rehearsal including cold boot, alt-tab, a long cascade, purchase, save, relaunch and reconnect. Review at delivered 720p. Check the viewer can call out points remaining, actions and next threat. Verify narration over effects. The prelude follows Effects, even with Music at zero. Review rights before publishing a creator recording policy.
+- [ ] Complete Steamworks store and build reviews, pricing, regional availability, disclosures, release timing, support contact and media. Lead with Engraved and label Painted as an unlock. When the listing is visible, set public Actions variables `PUBLIC_STEAM_APP_ID` and `PRESS_EMAIL`, then republish Pages and test both links. Only use an address intended for public display.
+- [ ] After approval, manually promote the verified build in Steamworks. Keep the previous build available for rollback.
 
 ## Achievements
 
@@ -78,7 +90,3 @@ Enter these in Steamworks with the same API names. The names cannot change once 
 | `FIRST_GAME` | I Wondered When You’d Ask | Sit down to The First Game. | Yes |
 | `HIS_LAMP` | Nobody Had Asked Me | Win five games in a row, and be given the lamp. | Yes |
 | `LAST_STONE` | For Me? | See the last stone laid. | Yes |
-
-## Still to check with a real app id
-
-None of this could be tried without Steam: achievements arriving, the Windows overlay, Cloud between two machines, an upload, notarization, and a real Deck.

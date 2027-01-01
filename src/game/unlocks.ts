@@ -3,8 +3,8 @@
  *
  * A player on the ladder starts with the Classic board, the Astrolabe, a hundred relics, seven
  * inscriptions, seven engravings and every nature but two. Deeds open boards, devices and those two
- * natures, one at a time and slowly. Every other ware waits on a feat of its own, and an Attempt finds three of them at most. The game never says how a
- * locked thing is opened, only what was done once it is.
+ * natures, one at a time and slowly. Every other ware waits on a feat of its own, and an Attempt finds three of them at most. The opening hints at the Carillon. Other
+ * milestones are revealed when a player earns them.
  *
  * An Attempt carries the lists it was dealt from (`GameState.pool`), so opening something changes nothing
  * until the next Attempt, and a retry of the same seed deals the same wares. A game without a pool deals

@@ -13,14 +13,13 @@ async function check(browser) {
   const context = await browser.newContext();
   const errors = [];
   const dialogs = [];
-  let replace = false;
+  const prompt = page => page.locator('dialog.save-dialog[open]');
   async function open(edition) {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', async dialog => {
       dialogs.push(dialog.message());
-      if (replace) await dialog.accept();
-      else await dialog.dismiss();
+      await dialog.dismiss();
     });
     await page.addInitScript(() => {
       localStorage.setItem('ninefold-opened', '1');
@@ -47,10 +46,12 @@ async function check(browser) {
   assert.match(dialogs[0], /autosave/);
   await second.keyboard.press('Escape');
   await act(second, 'save-quit');
-  assert.match(dialogs[1], /Replace/);
+  assert.match(await prompt(second).innerText(), /Replace/);
+  await second.keyboard.press('Escape');
+  await prompt(second).waitFor({ state: 'hidden' });
   assert.equal((await saved(second)).game.money, 123);
-  replace = true;
   await act(second, 'save-quit');
+  await prompt(second).getByRole('button', { name: 'Replace' }).click();
   assert.equal((await saved(first)).game.money, 456);
   await first.keyboard.press('Escape');
   await act(first, 'menu-leave');
@@ -68,10 +69,10 @@ async function check(browser) {
     localStorage.setItem(key, text);
     return { key, text };
   });
-  replace = false;
   await act(first, 'new-run');
   await act(first, 'begin-chosen');
-  assert.match(dialogs.at(-1), /cannot be read/);
+  assert.match(await prompt(first).innerText(), /cannot be read/);
+  await prompt(first).getByRole('button', { name: 'Cancel' }).click();
   assert.equal(await first.locator('[data-act="begin-chosen"]:visible').count(), 1);
   assert.equal(await first.evaluate(key => localStorage.getItem(key), future.key), future.text);
   assert.deepEqual(errors, []);

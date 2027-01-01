@@ -37,7 +37,9 @@ async function check(browser) {
   for (const [width, height] of [[1366, 768], [1024, 600], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
-    await page.mouse.move(...await centre(dial));
+    // Resize by itself must not reveal anything beneath a stationary mouse.
+    assert.ok(await tip.isHidden());
+    await page.mouse.move(...await centre(dial), { steps: 4 });
     await read(1);
     for (let i = 0; i < 9; ++i) {
       // Use the actual engraving, not the invisible hit area, and cross the rim in both directions.

@@ -1,0 +1,16 @@
+dialog.save-dialog {
+  width: min(29rem, 92vw); max-height: 90dvh; box-sizing: border-box; overflow: auto;
+  margin: auto; padding: clamp(18px, 4vw, 32px);
+  color: #261a11; background: #f5ebce; border: 4px double #4a3724;
+  box-shadow: 0 16px 64px #180d0866;
+  font: 19px/1.35 'EB Garamond', Georgia, serif;
+}
+.save-dialog::backdrop { background: #130f09af; }
+.save-dialog h2 { font: 28px 'IM Fell English', Georgia, serif; margin: 0; }
+.save-dialog p { margin: .6em 0 1em; }
+.save-dialog div { display: grid; gap: 12px; }
+.save-dialog button {
+  background: #fffae9; border: 1px solid currentColor; font: inherit; color: inherit;
+  padding: 9px 14px; cursor: pointer; min-height: 44px;
+}
+.save-dialog button:hover, .save-dialog button:focus { background: #752419; color: #fffae9; }

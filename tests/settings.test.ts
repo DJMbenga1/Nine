@@ -65,3 +65,11 @@ it('only enables Quick attempts by explicit choice and remembers it', () => {
   saveSettings({ ...DEFAULT_SETTINGS, quickAttempts: true });
   expect(loadSettings().quickAttempts).toBe(true);
 });
+
+it('keeps large text opt-in and persists it separately from motion', () => {
+  storage({ 'ninefold-settings': '{"largeText":"false","still":true}' });
+  expect(loadSettings().largeText).toBe(false);
+  saveSettings({ largeText: true });
+  saveSettings({ tempo: 'brisk' });
+  expect(loadSettings()).toMatchObject({ largeText: true, still: true });
+});

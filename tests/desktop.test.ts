@@ -2,8 +2,8 @@ import page from '../docs/steam.md?raw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS, MYSTERIES, earnedIds } from '../src/achievements';
 import { isRelease, switches } from '../src/desktop';
-import { cabinetIds } from '../src/found';
-import { FINDS } from '../src/game/unlocks';
+import { cabinetIds, classicOnly } from '../src/found';
+import { FINDS, openedBy } from '../src/game/unlocks';
 import { heading, repeats } from '../src/pad';
 import { saveProfile } from '../src/profile';
 
@@ -21,6 +21,17 @@ const shell = (dev: boolean) => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('a release', () => {
+  it('keeps preparation for hidden setups, new unlocks and Degrees', () => {
+    const only = openedBy(new Set());
+    shell(false);
+    expect(classicOnly(only)).toBe(true);
+    expect(classicOnly(undefined)).toBe(false);
+    expect(classicOnly(only, 1)).toBe(false);
+    expect(classicOnly({ ...only, devices: ['astrolabe', 'carillon'] })).toBe(false);
+    shell(true);
+    expect(classicOnly(only)).toBe(false);
+  });
+
   it('has no testing switches, and the web and the repository keep theirs', () => {
     vi.stubGlobal('location', { search: '?found' });
     expect(isRelease()).toBe(false);

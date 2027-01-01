@@ -3,8 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import updates from './update.cjs';
+import game from '../package.json' with { type: 'json' };
 
 const dist = join(import.meta.dirname, '../dist');
+// Keep the font authors' copyright and license notices with every distributed build.
+const notices = Object.keys(game.dependencies).filter(name => name.startsWith('@fontsource/')).sort()
+  .map(name => name + '\n' + readFileSync(join(dist, '../node_modules', name, 'LICENSE'), 'utf8'));
+writeFileSync(join(dist, 'font-licenses.txt'), notices.join('\n\n'));
 // Pages the apps never open.
 const skipped = /^(press\/|press\.html$|bible\.html$|update\.json$)/;
 const names = readdirSync(dist, { recursive: true, withFileTypes: true })

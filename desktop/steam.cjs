@@ -1,6 +1,6 @@
 /**
- * The game's one tie to Steam, kept in the main process so the page stays sandboxed. Without an app id,
- * or with Steam closed, `connect` gives null and the game plays on as it is.
+ * The game's one tie to Steam, kept in the main process so the page stays sandboxed. The standalone app
+ * needs no client. Steam builds require an identified account before opening saves.
  */
 function connect(appId, library = () => require('steamworks.js')) {
   if (!Number.isSafeInteger(appId) || appId <= 0) return null;
@@ -9,14 +9,20 @@ function connect(appId, library = () => require('steamworks.js')) {
     steam = library();
     client = steam.init(appId);
   } catch (error) {
-    console.warn('Playing without Steam:', error.message ?? error);
+    console.warn('Could not initialize Steam:', error.message ?? error);
     return null;
   }
   const told = new Set();
+  // Use the Steamworks identity, never the OS user or an ID left in a config file.
+  let account;
+  try {
+    const value = client.localplayer.getSteamId().steamId64;
+    if (typeof value === 'bigint' && value > 0n) account = String(value);
+  } catch { /* Older clients may have no player yet. */ }
   let onDeck = false;
   try { onDeck = client.utils.isSteamRunningOnSteamDeck(); } catch { /* An older client. */ }
   return {
-    onDeck,
+    account, onDeck,
     /** The overlay is drawn into the window on Windows only. The Deck draws its own over everything. */
     overlay() {
       if (process.platform === 'win32' && !onDeck) steam.electronEnableSteamOverlay();

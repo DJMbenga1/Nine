@@ -1,0 +1,53 @@
+/* Both editions use the same setting. The engraved sheets have fixed,
+   illustrated spaces, so enlarge within each space instead of scaling the board. */
+@supports (--engraved: 1) {
+  :root.large-text .instrument .score-gap:not([hidden]) {
+    display: block; font: 600 18px/1.1 'EB Garamond', Georgia, serif; text-align: center;
+  }
+  :root.large-text .instrument .crest:has(.score-gap:not([hidden])) .maker { display: none; }
+  :root.large-text .instrument #hand .card .base-value { font-size: clamp(10px, 15cqw, 16px); }
+  .instrument .phone-gap { display: none; }
+  @media (max-width: 659.98px) {
+    :root.large-text .instrument #hand:not(:has(> .card:nth-child(5))) .card .base-value { font-size: clamp(11px, 20cqw, 16px); }
+    :root.large-text .instrument #hand .card .moon-charge { top: 35%; }
+    :root.large-text .tally .gauge-label:has(.phone-gap:not([hidden])) > :first-child { display: none; }
+    :root.large-text .tally .phone-gap:not([hidden]) {
+      display: block; font: 600 15px/1.05 'EB Garamond', Georgia, serif;
+      letter-spacing: normal; text-transform: none;
+    }
+  }
+  :root.large-text .instrument .pegboard .actions { font-weight: 700; }
+  :root.large-text .den .notice-head i { font-size: 15px; }
+  :root.large-text .den .detail-rule { font-size: 18px; }
+  @media (min-width: 1024px) and (min-height: 620px) and (min-aspect-ratio: 5/4) {
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-large"]) {
+      left: calc((var(--ox) + 263) * var(--pu)); top: calc((var(--oy) + 21) * var(--pu));
+      height: calc(17 * var(--pu));
+    }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-still"]) { height: calc(20 * var(--pu)); }
+    :root.edition-engraved .page.single.settings .setting:has([data-act="set-large"], [data-act="set-still"]) > .setting-note { display: none; }
+  }
+  @media (min-width: 880px) and (min-aspect-ratio: 5/4) and ((min-height: 561px) or (min-width: 1061px)) {
+    :root.edition-engraved.large-text .instrument .crest .score-gap:not([hidden]) {
+      position: absolute; top: calc(41 * var(--pu)); left: calc(192 * var(--pu));
+      width: calc(96 * var(--pu)); font: 600 calc(7.2 * var(--pu))/1 var(--f-gar); color: var(--rubric);
+    }
+    :root.edition-engraved.large-text .instrument #hand .card .base-value {
+      display: grid; place-content: center;
+      min-width: 1.4em; width: auto; height: 1.35em; padding-inline: 2px;
+      top: 2px; left: auto; right: 3px; border-radius: .75em;
+      font: 600 clamp(10px, 19cqw, max(14px, 6.65 * var(--pu)))/1 var(--f-gar);
+    }
+    :root.edition-engraved.large-text .instrument #hand:not(:has(> .card:nth-child(5))) .card .name:not(:has(.stone-kind)) {
+      font: 600 clamp(12px, 16cqw, 18px)/1.2 var(--f-gar);
+      letter-spacing: 0;
+    }
+    :root.edition-engraved.large-text .instrument .fitting-card b { font-size: calc(6.5 * var(--pu)); letter-spacing: 0; }
+    :root.edition-engraved.large-text .instrument #rack-starter { font: italic calc(6.4 * var(--pu))/1.1 var(--f-gar); }
+    :root.edition-engraved.large-text .instrument .pegboard .actions { font-size: calc(10 * var(--pu)); }
+    :root.edition-engraved.large-text .den[data-theme="lab"] .notice-head i { font-size: max(14px, 6 * var(--pu)); }
+    :root.edition-engraved.large-text .den[data-theme="lab"] .notice-line > .notice-more { font-size: calc(5.6 * var(--pu)); }
+    :root.edition-engraved.large-text .den[data-theme="lab"] .detail-rule { font-size: calc(max(16px, 7.6 * var(--pu)) * var(--ware-fit, 1)); }
+    :root.edition-engraved.large-text .den[data-theme="lab"] .den-bar .counsel { font-size: calc(6.7 * var(--pu)); }
+  }
+}

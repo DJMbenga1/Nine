@@ -2,6 +2,11 @@ name: Ninefold desktop builds
 
 on:
   workflow_dispatch:
+    inputs:
+      steam:
+        description: Build a private Steam candidate (requires main, depot IDs and Apple signing)
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
   push:
@@ -20,10 +25,38 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check Steam release configuration before packaging
+        if: inputs.steam
+        env:
+          STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+          STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          STEAM_DEPOT_MAC: ${{ vars.STEAM_DEPOT_MAC }}
+          NINEFOLD_SHA: ${{ github.sha }}
+          SIGNING_READY: ${{ secrets.MAC_CERT_P12 != '' && secrets.MAC_CERT_PASSWORD != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::Select main for a Steam build"; exit 1; }
+          node desktop/steam-release.mjs --preflight
+          test "$SIGNING_READY" = true || { echo "::error::Configure Apple signing and notarization. See docs/steam.md"; exit 1; }
       - run: npm ci
       - run: npm test
-      - run: node --test desktop/check.test.cjs
+      - run: npm ci --prefix desktop --ignore-scripts
+      - run: node --test desktop/check.test.cjs desktop/archives.test.mjs
       - run: npm run build
+      - name: Check the desktop lesson, controller, recovery and board interactions
+        env:
+          NINEFOLD_URL: http://127.0.0.1:5173/
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused "$NINEFOLD_URL" -o /dev/null
+          for check in release lesson-restart continuity placements replays table-ui omen-practice; do
+            node "scripts/check-$check.cjs"
+          done
+          NINEFOLD_LARGE=1 node scripts/check-stone-ui.cjs
+          NINEFOLD_LARGE=1 node scripts/check-workshop-layout.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -56,8 +89,6 @@ jobs:
             platform: darwin
             arch: universal
     runs-on: ${{ matrix.runner }}
-    env:
-      HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,9 +101,9 @@ jobs:
           name: web
           path: dist
       - run: npm ci --prefix desktop
-      # Without the secrets, as on a pull request, the Steam build is signed for testing only (docs/steam.md).
+      # No signing credentials are used by the standalone build.
       - name: Import the Developer ID certificate
-        if: matrix.arch == 'universal' && github.event_name != 'pull_request' && env.HAS_MAC_CERT == 'true'
+        if: inputs.steam && matrix.arch == 'universal'
         env:
           MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
           MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
@@ -93,10 +124,14 @@ jobs:
       - name: Package
         run: node desktop/package.mjs ${{ matrix.platform }} ${{ matrix.arch }}
         env:
+          NINEFOLD_STEAM: ${{ inputs.steam && (matrix.platform == 'win32' || matrix.arch == 'universal') }}
+          NINEFOLD_SHA: ${{ github.sha }}
           STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          STEAM_DEPOT_MAC: ${{ vars.STEAM_DEPOT_MAC }}
+          APPLE_ID: ${{ inputs.steam && matrix.arch == 'universal' && secrets.APPLE_ID || '' }}
+          APPLE_APP_PASSWORD: ${{ inputs.steam && matrix.arch == 'universal' && secrets.APPLE_APP_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ inputs.steam && matrix.arch == 'universal' && secrets.APPLE_TEAM_ID || '' }}
       - name: Launch Windows build and verify game, saves and updates
         if: runner.os == 'Windows'
         run: |
@@ -120,13 +155,13 @@ jobs:
               xcrun stapler validate "$app"
               echo 'The Mac build for Steam is signed and notarized.' >> "$GITHUB_STEP_SUMMARY"
             else
-              echo 'The Mac build for Steam is **signed for testing only**: Steam will not take it (docs/steam.md).' >> "$GITHUB_STEP_SUMMARY"
+              echo 'Standalone Mac build. Use the Steam input on main to build a signed candidate.' >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
           ditto -c -k --keepParent "$app" Ninefold-macOS-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Ninefold-${{ runner.os }}-${{ matrix.arch }}${{ matrix.suffix }}
+          name: ${{ inputs.steam && (matrix.platform == 'win32' || matrix.arch == 'universal') && 'Steam-' || '' }}Ninefold-${{ runner.os }}-${{ matrix.arch }}${{ matrix.suffix }}
           path: Ninefold-*.zip
           compression-level: 0
           if-no-files-found: error
