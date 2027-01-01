@@ -136,6 +136,8 @@
 .leaf .install-face { margin: 12px auto 20px; width: min(440px, 100% - 24px); }
 .fittings { display: grid; gap: 12px; }
 div.plate {
+  /* The study menu's plates share the class, and their fixed shape is wider than a phone. */
+  aspect-ratio: auto;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -285,4 +287,27 @@ div.plate {
 @media (max-width: 900px) {
   .book-records { grid-template-columns: 1fr; }
   .odd-row { grid-template-columns: repeat(4, 1fr); }
+  /* In one column a leaf is so long that the least tilt carries its ends off the screen. */
+  #bible > .leaf { transform: none; }
+}
+@media (max-width: 600px) {
+  .leaf-head { display: block; }
+  .leaf-head h2 { font-size: 34px; }
+  .stones .stone-art { width: 30%; height: auto; aspect-ratio: 1; }
+  .innate-felt { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  div.plate { flex-wrap: wrap; }
+  .room-figs { grid-template-columns: minmax(0, 1fr); }
+  .wear-card.wide { grid-column: 1 / -1; }
+  /* Intensity and power side by side, what changes under them. */
+  .tiers :is(thead, tbody) { display: block; }
+  .tiers tr { display: grid; grid-template-columns: 1fr auto; }
+  .tiers tr > :nth-child(n + 3) { grid-column: 1 / -1; padding-top: 0; border-top: 0; }
+  .tiers tbody th, .tiers .power { width: auto; }
+}
+@media (max-width: 400px) {
+  .sigils { grid-template-columns: repeat(3, 1fr); }
+  .medals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .medal-card svg { max-width: 100%; }
+  .grid-paper { gap: 10px; padding: 14px 10px; }
+  .boards-grid, .fittings-grid, .bench-row { grid-template-columns: repeat(2, 1fr); }
 }
