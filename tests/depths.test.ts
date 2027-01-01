@@ -3,6 +3,9 @@ import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
 import { wagerMarkup } from '../src/deeper';
 import type { GameState } from '../src/game/types';
+import { caseMarkup, recordMarkup, tipHtml, type Model, type RunStats } from '../src/view';
+import { NO_CHALLENGE } from '../src/omenview';
+import main from '../src/main.ts?raw';
 
 import { expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
@@ -579,4 +582,35 @@ it('resumes the fourth payment and needs the signature before issuing the last r
     expect(discovery(loaded,miss)).toBeUndefined();
     expect(discovery(loaded,placeStone(loaded,0,15))).toBe(paidKey);
   } finally {vi.unstubAllGlobals();}
+});
+
+const plainText = (html:string) => html.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+
+it('lists on the closing record what is still in the case, copies and exclusive relics included',()=>{
+  const stats=main.slice(main.indexOf('function statsOf('),main.indexOf('function sortStones('));
+  for (const from of ['relics: game.relics,','treasures: game.treasures,']) expect(stats).toContain(from);
+  const owned=(game:GameState)=>[...recordMarkup({boardId:'classic',instrumentId:'astrolabe',challenge:NO_CHALLENGE} as unknown as Model,{
+    round:4,endless:false,runScore:'9',highest:'9',mills:1,doubles:0,relics:game.relics,treasures:game.treasures,money:0,seed:1,victory:false,chain:0,omens:1,
+    finalOmen:false,lastScore:'9',lastTarget:'99',ending:'actions',stones:1,bestStone:null,inscriptions:0,engravings:0,
+  } satisfies RunStats).matchAll(/class="medal"[^>]*aria-label="([^"]+)"/g)].map(([,label])=>label);
+  let g:GameState={...shop(1),relics:['the-pendulum','hourglass','the-pendulum'],relicsAcquired:['the-pendulum','hourglass'],treasures:['lantern']};
+  expect(owned(g)).toEqual(['The Pendulum ×2, uncommon',"Flamel's Hourglass, rare",`${DEPTHS.lantern.relic}, exclusive`]);
+  g=answerProposition({...g,proposition:{kind:'named',wanted:'hourglass'}},true);
+  expect(g.relicsAcquired).toContain('hourglass');
+  expect(owned(g)).toEqual(['The Pendulum ×2, uncommon',`${DEPTHS.lantern.relic}, exclusive`]);
+  g=answerProposition({...g,proposition:{kind:'everything'}},true);
+  expect(owned(g)).toEqual([]);
+  const host=(dataset:Record<string,string>)=>({dataset,closest:()=>null}) as unknown as HTMLElement;
+  expect(tipHtml(host({tip:'relic',relic:'the-pendulum',copies:'2'}),null)).toContain('<b>The Pendulum ×2</b>');
+  expect(tipHtml(host({tip:'treasure',depth:'lantern'}),null)).toContain(DEPTHS.lantern.power);
+});
+
+it('puts an exclusive relic last in the case, and in its tally',()=>{
+  const words=(relics:string[],treasures?:DepthId[])=>plainText(caseMarkup({phase:'shop',relics,treasures,stones:[],challenge:NO_CHALLENGE} as unknown as Model));
+  const both=words(['hourglass'],['lantern']);
+  expect(both).toContain('2 relics, in the order they came, exclusive ones last');
+  expect(both).toContain('1 rare · 1 exclusive');
+  expect(both.indexOf('Hourglass')).toBeLessThan(both.indexOf(DEPTHS.lantern.relic));
+  expect(words(['hourglass'])).toContain('one relic, in the order they came ');
+  expect(words([],['lantern'])).toContain('one relic, in the order they came ');
 });
