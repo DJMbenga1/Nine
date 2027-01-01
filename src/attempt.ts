@@ -386,6 +386,8 @@ function decodeAttempt(text: string | null): Attempt | null {
     const saved: Attempt = data.attempt;
     const { game, playlog } = saved;
     const measure = game.challenge.measure;
+    // A wager could be marked as passed while its Deeper Measure was still being played.
+    if (game.descent && game.wager?.outcome === 'passed') delete game.wager.outcome;
     if (game.degree !== undefined && !validDegree(game.degree)) return null;
     if (!resumable(game) || !validVirtues(game) || !validPlainWork(game) || !validDepths(game) || !isBoardAvailable(game.boardId, true) || !isInstrumentAvailable(game.instrumentId, true)
       || !validRings(game) || !validScribe(game) || !validReservation(game)

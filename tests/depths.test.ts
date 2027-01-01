@@ -249,6 +249,19 @@ it('restores a wager mid-board, pays one relic and retains the original collecti
     expect(finishDescent(won)).toBe(won);
   } finally { vi.unstubAllGlobals(); }
 });
+it('gives back a wager that was marked as passed while its table was still in play',()=>{
+  let saved='';
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v});
+  try {
+    const g=descend({...shop(3),wager:{round:3,id:'mirror'}});
+    const stuck={...g,wager:{...g.wager!,outcome:'passed' as const}};
+    expect(saveAttempt({game:stuck,playlog:createPlaylog(),actionCount:4,chain:0,chainHeld:false,bestChain:0,purchases:0})).toBe(true);
+    const loaded=loadAttempt()!.game;
+    expect(loaded.wager).toEqual({round:3,id:'mirror'});
+    expect(loaded.descent).toEqual(g.descent);
+    expect(finishDescent(loaded,true).wager?.outcome).toBe('lost');
+  } finally { vi.unstubAllGlobals(); }
+});
 it('grants passive and active powers in the main Attempt',()=>{
   const g=plain(createRun(100,{keepsakes:false,challenges:false}));
   const relic=(...treasures:DepthId[])=>({...g,treasures});

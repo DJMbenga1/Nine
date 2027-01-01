@@ -128,14 +128,20 @@ function open(content:string, kind='', locked=false) {
   if (!host) {
     host=document.createElement('dialog');
     document.body.append(host);
-    host.onclose=()=>host?.remove();
   }
   host.className='dp '+kind;
   host.setAttribute('aria-label',host.classList.contains('dp-table')?'Deeper Measure':'The Shopkeeper’s ledger');
   host.innerHTML=content+(document.querySelector('.dp-back')?'<a class="dp-trials" href="?showcase=all">← All trials</a>':'');
-  host.oncancel=event=>{if(locked) event.preventDefault();};
-  if (!host.open) host.showModal();
-  return host;
+  const shown=host;
+  shown.oncancel=event=>{if(locked) event.preventDefault();};
+  // Browsers close a dialog on repeated Escape even when its cancel event is refused.
+  // A locked one opens again as it was. Dismissing takes it off the page first.
+  shown.onclose=()=>{
+    if (!locked) shown.remove();
+    else if (shown.isConnected && !shown.open) shown.showModal();
+  };
+  if (!shown.open) shown.showModal();
+  return shown;
 }
 function dismiss() { const host=dialog(); host?.close(); host?.remove(); }
 

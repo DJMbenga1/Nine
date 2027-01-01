@@ -1377,7 +1377,7 @@ const view = createView(app, {
     }
     // On to the Workshop, or back to the closing record after reviewing the Ninth.
     if (record.waiting) return;
-    if (game?.wager && !game.wager.outcome) session.game={...game,wager:{...game.wager,outcome:'passed'}};
+    if (game?.wager && !game.wager.outcome && !game.descent) session.game={...game,wager:{...game.wager,outcome:'passed'}};
     session.record = null;
     closeSheets();
     if (game?.phase === 'victory') {
