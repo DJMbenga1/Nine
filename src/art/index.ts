@@ -18,7 +18,7 @@ export {
   stoneSigil,
 } from './sigils';
 export { stoneSvg, type StoneLike } from './stones';
-export { boardPlate, faceArt, millLines, miniFace, seatArt } from './face';
+export { boardPlate, cornerInlay, faceArt, millLines, miniFace, seatArt } from './face';
 export { wordmark } from './lettering';
 export { breakthroughSeal, formationSketch, studySketch, numeralWidth, roman, tallySvg, underline } from './notebook';
 export { burin, coinStack, cushion, notebookIcon, pouch, punchDie, serviceTicket, stencilPlate } from './bench';

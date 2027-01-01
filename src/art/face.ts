@@ -517,7 +517,9 @@ export function seatArt(pos: number): string {
   const wall = `M${(10 + 5.6 * Math.cos(0.35)).toFixed(2)} ${(10 + 5.6 * Math.sin(0.35)).toFixed(2)} A5.6 5.6 0 0 1 ${(10 + 5.6 * Math.cos(2.0)).toFixed(2)} ${(10 + 5.6 * Math.sin(2.0)).toFixed(2)}`;
   return `<svg class="seat-art" viewBox="0 0 20 20" aria-hidden="true">
     <path class="seat-rim" d="${rim}"/>
+    <path d="M2 11A8 8 0 0 0 18 10" fill="none" stroke="#784015" stroke-width="1.6"/>
     <path class="seat-hole" d="${hole}"/>
+    <path d="M5.2 12Q10 15.7 15.6 8.9A5.6 5.6 0 0 1 5.2 12" fill="#a56b32"/>
     <path class="seat-wall" d="${wall}"/>
     <path class="seat-glint" d="M4.4 7.2 Q5.6 4.6 8.4 3.6"/>
   </svg>`;
@@ -545,3 +547,12 @@ export function boardPlate(geometry: BoardGeometry, seed = 5): string {
 }
 
 export const FACE_INK = INK;
+
+// Thin corner inlays sit in the unused margin, outside the playing paths.
+export function cornerInlay(): string {
+  const corner = `<path d="M3.2 15V3.2H15 M3.7 11V3.7H11" stroke-width=".15" fill="none"/>
+    <path d="M3.25 3.25Q4.8 7.8 6.2 6.2Q7.8 4.8 3.25 3.25ZM4.1 6Q6.1 8 4.1 11Q4.7 8 4.1 6ZM6 4.1Q8 6.1 11 4.1Q8 4.7 6 4.1Z" stroke-width=".12"/>
+    <circle cx="5.3" cy="5.3" r=".48" stroke-width=".12" fill="#fff2cb"/>
+    <path d="M3.2 14L3.6 15.3L3.2 16.8L2.8 15.3ZM14 3.2L15.3 3.6L16.8 3.2L15.3 2.8Z" stroke-width=".12"/>`;
+  return `<g class="corner-inlay" fill="${ENGRAVED ? '#af7935' : '#c89744'}" stroke="${ENGRAVED ? '#241911' : '#704216'}">${[0,90,180,270].map(a => `<g transform="rotate(${a} 50 50)">${corner}</g>`).join('')}</g>`;
+}

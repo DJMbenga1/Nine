@@ -1,7 +1,8 @@
 /* Short landscape windows keep the board beside the controls. The Workshop uses
  * the same compact lots in portrait, with the price and purchase key together. */
 @supports (--engraved: 1) {
-  @media (min-width: 660px) and (max-width: 1060px) and (max-height: 560px) {
+  @media (min-width: 660px) and (max-width: 1060px) {
+    @scope (:root.compact-table) {
     body { --board-side: min(100dvh - 18px, 100vw - 360px); }
     body #lesson-note {
       position: absolute;
@@ -182,6 +183,7 @@
     #world .instrument .flank .book-key svg { height: 24px; }
     #world .instrument .bag-key .pouch { display: none; }
     #world .instrument .gauge.tally { min-width: 0; }
+    }
   }
   /* The smallest of these leave the score its figures, and the four keys one row. */
   @media (min-width: 660px) and (max-width: 760px) and (max-height: 560px) {

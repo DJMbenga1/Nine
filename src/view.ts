@@ -21,6 +21,7 @@ import {
   auspiceMark,
   breakthroughSeal,
   engravingMark,
+  cornerInlay,
   faceArt,
   formationSketch, studySketch,
   grabHand,
@@ -6497,7 +6498,7 @@ function playMarkup(model: Model): string {
             <div class="hitflash" id="hitflash" aria-hidden="true"></div>
             <div class="face board-${geometry.id}">
               <div class="omen-ghost" id="omen-ghost" aria-hidden="true"></div>
-              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
+              <svg class="board-svg" viewBox="0 0 100 100" aria-hidden="true">${faceArt(geometry)}${geometry.id === 'classic' ? cornerInlay() : ''}<g class="wear-layer" id="wear-layer"></g>${millLines(geometry)}</svg>
               <canvas class="strings" id="strings" aria-hidden="true"></canvas>
               <div class="seats">${seats}</div>
               <p class="hush-text" id="score-said" role="status"></p>

@@ -154,6 +154,7 @@ export function egTablePlate(): string {
   }
 
   // ── The board, as a figure: an oak frame round a pale ground. Its lines, points and stones are the page's.
+  out += hatchShadow(BD.x, BD.y, BD.w, BD.h, rand(731), 3.8);
   out += ruled(BD.x, BD.y, BD.w, BD.h, { width: 1 });
   out += fig(BD.x + BD.w - 2, BD.y - 2.4, '5');
   const fw = BD.frame;
@@ -169,6 +170,17 @@ export function egTablePlate(): string {
   }, { r: sub(r), max: .7, wave: 0.35 });
   out += `<rect x="${inner.x}" y="${inner.y}" width="${inner.w}" height="${inner.h}" fill="${MARK}" stroke="${PRINT}" stroke-width="0.8"/>`;
   out += lines(`M${BD.x} ${BD.y}L${inner.x} ${inner.y}M${BD.x + BD.w} ${BD.y}L${inner.x + inner.w} ${inner.y}M${BD.x} ${BD.y + BD.h}L${inner.x} ${inner.y + inner.h}M${BD.x + BD.w} ${BD.y + BD.h}L${inner.x + inner.w} ${inner.y + inner.h}`, 0.5, PRINT);
+  // A recessed paper field, a mitred double fillet and cut brass pins.
+  out += `<path d="M135 272V68H345L342 71H138V269Z" fill="#56391e" opacity=".24"/>
+    <path d="M129 277V62H351M137 270H343V70" fill="none" stroke="#fff7d3" stroke-width="1.25"/>
+    <path d="M129 278H351V62M134 273V67H346" fill="none" stroke="${PRINT}" stroke-width=".64"/>
+    <path d="M132 275H348V65" fill="none" stroke="#9c6820" stroke-width="1.15"/>`;
+  for (const x of [131,349]) for (const y of [64,276]) {
+    out += `<g transform="translate(${x} ${y})"><circle cx=".6" cy=".7" r="2.25" fill="${PRINT}"/>
+      <circle r="2" fill="#dcb369" stroke="${PRINT}" stroke-width=".5"/>
+      <path d="M-1.3 -.2Q-1 -1.4 .35 -1.3" stroke="#fff4ce" fill="none" stroke-width=".65"/>
+      <path d="M-1.2 1L1.2 -1" stroke="${PRINT}" stroke-width=".58"/></g>`;
+  }
   out += dots(stipple(BD.x + BD.w / 2, BD.y + BD.h / 2, 80, 80, 260, sub(r), 0.9), 0.32, PRINT, ' opacity="0.3"');
   const C = pt(BD.x + BD.w / 2, BD.y + BD.h / 2);
   const mb = millBoard(C.x, C.y, 90);
@@ -214,7 +226,7 @@ export function egTablePlate(): string {
   out += fig(RT.x + RT.w - 2, 182, '7');
   out += txt(RT.x + RT.w / 2 - 4, 188, 'Relics', { font: FONT.fellSc, size: 6, anchor: 'middle', ls: 0.6 });
   sub(r);
-  out += relicCells(RT.x + 10, 214);
+  out += `<g opacity=".42">${relicCells(RT.x + 10, 214)}</g>`;
   // The keys are the page's.
   live += key(RT.x + 18, 253, RT.w - 36, 11, r);
   live += key(RT.x + 4, 268, RT.w / 2 - 7, 11, r);

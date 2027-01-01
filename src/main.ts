@@ -1,3 +1,4 @@
+import './relief.css';
 import { tableCommand, tableControls } from './tableKeys';
 import './controls.css';
 import { storage } from './storage';
@@ -480,6 +481,14 @@ window.setTimeout(() => {
     if (found && session.screen === 'settings') paint();
   });
 }, 1200);
+// The engraved plate already fits landscape windows above 560px.
+const compactTable = window.matchMedia(ENGRAVED ? '(max-height: 560px)' : '(max-height: 560px), (min-aspect-ratio: 5/4)');
+function fitTable() {
+  document.documentElement.classList.toggle('compact-table', compactTable.matches);
+}
+compactTable.addEventListener('change', fitTable);
+fitTable();
+
 const app = document.querySelector<HTMLElement>('#app')!;
 const controls = tableControls(app, () => {
   clearSelection();
