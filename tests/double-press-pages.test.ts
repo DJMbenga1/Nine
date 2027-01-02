@@ -8,7 +8,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (key: string) => kept.delete(key),
 });
 
-const { ignoreDoublePresses } = await import('../src/doubleTap');
+const { ignoreDoublePresses, turnPage } = await import('../src/doubleTap');
 const { resetSchool, schoolFinds } = await import('../src/lastSchool');
 const { resetBell } = await import('../src/fourthBell');
 const { resetCopyists } = await import('../src/copyists');
@@ -27,6 +27,9 @@ const { showDegrees } = await import('../src/degreeView');
 const { showPair } = await import('../src/practitionerView');
 const { openCodex } = await import('../src/reader');
 const { showArchive, showFires, showSchoolEnding, showTablet } = await import('../src/schoolView');
+const { firstGameMarkup, wireFirstGame } = await import('../src/firstGameView');
+const { resetStudy, studyLayout, wireStudy } = await import('../src/study-toys');
+const { studyScene } = await import('../src/art/study');
 const { encode } = await import('../src/game/composition');
 
 const quiet = () => {};
@@ -183,5 +186,55 @@ describe('two quick presses are both answered', () => {
   it.each(QUICK)('%s', (_, open, pressed) => {
     open();
     expect([tap(pressed, 0), tap(pressed, 120), tap(pressed, 240)]).toEqual([true, true, true]);
+  });
+});
+
+describe('The First Game, which is a page in a frame', () => {
+  const room = { leave: quiet, below: () => false, volume: () => 1, muted: () => false, toggleSound: quiet, still: () => true };
+  /** Set the board out. Returns a press on it, which answers as the finger comes down, and a press on a key. Each says whether it was let through. */
+  const sit = () => {
+    key('#screen').innerHTML = firstGameMarkup();
+    // Its page opened a little after the first press, and counts the time from then.
+    const timeOrigin = now + 100;
+    const first: [string, (event: object) => void][] = [];
+    const frame = Object.assign(key('iframe'), {
+      contentWindow: { focus: quiet },
+      contentDocument: { querySelector: () => ({}), addEventListener: (type: string, run: (event: object) => void) => { first.push([type, run]); } },
+    });
+    wireFirstGame(key('#screen') as unknown as HTMLElement, room);
+    frame.fire('load', {}, false);
+    const hears = (type: string, detail: number, after: number, x: number, sheet: boolean) => {
+      let stopped = false;
+      const event = { type, detail, timeStamp: now + after - timeOrigin, view: { performance: { timeOrigin } }, clientX: x, clientY: 400, target: { closest: () => (sheet ? frame : null) }, preventDefault: quiet, stopImmediatePropagation: () => { stopped = true; } };
+      for (const [name, run] of first) if (name === type) run(event);
+      return !stopped;
+    };
+    return {
+      point: (after: number, x = 200) => { const down = hears('pointerdown', 0, after, x, false); return hears('click', 1, after + 60, x, false) && down; },
+      key: (after: number, sheet = false) => hears('click', 1, after, 200, sheet),
+    };
+  };
+
+  it('has no stone laid by the second press on his green stone', () => {
+    save(lit(9));
+    resetStudy();
+    studyLayout();
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    key('#screen').innerHTML = `<div class="screen study">${studyScene('astrolabe', 7, studyLayout())}</div>`;
+    let board: ReturnType<typeof sit> | undefined;
+    wireStudy(key('#screen') as unknown as HTMLElement, quiet, () => { board = sit(); turnPage(); });
+    const stone = Object.assign(key('.study-stone.his'), { setPointerCapture: quiet });
+    for (const [type, after] of [['pointerdown', -60], ['pointerup', 0]] as const) stone.fire(type, { button: 0, pointerId: 1, timeStamp: now + after, clientX: 200, clientY: 400 });
+    expect(board!.point(250)).toBe(false);
+    expect(board!.point(900)).toBe(true);
+    resetStudy();
+  });
+
+  it('keeps a sheet open that a double press opened, and hears two quick moves', () => {
+    const board = sit();
+    expect([board.key(0), board.key(150, true), board.key(700, true)]).toEqual([true, false, true]);
+    // The sheet is closed again, over the board.
+    expect([board.point(850), board.point(1300)]).toEqual([false, true]);
+    expect([board.point(1400, 260), board.point(1500)]).toEqual([true, true]);
   });
 });

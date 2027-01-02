@@ -1,5 +1,6 @@
 import './firstGame.css';
 import page from '../concepts/the-first-game/index.html?url';
+import { ignoreDoublePresses } from './doubleTap';
 import { countGame, firstGame, keepTable } from './firstGame';
 
 /** What the game's own page asks of the room it is played in (concepts/the-first-game/source/app.js). */
@@ -41,7 +42,11 @@ export function wireFirstGame(screen: HTMLElement, room: Room): void {
   window.ninefoldFirstGame = { ...room, get saved() { return firstGame().table; }, save: keepTable, over: countGame };
   const frame = screen.querySelector('iframe');
   frame?.addEventListener('load', () => {
-    if (gameTable(screen)) return frame.contentWindow?.focus();
+    const table = gameTable(screen);
+    if (table) {
+      ignoreDoublePresses(table, true);
+      return frame.contentWindow?.focus();
+    }
     // The page did not come: the way out would have been on it.
     frame.parentElement!.innerHTML = `<section class="below-page" role="alert"><h2>The First Game</h2><p>The old board could not be brought out. Check the connection, reload Ninefold and try again. The game on the table is kept.</p><button type="button">Return to ${room.below() ? 'the Cold Floor' : 'the study'}</button></section>`;
     const back = screen.querySelector('button')!;

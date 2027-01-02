@@ -245,7 +245,7 @@ describe('the frame it is played in', () => {
       parent.querySelector('button')!.dispatchEvent(new Event('click'));
       expect(room.leave).toHaveBeenCalledTimes(1);
     }
-    const { frame, parent } = set({ querySelector: () => ({}) });
+    const { frame, parent } = set(Object.assign(new EventTarget(), { querySelector: () => ({}) }));
     frame.dispatchEvent(new Event('load'));
     expect(parent.innerHTML).toBe('');
     expect(frame.contentWindow.focus).toHaveBeenCalled();
