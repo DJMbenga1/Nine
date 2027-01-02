@@ -428,7 +428,8 @@
     :root.edition-engraved .den[data-theme="lab"] .notice-sign:not(:has(> :only-child)) + .notice-head b { font-size: calc(5 * var(--pu)); }
 
     /* Keep the revealed Omen on the same line as the next Measure while comparing wares. The list runs on to a second
-       line beside it, and the key to the rules is cut short for both. */
+       line beside it, and the key to the rules is cut short for both. Both are set to leave
+       some room: a system that rounds the letters to whole pixels makes a line up to a twentieth longer. */
     :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head {
       position: absolute;
       left: calc(91.6 * var(--pu));
@@ -437,7 +438,7 @@
       translate: 0 -50%;
     }
     :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head :is(b, i) { position: static; display: block; max-width: none; line-height: 1.05; translate: none; }
-    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: calc(0.5 * var(--pu)); white-space: normal; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: calc(0.5 * var(--pu)); font-size: calc(4.6 * var(--pu)); white-space: normal; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) > .notice-more { left: calc(237.2 * var(--pu)); width: calc(32 * var(--pu)); }
     :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .more-board { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line > .notice-later {
@@ -460,7 +461,7 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .notice-later b {
       color: var(--rubric);
-      font: 600 calc(5.1 * var(--pu)) / 1.08 var(--f-gar);
+      font: 600 calc(4.9 * var(--pu)) / 1.1 var(--f-gar);
     }
     /* Its rules, when asked for: a slip let down over the stand. */
     :root.edition-engraved .den[data-theme="lab"] .notice-rules {

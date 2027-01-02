@@ -65,14 +65,16 @@ export function controlAhead(boxes: readonly Box[], at: number, way: Direction):
   const faces = (one: Box, other: Box) => (level ? y(one) > other.top && y(one) < other.bottom : x(one) > other.left && x(one) < other.right);
   const meets = (box: Box) => (level ? box.top < from.bottom && box.bottom > from.top : box.left < from.right && box.right > from.left);
   const gap = (one: Box, other: Box) => (way === 'left' ? one.left - other.right : way === 'right' ? other.left - one.right : way === 'up' ? one.top - other.bottom : other.top - one.bottom);
+  // Keys that touch may overlap by a fraction of a pixel, as Firefox lays them out.
+  const clear = (one: Box, other: Box) => gap(one, other) > -1;
   const find = (ahead: (box: Box) => boolean) => directionalIndex(boxes.map((box) => {
-    if (gap(from, box) < 0 || !ahead(box)) return { x: x(box), y: y(box) };
+    if (!clear(from, box) || !ahead(box)) return { x: x(box), y: y(box) };
     const to = Math.max(1, gap(from, box)) * (way === 'left' || way === 'up' ? -1 : 1);
     return { x: x(from) + (level ? to : 0), y: y(from) + (level ? 0 : to) };
   }), at, way);
   let next = find((box) => faces(box, from) || faces(from, box)) ?? find(meets);
   if (!level) boxes.forEach((box, i) => {
-    if (next != null && i !== at && meets(box) && gap(from, box) >= 0 && gap(box, boxes[next]) >= 0) next = i;
+    if (next != null && i !== at && meets(box) && clear(from, box) && clear(box, boxes[next])) next = i;
   });
   return next;
 }

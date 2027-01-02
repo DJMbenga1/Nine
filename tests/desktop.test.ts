@@ -129,6 +129,12 @@ describe('a controller', () => {
     expect(controlAhead(settings, 1, 'up')).toBe(0);
     expect(controlAhead(settings, 0, 'down')).toBe(1);
     expect(controlAhead(settings, 2, 'down')).toBe(3);
+    // New Attempt, the Codex and Settings touch on the engraved one. Firefox lets them overlap by a hair.
+    const touching = [box(453.33, 229.33, 373.34, 36.01), box(453.33, 265.33, 373.34, 29.35), box(453.33, 294.67, 373.34, 28)];
+    expect(controlAhead(touching, 0, 'down')).toBe(1);
+    expect(controlAhead(touching, 1, 'down')).toBe(2);
+    expect(controlAhead(touching, 2, 'up')).toBe(1);
+    expect(controlAhead(touching, 1, 'up')).toBe(0);
     // A page that scrolls takes the focus too. The keys it holds are not before or behind it.
     const sheet = [box(300, 100, 600, 500), box(320, 120, 150, 40), box(320, 180, 150, 40), box(320, 240, 150, 40)];
     expect(controlAhead(sheet, 1, 'down')).toBe(2);

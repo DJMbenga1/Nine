@@ -200,8 +200,11 @@ async function check(browser, edition) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try {
-    for (const edition of ['painted', 'engraved']) await check(browser, edition);
-  } finally { await browser.close(); }
+  // Some systems round the width of every letter to whole pixels, so a line can run longer there. Only Chromium can be told to.
+  for (const hinting of chromium.name() === 'chromium' ? ['none', 'full'] : ['']) {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: hinting ? ['--font-render-hinting=' + hinting] : [] });
+    try {
+      for (const edition of ['painted', 'engraved']) await check(browser, edition);
+    } finally { await browser.close(); }
+  }
 })().catch(error => { console.error(error); process.exitCode = 1; });
