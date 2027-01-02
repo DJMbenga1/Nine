@@ -5096,6 +5096,18 @@ body.debug-on .instrument { --face: min(calc(100vh - 236px - var(--degree-row)),
   .bridge:is(.held, .slack) :is(.bridge-label, .bridge-count, .bridge-unit) { visibility: hidden; }
   .bridge:is(.held, .slack) .bridge-held { left: 0; right: 0; text-align: center; font-size: 19px; transform: translateY(-50%) rotate(-1.5deg); }
 }
+/* Risen over the frame's foot (fitTray), the relic tray would cover the plate. The plate then hangs at the frame's upper
+   left corner, its note written across it, and the plaque of an Omen gives it room there. */
+#world .instrument .tray-lifted .bridge { left: -10px; bottom: auto; top: -11px; transform: none; translate: none; scale: 0.8; transform-origin: 0 0; }
+.tray-lifted .bridge:is(.held, .slack) .bridge-plate { min-width: 236px; justify-content: center; }
+.tray-lifted .bridge:is(.held, .slack) :is(.bridge-label, .bridge-count, .bridge-unit) { visibility: hidden; }
+.tray-lifted .bridge:is(.held, .slack) .bridge-held { left: 0; right: 0; text-align: center; font-size: 19px; transform: translateY(-50%) rotate(-1.5deg); }
+.tray-lifted .board-omen:has(~ .bridge:not([hidden])) {
+  --plate-room: 190px;
+  max-width: calc(100% - var(--plate-room));
+  /* From the middle of the frame (the face and 34px) only as far as the plate needs. */
+  transform: translateX(max(0px, var(--plate-room) - var(--face) / 2 - 17px + 50%));
+}
 @keyframes wire-hold { to { transform: translateY(1.5px) rotate(calc((var(--k) - 2.5) * 0.25deg)); opacity: 0.6; } }
 /* It ends on a cadence, not a snap: the plate bows and the wires ring out once. */
 .bridge.resolved .bridge-plate { animation: bridge-resolve 640ms cubic-bezier(0.3, 1.4, 0.5, 1); }

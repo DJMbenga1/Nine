@@ -85,11 +85,14 @@ export function inkDue(instrument: InstrumentState): InkMark | null {
   return index < 0 ? null : instrument.ink?.[index] ?? null;
 }
 
-/** The ink still to come, each with the number of placements and slides until it is drawn: 1 is the next. */
+/**
+ * The ink still to come, each with the number of placements and slides until it is drawn: 1 is the next.
+ * A Deeper Measure saved by an earlier version can hold an empty mark, and the others keep their turn.
+ */
 export function inkAhead(instrument: InstrumentState): (InkMark & { in: number })[] {
   return (instrument.ink ?? []).flatMap((mark, i) => {
     const left = INK_STROKES[i] - (instrument.strokes ?? 0);
-    return left > 0 ? [{ ...mark, in: left }] : [];
+    return mark && left > 0 ? [{ ...mark, in: left }] : [];
   });
 }
 

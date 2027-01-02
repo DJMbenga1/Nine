@@ -1,5 +1,5 @@
 import type { Figure, Loan } from './game/ash';
-import type { BoardGeometry } from './game/board';
+import { withCrooked, type BoardGeometry } from './game/board';
 import { formatPoints, toBig } from './game/points';
 
 /** The radius of the ring a line of The Firmament runs round; 0 where a line is straight. */
@@ -22,16 +22,22 @@ export function ashMarks(figure: Figure | undefined, image: Readonly<Record<numb
     });
     out += `<svg class="ash-figure" viewBox="0 0 100 100">${lines.join('')}</svg>`;
   }
+  // A crooked line is numbered after the board's own, and shares each of its halves with other lines.
+  const { mills } = withCrooked(geometry);
+  const places = new Map<string, string>();
   for (const [id, exact] of Object.entries(image ?? {})) {
     if (toBig(exact) <= 0n) continue;
-    const ends = geometry.mills[Number(id)].map((point) => geometry.points[point]);
-    // Halfway along one half of the line, where no stone stands.
+    const ends = mills[Number(id)].map((point) => geometry.points[point]);
+    // Halfway along one half of the line, where no stone stands. Sums that meet there stand across the line, clear of its points.
     const [p, q] = Number(id) % 2 ? ends : ends.slice(1);
     const [x, y] = [(p.x + q.x) / 2, (p.y + q.y) / 2];
-    const radius = ringOf(geometry, ends);
+    const radius = ringOf(geometry, [p, p, q]);
     const swell = radius ? radius / Math.hypot(x - 50, y - 50) : 1;
-    out += `<span class="ash-sum" style="left:${50 + (x - 50) * swell}%;top:${50 + (y - 50) * swell}%">${formatPoints(exact)}</span>`;
+    const upright = Math.abs(p.x - q.x) < Math.abs(p.y - q.y);
+    const place = `<span class="ash-sums${upright ? ' upright' : ''}" style="left:${50 + (x - 50) * swell}%;top:${50 + (y - 50) * swell}%">`;
+    places.set(place, `${places.get(place) ?? ''}<span class="ash-sum">${formatPoints(exact)}</span>`);
   }
+  for (const [place, sums] of places) out += `${place}${sums}</span>`;
   return out;
 }
 
