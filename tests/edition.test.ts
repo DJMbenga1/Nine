@@ -24,6 +24,11 @@ describe('the edition flag', () => {
     vi.resetModules();
   });
 
+  it('keeps the balance slot on the trip in either direction', () => {
+    expect(otherEdition('painted', 'playtest-10').href).toBe('./index.html?balance=playtest-10');
+    expect(otherEdition('engraved', 'original').href).toBe('./painted.html?balance=original');
+  });
+
   it('is the painted edition outside a browser (the tests, the simulator)', () => {
     expect(typeof document).toBe('undefined');
     expect(EDITION).toBe('painted');

@@ -3738,6 +3738,15 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
 .kept-purse .kept-reward { font-size: 16px; color: var(--umber); }
 .kept-purse .now { margin-top: 3px; padding-top: 2px; border-top: 1px dashed rgba(59, 42, 29, 0.45); color: var(--umber); }
 .kept-purse .now b { color: var(--lacquer); }
+/* On the single-column Painted sheet, scroll the itemized figures while keeping both totals with the keys. */
+:root:not(.edition-engraved) .kept-payment { margin-top: 6px; padding-bottom: 3px; }
+.kept-totals {
+  flex: none; display: flex; justify-content: space-between; gap: 6px;
+  padding-top: 3px; border-top: 1px dashed rgba(59, 42, 29, 0.45);
+  font: 17px/1.15 var(--hand); color: var(--umber);
+}
+.kept-totals span { display: flex; align-items: baseline; gap: 5px; }
+.kept-totals b { font: 700 16px var(--figure); color: var(--lacquer); }
 .kept-keys { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .kept-keys .key { font-size: 14px; padding: 9px 16px 7px; }
 
@@ -3803,6 +3812,8 @@ body.debug-on .den-wares { padding-right: calc(var(--gap) + 268px); }
   :root:not(.edition-engraved) .kept-sheet { container-type: inline-size; }
   @container (max-width: 343.98px) {
     :root:not(.edition-engraved) .kept-keys { display: grid; grid-template-columns: auto auto; gap: 8px; }
+    .kept-totals { font-size: 15px; }
+    .kept-totals b { font-size: 14px; }
     :root:not(.edition-engraved) #world .kept-keys .key { min-height: 30px; padding-inline: 5px; font-size: 13px; line-height: 1.15; letter-spacing: 0; white-space: normal; text-wrap: balance; }
     :root:not(.edition-engraved) .kept-keys .key::before, :root:not(.edition-engraved) .kept-keys .key::after { content: none; }
     :root:not(.edition-engraved) .kept-keys #dp-wager { grid-column: 1 / -1; padding-block: 4px; font-size: 16px; }

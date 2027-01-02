@@ -81,7 +81,7 @@ import { portraitState } from './automaton';
 import { STROKE_NUMERALS } from './art/headwork';
 import { discMark, starMark } from './art/skywork';
 import { RING_NAMES, inkMarkup, inkWhen, memoMarkup, turnLine, turnPreviewMarkup, turnRings, type TurnPreview } from './ringview';
-import { ENGRAVED, otherEdition } from './edition';
+import { EDITION, ENGRAVED, otherEdition } from './edition';
 import { openLedger } from './ledgerPage';
 import { UNKNOWN, lockedSlot } from './unlockView';
 import { nineLamp } from './art/secretArt';
@@ -6527,7 +6527,7 @@ function settingsMarkup(model: Model): string {
  * read from the same place by both.
  */
 function editionSetting(): string {
-  const other = otherEdition();
+  const other = otherEdition(EDITION, balanceId === DEFAULT_BALANCE ? undefined : balanceId);
   const note = ENGRAVED
     ? 'This is the engraved edition, every picture printed in ink. The painted edition is the same game in color. Settings, rooms and Omens met carry over.'
     : 'The same game, with every picture printed in ink as an engraving. Settings, rooms and Omens met carry over.';
@@ -7496,7 +7496,7 @@ export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pic
         <div class="kept-forms"><h4>Formations</h4>${formations ? `<ul class="kept-formations">${formations}</ul>` : '<p class="kept-none">None this Measure.</p>'}</div>
       </div>
       <div class="kept-payment">
-        <h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>
+        ${ENGRAVED ? `<h4 class="kept-purse-head">Money earned${parts > 1 ? `<b>$${earned}</b>` : ''}</h4>` : ''}
         <ul class="kept-purse">
           <li style="--i:0"><span>For completing the Measure</span><b>$${kept.reward - kept.spare}</b></li>
           ${kept.spare > 0 ? `<li style="--i:1"><span>For actions left</span><b>+$${kept.spare}</b></li>` : ''}
@@ -7504,10 +7504,14 @@ export function keptMarkup(record: RecordModel, boardName: string, degrees?: Pic
           ${interest > 0 ? `<li style="--i:1"><span>From ${RELIC_DEFS['merchants-coin'].name}</span><b>+$${interest}</b></li>` : ''}
           ${kept.omenMoney > 0 ? `<li class="omen" style="--i:2"><span>From the Omen</span><b>+$${kept.omenMoney}</b></li>` : ''}
           ${kept.omenRelics > 0 ? `<li class="kept-reward omen" style="--i:3"><span>Omen reward · ${relics} for sale in the Workshop.</span></li>` : ''}
-          <li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>
+          ${ENGRAVED ? `<li class="now" style="--i:4"><span>Purse total</span><b>$${record.purse}</b></li>` : ''}
         </ul>
       </div>
     </div>
+    ${ENGRAVED ? '' : `<div class="kept-totals">
+      <span>Money earned<b>$${earned}</b></span>
+      <span>Purse total<b>$${record.purse}</b></span>
+    </div>`}
     <div class="kept-keys">${keyButton('record-fold', 'Study the board', 'kept-fold')}${onwardKey}</div>
   </div>`;
 }

@@ -12,7 +12,7 @@ describe('shared search without Double Mills', () => {
     expect(win.route).toMatchObject({ seed, ...fixed });
     const report = replay(win.route, undefined, true);
     expect(report).toEqual(win.report);
-    expect(report.targets).toEqual([125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]);
+    expect(report.targets).toEqual([125, 300, 600, 1250, 2200, 3400, 6500, 9500, 12500]);
     expect(report.measures.map((m) => m.doubles)).toEqual(Array(9).fill(0));
   });
 

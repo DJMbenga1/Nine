@@ -109,8 +109,8 @@ describe('the Degrees', () => {
 
   it('rounds each Seal from its base, with no effect Beyond', () => {
     for (const [r, values] of [
-      [3, [1366, 1138, 911, 683]],
-      [6, [8056, 7049, 6042, 5035, 4028]],
+      [3, [1260, 1050, 840, 630]],
+      [6, [7208, 6307, 5406, 4505, 3604]],
       [9, [26750, 24075, 21400, 18725, 16050, 13375]],
     ] as const) {
       expect(at(r, r - 1).target).toBe(Number(brokenTarget(r, r - 1)));
@@ -216,7 +216,7 @@ describe('the second nine', () => {
     }
     expect(openingTarget(3, 17)).toBe(openingTarget(3, 16));
     expect([at(4, 16).target, at(4, 17).target]).toEqual([1375, 1500]);
-    expect([2, 3, 4, 5, 6, 7, 8, 9].map(round => Number(brokenTarget(round, 18)))).toEqual([330, 715, 1500, 2640, 4560, 7800, 11400, 15000]);
+    expect([2, 3, 4, 5, 6, 7, 8, 9].map(round => Number(brokenTarget(round, 18)))).toEqual([330, 660, 1500, 2640, 4080, 7800, 11400, 15000]);
     expect(openingTarget(10, 18)).toBe(targetExactForRound(10));
   });
 

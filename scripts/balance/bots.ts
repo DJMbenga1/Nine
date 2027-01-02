@@ -245,6 +245,25 @@ function apply(state: GameState, act: Act): ActionResult {
   return discardStone(state, act.hand, { pick: act.pick ?? 0 });
 }
 
+/** A Color Lock can refuse the strongest face. Try smaller faces, then the stone itself.
+ * Engraved points can also change which slides are legal when the hand is empty. */
+function choosePlayableCopy(state: GameState): GameState {
+  const faces = copySources(state).sort((a, b) => state.board[b]!.baseValue - state.board[a]!.baseValue);
+  if (!faces.length && state.memory.copyFrom == null) return state;
+  const plain = state.memory.copyFrom == null ? state : chooseCopy(state, undefined);
+  const canPlace = (s: GameState) => s.hand.some((_, hand) => placementTargets(s, hand).length > 0);
+  for (const face of faces) {
+    const candidate = chooseCopy(state, face);
+    if (canPlace(candidate)) return candidate;
+  }
+  if (canPlace(plain) || legal(plain).length) return plain;
+  for (const face of faces) {
+    const candidate = chooseCopy(state, face);
+    if (legal(candidate).length) return candidate;
+  }
+  return plain;
+}
+
 /**
  * The relics a practitioner uses between actions, for nothing or for money, by plain habit rather
  * than search: lift an Affliction with The Black Key, take a mill's offers (The Self-Cutting Burin,
@@ -286,8 +305,7 @@ export function useRelics(state: GameState, heard?: (result: ActionResult) => vo
       }
       if (take(choice)) continue;
     }
-    const face = copySources(current).sort((a,b) => current.board[b]!.baseValue - current.board[a]!.baseValue)[0];
-    if (face != null) current = chooseCopy(current, face);
+    current = choosePlayableCopy(current);
     const held = activeRelics(current);
     if (!held.length) break;
     if (held.includes('chalk') && current.board.filter(Boolean).length >= 2) {

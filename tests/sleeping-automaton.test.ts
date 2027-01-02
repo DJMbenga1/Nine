@@ -275,12 +275,12 @@ describe('Measures on paper', () => {
     solve();
     let state = createRun(7, { board: 'classic', degree: 3, challenges: false, keepsakes: false });
     while (state.round < 3) state = leaveShop(setTarget(state, 0));
-    const ready = { ...debugLayout(state, 'simple'), score: 1137, scoreExact: '1137' };
-    expect(ready.targetExact).toBe('1366');
+    const ready = { ...debugLayout(state, 'simple'), score: 1049, scoreExact: '1049' };
+    expect(ready.targetExact).toBe('1260');
     const result = placeStone(ready, 0, boardOf('classic').mills[0][2]);
-    expect(result.state).toMatchObject({ phase: 'shop', targetExact: '1138' });
+    expect(result.state).toMatchObject({ phase: 'shop', targetExact: '1050' });
     noteMeasure(ready, result);
-    expect(measureSheets()[0]).toMatchObject({ round: 3, target: '1138' });
+    expect(measureSheets()[0]).toMatchObject({ round: 3, target: '1050' });
   });
 
   it('hold the latest nine, and nine more that are asked for', () => {

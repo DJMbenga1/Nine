@@ -1,6 +1,7 @@
+import { DEFAULT_BALANCE, useBalance } from '../src/game/defs';
 import { studyFormation } from '../src/game/lessonSteps';
 import { describe, expect, it } from 'vitest';
-import { buyRelic, buyService, buyStone, createRun, discardStone, grantRelic, leaveShop, moveStone, moveTargets, openingReserved, placeStone, placementTargets, previewDiscard, previewMove, previewPlace } from '../src/game/game';
+import { buyRelic, buyService, buyStone, createRun, discardStone, grantRelic, leaveShop, moveStone, moveTargets, openingReserved, placeStone, placementTargets, previewDiscard, previewMove, previewPlace, restartRound } from '../src/game/game';
 import { firstLesson, lessonEffects, lessonHint, lessonOffers, acceptGift, workshopStep, inscribeLessonStone, engraveLessonPoint } from '../src/lesson';
 import { renderStrike } from '../src/resonators';
 import { reckon } from '../src/reckoning';
@@ -34,6 +35,23 @@ function firstShop() {
 }
 
 describe('The First Lesson', () => {
+  it('teaches Restoration on Original, including after a restart, without changing normal Attempts', () => {
+    useBalance('original');
+    try {
+      expect(createRun(1189122).target).toBe(60);
+      expect(restartRound(firstLesson()).targetExact).toBe('100');
+      let game = studyFormation(firstLesson());
+      for (const pos of [0, 1, 2]) game = placeStone(game, game.hand.findIndex(s => s.color === 'blue'), pos).state;
+      expect(game).toMatchObject({ phase: 'playing', score: 60, roundMills: 1 });
+      expect(moveTargets(game, 1)).toEqual([9]);
+      game = moveStone(game, 1, 9).state;
+      expect(moveTargets(game, 9)).toEqual([1]);
+      expect(moveStone(game, 9, 1).state).toMatchObject({ phase: 'shop', roundMills: 2 });
+    } finally {
+      useBalance(DEFAULT_BALANCE);
+    }
+  });
+
   it('requires the Ledger, then accepts only blue stones on the rings', () => {
     const start = firstLesson();
     expect(lessonHint(start)?.text).toContain('Simple Mill');

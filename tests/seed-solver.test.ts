@@ -13,7 +13,7 @@ describe('seed solver', () => {
     expect(longer.firstStop).toBe(short.firstStop);
     expect(longer.route).toMatchObject({ seed: 1, ...fixed });
     expect(solve(1, longer.attempts, fixed)).toEqual(longer);
-    expect(longer.report.targets).toEqual([125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]);
+    expect(longer.report.targets).toEqual([125, 300, 600, 1250, 2200, 3400, 6500, 9500, 12500]);
     const route: Route = JSON.parse(JSON.stringify(longer.route));
     const phases: number[] = [];
     const result = replay(route, (before, _step, after) => {
@@ -31,7 +31,7 @@ describe('seed solver', () => {
     if (win.status !== 'win') throw new Error('Expected a Degree IX route');
     expect(win.route.degree).toBe(9);
     const seals = replay(win.route).measures.filter(m => m.round % 3 === 0);
-    expect(seals.map(m => m.target)).toEqual(['928', '6099', '21400']);
+    expect(seals.map(m => m.target)).toEqual(['856', '5457', '21400']);
     expect(() => replay({ ...win.route, degree: 19 })).toThrow('Invalid preparation');
   });
 

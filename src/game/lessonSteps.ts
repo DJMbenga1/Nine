@@ -1,5 +1,12 @@
 import type { GameState } from './types';
 
+// The first guided mill scores 60. Original must leave room to break and restore it,
+// including when restarting the Measure or resuming a lesson saved before the fix.
+export function withLessonTarget(game: GameState): GameState {
+  if (!game.lesson || game.phase !== 'playing' || game.round !== 1 || game.target !== 60) return game;
+  return { ...game, target: 100, targetExact: '100' };
+}
+
 export type LessonStep =
   | { kind: 'ledger'; formation: 'simple' | 'double' }
   | { kind: 'place'; points: number[]; stone?: string }

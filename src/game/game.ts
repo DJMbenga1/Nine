@@ -69,7 +69,7 @@ import { bank, emptyAffinity, forgetPending, invest, observe, observeDiscard } f
 import { GEODE, ROD_GIFTS, rodNature, WONDERS, MALACHITE_PRICE, MOON_CHARGES, canGainNature, chimeraNature, geodeNature, intrinsicOf, rarityOf, rollIntrinsic, unmask } from './intrinsic';
 import { cmpExact, exactAdd, exactSub, publish, toBig } from './points';
 import { branch, deal, drawOpen, nextInt, shuffle } from './rng';
-import { lessonAllowsDiscard, lessonPlacements, lessonStep } from './lessonSteps';
+import { lessonAllowsDiscard, lessonPlacements, lessonStep, withLessonTarget } from './lessonSteps';
 import { lockOmen } from './omen-draw';
 import { amberGrowth, disjointTriple, emptyActionScore, evaluateTransition, isAxle, scoringGeometry, standingColors, standingLines, threadPairs, applyEquilibrium, type ScoreQuery } from './scoring';
 import { butcherShares, drawRelic, eligibleRelic, openInventory, restockQuote, rollBays, standStream, stillSells, studyPrice, visitOf, wareAt, wareTags } from './workshop';
@@ -2197,7 +2197,7 @@ export function restartRound(state: GameState): GameState {
       roundKnowledge: 0,
     },
   };
-  return beginRound(restored, state.memory.dividend, state.ritesSpentUses);
+  return withLessonTarget(beginRound(restored, state.memory.dividend, state.ritesSpentUses));
 }
 
 export function setHoldRound(state: GameState, hold: boolean): GameState {

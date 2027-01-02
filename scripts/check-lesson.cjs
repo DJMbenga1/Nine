@@ -88,6 +88,22 @@ async function check(browser, gift) {
     await seat(pos).click();
     await idle(page);
   }
+  if (!engraved) {
+    // After scoring, the longer score and the Intensity dial share the same row.
+    for (const [width, height] of [[667, 375], [768, 375], [1024, 600], [768, 1024]]) {
+      await resize(width, height);
+      const target = await box('#target');
+      const dial = await box('.composure-dial');
+      assert.ok(target.x + target.width <= dial.x || target.y + target.height <= dial.y ||
+        dial.y + dial.height <= target.y, 'Intensity covers the target at ' + width + 'x' + height);
+      for (const selector of ['.stage .frame', '#hand']) {
+        const r = await box(selector);
+        assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height,
+          selector + ' outside ' + width + 'x' + height);
+      }
+    }
+    await resize(1366, 768);
+  }
   for (const [from, to] of [[1, 9], [9, 1]]) {
     await page.locator('[data-drag="board:' + from + '"]').click();
     assert.equal(await rings.count(), 1);
@@ -95,6 +111,16 @@ async function check(browser, gift) {
     await idle(page);
   }
   await page.locator('.kept-sheet').waitFor();
+  if (!engraved) {
+    for (const [width, height] of [[667, 375], [768, 375], [1024, 600], [768, 1024]]) {
+      await resize(width, height);
+      const totals = await box('.kept-totals');
+      const keys = await box('.kept-keys');
+      assert.ok(totals.y >= 0 && totals.y + totals.height <= keys.y && keys.y + keys.height <= height,
+        'Payment or keys out of reach at ' + width + 'x' + height);
+      assert.equal(await page.locator('.kept-totals b').count(), 2);
+    }
+  }
   for (const [width, height] of [[320, 568], [390, 844], [600, 760]]) {
     await resize(width, height);
     const keys = await box('.kept-keys');

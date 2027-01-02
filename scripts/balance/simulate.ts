@@ -280,6 +280,9 @@ export function runAttempt(seed: number, options: RunOptions, policy: Policy): A
     }
     // The Unclosed Door holds a Measure open past its target: a practitioner who stopped there keeps it.
     if (state.phase === 'playing' && !state.holdRound && holdsMeasure(state)) state = endRound(state);
+    if (state.phase === 'playing') {
+      throw new Error(`${policy.name} stopped during Measure ${round} on seed ${seed} with ${state.actions} actions left`);
+    }
     const kept = state.phase === 'shop' || state.phase === 'victory';
     const record: MeasureRecord = {
       round,

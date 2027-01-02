@@ -322,9 +322,9 @@ describe('the Measure\'s marks on the table', () => {
     expect(tip(1)).toContain('45 of 125 · 1 action left');
     expect(tip(1, null, true)).toContain('139 of 125 · 0 actions left');
     expect(tip(2)).toContain('Opening target 300');
-    expect(tip(3)).toContain('Opening target 650');
+    expect(tip(3)).toContain('Opening target 600');
     expect(tip(3)).not.toContain('The Unfinished Figure');
-    expect(tip(3, ['unfinished-figure'])).toContain('Opening target 975');
+    expect(tip(3, ['unfinished-figure'])).toContain('Opening target 900');
   });
 
   it('shows the unknown sign and tip if a revealed slot has no scheduled Omen', () => {

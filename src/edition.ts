@@ -19,9 +19,10 @@ function read(): Edition {
 export const EDITION: Edition = read();
 export const ENGRAVED = EDITION === 'engraved';
 
-/** Where the other edition is, relative to this page, for the switch in Settings. */
-export function otherEdition(edition: Edition = EDITION): { href: string; name: string } {
+/** Both editions must open the same Attempt slot. Carry only the active balance across. */
+export function otherEdition(edition: Edition = EDITION, balance?: string): { href: string; name: string } {
+  const query = balance ? '?balance=' + encodeURIComponent(balance) : '';
   return edition === 'engraved'
-    ? { href: './painted.html', name: 'the painted edition' }
-    : { href: './index.html', name: 'the engraved edition' };
+    ? { href: './painted.html' + query, name: 'the painted edition' }
+    : { href: './index.html' + query, name: 'the engraved edition' };
 }

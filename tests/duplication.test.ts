@@ -27,7 +27,13 @@ function line(patch: Partial<ScoreQuery> = {}) {
 }
 
 describe('the Workshop across playtests', () => {
-  it.each(['playtest-8', 'playtest-9', 'playtest-10'])('%s preserves rarity rolls and enforces its own pool', preset => {
+  const earlyTargets = [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000];
+  it.each([
+    ['playtest-8', earlyTargets, false],
+    ['playtest-9', earlyTargets, false],
+    ['playtest-10', [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500], true],
+    ['playtest-11', [125, 300, 600, 1250, 2200, 3400, 6500, 9500, 12500], true],
+  ] as const)('%s preserves rarity rolls and enforces its own pool', (preset, targets, duplicates) => {
     useBalance(preset);
     const state = visit(['hourglass', 'secret-passage']);
     const offers = rollBonus(state, state.rng, RELIC_IDS.length, { ...state.shop!, relics: [] }).map(o => o.id);
@@ -35,11 +41,9 @@ describe('the Workshop across playtests', () => {
     expect(offers.includes('hourglass')).toBe(preset !== 'playtest-8');
     expect(offers.includes('secret-passage')).toBe(false);
     for (const id of ['philosophers-cabinet', 'second-creation', 'multiplication', 'master-engraver'] as const)
-      expect(offers.includes(id)).toBe(preset === 'playtest-10');
+      expect(offers.includes(id)).toBe(duplicates);
     expect(BALANCE.relicOdds).toEqual(BALANCE_PRESETS['playtest-8'].relicOdds);
-    expect(BALANCE.targets).toEqual(preset === 'playtest-10'
-      ? [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]
-      : [100, 200, 350, 620, 1000, 1700, 2850, 4000, 5000]);
+    expect(BALANCE.targets).toEqual(targets);
     const first = buyStone(state, 0, state.bag[0].id).state;
     expect(buyStone(first, 1, state.bag[0].id).ok).toBe(preset !== 'playtest-8');
     expect(buyEngraving(buyEngraving(first, 0, 1).state, 1, 1).ok).toBe(preset !== 'playtest-8');

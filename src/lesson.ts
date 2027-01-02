@@ -6,7 +6,7 @@ import { boardOf } from './game/board';
 import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from './game/game';
 import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { natureName } from './game/intrinsic';
-import { lessonStep } from './game/lessonSteps';
+import { lessonStep, withLessonTarget } from './game/lessonSteps';
 import { fullPoints } from './game/points';
 import type { ActionResult, ActionScore, GameState, LessonEffects, RelicId } from './game/types';
 import type { Beat, Growth } from './reckoning';
@@ -14,7 +14,7 @@ import type { Beat, Growth } from './reckoning';
 // This deal has three plain blue stones, then four blue stones in II if nothing is bought.
 export function firstLesson(): GameState {
   const game = grantRelic(createRun(1189122, { keepsakes: false }), 'first-principles');
-  return { ...setSchedule(game, ['empty-hand']), startingRelic: 'first-principles', lesson: {} };
+  return withLessonTarget({ ...setSchedule(game, ['empty-hand']), startingRelic: 'first-principles', lesson: {} });
 }
 
 const gifts: RelicId[] = ['twin-crown', 'opening-move', 'master-mason', 'ancient-foundation', 'mortar', 'the-unremarkable'];

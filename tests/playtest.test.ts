@@ -41,7 +41,7 @@ import { arrange, colorsBySize } from './helpers';
  */
 
 // Playtest 10 adds one base action after Measure III and another after VI.
-const TARGETS = [125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500];
+const TARGETS = [125, 300, 600, 1250, 2200, 3400, 6500, 9500, 12500];
 const ACTIONS = [11, 11, 11, 12, 12, 12, 13, 13, 13];
 /** Beyond the Ninth: half again the standard Ninth, rounded half up. */
 const TENTH = Math.round(TARGETS[8] * 1.5);
@@ -75,10 +75,18 @@ function nine(instrument: InstrumentId, schedule: OmenId[], relics: RelicId[] = 
 }
 
 describe('the playtest targets and base actions', () => {
+  it('changes only the third and sixth targets from Playtest 10', () => {
+    const previous = BALANCE_PRESETS['playtest-10'];
+    expect(previous.targets).toEqual([125, 300, 650, 1250, 2200, 3800, 6500, 9500, 12500]);
+    expect(BALANCE_PRESETS['playtest-11']).toEqual({
+      ...previous, label: 'Playtest 11', note: expect.any(String), targets: TARGETS,
+    });
+  });
+
   it('are the tables the build was asked for', () => {
     expect(BALANCE.targets).toEqual(TARGETS);
     expect(BALANCE.actions).toEqual(ACTIONS);
-    expect(balanceId).toBe('playtest-10');
+    expect(balanceId).toBe('playtest-11');
     for (let round = 1; round <= 9; round++) {
       expect(targetForRound(round)).toBe(TARGETS[round - 1]);
       expect(actionsForRound(round)).toBe(ACTIONS[round - 1]);

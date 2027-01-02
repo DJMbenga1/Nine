@@ -159,6 +159,12 @@ describe('saved Attempt', () => {
     expect(loadAttempt()).toBeNull();
   });
 
+  it('leaves room for Restoration on an older Original lesson without moving the stones', () => {
+    const game = placeStone(studyFormation(firstLesson()), 0, 0).state;
+    expect(saveAttempt({ ...attempt(), game: { ...game, target: 60, targetExact: '60' } })).toBe(true);
+    expect(loadAttempt()!.game).toMatchObject({ target: 100, targetExact: '100', board: game.board, hand: game.hand });
+  });
+
   it('resumes a lesson from the actual board without resetting the hand', () => {
     const game = placeStone(studyFormation(firstLesson()), 0, 0).state;
     expect(saveAttempt({ ...attempt(), game })).toBe(true);

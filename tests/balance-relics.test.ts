@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, editMeasure, setTarget } from '../src/game/game';
+import { chooseCopy, createRun, editMeasure, placementTargets, setTarget } from '../src/game/game';
 import type { GameState, RelicId } from '../src/game/types';
-import { greedyAct, purchases, useRelics } from '../scripts/balance/bots';
+import { greedyAct, playGreedy, purchases, useRelics } from '../scripts/balance/bots';
 import { asOrdinary, stone } from './helpers';
 
 function opening(...relics: RelicId[]): GameState {
@@ -10,6 +10,25 @@ function opening(...relics: RelicId[]): GameState {
 }
 
 describe('Balance practitioners', () => {
+  it.each([true, false])('plays the last Color Lock with a matching copy available: %s', matching => {
+    const s = opening('the-doppelganger');
+    s.actions = 1;
+    s.hand = [stone({ id: 'hand', color: matching ? 'green' : 'blue' })];
+    s.bag = [];
+    s.board[0] = stone({ id: 'largest', color: 'red', baseValue: 118 });
+    s.board[2] = stone({ id: 'smaller', color: matching ? 'blue' : 'red', baseValue: 33 });
+    const locked = editMeasure(chooseCopy(s, 0), m => ({
+      ...m, kind: 'omen', omens: ['unchanging'], locked: [{ pos: 1, color: 'blue' }],
+      sealed: s.board.map((_, i) => i).slice(3),
+    }));
+    expect(locked.phase).toBe('playing');
+    expect(placementTargets(locked, 0)).toEqual([]);
+    const ready = useRelics(locked);
+    expect(ready.memory.copyFrom).toBe(matching ? 2 : undefined);
+    expect(placementTargets(ready, 0)).toEqual([1]);
+    expect(playGreedy(locked)).toMatchObject({ phase: 'defeat', actions: 0 });
+  });
+
   it('saves Chalk for a scoring line and pays no action', () => {
     const s = opening('chalk');
     expect(useRelics(s)).toBe(s);

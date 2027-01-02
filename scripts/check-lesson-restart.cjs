@@ -21,7 +21,7 @@ async function check(browser, edition, width, height) {
     return name && localStorage.getItem(name);
   });
   const open = async () => {
-    await page.goto(new URL(edition + '.html?debug=1', base).href);
+    await page.goto(new URL(edition + '.html?debug=1&balance=playtest-10', base).href);
     await page.waitForFunction(() => window.__ninefold);
     await debug(page, false);
   };
@@ -48,6 +48,12 @@ async function check(browser, edition, width, height) {
   await act('save-quit');
   const original = await save();
   assert.equal(JSON.parse(original).attempt.game.lesson.studied, 'simple');
+  // Opening Settings in either edition must keep the same save, without carrying debug switches.
+  await act('settings');
+  await page.locator('.edition-link').click();
+  await key('continue-attempt').waitFor();
+  assert.equal(new URL(page.url()).search, '?balance=playtest-10');
+  assert.equal(await save(), original);
   await open();
   await key('continue-attempt').waitFor();
   await act('new-run');

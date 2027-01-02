@@ -14,7 +14,7 @@ describe('matched specialists', () => {
     relics: 7,
     monochrome: 3,
     fallback: 12,
-    reflection: 8,
+    reflection: 10,
     bridge: 9,
     spectrum: 8,
   };

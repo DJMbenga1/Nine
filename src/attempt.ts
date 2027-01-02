@@ -1,4 +1,5 @@
 import { balanceSlot, storage } from './storage';
+import { withLessonTarget } from './game/lessonSteps';
 import { ALL_DEPTH_IDS, depthBoard } from './game/depths';
 import { TERMS } from './game/propositions';
 import { validDegree } from './game/degrees';
@@ -461,6 +462,7 @@ function decodeAttempt(text: string | null): Attempt | null {
     if (game.phase === 'playing' && inactivePoints(measure).some(pos => game.board[pos])) {
       game.completedMills = standingLineColors(game).map(line => line.millId);
     }
+    saved.game = withLessonTarget(game);
     return saved;
   } catch {
     return null;
