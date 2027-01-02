@@ -145,6 +145,12 @@ describe('the focus', () => {
     expect(lesson.slice(0, lesson.indexOf('    });'))).toMatch(/paint\(\);\s+(\/\/[^\n]+\s+)?view\.focusStand\(\);/);
   });
 
+  it('can be led down from a sold ware, which has no key of its own', () => {
+    const down = block("} else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {");
+    expect(down.indexOf('if (!buy) return;')).toBeGreaterThan(-1);
+    expect(down.indexOf('if (!buy) return;')).toBeLessThan(down.indexOf('event.preventDefault();'));
+  });
+
   it('goes to the title of a page that opens, and back to the key in the study that led away', () => {
     for (const id of ['settings-title', 'cabinet-title', 'opening-title', 'beyond-title', 'end-title']) expect(view).toContain(`id="${id}" tabindex="-1"`);
     const arriving = block('if (arriving && document.activeElement === document.body) {');

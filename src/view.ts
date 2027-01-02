@@ -2513,8 +2513,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const at = cards.findIndex((card) => card.classList.contains('picked'));
       choose(cards[(at + (event.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length]);
     } else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {
+      // A sold ware has no key to go to, and the controller finds its own way on.
+      const buy = root.querySelector<HTMLElement>('#ware-detail .ware-buy');
+      if (!buy) return;
       event.preventDefault();
-      root.querySelector<HTMLElement>('#ware-detail .ware-buy')?.focus();
+      buy.focus();
     } else if (event.key === 'ArrowUp' && document.activeElement?.matches('.ware-buy')) {
       event.preventDefault();
       root.querySelector<HTMLElement>('.ware.picked .ware-pick')?.focus();
