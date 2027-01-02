@@ -47,6 +47,19 @@ describe('the forecast on the table', () => {
     expect(label).toContain('score.mills.filter(other => other.formation === mill.formation).length > 1');
     expect(label).not.toContain("=== 'double'");
   });
+
+  it('names what The Afterimage pays back after its half, so that the lines add up to the total', () => {
+    const near = { ...game(), challenge: { ...game().challenge, measure: ninth('afterimage') } };
+    for (const pos of [0, 1]) near.board[pos] = stone({ id: 'b' + pos });
+    near.hand[0] = stone({ id: 'last' });
+    const [mill] = placeStone(near, 0, 2).score!.mills;
+    const paid = placeStone({ ...near, memory: { ...near.memory, afterimage: { [mill.millId]: '120' } } }, 0, 2).score!;
+    const collected = paid.bonuses.find((bonus) => bonus.label === OMEN_DEFS.afterimage.name)!;
+    expect(paid.points).toBe(mill.total + collected.amount);
+    expect(collected.amount).toBe(120);
+    const measure = main.slice(main.indexOf('for (const penalty of penalties) names.push(penalty);'));
+    expect(measure.slice(0, measure.indexOf('score.suppressed'))).toMatch(/bonus\.label === OMEN_DEFS\.afterimage\.name\);\s+if \(collected\) names\.push\(/);
+  });
 });
 
 describe('the scoring terms on the table', () => {
