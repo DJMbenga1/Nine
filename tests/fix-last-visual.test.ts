@@ -247,3 +247,15 @@ describe('the mysteries’ pages', () => {
     for (const numeral of numerals) expect(numeral).toContain(`fill="${INK.brass}"`);
   });
 });
+
+describe('small marks', () => {
+  it('prints the coins at a relic’s foot in ink on the engraved leaf, the paid ones filled', () => {
+    const coin = ':root.edition-engraved .mark-coin';
+    expect(value('engraved/table.css', coin, 'border-color')).toBe('var(--print)');
+    expect(value('engraved/table.css', `${coin}.paid`, 'background')).toBe('var(--print)');
+  });
+
+  it('shows only the controller’s own button in a hint, whatever size a sheet gives its letter', () => {
+    expect(value('pad.css', ':root.using-pad kbd[data-pad]', 'font-size')).toBe('0 !important');
+  });
+});

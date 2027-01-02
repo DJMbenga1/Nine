@@ -1,6 +1,6 @@
 /* A controller in hand: its own button names in the hints, and a ring round whatever is focused. */
 :root.using-pad, :root.using-pad * { cursor: none !important; }
-:root.using-pad kbd[data-pad] { font-size: 0; }
+:root.using-pad kbd[data-pad] { font-size: 0 !important; }
 :root.using-pad kbd[data-pad]::after { content: attr(data-pad); font-size: 15px; font-weight: 700; }
 :root.using-pad :is(button, a, input, select, summary, [tabindex]):focus:not(.seat, .piece, #hand .card) { outline: 3px solid #922d1e; outline-offset: 2px; box-shadow: 0 0 0 6px #fff1cb; }
 /* In a short window the list gives way, not the key under it. */

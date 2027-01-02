@@ -96,6 +96,20 @@ describe('the focus in the Workshop', () => {
     expect(handed).toBeGreaterThan(removed);
   });
 
+  it('steps along the wares from the one it is on, picked out or not, and picks that one before its Buy key', () => {
+    expect(block(view, "else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')")).toContain('cards.findIndex((card) => card.contains(event.target as Node))');
+    const down = block(view, "} else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {");
+    expect(down).toMatch(/cards\.find\(\(card\) => card\.contains\(document\.activeElement\)\);\s+if \(!on\?\.classList\.contains\('picked'\)\) choose\(on\);/);
+    expect(down.indexOf('choose(on)')).toBeLessThan(down.indexOf("'#ware-detail .ware-buy'"));
+  });
+
+  it('draws its ring round the engraved laboratory’s key back to the board, and not through the words', () => {
+    const key = ':root.edition-engraved .den[data-theme="lab"] .den-back';
+    expect(Number(value(sheet.plate, key, 'font')!.match(/ \/ ([\d.]+) /)![1])).toBeGreaterThanOrEqual(1.2);
+    // The words stay where the plate has them: `top` is the middle of the line.
+    expect(value(sheet.plate, key, 'translate')).toBe('0 -50%');
+  });
+
   it('goes to whatever is left to buy', () => {
     const key = (name: string, more = '') => `<button type="button" class="${name}" ${more}></button>`;
     const ware = (buy: string, ...more: string[]) => `<div class="ware picked">${key('ware-pick', more[0])}</div>${buy}${key('restock-key', more[1])}${key('lever')}`;

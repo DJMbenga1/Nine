@@ -89,7 +89,7 @@ export function keepFocus(dialog: HTMLElement): void {
 
 /* ───────────── the study by keyboard ───────────── */
 
-const RINGS = ['outer', 'middle', 'inner'];
+const RINGS = ['outer', 'middle', 'inner', 'innermost'];
 const COMPASS = ['northwest', 'north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west'];
 /** How many of nine, at the head of a sentence. */
 export const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];

@@ -5,7 +5,7 @@ import { deeperControls, powersMarkup, wagerMarkup } from '../src/deeper';
 import { catalog } from '../src/folios';
 import { loanOf } from '../src/game/ash';
 import { measuresKept, tallyOf } from '../src/game/feats';
-import type { ActionResult, Color, GameState, IntrinsicId, StoneType } from '../src/game/types';
+import type { ActionResult, AuspiceKind, Color, GameState, IntrinsicId, RelicId, StoneType } from '../src/game/types';
 import { caseMarkup, recordMarkup, tipHtml, type Model, type RunStats } from '../src/view';
 import { NO_CHALLENGE } from '../src/omenview';
 import main from '../src/main.ts?raw';
@@ -643,6 +643,46 @@ it('pays the relics for a mill the turning board scores, once',()=>{
   expect(note.money).toBe(near.money+5);
   expect(note.actions).toBe(near.actions);
   expect(note.memory.used).toEqual(['promissory-note']);
+});
+
+// Each step forms one mill, and the turn it starts forms another through the shared point.
+const turning=[
+  {id:'observatory' as const,stones:[0,10,16,17],to:18,shared:17,turned:9,lines:1},
+  {id:'serpent' as const,stones:[11,12,14,24],to:13,shared:12,turned:0,lines:1},
+  {id:'hourglass' as const,stones:[11,12,14,16],to:13,shared:14,turned:15,lines:2},
+];
+it.each(turning)('uses up an Auspice that a turn of $id wakes, and pays it once',({id,stones,to,shared,turned,lines})=>{
+  const start=laid(table(id),Object.fromEntries(stones.map(pos=>[pos,red])));
+  const turn=id==='hourglass' ? 3 : 0;
+  const step=(change:Partial<GameState>)=>placeStone({...start,depths:{...start.depths!,turn},...change},0,to);
+  const quiet=step({});
+  const own=quiet.score!.points, after=quiet.state.score-own;
+  expect(quiet.score!.mills).toHaveLength(1);
+  expect(quiet.state.roundMills).toBe(1+lines);
+  const gain=(kind:AuspiceKind,pos:number,relics:RelicId[]=[])=>{
+    const {state}=step({auspices:[{pos,kind}],relics});
+    return {
+      actions:state.actions-quiet.state.actions, money:state.money-quiet.state.money, turn:Math.round((state.score-own)/after),
+      growth:state.board[pos]!.baseValue-20, used:!!state.auspices![0].spent,
+    };
+  };
+  const none={actions:0,money:0,turn:1,growth:0,used:true};
+  expect(gain('tide',turned)).toEqual({...none,actions:1});
+  expect(gain('purse',turned)).toEqual({...none,money:3});
+  expect(gain('seed',turned)).toEqual({...none,growth:15});
+  expect(gain('lamp',turned)).toEqual({...none,turn:2});
+  expect(gain('current',turned)).toEqual({...none,used:false});
+  expect(gain('confluence',turned)).toEqual(lines>1 ? {...none,turn:3} : {...none,used:false});
+  // The step's own mill comes first and uses the Auspice up.
+  expect(gain('tide',shared)).toEqual({...none,actions:1});
+  expect(gain('purse',shared)).toEqual({...none,money:3});
+  expect(step({auspices:[{pos:shared,kind:'lamp'}]}).state.score).toBe(2*own+after);
+  // The Second Sun lets it act once more, for the other line.
+  expect(gain('tide',shared,['the-second-sun'])).toEqual({...none,actions:2});
+  const twice=step({auspices:[{pos:shared,kind:'purse'}],relics:['the-second-sun']}).state;
+  expect(twice.money).toBe(quiet.state.money+6);
+  expect(twice.auspices![0]).toMatchObject({spent:true,again:true});
+  expect(twice.auspices![0].woken).toHaveLength(1+lines);
 });
 
 it('counts the mills of an action and of the turn after it together',()=>{

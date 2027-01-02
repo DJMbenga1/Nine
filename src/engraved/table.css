@@ -339,6 +339,8 @@
   }
   :root.edition-engraved .medal-mark .mark-state.ready { background: var(--rubric); }
   :root.edition-engraved .medal-mark .color-shape.hollow g { stroke: var(--print); }
+  :root.edition-engraved .mark-coin { border-color: var(--print); }
+  :root.edition-engraved .mark-coin.paid { background: var(--print); }
   :root.edition-engraved .relic-tray .tray-prompt { color: var(--print); }
   :root.edition-engraved .relic-tray .tray-note { color: var(--rubric); white-space: nowrap; }
   :root.edition-engraved .relic-tray .book-pages { justify-content: center; }

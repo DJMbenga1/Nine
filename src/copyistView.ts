@@ -34,7 +34,7 @@ const spoken = (hand: Author, words: string) => `<p class="copy-said copy-${hand
 
 /** A point in words, on any board. */
 export function pointName(board: BoardId, i: number): string {
-  if (i === 24) return 'the center';
+  if (board === 'nexus' && i === 24) return 'the center';
   const words = pointWords(i);
   // The Ascetic has two squares: its second is its inner one.
   return board === 'ascetic' ? words.replace('middle', 'inner') : words;

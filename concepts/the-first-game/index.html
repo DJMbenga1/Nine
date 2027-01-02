@@ -801,6 +801,12 @@ const actions={
  first:()=>start(0),second:()=>start(1),rematch:()=>start(first^1),
  hint:()=>{if(!action('hint').disabled)think('hint')},undo
 };
+// The words of a sheet can be selected, but the second press of a double click must not mark one on the sheet the first one opened.
+let pressed=null;
+document.addEventListener('mousedown',e=>{
+ if(e.detail>1&&e.target!==pressed&&!e.target.closest('button,select'))e.preventDefault();
+ else pressed=e.target;
+});
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');
  if(btn&&!btn.disabled)actions[btn.dataset.action]();

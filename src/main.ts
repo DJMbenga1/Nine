@@ -5012,6 +5012,8 @@ function forecastLabel(score: ActionScore, game: GameState, step: ForecastStep):
   if (measure) {
     const penalties = new Set(score.mills.flatMap((mill) => mill.penalties ?? []));
     for (const penalty of penalties) names.push(penalty);
+    const collected = score.bonuses.find(bonus => bonus.label === OMEN_DEFS.afterimage.name);
+    if (collected) names.push(`${collected.label} +${formatPoints(collected.exact ?? collected.amount)}`);
     if (score.suppressed.length) names.push(score.suppressed.length === 1 ? 'A mill the Omen stops from scoring' : `${score.suppressed.length} mills the Omen stops from scoring`);
     const slides = step.kind === 'move' ? [step.from, step.to] : step.kind === 'procession' ? [step.step.lead, step.step.follow] : [];
     const future = recordSlides(measure, slides.flatMap(pos => {

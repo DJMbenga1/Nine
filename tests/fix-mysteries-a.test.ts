@@ -4,9 +4,11 @@ import { resetAutomaton } from '../src/automaton';
 import { openPage, showExamination, studyHands } from '../src/bellView';
 import { noteStars, resetSky, seeStars } from '../src/constellation';
 import { HANDS, MARKS, QUARREL, bindPages, copyFinds, dipQuill, layPages, pressMark, readHand, resetCopyists, settleQuarrel, wordsEarned, writeLine } from '../src/copyists';
-import { playTable, showQuarrel } from '../src/copyistView';
+import { playTable, pointName, showQuarrel } from '../src/copyistView';
 import { showCredits } from '../src/creditsView';
 import { resetBell } from '../src/fourthBell';
+import { boardOf } from '../src/game/board';
+import { BOARDS_ALL } from '../src/game/composition';
 import { DISPUTES } from '../src/game/disputeList';
 import { FORMATION_IDS } from '../src/game/defs';
 import { playOut, type Play, type Step } from '../src/game/disputes';
@@ -145,6 +147,13 @@ describe('the quarrel over Prop. VI', () => {
 });
 
 describe('the paper table', () => {
+  it.each(BOARDS_ALL)('gives every point of %s a name of its own', (board) => {
+    const names = boardOf(board).points.map((_, i) => pointName(board, i));
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) expect(name).toMatch(/^(the center|(outer|middle|inner|innermost) square, [a-z]+)$/);
+    expect(names.includes('the center')).toBe(board === 'nexus');
+  });
+
   const setting = (id: string) => DISPUTES.find((dispute) => dispute.id === id)!.set;
 
   it('keeps the focus on the hand stone that was pressed', () => {
