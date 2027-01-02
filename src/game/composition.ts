@@ -171,7 +171,7 @@ export function encode({ name, by, note, set, goal, proof }: Composition): strin
   return HEAD + btoa(String.fromCharCode(...out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export const tidy = (words: string, limit: number): string => [...words.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, limit).join('');
+export const tidy = (words: string, limit: number): string => [...words.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, limit).join('').trim();
 
 /**
  * Read a code. Null unless every part of it is allowed and its own proof does what it asks. Scoring has been
