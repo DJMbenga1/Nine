@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
 import { allStones, answerProposition, buyService, chooseLiving, createRun, leaveShop, placeStone, restartRound, setTarget } from '../src/game/game';
+import { chimeraNature } from '../src/game/intrinsic';
 import type { GameState, RelicId, SealKind, Stone } from '../src/game/types';
 import { denTray } from '../src/relictray';
 import { bagMarkup, type Model } from '../src/view';
@@ -164,6 +165,11 @@ describe('The Living Board reads the Measure ahead', () => {
       const without = cull(shop, 'u');
       expect(refused(without)).toBe(false);
       expect(standing(without)).toEqual([4, 5, 6]);
+      // A Chimera cannot open the Seal in the Workshop, so it stays open when the Chimera becomes an Ember.
+      const id = Array.from({ length: 99 }, (_, i) => `c${i}`).find((name) => chimeraNature(without.seed, name, 2) === 'ember')!;
+      const beast = { ...without, bag: [...without.bag, stone({ id, intrinsic: 'chimera' })] };
+      expect(refused(beast)).toBe(false);
+      expect(standing(beast)).toEqual([4, 5, 6]);
     });
   });
 
