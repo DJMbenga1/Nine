@@ -176,6 +176,18 @@ describe('a double press in a Deeper Measure', () => {
     expect(purse()).toEqual([money - 9, actions + 2]);
   });
 
+  it('on Discard buys no action, though that key comes up in its place', () => {
+    const { page, key, purse } = table();
+    const [money, actions] = purse();
+    tap(page.querySelector('.dp-hand button')!, 0);
+    tap(key('Discard'), 1000);
+    expect(key('Discard')).toBeUndefined();
+    tap(key('Buy action $3'), 1150);
+    expect(purse()).toEqual([money, actions - 1]);
+    tap(key('Buy action $3'), 1600);
+    expect(purse()).toEqual([money - 3, actions]);
+  });
+
   it('never concedes', () => {
     const { key, playing } = table();
     tap(key('Concede…'), 0);

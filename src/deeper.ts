@@ -267,7 +267,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     add('Exchange for '+nameOf(s),()=>({ok:true,state:pocket(g,slot,i,secrets())}));
   });
   const cost=rules.actionPrice(g);
-  if (cost!=null && g.money>=cost) add('Buy action $'+cost,()=>{turnPage();return rules.buyAction(g);});
+  if (cost!=null && g.money>=cost) add('Buy action $'+cost,()=>rules.buyAction(g));
   if (rules.retortTargets(g).includes(from)) add('Retort',()=>rules.retortStone(g,from));
   if (rules.springTargets(g).includes(from)) add('Spring',()=>rules.springStone(g,from));
   if (rules.chalcedonyTargets(g).includes(from)) add('Chalcedony',()=>rules.chalcedonyStone(g,from));
@@ -388,6 +388,8 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const discoveryId=discovery(g,result);
     const fresh=discoveryId && noteSecrets(discoveryId);
     const next={...parent,descent:result.state};
+    // The keys are drawn anew, and another may come up where the one that was pressed stood.
+    turnPage();
     if (result.state.phase === 'defeat') {
       dismiss();
       update(rules.finishDescent(next));
