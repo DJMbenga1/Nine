@@ -45,15 +45,24 @@ describe('the second half of a double press', () => {
     const [close, leave, pause, seat] = ['#close', '#leave', '#pause', '#seat'].map((id) => page.querySelector(id)!);
     expect(tap(close, 0)).toBe(true);
     // The count does not matter: on a key that has just come up, browsers begin again at one.
-    expect([50, 150, 250, 399].map((at) => tap(leave, at))).toEqual([false, false, false, false]);
+    expect([50, 150, 250, 499].map((at) => tap(leave, at))).toEqual([false, false, false, false]);
     expect(tap(leave, 150, { detail: 2 })).toBe(false);
     // A finger does not come down on the very same spot.
     expect(tap(leave, 200, { x: 212, y: 391 })).toBe(false);
     // Counted from the press that was answered.
-    expect(tap(leave, 400)).toBe(true);
+    expect(tap(leave, 500)).toBe(true);
     expect(tap(pause, 1000)).toBe(true);
     expect(tap(seat, 1200)).toBe(false);
     expect(tap(seat, 1500)).toBe(true);
+  });
+
+  it('is known by the browser’s count where the player has set a longer time for it', () => {
+    const page = open(FLOORS);
+    const [buy, backdrop] = ['#buy', '#overlay'].map((id) => page.querySelector(id)!);
+    expect(tap(buy, 0)).toBe(true);
+    expect(tap(backdrop, 800, { detail: 2 })).toBe(false);
+    // The next one is a press of its own, though some browsers begin to count at the key that came up.
+    expect(tap(backdrop, 1300, { detail: 2 })).toBe(true);
   });
 
   it('is never looked for where nothing opened, closed or gave way', () => {
@@ -192,6 +201,7 @@ describe('a double press in a Deeper Measure', () => {
     const { key, playing } = table();
     tap(key('Concede…'), 0);
     tap(key('Concede and end Attempt'), 150);
+    tap(key('Concede and end Attempt'), 450);
     expect(playing()).toBe(true);
     tap(key('Concede and end Attempt'), 700);
     expect(playing()).toBe(false);

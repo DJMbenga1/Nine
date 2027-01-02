@@ -147,7 +147,7 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
     await idle(page);
     assert.equal((await state()).actions, before.actions - 1, 'a quick placement was lost');
 
-    // The Silver Purse: a double tap buys one action, two taps half a second apart buy two.
+    // The Silver Purse: a double tap buys one action, two taps more than half a second apart buy two.
     await page.evaluate(async () => {
       const { grantRelic } = await import('/src/game/game.ts');
       window.__ninefold.adopt(game => ({ ...grantRelic(game, 'the-silver-purse'), money: 30 }));
@@ -161,7 +161,7 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
     await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, money: 30, memory: { ...game.memory, bought: 0 } })));
     await page.waitForTimeout(400);
     before = await state();
-    await twice(await centre(purse), 500);
+    await twice(await centre(purse), 600);
     after = await state();
     assert.equal(after.actions, before.actions + 2, 'two taps on The Silver Purse');
 
@@ -195,11 +195,11 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
 
     // The key that ends the Attempt comes up under the finger that asked for it.
     const saved = () => page.evaluate(() => Object.keys(localStorage).some(name => name.startsWith('ninefold-attempt-')));
-    for (const [width, height] of [[360, 640], [390, 844]]) {
+    for (const [width, height, gap] of [[360, 640, 120], [390, 844, 450]]) {
       await size(width, height);
       await press('pause');
       const at = await centre(key('menu-leave'));
-      await twice(at, 120);
+      await twice(at, gap);
       assert.ok(await key('menu-leave-confirm').isVisible(), 'a double tap left the question at ' + width + 'x' + height);
       assert.ok(await saved(), 'a double tap ended the Attempt at ' + width + 'x' + height);
       await press('menu-main');
@@ -236,7 +236,7 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
     assert.equal((await state()).restocks, 0, 'a double tap that closed the Escape menu restocked');
     await twice(stand, 150);
     assert.equal((await state()).restocks, 1, 'a double tap on Restock');
-    await twice(await centre(key('restock')), 500);
+    await twice(await centre(key('restock')), 600);
     assert.equal((await state()).restocks, 3, 'two taps on Restock');
 
     // The question about a stone to remove comes up where the stones lay.
