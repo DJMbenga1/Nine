@@ -97,7 +97,7 @@ async function check(browser, edition) {
       while (game.round < 7) game = setTarget(leaveShop(game), 0);
       const { schedule } = game.challenge;
       return { ...game, challenge: {
-        ...game.challenge, schedule: [schedule[0], schedule[1], 'alchemists-folly'], second: 'false-geometry',
+        ...game.challenge, schedule: [schedule[0], schedule[1], 'unfinished-figure'], second: 'great-forgetting',
         upcoming: {
           ...clearMeasure(8), kind: 'affliction', severity: 'final', afflictions: ['sealed', 'dormant', 'binding', 'insulated'],
           sealed: [1, 2], dormant: [3, 4], bound: [5, 6], insulated: [7, 8],

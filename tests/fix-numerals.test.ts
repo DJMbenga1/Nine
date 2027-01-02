@@ -91,6 +91,15 @@ describe('the next Measure, in the Workshop', () => {
     expect(leaveMarkup({ round: 7, workshop: 'lab' })).toContain('<span>Start <span class="lever-measure">Measure VIII</span></span>');
   });
 
+  it('sets VIII, the widest before the Ninth, clear of the rule after it on the Engraved strip, and no other smaller', () => {
+    const [, room] = readFileSync('src/engraved/workshop-sheet.css', 'utf8')
+      .match(/\.notice-measure b \{ left: [^}]*?font: 400 min\(calc\(7\.4 \* var\(--pu\)\), calc\(([\d.]+) \* var\(--pu\) \/ var\(--len, 1\)\)\)/)!;
+    const size = (round: number) => Math.min(7.4, Number(room) / numeralWidth(round));
+    // Measured at 7.4: "Measure VIII" runs 43.2 and its spacing 4.8, from 5.6 to a rule at 53.4.
+    expect(5.6 + 43.2 * size(8) / 7.4 + 4.8).toBeLessThan(51);
+    for (const round of [1, 2, 3, 4, 5, 6, 7, 9]) expect(size(round), roman(round)).toBe(7.4);
+  });
+
   it('gives the numeral a line of its own past the Ninth, and says how wide it is', () => {
     for (const round of [10, 30, 38, 188]) {
       const notice = noticeMarkup(clear(round), null, null, { target: '16.85T' });
