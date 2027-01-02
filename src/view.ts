@@ -2354,13 +2354,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
-  /** The Tab key passes over the relics that lie under the open record, all but an edge, where no one would see the focus. */
+  /** The Tab key and the controller pass over what lies under the open record or the open rules, all but an edge, where no one would see the focus. */
   function passCovered() {
-    const sheet = root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet')?.getBoundingClientRect();
-    root.querySelectorAll<HTMLElement>('#relics .medal').forEach((medal) => {
-      const { left, right, top, bottom } = medal.getBoundingClientRect();
-      medal.inert = !!sheet && left > sheet.left - 9 && right < sheet.right + 9 && top > sheet.top - 9 && bottom < sheet.bottom + 9;
-    });
+    const under = (keys: string, sheet: Element | null) => {
+      const over = sheet?.getBoundingClientRect();
+      root.querySelectorAll<HTMLElement>(keys).forEach((key) => {
+        key.inert = !!over && !sheet!.contains(key) && coveredShare(key.getBoundingClientRect(), over) > 0.8;
+      });
+    };
+    under('#relics .medal, .face :is(.seat, .piece)', root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet'));
+    under('.stand button', root.querySelector('#notice-rules:not([hidden])'));
   }
 
   /** Where the table scrolls with the page, the record is brought into the window; one already in sight stays put. */
@@ -2473,6 +2476,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     notice?.querySelector('.notice-more')?.setAttribute('aria-expanded', String(open));
     const panel = root.querySelector('#notice-rules') as HTMLElement | null;
     if (panel) panel.hidden = !open;
+    passCovered();
     hooks.cue('page');
   }
 
@@ -2590,6 +2594,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
         for (const [panel, top] of scrolled) if (top) host.querySelector(panel)?.scrollTo({ top, behavior: 'instant' });
         fitPanels();
+        passCovered();
         const restocked = visit === denVisit && restocks > denRestocks;
         if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
           const room = host.closest('.den');
@@ -2666,6 +2671,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         world.dataset.at = inDen ? 'den' : 'table';
         // The storey left behind is not drawn at all: no layers, no tiles, no paint.
         (inDen ? table : den)?.classList.add('offstage');
+        // On a narrow window the storey out of view has no boxes to go by.
+        passCovered();
         releaseLoops(inDen ? 'den' : 'table');
       };
       // Once the light is back: he looks at you, and then he speaks. Talking redraws him, and the
@@ -8100,6 +8107,14 @@ export function headsFor(from: { x: number; y: number }, by: { x: number; y: num
     far = Math.min(far, Math.max(...ends));
   }
   return near <= far && far < Infinity;
+}
+
+interface Box { left: number; top: number; right: number; bottom: number }
+
+/** How much of a box lies under another, from 0 to 1. */
+export function coveredShare(box: Box, by: Box): number {
+  const width = Math.min(box.right, by.right) - Math.max(box.left, by.left), height = Math.min(box.bottom, by.bottom) - Math.max(box.top, by.top);
+  return width > 0 && height > 0 ? (width * height) / ((box.right - box.left) * (box.bottom - box.top)) : 0;
 }
 
 /** What is picked out when a stand is first seen: the first ware that can be bought, else the first unsold. */
