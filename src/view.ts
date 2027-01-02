@@ -4384,8 +4384,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     };
     if (next.sheetOpen && next.reckoning) return page('book-mode reckon-mode', reckoningMarkup(next.reckoning));
     if (next.caseOpen) {
+      // Drawn again as a relic is brought back from it, the case stays where it was scrolled to.
+      const scrolls = () => [overlay, ...overlay.querySelectorAll<HTMLElement>('.case-sheet, .case-list')];
+      const at = overlay.classList.contains('case-mode') && !overlay.hidden ? scrolls().map((box) => box.scrollTop) : [];
       page('book-mode reckon-mode case-mode', caseMarkup(next));
       fitCaseList();
+      scrolls().forEach((box, i) => { if (at[i]) box.scrollTop = at[i]; });
       return;
     }
     const inspected = next.challenge.inspect;

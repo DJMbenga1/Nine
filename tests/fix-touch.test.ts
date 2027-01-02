@@ -78,6 +78,17 @@ describe('a finger on the table', () => {
   });
 });
 
+describe('the relic case, as a relic is brought back from loan', () => {
+  it('stays where it was scrolled to, and opens at the top', () => {
+    const drawn = block('if (next.caseOpen) {\n');
+    const taken = drawn.indexOf("overlay.classList.contains('case-mode') && !overlay.hidden ? scrolls().map((box) => box.scrollTop) : []");
+    const redrawn = drawn.indexOf('caseMarkup(next)');
+    expect(taken).toBeGreaterThan(0);
+    expect(redrawn).toBeGreaterThan(taken);
+    expect(drawn.indexOf('box.scrollTop = at[i]')).toBeGreaterThan(redrawn);
+  });
+});
+
 describe('the forecast near the top of the window', () => {
   const size = { w: 160, h: 100 };
   /** A landscape phone's board: its top row 50px down. */
