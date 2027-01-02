@@ -2612,8 +2612,8 @@ function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): 
   return counts.filter(row => row.n).sort((a, b) => a.n - b.n)[0]?.color;
 }
 
-function beginRound(state: GameState, dividend = dividendActions(state), again = 0): GameState {
-  if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
+/** The Measure drawn for this round as it will open: with its bargain, and with the Seals that start open. */
+function openingMeasure(state: GameState): MeasureChallenge {
   let prepared = state.challenge.upcoming?.round === state.round
     ? state.challenge.upcoming
     : challengeFor(state, state.round);
@@ -2627,6 +2627,12 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   if (prepared.seals.some(s => s.kind === 'resonant') && suppressionFor(prepared).resonance) {
     prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'resonant' ? { ...s, open: true } : s) };
   }
+  return prepared;
+}
+
+function beginRound(state: GameState, dividend = dividendActions(state), again = 0): GameState {
+  if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
+  let prepared = openingMeasure(state);
   // A second deal of the same Measure (Last Rites or a restart) owes no second lesson.
   if (state.phase === 'shop' && state.relics.includes('next-pupil') && !openingRules(prepared).relics) {
     const stones = allStones(state);
@@ -2639,7 +2645,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   state = disguise(state, !openingRules(prepared).relics);
   const geometry = boardNow(state);
   const everything = allStones(state);
-  const living = livingStart(state, everything);
+  const living = livingStart(state, everything, prepared);
   // The Living Board's stones open the Measure on their points, not in the bag.
   const pool = living ? everything.filter((stone) => !living.ids.includes(stone.id)) : everything;
   // Last Rites begins the Measure again with a deal of its own.
@@ -2761,12 +2767,11 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
  * kept, its three stones still in the collection, its points open and its stones allowed on them under
  * this Measure's Afflictions. Under The Hollow it answers nothing and the stones stay in the bag.
  */
-function livingStart(state: GameState, everything: readonly Stone[]): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
+function livingStart(state: GameState, everything: readonly Stone[], prepared: MeasureChallenge): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
   const plan = state.living;
   if (!plan || plan.chosen == null || plan.round !== state.round - 1 || !state.relics.includes('the-living-board')) return null;
   const option = plan.options[plan.chosen];
   if (!option) return null;
-  const prepared = state.challenge.upcoming?.round === state.round ? state.challenge.upcoming : challengeFor(state, state.round);
   const rules = openingRules(prepared);
   if (rules.relics) return null;
   const stones = option.stoneIds.map((id) => everything.find((stone) => stone.id === id));
@@ -2789,7 +2794,9 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
 
 /** Whether a mill The Living Board offers may stand in the next Measure, as the Workshop has drawn it. */
 export function livingStands(state: GameState, index: number): boolean {
-  return !!state.living && !!livingStart({ ...state, round: state.round + 1, living: { ...state.living, chosen: index } }, allStones(state));
+  if (!state.living) return false;
+  const next = { ...state, round: state.round + 1, living: { ...state.living, chosen: index } };
+  return !!livingStart(next, allStones(state), openingMeasure(next));
 }
 
 /** The mill chosen until the practitioner chooses: the strongest that may stand, or the strongest if none may. */
@@ -2833,8 +2840,8 @@ export function openingReserved(state: GameState): Stone[] {
   if (!reserved.length && !everything.some(s => hasEnhancement(s, 'jasper'))) return [];
   const round = state.round + 1;
   const next = { ...state, round, endless: state.endless || round > 9 };
-  const living = state.phase === 'shop' ? livingStart(next, everything) : null;
-  const prepared = state.challenge.upcoming?.round === round ? state.challenge.upcoming : challengeFor(next, round);
+  const prepared = openingMeasure(next);
+  const living = state.phase === 'shop' ? livingStart(next, everything, prepared) : null;
   const rules = openingRules(prepared);
   reserved.push(...jasperIds(everything, rules));
   const available = everything.filter(s => reserved.includes(s.id) && !living?.ids.includes(s.id));

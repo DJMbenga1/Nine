@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf, completeMillIds } from '../src/game/board';
-import { allStones, answerProposition, buyService, chooseLiving, createRun, leaveShop, placeStone, setTarget } from '../src/game/game';
-import type { GameState, RelicId, Stone } from '../src/game/types';
+import { allStones, answerProposition, buyService, chooseLiving, createRun, leaveShop, placeStone, restartRound, setTarget } from '../src/game/game';
+import type { GameState, RelicId, SealKind, Stone } from '../src/game/types';
 import { denTray } from '../src/relictray';
 import { bagMarkup, type Model } from '../src/view';
 import { asOrdinary, stone } from './helpers';
@@ -133,6 +133,38 @@ describe('The Living Board reads the Measure ahead', () => {
       { label: 'None', arg: 'none', on: false },
     ]);
     expect(offered(ahead(state, []))[0].label).toBe('The blue mill V·VI·VII');
+  });
+
+  describe('and the Seals on it that will start open', () => {
+    const seal = (state: GameState, kind: SealKind): GameState => ({
+      ...state, challenge: { ...state.challenge, upcoming: { ...state.challenge.upcoming!, seals: [{ pos: 5, kind, open: false }] } },
+    });
+    const refused = (state: GameState) => offered(state)[0].label.endsWith('Cannot stand next Measure');
+    const standing = (state: GameState) => leaveShop(state).board.flatMap((entry, pos) => (entry ? [pos] : []));
+
+    it('a Resonant Seal after A Quiet Evening', () => {
+      const shop: GameState = { ...seal(twoMills(), 'resonant'), proposition: { kind: 'quiet' } };
+      const declined = answerProposition(shop, false);
+      expect(refused(declined)).toBe(true);
+      expect(standing(declined)).toEqual([]);
+      const quiet = answerProposition(shop, true);
+      expect(refused(quiet)).toBe(false);
+      expect(standing(quiet)).toEqual([4, 5, 6]);
+      const open = leaveShop(quiet);
+      expect(open.challenge.measure!.seals).toEqual([{ pos: 5, kind: 'resonant', open: true }]);
+      expect(open.completedMills).toEqual([2]);
+      expect(restartRound(open).board).toEqual(open.board);
+    });
+
+    it('a Sacrificial Seal once the last stone that could open it is culled', () => {
+      const kept = seal(twoMills(), 'sacrificial');
+      const shop = { ...kept, bag: [...kept.bag, stone({ id: 'u', type: 'unstable' })] };
+      expect(refused(shop)).toBe(true);
+      expect(standing(shop)).toEqual([]);
+      const without = cull(shop, 'u');
+      expect(refused(without)).toBe(false);
+      expect(standing(without)).toEqual([4, 5, 6]);
+    });
   });
 
   it('chooses the strongest mill that may stand as the Workshop opens', () => {
