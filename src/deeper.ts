@@ -241,7 +241,11 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   const slot=selected && 'hand' in selected ? selected.hand : -1;
   const from=selected && 'point' in selected ? selected.point : -1;
   const stone=g.hand[slot] ?? g.board[from];
-  let note=stone ? nameOf(stone) : g.hand.length ? 'Choose a stone from your hand or the board.' : 'Choose a stone on the board to slide.';
+  const chalk=rules.chalkTargets(g);
+  // With an empty hand and no slide, Chalk may be all that is left to play.
+  const chalkLeft=chalk.length>0 && !g.hand.length && !g.board.some((s,i)=>s && rules.moveTargets(g,i).length);
+  let note=stone ? nameOf(stone) : g.hand.length ? 'Choose a stone from your hand or the board.' :
+    chalkLeft ? 'Chalk can still be drawn for free.' : 'Choose a stone on the board to slide.';
   const modes: (VirtueMode|null)[]=[];
   const choose=(label:string,mode:VirtueMode|null)=>key('virtue-'+(modes.push(mode)-1),label);
   const placements:string[]=[];
@@ -280,7 +284,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   for (const turn of rules.wheelTurns(g)) add('Ring '+(turn.ring+1)+(turn.direction===1?' ↻':' ↺'),()=>rules.turnWheel(g,turn));
   if (!finished) {
     if (rules.copySources(g).includes(from)) add('Copy this face',()=>({ok:true,state:rules.chooseCopy(g,from)}));
-    for (const i of rules.chalkTargets(g)) option('Chalk · '+(i+1),()=>rules.drawChalk(g,i));
+    for (const i of chalk) option('Chalk · '+(i+1),()=>rules.drawChalk(g,i));
     for (const line of rules.burinLines(g)) for (const a of line.from) for (const b of line.to) {
       for (const cut of g.engravings[a]) {
         const step=rules.engraveCopy(g,a,b,cut);
@@ -315,7 +319,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
      <p class="dp-note">${note}</p>
      <p id="dp-forecast" aria-live="polite">${[last,d.message].filter(Boolean).join(' · ') || 'Light marks your legal destinations.'}</p>
      <div class="dp-actions">${placements.join('')}${slot>=0 && g.bag.length && g.actions>0?key('discard','Discard'):''}${extras.join('')}</div>
-     ${other.length?'<details><summary>Use a relic</summary>'+other.join('')+'</details>':''}
+     ${other.length?`<details${chalkLeft?' open':''}><summary>Use a relic</summary>`+other.join('')+'</details>':''}
      <details><summary>${g.bag.length} in bag · ${caseCount} ${caseCount===1?'relic':'relics'} · $${g.money}</summary>
       ${g.relics.map(r=>'<p><strong>'+RELIC_DEFS[r].name+'</strong> '+RELIC_DEFS[r].effect+'</p>').join('')}
       ${(g.treasures??[]).map(id=>prize(id)).join('')}${powers(g)}

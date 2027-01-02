@@ -1,7 +1,7 @@
 import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
-import { powersMarkup, wagerMarkup } from '../src/deeper';
+import { deeperControls, powersMarkup, wagerMarkup } from '../src/deeper';
 import { catalog } from '../src/folios';
 import { loanOf } from '../src/game/ash';
 import { measuresKept, tallyOf } from '../src/game/feats';
@@ -11,6 +11,7 @@ import { NO_CHALLENGE } from '../src/omenview';
 import main from '../src/main.ts?raw';
 
 import { describe, expect, it, vi } from 'vitest';
+import { tinyPage } from './tinyDom';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { chooseCopy, copySources, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
@@ -727,6 +728,27 @@ it('drops the model chosen for a copy when the board takes its stone',()=>{
   expect(played.board[5]).not.toHaveProperty('borrowed');
   expect(copySources(played)).toContain(20);
   expect(third(20).memory.copyFrom).toBe(20);
+});
+
+it('points to Chalk when nothing else is left to play',()=>{
+  const g=laid(table('flood'),{8:red,9:red});
+  const last:GameState={...g,hand:g.hand.slice(0,1),bag:[],actions:1,relics:['chalk','carpenters-square']};
+  const placed=play(last,10);
+  expect(placed).toMatchObject({phase:'playing',actions:0,hand:[]});
+  const shown=(descent:GameState)=>{
+    const page=tinyPage();
+    deeperControls({...shop(),descent},false,()=>{});
+    const fold=page.querySelectorAll('details').find(el=>el.textContent.includes('Use a relic'))!;
+    return [page.querySelector('.dp-note')!.textContent,fold.hasAttribute('open')];
+  };
+  try {
+    expect(shown(placed)).toEqual(['Chalk can still be drawn for free.',true]);
+    expect(shown({...placed,memory:{...placed.memory,freeSlides:1}})).toEqual(['Choose a stone on the board to slide.',false]);
+    expect(shown(last)).toEqual(['Choose a stone from your hand or the board.',false]);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('accepts any stone left on a pale point for the Chessboard slip, in an older save too',()=>{
