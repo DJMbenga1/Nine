@@ -3796,6 +3796,14 @@ function scoreRewards(state: GameState, score: ActionScore, board: ScoreQuery['b
   return { memory: { ...memory, colorsScored }, extra, work: work?.progress };
 }
 
+/** A Tide gives its action back once the line through it is complete. */
+const tideActions = (score: ActionScore) => score.boons.reduce((sum, boon) => sum + boon.actions, 0);
+
+/** Uses up the Auspices a score woke. The lines that woke each are kept only for The Second Sun, which reads them. */
+function auspicesAfter(state: GameState, { boons }: ActionScore) {
+  return boons.length ? spend(state.auspices, activeRelics(state).includes('the-second-sun') ? boons : boons.map((boon) => boon.pos)) : state.auspices;
+}
+
 function commit(
   state: GameState,
   board: (Stone | null)[],
@@ -3883,8 +3891,7 @@ function commit(
   const cost = options.cost ?? 1;
   const settled = settleInstrument(state, score, motion, hand);
   if (clock && writesDown(state) && activeInstrument(state)) settled.instrument.strokes = (state.instrument.strokes ?? 0) + 1;
-  // A Tide gives its action back once the line through it is complete.
-  let actions = settled.actions + (1 - cost) + score.boons.reduce((sum, boon) => sum + boon.actions, 0);
+  let actions = settled.actions + (1 - cost) + tideActions(score);
   let memory = plain.silverMoves ? { ...state.memory, silverMoves: plain.silverMoves } : state.memory;
   const relics = activeRelics(state);
   // Draw after the ordinary refill, in side order if both thresholds were crossed at once.
@@ -3989,10 +3996,7 @@ function commit(
     instrument: settled.instrument,
     memory,
     completedMills,
-    // The lines that woke each Auspice are kept only for The Second Sun, which reads them.
-    auspices: score.boons.length
-      ? spend(state.auspices, relics.includes('the-second-sun') ? score.boons : score.boons.map((boon) => boon.pos))
-      : state.auspices,
+    auspices: auspicesAfter(state, score),
   };
   if (memory.copyFrom != null) {
     const copied = board.some((s, pos) => s?.borrowed && s.id !== state.board[pos]?.id);
@@ -5974,6 +5978,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
       if (d.id === 'serpent') bonus += scoreSpokes(d,automatic);
       const rewards = scoreRewards(g, automatic, query.board, g.memory, g.actions);
       let paid = applyScore(noteRings(next, { ...g, memory: rewards.memory, completedMills: standingLines(query) }),automatic);
+      paid.auspices = auspicesAfter(g,automatic);
+      paid.actions += tideActions(automatic);
       if (rewards.work) paid.plainWork = rewards.work;
       for (const { count } of rewards.extra) paid.actions += count;
       paid = learn(paid,automatic).state;
