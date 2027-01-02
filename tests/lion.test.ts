@@ -4,7 +4,7 @@ import { createPlaylog } from '../src/playlog';
 import { boardOf, completeMillIds } from '../src/game/board';
 import { canOwn, RELIC_DEFS, relicPrice } from '../src/game/defs';
 import {
-  allStones, createRun, descend, discardStone, exchangeStone, forceChallenge, grantRelic, leaveShop, moveStone, placeStone,
+  allStones, chooseCopy, createRun, descend, discardStone, exchangeStone, forceChallenge, grantEngraving, grantRelic, leaveShop, moveStone, placeStone,
   placeVirtue, previewPlace, setActions, setTarget, virtueTargets,
 } from '../src/game/game';
 import { LION_RELICS } from '../src/game/relics';
@@ -264,6 +264,26 @@ it('The Still Point swaps from hand or bag without scoring, then supports a five
     expect(tallyOf(linked).largeEternal).toBe(1);
     expect(allStones(setTarget(linked,0)).find(c=>c.id===s.id)?.color).toBe('blue');
   }
+});
+
+it('The Still Point ends the choice for a copy with the stone it replaces, or once it has copied', () => {
+  const swap = (g: GameState, pos: number) => {
+    g.hand[0].intrinsic = 'eternal';
+    return check(placeVirtue(g, { relic:'still-point',stoneId:'h0' }, pos));
+  };
+  const mask = board([0,1,2,20], 'still-point','the-doppelganger');
+  const gone = swap(chooseCopy(mask,2), 2);
+  expect(gone.memory.copyFrom).toBeUndefined();
+  expect(placeStone(gone,0,10).state.board[10]).not.toHaveProperty('borrowed');
+  // A model elsewhere still waits for the next stone placed.
+  const waits = swap(chooseCopy(mask,20), 2);
+  expect(waits.memory.copyFrom).toBe(20);
+  expect(placeStone(waits,0,10).state.board[10]).toHaveProperty('borrowed');
+  const cut = grantEngraving(board([0,1,2,20], 'still-point'), 2, 'doppelganger');
+  cut.board[20]!.baseValue = 70;
+  const copied = swap(chooseCopy(cut,20), 2);
+  expect(copied.board[2]?.baseValue).toBe(70);
+  expect(copied.memory.copyFrom).toBeUndefined();
 });
 
 it('ends a lost Measure at once although The Still Point is unused', () => {

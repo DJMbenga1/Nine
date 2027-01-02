@@ -1283,6 +1283,8 @@ function substituted({ game, index }: NonNullable<ReturnType<typeof virtuePlan>>
   const tenure = game.memory.tenure.slice();
   tenure[pos] = 1;
   const memory = { ...game.memory, tenure };
+  // As after any other action, the choice for a copy goes with its model, or once it has been used.
+  if (memory.copyFrom === pos || board[pos]?.borrowed) memory.copyFrom = undefined;
   const next = checkAxle(spendRelicTriggers({ ...game, hand, board, memory, completedMills: standing(game, board) }, ['still-point']));
   return { next, incoming, outgoing };
 }
