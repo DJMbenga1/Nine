@@ -2667,6 +2667,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         // The storey left behind is not drawn at all: no layers, no tiles, no paint.
         (inDen ? table : den)?.classList.add('offstage');
         releaseLoops(inDen ? 'den' : 'table');
+        // Out of view, the relic tray was not fitted to the window.
+        if (!inDen) refitTray();
       };
       // Once the light is back: he looks at you, and then he speaks. Talking redraws him, and the
       // passage should have nothing to wait on.

@@ -1,8 +1,8 @@
-// The relic keys hang in their place as soon as an Attempt is continued, clear of the Crescendo plate and the Omen's sign.
+// The relic keys hang in their place as soon as an Attempt is continued or the Workshop is left, clear of the Crescendo plate and the Omen's sign.
 // Run against Vite with Playwright. NINEFOLD_URL can also point at painted.html.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { begin, debug, grant, idle } = require('./press/screens.cjs');
+const { begin, click, debug, grant, idle } = require('./press/screens.cjs');
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -38,30 +38,49 @@ const { begin, debug, grant, idle } = require('./press/screens.cjs');
       const { left, top, right, bottom } = el.getBoundingClientRect();
       return el.checkVisibility({ visibilityProperty: true }) ? { left, top, right, bottom } : null;
     });
-    for (const [width, height] of [[1366, 768], [1440, 900], [844, 390], [390, 844]]) {
-      const size = width + 'x' + height;
+    const sizes = [[1366, 768], [1440, 900], [844, 390], [390, 844]];
+    const resume = async ([width, height], query = '') => {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(900);
-      await page.goto(url);
+      await page.goto(url + query);
       await page.locator('[data-act="continue-attempt"]').press('Enter');
       await page.waitForTimeout(900);
       if (await page.locator('#omen-intro').isVisible()) await page.keyboard.press('Enter');
+    };
+    const inPlace = async size => {
       await page.locator('#relic-tray .key').waitFor();
       await page.waitForTimeout(700);
       const key = await box('#relic-tray .key');
-      const plate = await box('.bridge-plate');
-      assert.ok(plate, 'No Crescendo at ' + size);
       // On a phone the page can scroll to it.
       const foot = await page.evaluate(() => document.documentElement.scrollHeight);
       assert.ok(key.top >= 0 && key.bottom <= foot, 'The relic key leaves the page at ' + size);
+      await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+      assert.deepEqual(await box('#relic-tray .key'), key, 'The relic key was out of its place at ' + size);
+    };
+    const save = await page.evaluate(() => ({ ...localStorage }));
+    for (const view of sizes) {
+      const size = view.join('x');
+      await resume(view);
+      await inPlace(size);
+      const plate = await box('.bridge-plate');
+      assert.ok(plate, 'No Crescendo at ' + size);
       for (const [name, other] of [['relic tray', await box('#relic-tray')], ['Omen\'s sign', await box('#board-omen')]]) {
         // The tray may touch the plate's lower rim.
         const over = other && plate.left < other.right && other.left < plate.right && Math.min(plate.bottom - other.top, other.bottom - plate.top);
         assert.ok(!over || over < 8, `The ${name} covers ${over}px of the Crescendo plate at ${size}`);
       }
-      await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-      assert.deepEqual(await box('#relic-tray .key'), key, 'The relic key was out of its place at ' + size);
       if (engraved) assert.equal(await page.locator('.tray-lifted').count(), 0);
+    }
+    // The next Measure is drawn before the Workshop has given way to the table.
+    for (const view of sizes) {
+      await page.evaluate(kept => Object.assign(localStorage, kept), save);
+      await resume(view, '?debug=1');
+      await debug(page, false);
+      await page.evaluate(() => { document.querySelector('#dbg-target').value = '0'; });
+      await click(page, 'debug-target');
+      await page.locator('[data-act="leave"]').click();
+      await page.waitForFunction(() => window.__ninefold.game().round === 2 && !document.querySelector('.track > .table').inert);
+      await inPlace(view.join('x') + ' from the Workshop');
     }
     assert.deepEqual(errors, []);
     console.log('The relic tray, the Crescendo plate and the Omen\'s sign passed.');
