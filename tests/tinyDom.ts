@@ -28,7 +28,8 @@ function fits(el: Tiny, compound: string): boolean {
     if (part === ':disabled') return CANNOT.includes(el.tag) && el.disabled;
     if (part[0] === ':') throw new Error(`no ${part} here`);
     if (part[0] !== '[') return part === '*' || el.tag === part;
-    const [, name, , value] = part.match(/^\[([\w-]+)(="?([^"]*)"?)?\]$/)!;
+    const [, name, begins, value] = part.match(/^\[([\w-]+)(?:(\^?)="?([^"]*)"?)?\]$/)!;
+    if (begins) return !!el.getAttribute(name)?.startsWith(value);
     return value === undefined ? el.hasAttribute(name) : el.getAttribute(name) === value;
   });
 }
@@ -82,6 +83,7 @@ export class Tiny {
   get value(): string { return this.typed ?? (this.tag === 'textarea' ? this.textContent : this.tag === 'select' ? (this.querySelector('option[selected]') ?? this.querySelector('option'))?.value : this.attrs.get('value')) ?? ''; }
   set value(value: string) { this.typed = value; }
   get name() { return this.attrs.get('name') ?? ''; }
+  get title() { return this.attrs.get('title') ?? ''; }
 
   get children() { return this.nodes.filter((node): node is Tiny => typeof node !== 'string'); }
   get firstChild() { return this.nodes[0] ?? null; }
