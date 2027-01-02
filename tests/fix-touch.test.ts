@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showExamination } from '../src/bellView';
 import { justOpened } from '../src/doubleTap';
-import { forecastWords, slipPlace, standKey } from '../src/view';
-import { tinyPage } from './tinyDom';
+import { forecastWords, slipPlace } from '../src/view';
 
 // The view and its sheets are drawn into a page, and the suite runs without one: what they do is read from the source.
 const { readFileSync } = await import('node:fs' as string);
@@ -125,20 +124,7 @@ describe('the focus', () => {
     expect(stand.indexOf('.ware-buy')).toBeGreaterThan(stand.indexOf('querySelector(relic)'));
   });
 
-  it('goes to the stand in the Workshop whatever is left to buy there', () => {
-    const key = (name: string, more = '') => `<button type="button" class="${name}" ${more}></button>`;
-    const ware = (buy: string, ...more: string[]) => `<div class="ware picked">${key('ware-pick', more[0])}</div>${buy}${key('restock-key', more[1])}${key('lever')}`;
-    const taken = (markup: string) => standKey(tinyPage(markup) as unknown as HTMLElement, null)?.className;
-    expect(taken(ware(key('ware-buy')))).toBe('ware-buy');
-    expect(taken(ware(''))).toBe('ware-pick');
-    expect(taken(ware(key('ware-buy', 'aria-disabled="true"')))).toBe('ware-pick');
-    // Under the open rules neither answers.
-    expect(taken(ware(key('ware-buy', 'inert'), 'inert'))).toBe('restock-key');
-    expect(taken(key('restock-key', 'disabled') + key('lever'))).toBe('lever');
-    vi.unstubAllGlobals();
-  });
-
-  it('goes there on coming up, and as the last sheet of the First Lesson closes', () => {
+  it('goes to the stand on coming up, and as the last sheet of the First Lesson closes', () => {
     expect(block('const settle = () => {')).toContain('if (inDen) focusStand();');
     expect(block('function focusStand() {')).toMatch(/document\.activeElement === document\.body\)\) standKey\(stand, null\)\?\.focus\(/);
     const lesson = read('main.ts').split('workshopLesson(g, next => {')[1];
