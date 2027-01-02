@@ -144,6 +144,28 @@ it('writes what The Afterimage holds on a crooked line too, and shows every sum 
   }
 });
 
+it('covers none of its figures with the plate of another sum on a phone', () => {
+  // The Nexus after ten actions, on a face 310px wide (a phone of 390px). A figure is half as wide as its type is high.
+  const marks = ashMarks(undefined, { 10: '60', 14: '15', 61: '20', 62: '20', 63: '45', 64: '33', 65: '45' }, boardOf('nexus'));
+  const crowded = '.ink:has(.ash-sum + .ash-sum) .ash-sum';
+  const [size, face] = [11, 310];
+  const [high, wide] = value('tenth.css', crowded, 'padding')!.split(' ').map((side) => 2 * size * parseFloat(side) + 2);
+  const line = size * Number(value('tenth.css', crowded, 'line-height'));
+  expect(value('tenth.css', `${crowded}s`, 'gap')).toBe('0');
+  const plates = [...marks.matchAll(/class="ash-sums( upright)?" style="left:([\d.]+)%;top:([\d.]+)%">(.*?)<\/span><\/span>/g)].flatMap(([, upright, left, top, sums]) =>
+    [...sums.matchAll(/>(\d+)/g)].map(([, sum], i, all) => {
+      const [width, height] = [size * sum.length / 2, line + high];
+      const along = i - (all.length - 1) / 2;
+      return { x: face * Number(left) / 100 + (upright ? along * (width + wide) : 0), y: face * Number(top) / 100 + (upright ? 0 : along * height), width, height };
+    }));
+  expect(plates).toHaveLength(7);
+  plates.forEach((under, i) => plates.slice(i + 1).forEach((over) => {
+    const x = (under.width + over.width + wide) / 2 - Math.abs(under.x - over.x);
+    const y = (size * 0.66 + over.height) / 2 - Math.abs(under.y - over.y);
+    expect(Math.min(x, y)).toBeLessThan(1.5);
+  }));
+});
+
 describe('what ran over what', () => {
   it('keeps the words of the opened case inside its frame on a phone', () => {
     expect(value('style.css', '.case-list', 'grid-template-columns')).toContain('minmax(min(300px, 100%), 1fr)');
