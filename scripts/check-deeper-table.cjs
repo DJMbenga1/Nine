@@ -66,6 +66,11 @@ const placed = page => page.evaluate(() => window.__ninefold.game().descent.boar
     await mouse.locator('[data-deep="seat-0"]').click();
     assert.ok(await placed(mouse) >= 1);
     assert.equal(await mouse.locator('.dp-hand button:focus-visible, .dp-hand .selected').count(), 0);
+    // While it rests on the point, the line keeps what the action scored.
+    await mouse.waitForTimeout(300);
+    assert.match(await mouse.locator('#dp-forecast').textContent(), /^\+\d/);
+    await mouse.locator('[data-deep="seat-4"]').hover();
+    assert.match(await mouse.locator('#dp-forecast').textContent(), /^Point 5/);
 
     // The Curator offers two stones for a discard.
     const keys = page => page.locator('.dp-actions button', { hasText: /^(Draw|Discard)/ });
@@ -82,6 +87,18 @@ const placed = page => page.evaluate(() => window.__ninefold.game().descent.boar
     assert.equal(await last.locator('.dp-status').textContent(), '1 standing mill');
     await last.locator('[data-deep="hand-0"]').click();
     assert.equal(await keys(last).count(), 0);
+
+    // The Wake's pull is offered by name after the last action, and can be skipped.
+    const stone = (id, color) => ({ id, color, type: 'ordinary', intrinsic: 'stone', baseValue: 10 });
+    const board = Array(17).fill(null);
+    for (const [at, color] of [[3, 'red'], [5, 'blue'], [8, 'green']]) board[at] = stone('b' + at, color);
+    const wake = await table(browser, 'desktop', { relics: ['the-wake'], actions: 1, auspices: [], board });
+    await wake.locator('[data-deep="seat-8"]').click();
+    await wake.locator('[data-deep="seat-9"]').click();
+    assert.equal(await wake.locator('.dp-note').textContent(), 'The Wake · Choose a stone to pull into point 9 for free.');
+    assert.equal(await wake.locator('.dp-spot.legal').count(), 1);
+    await wake.locator('.dp-actions button', { hasText: 'Skip pull' }).click();
+    assert.equal(await wake.evaluate(() => window.__ninefold.game().wager.loss.reason), 'actions');
 
     // A finger held on a point reads it. A tap plays it.
     const phone = await table(browser, 'phone');

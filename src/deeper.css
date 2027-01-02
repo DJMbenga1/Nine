@@ -65,7 +65,8 @@ dialog.dp::backdrop {background:rgba(23,18,13,.89)}
 .dp .dp-note {text-transform:capitalize;color:var(--vellum)}
 .dp #dp-forecast {font-style:italic;min-height:24px}
 .dp .dp-actions:empty {display:none}
-.dp button[data-deep^="fire-"] svg {width:40px;vertical-align:middle}
+.dp button[data-deep^="fire-"] {display:inline-flex;align-items:center;gap:6px}
+.dp button[data-deep^="fire-"] svg {width:40px;height:40px}
 dialog.dp:has(.dp-slip),dialog.dp:has(.dp-power) {width:min(510px,94vw)}
 .dp-power {padding:clamp(18px,3vw,36px)}
 .dp-sheet {position:relative;text-align:center;color:var(--ink)}

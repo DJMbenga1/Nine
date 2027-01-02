@@ -4485,7 +4485,7 @@ export function pullTargets(state: GameState): number[] {
 }
 
 export function declineWhirlpool(state: GameState): GameState {
-  if (!(state.memory.magnet?.whirlpool || state.memory.magnet?.wake) || state.phase !== 'playing') return state;
+  if (!state.memory.magnet || state.phase !== 'playing') return state;
   return conclude({ ...state, memory: { ...state.memory, magnet: null } }).state;
 }
 

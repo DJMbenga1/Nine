@@ -61,7 +61,7 @@ export function showCompose(play: Sound): void {
   let mark: PointMark = 'sealed';
   let said = '';
   let sealed = '';
-  const words = { name: '', by: copyFinds().name, note: '' };
+  const words = { name: '', by: tidy(copyFinds().name, LIMITS.by), note: '' };
 
   openPage('copy-page paper-page compose-page', 'The Composition Table', '<div class="compose-body"></div>', (dialog) => {
     const body = dialog.querySelector<HTMLElement>('.compose-body')!;

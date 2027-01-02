@@ -102,7 +102,8 @@ export function schoolFinds(): Readonly<SchoolFinds> {
       }
       const all = fires.length === FIRES.length;
       const made = open ? codes(saved.made) : [];
-      const received = open ? codes(saved.received) : [];
+      // A name cut after a space once let a player's own composition in here too.
+      const received = open ? codes(saved.received).filter((code) => !made.includes(code)) : [];
       const solved = codes(saved.solved);
       aside = { made: unread(saved.made), received: unread(saved.received), solved: unread(saved.solved) };
       finds = {

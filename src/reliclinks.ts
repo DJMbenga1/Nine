@@ -2,6 +2,7 @@ import { activeBoard, oppositeMill, reflectionBlocked, type BoardGeometry } from
 import { isOrdinaryColor } from './game/color';
 import { formatPoints, toBig } from './game/points';
 import { RELIC_DEFS } from './game/defs';
+import { DEPTHS } from './game/depths';
 import { reflectionPaid } from './game/scoring';
 import { activeRelics, closedNow, standingThreads, suppressionOfState, withReflections } from './game/game';
 import type { ActionScore, GameState, MillColor } from './game/types';
@@ -103,5 +104,8 @@ export function relicForecast(score: ActionScore, game: GameState): string[] {
       notes.push(`${name} · +${gains[0].amount} base value each on ${gains.length} stones`);
     } else notes.push(`${name} · ${gains.map(g => '+' + g.amount).join(' and ')} base value`);
   }
+  // These pay on the whole action and have no medal in the rack to be ringed.
+  const below: string[] = [DEPTHS.serpent.relic, DEPTHS.flood.relic, DEPTHS.furnace.relic];
+  for (const bonus of score.bonuses) if (below.includes(bonus.label)) notes.push(`${bonus.label} · +${formatPoints(bonus.exact ?? bonus.amount)}`);
   return notes;
 }

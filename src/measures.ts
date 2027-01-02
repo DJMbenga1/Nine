@@ -104,8 +104,9 @@ export function noteMeasure(prior: GameState | null, result: ActionResult): void
   if (result.replayed) return put(null);
   let sheet = current();
   const last = sheet?.steps[sheet.steps.length - 1];
+  // More actions at no points means the Measure was begun again, unless The Silver Purse bought them.
   const same = !!sheet && sheet.seed === prior.seed && sheet.round === prior.round && sheet.board === prior.boardId
-    && !(BigInt(prior.scoreExact || '0') === 0n && last && prior.actions > last.left);
+    && !(BigInt(prior.scoreExact || '0') === 0n && last && prior.actions - (prior.memory.bought ?? 0) > last.left);
   if (!same) {
     // A Measure can also be kept without an action, by a relic. Its sheet is still whole.
     if (sheet && BigInt(sheet.score) >= BigInt(sheet.target) && BigInt(sheet.target) > 0n) file(sheet);
@@ -124,7 +125,8 @@ export function noteMeasure(prior: GameState | null, result: ActionResult): void
   const before = BigInt(sheet?.score ?? prior.scoreExact ?? '0');
   const next: MeasureSheet = {
     seed: prior.seed, round: prior.round, board: prior.boardId, device: prior.instrumentId, kept: false,
-    target: prior.targetExact || String(prior.target), score: String(before + BigInt(exact)), steps: [...(sheet?.steps ?? []), step],
+    // The action itself may have broken a Seal and lowered the target.
+    target: state.targetExact || String(state.target), score: String(before + BigInt(exact)), steps: [...(sheet?.steps ?? []), step],
   };
   if (outcome) {
     file(next);

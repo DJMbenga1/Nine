@@ -304,6 +304,19 @@ describe('compositions', () => {
     expect(S.keepMade(simple)).toBe(code);
     expect(S.receive(code)).toBe('own');
   });
+
+  it('are known as one’s own when the name is cut after a space', () => {
+    const by = 'Bartholomew Montgomery-Smiths Jr';
+    expect(by[C.LIMITS.by - 1]).toBe(' ');
+    save(OPEN);
+    const code = S.keepMade({ ...simple, by: C.tidy(by, C.LIMITS.by) })!;
+    expect(S.receive(code)).toBe('own');
+    // Sealed before, such a code kept the space, and the same composition could lie on both shelves.
+    save({ ...OPEN, made: [C.encode({ ...simple, by: by.slice(0, C.LIMITS.by) })], received: [code], solved: [code] });
+    expect(S.schoolFinds()).toMatchObject({ made: [code], received: [], solved: [] });
+    S.dropCode(code);
+    expect(S.schoolFinds().made).toEqual([]);
+  });
 });
 
 describe('the schoolroom', () => {
