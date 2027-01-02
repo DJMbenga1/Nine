@@ -254,4 +254,8 @@ describe('small marks', () => {
     expect(value('engraved/table.css', coin, 'border-color')).toBe('var(--print)');
     expect(value('engraved/table.css', `${coin}.paid`, 'background')).toBe('var(--print)');
   });
+
+  it('shows only the controller’s own button in a hint, whatever size a sheet gives its letter', () => {
+    expect(value('pad.css', ':root.using-pad kbd[data-pad]', 'font-size')).toBe('0 !important');
+  });
 });
