@@ -197,6 +197,12 @@ describe('the relic tray while it asks for a choice', () => {
     expect(cramped.body).toContain('display: grid; grid-template-columns: auto auto');
     expect(find(style, '.relic-tray.cramped.asking > :is(.choices, .book-pages)', '')[0].body).toContain('grid-column: 1 / -1');
   });
+
+  it('is fitted again once the rest of the table stands, and when its type comes', () => {
+    expect(view).toMatch(/updateInstrument\(next\);\s+(?:\/\/[^\n]+\s+)?if \(trayDrawn\) refitTray\(\);/);
+    expect(view).toContain("document.fonts?.addEventListener('loadingdone', refitTray);");
+    expect(view).toMatch(/passCovered\(\);\s+refitTray\(\);\s+\}\);/);
+  });
 });
 
 describe('what lies over what', () => {

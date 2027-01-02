@@ -2023,6 +2023,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       updatePlay(next);
       updateReveal(next);
       updateInstrument(next);
+      // The tray was fitted before the hand and the device's card were drawn, and they can move the board.
+      if (trayDrawn) refitTray();
     } else if (next.screen === 'defeat' || next.screen === 'victory') {
       updateSheets(next, screen.querySelector<HTMLElement>('.end-screen')!);
     }
@@ -3661,9 +3663,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const host = root.querySelector('#relics') as HTMLElement | null;
     if (host && model) fitRelics(host, model.relics.length);
     passCovered();
+    refitTray();
+  });
+  // The first table of a visit can be drawn before its type has come.
+  document.fonts?.addEventListener('loadingdone', refitTray);
+
+  function refitTray() {
+    trayDrawn = false;
     const tray = root.querySelector('#relic-tray') as HTMLElement | null;
     if (tray) fitTray(tray);
-  });
+  }
 
   /**
    * The relic tray hangs below the board; on a short window it rises over the board's foot instead of
@@ -3714,6 +3723,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let trayKey = '';
   /** The relic key that had the focus is gone, with nothing after it to press: the hand takes the focus. */
   let trayLeft = false;
+  /** The tray was drawn again in this paint. */
+  let trayDrawn = false;
   /** The Smaragdine Tablet is turning the stones' layer: no stone slides on its own. */
   let inverting = false;
   /** The relic keys beneath the board: drawn again only when what they offer changes. */
@@ -3754,6 +3765,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     trayLeft = !!focused && !next.animating && next.phase === 'playing' && !host.contains(document.activeElement);
     fitTray(host);
+    trayDrawn = true;
     // Where the page scrolls, a question's answers can open under the window's foot.
     if (tray?.prompt && tray.prompt !== previousPrompt && window.matchMedia('(max-width: 1060.98px)').matches) host.scrollIntoView({ block: 'nearest' });
   }
