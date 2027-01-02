@@ -811,6 +811,26 @@ it('opens the table of a Deeper Measure an earlier version saved with empty mark
   } finally { vi.unstubAllGlobals();vi.useRealTimers(); }
 });
 
+it('keeps its key under the Escape menu, and waits for the menu to open the table',()=>{
+  const page=tinyPage('<div class="kept-keys"></div>');
+  const record=shop();
+  const key=()=>page.querySelectorAll('#dp-wager');
+  try {
+    deeperControls(record,true,()=>{});
+    const [descend]=key();
+    deeperControls(record,true,()=>{},true);
+    expect(key()).toEqual([descend]);
+    deeperControls(null,true,()=>{});
+    expect(key()).toEqual([]);
+    const below={...record,descent:table('hourglass')};
+    deeperControls(below,false,()=>{},true);
+    expect(page.querySelector('dialog')).toBeNull();
+    deeperControls(below,false,()=>{});
+    expect(page.querySelector('dialog.dp-table')).not.toBeNull();
+  } finally { vi.useRealTimers();vi.unstubAllGlobals(); }
+  expect(main).toMatch(/const visible = (?![^;]*session\.menu)[^;]+;\s+deeperControls\(visible \? session\.game : null, !!session\.record, updateDepth, !!session\.menu\);/);
+});
+
 it('keeps a full board open while the free turn of The Ninth Planet is unused',()=>{
   const g=plain(createRun(100,{keepsakes:false,challenges:false}));
   const full:GameState={...laid(g,Object.fromEntries(g.board.map((_,i)=>[i,i%2?blue:red]))),hand:[],bag:[],actions:2};

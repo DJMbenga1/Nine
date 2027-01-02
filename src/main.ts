@@ -3748,6 +3748,8 @@ function paintLesson() {
       } else sound.page();
       session.game = next;
       paint();
+      // The next sheet takes the focus itself.
+      view.focusStand();
     });
   }
   const hint = g?.lesson && playing() ? lessonHint(g, session.selectedHand) : null;
@@ -3842,8 +3844,8 @@ function paint() {
     }
   }
   view.paint(next);
-  const visible = session.screen==='play' && !session.animating && !session.menu && !session.picking && !session.leaving;
-  deeperControls(visible ? session.game : null, !!session.record, updateDepth);
+  const visible = session.screen==='play' && !session.animating && !session.picking && !session.leaving;
+  deeperControls(visible ? session.game : null, !!session.record, updateDepth, !!session.menu);
   paintLesson();
   controls.sync(next, playing());
   // Should the relics' drawings have failed to come, the medallions stand in, and a later paint asks for them

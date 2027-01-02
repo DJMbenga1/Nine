@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stencilPlate } from '../src/art/bench';
 import * as viewModule from '../src/view';
+import { tinyPage } from './tinyDom';
 
 // The suite runs without a page: what the view does with a pointer, and what a room's sheet says, is read from the source.
 const { readFileSync } = await import('node:fs' as string);
@@ -86,13 +87,32 @@ describe('the focus in the Workshop', () => {
   });
 
   it('goes to the stand when the key of a declined offer is taken away', () => {
-    const controls = block(read('deeper.ts'), 'export function deeperControls(g:GameState|null,record:boolean,update:Update) {');
+    const controls = block(read('deeper.ts'), 'export function deeperControls(g:GameState|null,record:boolean,update:Update,menu=false) {');
     const asked = controls.indexOf("document.activeElement?.id==='dp-deal'");
     const removed = controls.indexOf("attach('deal',");
     const handed = controls.indexOf(".focus({preventScroll:true})");
     expect(asked).toBeGreaterThan(0);
     expect(removed).toBeGreaterThan(asked);
     expect(handed).toBeGreaterThan(removed);
+  });
+
+  it('goes to whatever is left to buy', () => {
+    const key = (name: string, more = '') => `<button type="button" class="${name}" ${more}></button>`;
+    const ware = (buy: string, ...more: string[]) => `<div class="ware picked">${key('ware-pick', more[0])}</div>${buy}${key('restock-key', more[1])}${key('lever')}`;
+    const taken = (markup: string) => viewModule.standKey(tinyPage(markup) as unknown as HTMLElement, null)?.className;
+    expect(taken(ware(key('ware-buy')))).toBe('ware-buy');
+    expect(taken(ware(''))).toBe('ware-pick');
+    expect(taken(ware(key('ware-buy', 'aria-disabled="true"')))).toBe('ware-pick');
+    // Under the open rules neither answers.
+    expect(taken(ware(key('ware-buy', 'inert'), 'inert'))).toBe('restock-key');
+    expect(taken(key('restock-key', 'disabled') + key('lever'))).toBe('lever');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('the next Measure\'s rules', () => {
+  it('stay open under the board they show, however it is put away', () => {
+    expect(view).toContain("if (atDen && rulesOpen && !target.closest('.omen-notice, #overlay')) foldRules(false);");
   });
 });
 
