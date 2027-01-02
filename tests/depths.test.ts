@@ -13,7 +13,7 @@ import main from '../src/main.ts?raw';
 import { describe, expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
-import { createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
+import { chooseCopy, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState,
   drawChalk, editMeasure, hasLegalAction, pullStone, returnRelic, returnTreasure, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
@@ -680,6 +680,36 @@ it('carries every offer with the stones the board has moved',()=>{
   expect(slid.board[2]?.id).toBe('x1');
   expect(pullTargets(slid)).toEqual([2]);
   expect(pullStone(slid,2).state.board[1]?.id).toBe('x1');
+});
+
+it('keeps the Mask on the stone chosen for it when the board moves that stone',()=>{
+  const crown={color:'blue' as const,intrinsic:'crown' as const};
+  const choose=(g:GameState,pos:number)=>chooseCopy({...g,relics:['the-doppelganger']},pos);
+  const copies=(g:GameState,pos:number)=>{
+    expect(g.board[g.memory.copyFrom!]?.id).toBe('x0');
+    const placed=placeStone(g,0,pos).state;
+    expect(placed.board[pos]).toMatchObject(crown);
+    expect(placed.memory.copyFrom).toBeUndefined();
+  };
+  // The outer turn carries the Crown from 0 to 1 and a plain red stone to 0.
+  const coil=discardStone(choose(laid(table('serpent'),{0:crown,11:red}),0),0).state;
+  expect(coil.board[0]?.id).toBe('x11');
+  expect(coil.memory.copyFrom).toBe(1);
+  copies(coil,20);
+  const rings=moveStone(choose(laid(table('observatory'),{0:crown,7:red,16:red,17:red,19:red}),0),19,18).state;
+  expect(rings.board[0]?.id).toBe('x7');
+  copies(rings,20);
+  const full=laid(table('hourglass'),{0:crown});
+  const glass=discardStone(choose({...full,depths:{...full.depths!,turn:3}},0),0).state;
+  expect(glass.board[0]).toBeNull();
+  copies(glass,0);
+});
+
+it('lets go of a model chosen for a Doppelgänger engraving only when the board has moved it',()=>{
+  const g=laid(table('serpent'),{0:blue,11:red,12:blue});
+  const cut={...g,engravings:g.engravings.map((cuts,i)=>i===20?['doppelganger' as const]:cuts)};
+  expect(discardStone(chooseCopy(cut,0),0).state.memory.copyFrom).toBeUndefined();
+  expect(discardStone(chooseCopy(cut,12),0).state.memory.copyFrom).toBe(12);
 });
 
 it('accepts any stone left on a pale point for the Chessboard slip, in an older save too',()=>{

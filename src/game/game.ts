@@ -5819,8 +5819,13 @@ function carryOffers(before: GameState, g: GameState, rings: readonly number[]):
   const at = new Map(g.board.flatMap((stone, pos) => stone ? [[stone.id, pos] as const] : []));
   const carried = (points: readonly number[]) => points.flatMap(pos => at.get(before.board[pos]?.id ?? '') ?? []);
   const memory = { ...g.memory };
-  const { spring, transmute, magnet } = memory;
+  const { spring, transmute, magnet, copyFrom } = memory;
   if (spring) memory.spring = carried(spring);
+  if (copyFrom != null) {
+    // As after any other action, the Mask follows a model that has moved and an engraving lets it go.
+    const [to] = carried([copyFrom]);
+    if (to !== copyFrom) memory.copyFrom = relicReady(g, 'the-doppelganger') ? to : undefined;
+  }
   if (transmute?.length) memory.transmute = transmute.flatMap(offer => {
     const open = transmuteTargets(g, offer.millId, offer.color);
     const targets = carried(offer.targets).filter(pos => open.includes(pos));
