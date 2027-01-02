@@ -943,10 +943,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
 
-  // Where words can be selected, the second press of a double click must not mark one on the page the first one opened.
+  // Where words can be selected, the second press of a double click must not mark one on the page the first one opened. The dialogs stand outside the root.
   let pressed: EventTarget | null = null;
-  root.addEventListener('mousedown', (event) => {
-    if (event.detail > 1 && event.target !== pressed && !(event.target as Element).closest('button, input')) event.preventDefault();
+  document.addEventListener('mousedown', (event) => {
+    if (event.detail > 1 && event.target !== pressed && !(event.target as Element).closest('button, input, select, textarea')) event.preventDefault();
     else pressed = event.target;
   });
 

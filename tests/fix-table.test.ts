@@ -266,8 +266,8 @@ describe('a double click on a key that opens a page', () => {
     const [keys] = style.filter((one) => one.body.endsWith(' user-select: none;') && one.selector.startsWith('button,'));
     expect(keys.selector.split(', ')).toEqual(expect.arrayContaining(['.table', '.den', '.overlay', '.cabinet', '.settings']));
     expect(keys.body).toContain('-webkit-user-select: none;');
-    // The Codex can be copied from, so there only the second press of the pair is refused.
-    expect(view).toMatch(/event\.detail > 1 && event\.target !== pressed && [^\n]*\) event\.preventDefault\(\);\s*else pressed = event\.target;/);
+    // The Codex and the dialogs can be copied from, so there only the second press of the pair is refused. The dialogs stand in the body, outside the root, so the document has to listen.
+    expect(view).toMatch(/document\.addEventListener\('mousedown', \(event\) => \{\s*if \(event\.detail > 1 && event\.target !== pressed && !\(event\.target as Element\)\.closest\('button, input, select, textarea'\)\) event\.preventDefault\(\);\s*else pressed = event\.target;/);
   });
 });
 
