@@ -17,7 +17,11 @@ async function check(browser, gift) {
   await page.goto((process.env.NINEFOLD_URL || 'http://localhost:5173/') + '?debug=1');
   await page.waitForFunction(() => window.__ninefold);
   await debug(page, false);
-  const act = name => page.locator('[data-act="' + name + '"]:visible').first().click();
+  const act = async name => {
+    // Two presses in one place within half a second count as a double press, whose second half some keys ignore.
+    await page.waitForTimeout(600);
+    await page.locator('[data-act="' + name + '"]:visible').first().click();
+  };
   const box = selector => page.locator(selector).first().boundingBox();
   const resize = async (width, height) => {
     await page.setViewportSize({ width, height });

@@ -49,11 +49,11 @@ const { begin, debug, grant } = require('./press/screens.cjs');
       return [phase, wager?.outcome, descent?.phase];
     });
     assert.deepEqual(await wager(), ['shop', undefined, 'playing']);
-    await page.locator('[data-deep="quit"]').click();
-    // The second tap of a double tap is no answer.
-    await page.locator('[data-deep="confirm"]').click();
+    // The second half of a double click lands on "Keep playing" and is no answer: the question stays.
+    await page.locator('[data-deep="quit"]').dblclick();
+    await page.waitForTimeout(300);
+    assert.ok(await page.locator('[data-deep="confirm"]').isVisible(), 'a double click answered the question');
     assert.deepEqual(await wager(), ['shop', undefined, 'playing']);
-    await page.waitForTimeout(600);
     await page.locator('[data-deep="confirm"]').click();
     await table.waitFor({ state: 'detached' });
     assert.deepEqual(await wager(), ['defeat', 'lost', undefined]);
