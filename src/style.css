@@ -2174,7 +2174,7 @@ svg.tally { height: 20px; }
 /* And the names of two Omens beyond it run on to a second line, before they crowd the list out. */
 @media (min-width: 721px) and (max-width: 1060.98px) { .den .beyond .notice-later { max-width: 250px; } }
 /* Before it, a coming Omen crowds the heading too: its name has less, and the narrower of these strips goes without the icons. */
-@media (min-width: 880px) and (max-width: 1060.98px) { .den .omen-notice:not(.beyond) .notice-later { max-width: 230px; } }
+@media (min-width: 880px) and (max-width: 1060.98px) { .den .omen-notice:not(.beyond) .notice-later { max-width: 240px; } }
 @media (min-width: 880px) and (max-width: 999.98px) { .den .omen-notice:not(.beyond):has(.notice-later) .notice-icons { display: none; } }
 @media (min-width: 1061px) { :root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later { max-width: 250px; } }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }

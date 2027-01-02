@@ -105,7 +105,7 @@ describe('a coming Omen named on the next Measure’s strip', () => {
   });
 
   it('stays beside them from 880px, where the window holds the whole room and a second row would make it scroll', () => {
-    expect(within(style, '(min-width: 880px) and (max-width: 1060.98px)')).toContain('.den .omen-notice:not(.beyond) .notice-later { max-width: 230px; }');
+    expect(within(style, '(min-width: 880px) and (max-width: 1060.98px)')).toContain('.den .omen-notice:not(.beyond) .notice-later { max-width: 240px; }');
     // With the icons and "Measure VIII" the heading was still cut up to 976px.
     expect(within(style, '(min-width: 880px) and (max-width: 999.98px)')).toContain('.den .omen-notice:not(.beyond):has(.notice-later) .notice-icons { display: none; }');
   });
