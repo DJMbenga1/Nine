@@ -28,6 +28,16 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
       await page.waitForTimeout(40);
       await touch('touchEnd');
     };
+    // Two taps with their times written on them, so that a busy machine does not pull them apart.
+    const twice = async ([x, y], gap) => {
+      const first = Date.now() / 1000;
+      for (const at of [first, first + gap / 1000]) {
+        await page.waitForTimeout(Math.max(0, at * 1000 - Date.now()));
+        await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: at });
+        await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: at + 0.04 });
+      }
+      await page.waitForTimeout(700);
+    };
     const drag = async (x, from, to) => {
       await touch('touchStart', x, from);
       for (let i = 1; i <= 10; i++) {
@@ -107,21 +117,149 @@ const { begin, debug, idle, step } = require('./press/screens.cjs');
       await press(close);
     }
 
+    const state = () => page.evaluate(() => {
+      const { phase, money, actions, board, hand, bag, ashes, shop } = window.__ninefold.game();
+      return { phase, money, actions, board: board.filter(Boolean).length, stones: hand.length + bag.length, ashes: ashes.length, restocks: shop?.visit?.restocks ?? 0 };
+    });
+    /** What a finger would press there now. */
+    const under = ([x, y]) => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button, [data-act]')?.dataset.act ?? '', [x, y]);
+    /** A point of the key that the page over it leaves to `cover`. */
+    const gap = async (act, cover) => {
+      const box = await key(act).boundingBox();
+      for (let y = box.y + box.height - 4; y > box.y; y -= 6) for (let x = box.x + box.width - 4; x > box.x; x -= 8) {
+        if (await under([x, y]) === cover) return [x, y];
+      }
+      assert.fail(cover + ' lies nowhere over ' + act);
+    };
+    const size = async (width, height) => {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+    };
+
+    // A stone chosen and its point, pressed as fast as a finger can, both answer.
+    await size(390, 844);
+    let before = await state();
+    const open = await page.evaluate(async () => (await import('/src/game/game.ts')).placementTargets(window.__ninefold.game(), 0)[0]);
+    const card = await centre(page.locator('#hand .card').first());
+    const free = await page.locator('.face .seat[data-pos="' + open + '"]').boundingBox();
+    if (!await page.locator('#hand .card').first().evaluate(el => el.matches('.selected, [aria-pressed="true"]'))) await tap(...card);
+    await tap(free.x + free.width / 2, free.y + free.height / 2);
+    await idle(page);
+    assert.equal((await state()).actions, before.actions - 1, 'a quick placement was lost');
+
+    // The Silver Purse: a double tap buys one action, two taps half a second apart buy two.
+    await page.evaluate(async () => {
+      const { grantRelic } = await import('/src/game/game.ts');
+      window.__ninefold.adopt(game => ({ ...grantRelic(game, 'the-silver-purse'), money: 30 }));
+    });
+    await page.waitForTimeout(400);
+    const purse = page.locator('[data-relic="the-silver-purse"][data-arg="buy"]').first();
+    before = await state();
+    await twice(await centre(purse), 150);
+    let after = await state();
+    assert.deepEqual([after.money, after.actions], [before.money - 3, before.actions + 1], 'a double tap on The Silver Purse');
+    await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, money: 30, memory: { ...game.memory, bought: 0 } })));
+    await page.waitForTimeout(400);
+    before = await state();
+    await twice(await centre(purse), 500);
+    after = await state();
+    assert.equal(after.actions, before.actions + 2, 'two taps on The Silver Purse');
+
+    // The Pyre asks under the finger that completed the mill.
+    let asked = 0;
+    for (const pos of [12, 15, 17]) {
+      await page.evaluate(async pos => {
+        const { boardOf } = await import('/src/game/board.ts');
+        window.__ninefold.adopt(game => {
+          const red = id => ({ id, type: 'ordinary', color: 'red', intrinsic: 'stone', baseValue: 10 });
+          const line = boardOf(game.boardId).mills.find(mill => mill.includes(pos));
+          const board = game.board.map((_, at) => at !== pos && line.includes(at) ? red('board' + at) : null);
+          const engravings = game.engravings.map((_, at) => at === pos ? ['pyre'] : []);
+          return { ...game, board, engravings, completedMills: [], scoredLines: [], ashes: [], hand: game.hand.map((_, i) => red('hand' + i)) };
+        });
+      }, pos);
+      await page.waitForTimeout(400);
+      if (!await page.locator('#hand .selected, #hand [aria-pressed="true"]').count()) await tap(...await centre(page.locator('#hand .card').first()));
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(200);
+      const last = await page.locator('.face .seat[data-pos="' + pos + '"]').boundingBox();
+      const point = [last.x + last.width / 2, last.y + last.height / 2];
+      await twice(point, 150);
+      assert.ok(await page.locator('dialog.pyre-choice').isVisible(), 'a double tap answered The Pyre');
+      assert.equal((await state()).ashes, 0);
+      if (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('dialog button'), point)) asked++;
+      await page.keyboard.press('Escape');
+      await idle(page);
+    }
+    assert.ok(asked, 'no key of The Pyre comes up under a point');
+
     // The key that ends the Attempt comes up under the finger that asked for it.
     const saved = () => page.evaluate(() => Object.keys(localStorage).some(name => name.startsWith('ninefold-attempt-')));
-    for (const size of [[360, 640], [390, 844]]) {
-      await page.setViewportSize({ width: size[0], height: size[1] });
+    for (const [width, height] of [[360, 640], [390, 844]]) {
+      await size(width, height);
       await press('pause');
       const at = await centre(key('menu-leave'));
-      await tap(...at);
-      await page.waitForTimeout(120);
-      await tap(...at);
-      await page.waitForTimeout(700);
-      assert.ok(await key('menu-leave-confirm').isVisible(), 'a double tap left the question at ' + size);
-      assert.ok(await saved(), 'a double tap ended the Attempt at ' + size);
+      await twice(at, 120);
+      assert.ok(await key('menu-leave-confirm').isVisible(), 'a double tap left the question at ' + width + 'x' + height);
+      assert.ok(await saved(), 'a double tap ended the Attempt at ' + width + 'x' + height);
       await press('menu-main');
       await press('menu-resume');
     }
+
+    // "To the Workshop" stands where "Start Measure" does.
+    await size(360, 640);
+    await page.evaluate(async () => {
+      const { setTarget } = await import('/src/game/game.ts');
+      window.__ninefold.adopt(game => ({ ...setTarget(game, Number(game.scoreExact || game.score) + 10), engravings: game.engravings.map(() => []) }));
+    });
+    for (let i = 0; i < 9 && (await state()).phase === 'playing'; i++) await step(page);
+    await key('record-onward').waitFor();
+    await page.waitForFunction(() => !document.querySelector('[data-act="record-onward"]').hasAttribute('aria-disabled'));
+    const [onward] = await centre(key('record-onward'));
+    const foot = await key('record-onward').boundingBox();
+    await twice([onward, foot.y + foot.height - 5], 200);
+    await key('leave').waitFor();
+    assert.equal((await state()).phase, 'shop', 'a double tap passed the Workshop by');
+
+    // So it does under the dim of a sheet and of the Escape menu, and Restock too.
+    await size(390, 844);
+    for (const [open, cover] of [['bag', 'backdrop'], ['pause', 'pause-backdrop']]) {
+      await press(open);
+      await twice(await gap('leave', cover), 150);
+      assert.equal(await page.locator('.overlay:visible').count(), 0, open + ' stays open');
+      assert.equal((await state()).phase, 'shop', 'a double tap that closed ' + open + ' ended the visit');
+    }
+    await page.evaluate(() => window.__ninefold.adopt(game => ({ ...game, money: 60 })));
+    await press('pause');
+    const stand = await gap('restock', 'pause-backdrop');
+    await twice(stand, 150);
+    assert.equal((await state()).restocks, 0, 'a double tap that closed the Escape menu restocked');
+    await twice(stand, 150);
+    assert.equal((await state()).restocks, 1, 'a double tap on Restock');
+    await twice(await centre(key('restock')), 500);
+    assert.equal((await state()).restocks, 3, 'two taps on Restock');
+
+    // The question about a stone to remove comes up where the stones lay.
+    await size(360, 640);
+    await page.evaluate(() => window.__ninefold.adopt(game => ({
+      ...game, bag: Array.from({ length: 12 }, (_, i) => ({ id: 'bag' + i, type: 'ordinary', color: 'blue', intrinsic: 'stone', baseValue: 10 })),
+    })));
+    await page.waitForTimeout(400);
+    before = await state();
+    await tap(...await centre(page.locator('.cull-tool')));
+    await page.waitForTimeout(700);
+    const chips = await page.locator('#overlay [data-act="service-stone"]').evaluateAll(all => all.map(el => el.getBoundingClientRect().toJSON()));
+    await page.locator('#overlay [data-act="service-stone"]').first().evaluate(el => el.click());
+    const ask = await key('confirm-service').boundingBox();
+    await page.locator('#overlay [data-act="service-back"]').evaluate(el => el.click());
+    await page.waitForTimeout(300);
+    const [x, y] = [ask.x + 40, ask.y + ask.height / 2];
+    assert.ok(chips.some(box => x > box.left && x < box.right && y > box.top && y < box.bottom), 'no stone lies under the question');
+    await twice([x, y], 150);
+    assert.ok(await key('confirm-service').isVisible(), 'a double tap on a stone closed the question');
+    assert.equal((await state()).stones, before.stones, 'a double tap on a stone removed it');
+    await press('cancel-pick');
+
     await press('pause');
     await press('menu-leave');
     await press('menu-leave-confirm');
