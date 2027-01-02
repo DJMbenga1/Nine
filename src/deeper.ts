@@ -119,7 +119,10 @@ function progress(g:GameState) {
   </div>`;
 }
 
+/** The point a stone on the board can be pulled into for free, or -1. */
+const pullPoint=(g:GameState,from:number)=>rules.pullTargets(g).includes(from) ? g.memory.magnet!.to : -1;
 function nextMove(g:GameState,selected:Picked,i:number) {
+  if (selected && 'point' in selected && i===pullPoint(g,selected.point)) return rules.pullStone(g,selected.point);
   return !selected ? null : 'relic' in selected ? rules.placeVirtue(g,selected,i) : 'hand' in selected ? rules.placeStone(g,selected.hand,i) : rules.moveStone(g,selected.point,i);
 }
 
@@ -130,8 +133,9 @@ function powers(g:GameState) {
     (fire ? '<p>Burn a stone from your hand for ×2 scoring</p>'+g.hand.map((s,i)=>key('fire-'+i,stoneSvg(s)+' Burn '+(i+1))).join(''):'');
 }
 
-/** Where the mouse last moved to on a table. */
+/** Where the mouse last moved to, on a table or in a window over it. */
 let mouse=[-1,-1];
+const follow=(e:PointerEvent)=>{if (e.pointerType!=='touch') mouse=[e.clientX,e.clientY];};
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog.dp:not(.receipt-book)');
 /** A finger held on a point reads its forecast, as at the table, and lifting it plays nothing. */
 function holdToRead(host:HTMLElement) {
@@ -238,7 +242,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   const g=parent.descent!, d=g.depths!, id=d.id, t=DEPTHS[id];
   const finished=g.phase!=='playing', won=g.phase==='victory';
   const caseCount=g.relics.length+(g.treasures?.length??0);
-  const legal = !selected ? [] : 'relic' in selected ? rules.virtueTargets(g,selected) : 'hand' in selected ? rules.placementTargets(g,selected.hand) : rules.moveTargets(g,selected.point);
+  const legal = !selected ? [] : 'relic' in selected ? rules.virtueTargets(g,selected) : 'hand' in selected ? rules.placementTargets(g,selected.hand) : [...rules.moveTargets(g,selected.point),pullPoint(g,selected.point)];
   const hand = g.hand.map((s,i)=>`<button data-deep="hand-${i}" aria-label="${nameOf(s)}" title="${nameOf(s)}" class="${selected && 'hand' in selected && selected.hand===i?'selected':''}">${stoneSvg(s)}<small>${s.baseValue}</small></button>`).join('');
   const slot=selected && 'hand' in selected ? selected.hand : -1;
   const from=selected && 'point' in selected ? selected.point : -1;
@@ -277,9 +281,12 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
   if (magnet && pulls.length) {
     const puller=magnet.wake ? RELIC_DEFS['the-wake'] : magnet.whirlpool ? ENGRAVING_DEFS.whirlpool : STONE_DEFS.magnetic;
     if (!selected) note=puller.name+' · Choose a stone to pull into point '+(magnet.to+1)+' for free.';
-    if (pulls.includes(from)) add('Pull',()=>rules.pullStone(g,from));
-    // These two hold the Measure open after the last action.
-    if (magnet.wake || magnet.whirlpool) add('Skip pull',()=>({ok:true,state:rules.declineWhirlpool(g)}));
+    if (pulls.includes(from)) {
+      note+=' · Free to pull into point '+(magnet.to+1);
+      add('Pull',()=>rules.pullStone(g,from));
+    }
+    // The offer alone may hold the Measure open, and the same slide may be worth an action.
+    add('Skip pull',()=>({ok:true,state:rules.declineWhirlpool(g)}));
   }
   if (rules.previewInvert(g).score) add('Invert',()=>rules.invertWorld(g));
   if (slot>=0) {
@@ -374,7 +381,7 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const note=host.querySelector<HTMLElement>('#dp-forecast');
     if (note) note.textContent=told;
   };
-  host.onpointermove=e=>{if (e.pointerType!=='touch') mouse=[e.clientX,e.clientY];};
+  document.addEventListener('pointermove',follow,true);
   // What a finger has read stays until it touches something else.
   host.onpointerover=e=>{
     if (e.pointerType==='touch' && !(e.target as Element).closest('.dp-spot')) clear();
