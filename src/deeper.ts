@@ -475,7 +475,8 @@ function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
   };
 }
 
-export function deeperControls(g:GameState|null,record:boolean,update:Update) {
+/** The keys stay under the Escape menu, which gives the focus back to them. */
+export function deeperControls(g:GameState|null,record:boolean,update:Update,menu=false) {
   const attach=(kind:'wager'|'deal'|'powers',selector:string,label:string,enabled:boolean)=>{
     const parent=enabled?document.querySelector(selector):null;
     let button=document.querySelector<HTMLButtonElement>('#dp-'+kind);
@@ -498,9 +499,9 @@ export function deeperControls(g:GameState|null,record:boolean,update:Update) {
   attach('deal','#den-purse',p ? (p.accepted?'Receipt · ':'Proposition ')+terms(p).label : '',
     !!p && !p.declined && !record && g?.phase==='shop');
   // The key of a declined offer is gone. The stand takes the focus it had.
-  if (declined) document.querySelector<HTMLElement>('.den:not([inert]) :is(.ware-buy:not([aria-disabled]), .restock-key, .lever):not(:disabled)')?.focus({preventScroll:true});
+  if (declined) document.querySelector<HTMLElement>('.den:not([inert]) :is(.ware-buy:not([aria-disabled]), .restock-key, .lever):not(:disabled, [inert])')?.focus({preventScroll:true});
   attach('powers','.relic-rack','✧ Depths · '+(g?.treasures?.length??0),!!g?.treasures?.length && g.phase==='playing');
-  if (g?.descent && !dialog()) chamber(g,update);
+  if (g?.descent && !menu && !dialog()) chamber(g,update);
 }
 
 export function previewIndex() {

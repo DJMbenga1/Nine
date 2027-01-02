@@ -75,6 +75,8 @@ export class Tiny {
   getAttribute(name: string) { return this.attrs.get(name) ?? null; }
   hasAttribute(name: string) { return this.attrs.has(name); }
   setAttribute(name: string, value: string) { this.attrs.set(name, String(value)); }
+  get id() { return this.attrs.get('id') ?? ''; }
+  set id(value: string) { this.attrs.set('id', value); }
   get className() { return this.attrs.get('class') ?? ''; }
   set className(value: string) { this.attrs.set('class', value); }
   get disabled() { return this.attrs.has('disabled'); }

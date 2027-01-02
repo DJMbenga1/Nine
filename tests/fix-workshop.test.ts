@@ -124,7 +124,7 @@ describe('the focus in the Workshop', () => {
   });
 
   it('goes to the stand when the key of a declined offer is taken away', () => {
-    const controls = block(read('deeper.ts'), 'export function deeperControls(g:GameState|null,record:boolean,update:Update) {');
+    const controls = block(read('deeper.ts'), 'export function deeperControls(g:GameState|null,record:boolean,update:Update,menu=false) {');
     const asked = controls.indexOf("document.activeElement?.id==='dp-deal'");
     const removed = controls.indexOf("attach('deal',");
     const handed = controls.indexOf(".focus({preventScroll:true})");
