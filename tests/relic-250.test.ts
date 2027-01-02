@@ -4,7 +4,7 @@ import { RELIC_DEFS, RELIC_IDS, canOwn } from '../src/game/defs';
 import { HIDDEN_RELICS } from '../src/game/relics';
 import { allStones, createRun, editMeasure, forceChallenge, grantRelic, leaveShop, moveStone, placeStone, pendingNature, previewMove, previewPlace, restartRound, setTarget } from '../src/game/game';
 import { GEODE, INTRINSIC_DEFS, INTRINSIC_IDS, chimeraNature, geodeNature, natureName, rarityOf } from '../src/game/intrinsic';
-import type { ActionResult, ActionScore, Color, GameState, IntrinsicId, RelicId, Stone } from '../src/game/types';
+import type { ActionResult, ActionScore, Color, GameState, IntrinsicId, OmenId, RelicId, Stone } from '../src/game/types';
 import { reckon, totalOf } from '../src/reckoning';
 import { asOrdinary, stone } from './helpers';
 
@@ -337,5 +337,14 @@ describe('Chimera', () => {
   it('takes only rare and legendary natures with The Bestiary', () => {
     for (let round = 1; round < 30; round++) expect(['rare', 'legendary']).toContain(rarityOf(chimeraNature(3, 's01', round, true)));
     expect(['rare', 'legendary']).toContain(rarityOf(beast(next(['the-bestiary'])).intrinsic!));
+  });
+
+  it('ignores The Bestiary while an Omen silences or lends the relics as the Measure begins', () => {
+    const start = leaveShop(setTarget(table('', { relics: ['the-bestiary'], hand: Array.from({ length: 6 }, () => chimera) }), 0));
+    const worn = (...omens: OmenId[]) => allStones(forceChallenge(start, { omens })).filter(s => s.chimera).map(s => s.intrinsic);
+    const faces = (bestiary: boolean) => allStones(start).filter(s => s.chimera).map(s => chimeraNature(7, s.id, 2, bestiary));
+    expect(faces(true)).not.toEqual(faces(false));
+    for (const omen of ['hollow', 'borrowed-shelf'] as const) expect(worn(omen).sort()).toEqual(faces(false).sort());
+    for (const omen of ['closed-eye', 'afterimage'] as const) expect(worn(omen).sort()).toEqual(faces(true).sort());
   });
 });

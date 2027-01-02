@@ -2636,7 +2636,7 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
       state = remap(state, s => s.id === pupil.id ? { ...s, baseValue: limitInventory(s.baseValue + gift) } : s);
     }
   }
-  state = disguise(state);
+  state = disguise(state, !openingRules(prepared).relics);
   const geometry = boardNow(state);
   const everything = allStones(state);
   const living = livingStart(state, everything);
@@ -3711,9 +3711,9 @@ function crackGeodes(state: GameState, score: ActionScore): { state: GameState; 
 }
 
 /** Chimera. Each one takes its nature as the Measure begins, and sheds it when the stones go back to the bag. */
-function disguise(state: GameState): GameState {
+function disguise(state: GameState, relics: boolean): GameState {
   if (!allStones(state).some(stone => stone.chimera || intrinsicOf(stone) === 'chimera')) return state;
-  const bestiary = state.relics.includes('the-bestiary');
+  const bestiary = relics && state.relics.includes('the-bestiary');
   return remap(state, stone => stone.chimera || intrinsicOf(stone) === 'chimera'
     ? { ...stone, chimera: true, intrinsic: chimeraNature(state.seed, stone.id, state.round, bestiary) } : stone);
 }
