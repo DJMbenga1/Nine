@@ -12,7 +12,6 @@ import main from '../src/main.ts?raw';
 import { tinyPage } from './tinyDom';
 
 import { describe, expect, it, vi } from 'vitest';
-import { tinyPage } from './tinyDom';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
 import { chooseCopy, copySources, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
