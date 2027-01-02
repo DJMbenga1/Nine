@@ -4,6 +4,7 @@ import { openPage } from './bellView';
 import { cap, markName, paperBoard, plain, playTable, pointName, settingNotes, showUnder, stoneWords } from './copyistView';
 import { copyFinds } from './copyists';
 import { skyFinds } from './constellation';
+import { turnPage } from './doubleTap';
 import { boardOf } from './game/board';
 import {
   BOARDS_ALL, COLORS, DEVICES, ENGRAVINGS, INSCRIPTIONS, LIMITS, NATURES, TABLE_RELICS, decode, encode, goalWords, met, proved, tidy, writeStone,
@@ -196,6 +197,8 @@ export function showCompose(play: Sound): void {
     body.addEventListener('click', (event) => {
       const key = (event.target as Element).closest<HTMLElement>('button');
       if (!key) return;
+      // Another step's keys come up under these, or what stood next in the row.
+      if (key.dataset.tab || key.dataset.out || key.dataset.off) turnPage();
       if (key.dataset.tab) { tab = key.dataset.tab as typeof tab; play('paper'); draw(`[data-tab="${tab}"]`); }
       else if (tab === 'solve') return;
       else if (key.dataset.tool) { tool = key.dataset.tool as Tool; draw(`[data-tool="${tool}"]`); }
@@ -230,6 +233,7 @@ export function showCompose(play: Sound): void {
         showComposition(play, encode(decode(code)!));
         return;
       }
+      turnPage();
       Object.assign(words, { name: tidy(read('name'), LIMITS.name), by: tidy(read('by'), LIMITS.by), note: tidy(read('note'), LIMITS.note) });
       const composition: Composition = { ...words, name: words.name || 'Untitled', set: settingOf(draft), goal: goalOf(draft), proof: proof ?? [] };
       const code = proved(composition) ? keepMade(composition) : null;

@@ -4,6 +4,7 @@ import { farRoom, intentArt, recordBack } from './art/farside';
 import type { StudyToy } from './audio';
 import { openPage } from './bellView';
 import { cap, paperBoard, plainNumber as number, playTable, pointName, stepWords, stoneWords, struck } from './copyistView';
+import { turnPage } from './doubleTap';
 import { cabinetIds, isLocked } from './found';
 import { boardOf } from './game/board';
 import { FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
@@ -406,6 +407,8 @@ function playPair(play: Sound, open: Opened | undefined): void {
       const key = (event.target as Element).closest<HTMLButtonElement>('button');
       if (!key || !table) return;
       const yours = table.phase === 'play' && table.turn === 'you';
+      // Stones and points are pressed in quick succession. Any other key gives way to new ones.
+      if (key.dataset.hand === undefined && key.dataset.point === undefined) turnPage();
       if (key.dataset.gift !== undefined) {
         const next = takeGift(table, Number(key.dataset.gift));
         if (!next) return;

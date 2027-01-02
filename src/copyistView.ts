@@ -7,6 +7,7 @@ import {
   DEFAULT_LINE, HAND, HANDS, LIMITS, PAGES, PROPOSITIONS, QUARREL, allSettled, bindPages, canLay, copyFinds, layPages,
   readHand, rings, settleDispute, settleQuarrel, wordsEarned, writeLast, writeLine, type Laid, type Proposition,
 } from './copyists';
+import { turnPage } from './doubleTap';
 import { boardOf, withCrooked } from './game/board';
 import { AFFLICTION_DEFS } from './game/challenge';
 import { ENGRAVING_DEFS, FORMATION_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
@@ -208,6 +209,7 @@ export function playTable(root: HTMLElement, setting: Setting, play: Sound, afte
 
 /** What has just been put under a table is brought into view, once the table has drawn itself again. */
 export function showUnder(end: HTMLElement): void {
+  turnPage();
   requestAnimationFrame(() => { if (end.isConnected) end.scrollIntoView({ block: 'nearest' }); });
 }
 
@@ -345,6 +347,7 @@ export function showQuarrel(play: Sound): void {
       event.preventDefault();
       writeLine(dialog.querySelector<HTMLInputElement>('#copy-line')?.value ?? '');
       turnCodex();
+      turnPage();
       play('paper');
       footer();
       dialog.querySelector<HTMLElement>('[data-bind]')?.focus();
@@ -378,6 +381,7 @@ export function showBinding(play: Sound): void {
       event.preventDefault();
       bindPages(dialog.querySelector<HTMLInputElement>('#copy-name')?.value ?? '');
       turnCodex();
+      turnPage();
       play('drawer');
       dialog.querySelector('[data-body]')!.innerHTML = `${draw()}<p>Folded into the back is another book, thinner, with the corners bent: twenty-seven problems the three of them set one another. You can also write notes of your own in the Codex now, in black.</p>`;
       dialog.querySelector<HTMLElement>('[data-go]')?.focus();
@@ -450,6 +454,7 @@ export function showDisputes(play: Sound): void {
     nav.addEventListener('click', (event) => {
       const id = (event.target as Element).closest<HTMLElement>('[data-dispute]')?.dataset.dispute;
       if (!id) return;
+      turnPage();
       play('paper');
       show(id);
       nav.querySelector<HTMLElement>(`[data-dispute="${id}"]`)?.focus({ preventScroll: true });

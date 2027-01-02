@@ -1,6 +1,7 @@
 import { degreePlate, degreeWard } from './art/degreePlates';
 import { roman } from './art/notebook';
 import { bestMark, type DegreeBook } from './degrees';
+import { turnPage } from './doubleTap';
 import { foundBoards, foundDevices } from './found';
 import { BOARD_IDS, boardOf } from './game/boards';
 import { DEGREES, sealSize, targetRise } from './game/degrees';
@@ -91,6 +92,7 @@ export function showDegrees(display: DegreeDisplay, choose?: (n: number) => void
     <div class="degree-rows">${rows}</div>
     ${book.unlocked >= 3 ? '<p><i>On breaking Seals.</i> Each distinct line removes an equal share of the extra target. A Double can count twice.</p>' : ''}</section><section data-marks>${table(display)}</section>`;
   function page(marks: boolean) {
+    turnPage();
     dialog.querySelector<HTMLElement>('[data-rules]')!.hidden = marks;
     dialog.querySelector<HTMLElement>('[data-marks]')!.hidden = !marks;
     for (const el of dialog.querySelectorAll<HTMLElement>('[data-page]')) el.setAttribute('aria-pressed', String((el.dataset.page === 'marks') === marks));
