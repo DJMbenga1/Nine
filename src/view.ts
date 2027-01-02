@@ -2077,8 +2077,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const note = instrumentNote(next.challenge.measure);
     host.classList.toggle('inactive', !!note && note.startsWith('Inactive'));
     const statusText = instrumentStatus(next, ENGRAVED);
-    const warning = note?.split('.')[0];
-    const text = !warning ? statusText : ENGRAVED ? `${warning} · ${statusText}` : `${statusText} · ${warning}`;
+    const text = deviceLine(statusText, note, ENGRAVED);
     const chimes = next.instrumentId === 'carillon' ? next.instrument.chimes : -1;
     const key = `${next.instrumentId}:${text}:${chimes}`;
     if (key === instrumentKey) return;
@@ -8091,6 +8090,13 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
     facts.lot = lot;
   }
   return { bays, bonus };
+}
+
+/** What the device's card says. The Engraved plate has two lines, so while the device is closed it says no more than that. */
+export function deviceLine(status: string, note: string | null, engraved: boolean): string {
+  if (!note) return status;
+  const [closed] = note.split('.');
+  return engraved ? closed : `${status} · ${closed}`;
 }
 
 /** Whether a pointer going from one point through another, and straight on, comes to the box. */

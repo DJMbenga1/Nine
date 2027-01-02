@@ -1,4 +1,4 @@
-import { endingLine, pointFeedback, tipHtml, type Model } from '../src/view';
+import { deviceLine, endingLine, pointFeedback, tipHtml, type Model } from '../src/view';
 import { describe, expect, it } from 'vitest';
 import { afflictionMark, omenSign, sealIcon, severanceMark, unknownSign } from '../src/art/omens';
 import { BOARD_IDS, boardOf } from '../src/game/board';
@@ -99,6 +99,11 @@ describe('what an Omen silences is written beside it', () => {
     expect(instrumentNote({ ...clearMeasure(4), bargain: 'research' })).toBe('Inactive this Measure. You traded it in A Little Research. Nothing it has learned is lost.');
     expect(instrumentNote({ ...omenMeasure('dimmed-instrument', 3), bargain: 'research' })).toMatch(/^Inactive during/);
     expect(instrumentNote({ ...clearMeasure(4), bargain: 'quiet' })).toBeNull();
+    // The Engraved plate has room for two lines, and cut the device's own state short after a long name.
+    const closed = instrumentNote(omenMeasure('dimmed-instrument', 3));
+    expect(deviceLine('No wilds', closed, true)).toBe(`Inactive during ${OMEN_DEFS['dimmed-instrument'].name}`);
+    expect(deviceLine('No wilds', closed, false)).toBe(`No wilds · Inactive during ${OMEN_DEFS['dimmed-instrument'].name}`);
+    for (const engraved of [true, false]) expect(deviceLine('No wilds', null, engraved)).toBe('No wilds');
     expect(inscriptionNote(omenMeasure('erasure', 6))).toMatch(/Inscriptions inactive during The Unread Marks/);
     expect(engravingNote(omenMeasure('unwritten', 9))).toMatch(/^Inactive during The Unwritten/);
   });
