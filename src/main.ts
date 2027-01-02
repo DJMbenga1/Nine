@@ -891,8 +891,8 @@ const view = createView(app, {
       paint();
       return;
     }
-    // A question's pages are turned in quick succession. Any other key gives way to new ones.
-    if (!['prev', 'next', 'reverse'].includes(arg)) turnPage();
+    // Its next question, or the keys beside it, can come up where the key was.
+    turnPage();
     if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },

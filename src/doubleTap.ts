@@ -8,7 +8,13 @@ const TWICE_PX = 32;
 /** What opens over the rest of the game, or takes its place. Other keys lie under the finger from then on. */
 const PAGES = 'dialog, #pause, #overlay, #omen-intro, #reveal, #measure-record, .den, .table';
 
-let last: { at: number; x: number; y: number; page: Element | null; half: boolean } | null = null;
+/**
+ * A relic's keys that are pressed in quick succession: a question's next pages, rings, stones and mills. After one of
+ * them a press on the same key, or on its like, is meant. One on any key that has come up in its place is not.
+ */
+const QUICK = ['[data-arg="prev"]', '[data-arg="next"], [data-arg="reverse"]', '[data-arg^="slot:"]', '[data-arg^="page:"]', '[data-relic="the-living-board"]'];
+
+let last: { at: number; x: number; y: number; page: Element | null; quick?: string; half: boolean } | null = null;
 let turned = false;
 
 /** Called when the page that was pressed stays and its keys change: a menu's next page, a fresh stand, a new price. */
@@ -23,14 +29,16 @@ const pageOf = (event: MouseEvent) => (event.target as Element).closest(PAGES);
 
 /** The press that was answered last. What answers as the finger goes up, before any click, tells of its own. */
 export function notePress(event: MouseEvent): void {
-  last = { at: timeOf(event), x: event.clientX, y: event.clientY, page: pageOf(event), half: false };
+  last = { at: timeOf(event), x: event.clientX, y: event.clientY, page: pageOf(event), quick: QUICK.find((keys) => (event.target as Element).closest(keys)), half: false };
   turned = false;
 }
 
 function stopSecondHalf(event: MouseEvent): boolean {
   // A player may have set a longer time for a double click. The browser counts by it, but one half is all it can have.
   const half = last && (timeOf(event) - last.at < TWICE_MS || event.detail === 2 && !last.half);
-  if (!last || !half || Math.hypot(event.clientX - last.x, event.clientY - last.y) > TWICE_PX || !(turned || pageOf(event) !== last.page)) return false;
+  if (!last || !half || Math.hypot(event.clientX - last.x, event.clientY - last.y) > TWICE_PX) return false;
+  const meant = !turned || last.quick && (event.target as Element).closest(last.quick);
+  if (meant && pageOf(event) === last.page) return false;
   event.preventDefault();
   event.stopImmediatePropagation();
   return true;

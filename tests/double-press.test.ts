@@ -7,6 +7,7 @@ import { halfKey } from '../src/game/receipts';
 import type { ActionResult, GameState, RelicId } from '../src/game/types';
 import { chooseInvestment } from '../src/malachite';
 import { chooseOffering } from '../src/pyre';
+import { relicTray, type RelicMode } from '../src/relictray';
 import { noteSecrets } from '../src/secrets';
 import { offerSpool } from '../src/spool';
 import { stone } from './helpers';
@@ -231,6 +232,65 @@ describe('a double press in a Deeper Measure', () => {
   });
 });
 
+describe('a second press on a relic’s keys at the table', () => {
+  /** The keys of a relic's question, drawn anew by every key that is heard. */
+  function table(relic: RelicId, more: Partial<GameState> = {}) {
+    const g = { ...grantRelic(setTarget(createRun(21, { degree: 0, keepsakes: false }), 9e6), relic), pendingNatures: [], ...more };
+    const host = open('<div class="table"></div>').querySelector('.table')!;
+    const ask = (mode: RelicMode) => {
+      const { keys, choices, pages } = relicTray(g, mode, null)!;
+      const args = [...keys, ...choices].filter((key) => key.relic === relic).map((key) => key.arg);
+      host.innerHTML = [...args, ...pages.map((_, i) => `page:${i}`)].map((arg) => `<button data-relic="${relic}" data-arg="${arg}"></button>`).join('');
+    };
+    /** Presses the key whose argument begins so, and then has the question asked that it leads to. */
+    const press = (arg: string, after: number, next?: RelicMode) => {
+      const heard = tap(host.querySelector(`[data-arg^="${arg}"]`)!, after);
+      if (heard) turnPage();
+      if (heard && next) ask(next);
+      return heard;
+    };
+    return { g, ask, press };
+  }
+  const five = (color: 'red' | 'blue' | 'green', i: number) => stone({ id: color + i, color });
+
+  it('takes no stone that a turned page brought there, and turns the pages as quickly as they are pressed', () => {
+    const { ask, press } = table('needle', { bag: Array.from({ length: 17 }, (_, i) => five('red', i)) });
+    const page = (n: number): RelicMode => ({ kind: 'needle', page: n });
+    ask(page(4));
+    expect([press('prev', 0, page(3)), press('draw:', 150), press('next', 200), press('draw:', 600)]).toEqual([true, false, false, true]);
+    expect([press('prev', 2000, page(2)), press('prev', 2150, page(1)), press('next', 3000, page(2)), press('next', 3150, page(3))]).toEqual([true, true, true, true]);
+  });
+
+  it('chooses another stone for Three Pockets, and discards none', () => {
+    const { ask, press } = table('three-pockets', { hand: [five('red', 0), five('blue', 1), five('green', 2)] });
+    const slots = (...all: number[]): RelicMode => ({ kind: 'pockets', slots: all, picks: [] });
+    ask(slots());
+    expect([press('slot:0', 0, slots(0)), press('slot:2', 200, slots(0, 2)), press('slot:1', 400, slots(0, 2, 1))]).toEqual([true, true, true]);
+    expect([press('confirm', 550), press('reset', 700), press('confirm', 950)]).toEqual([false, false, true]);
+  });
+
+  it('chooses the next page of The Cipher Manuscript', () => {
+    const { ask, press } = table('the-open-book');
+    ask({ kind: 'book', order: [] });
+    expect([press('page:1', 0, { kind: 'book', order: [1] }), press('page:0', 250)]).toEqual([true, true]);
+  });
+
+  it('tries the rings of Llull’s Wheels, and turns none', () => {
+    const board = createRun(21).board.map((_, i) => (i < 3 || i === 9 ? five('red', i) : null));
+    const { ask, press } = table('revolving-door', { board });
+    ask({ kind: 'wheel', turn: { ring: 0, direction: 1 } });
+    expect([press('next', 0), press('next', 150), press('reverse', 300), press('go', 450), press('go', 850)]).toEqual([true, true, true, false, true]);
+  });
+
+  it('chooses another mill for The Living Board', () => {
+    const den = open('<div class="den"><button data-relic="the-living-board" data-arg="0"></button><button data-relic="the-living-board" data-arg="none"></button></div>');
+    const [mill, none] = den.querySelectorAll('button');
+    tap(mill, 0);
+    turnPage();
+    expect(tap(none, 250)).toBe(true);
+  });
+});
+
 /** The view is drawn into a page this suite cannot hold: where it tells of a turned page is read from the source. */
 describe('the table and the Workshop', () => {
   const view = read('view.ts');
@@ -269,7 +329,7 @@ describe('the table and the Workshop', () => {
   });
 
   it('tell it of every key of a relic, whose next question or the keys beside it come up there', () => {
-    // All but those that turn the pages of one question: with another relic's question open there is no other sign.
-    expect(read('main.ts')).toMatch(/if \(!\['prev', 'next', 'reverse'\]\.includes\(arg\)\) turnPage\(\);\s*if \(game\.phase === 'shop'\)[^\n]*\n\s*else if \(playing\(\)\) relicKey\(game, relic, arg\);/);
+    // With another relic's question open there is no other sign.
+    expect(read('main.ts')).toMatch(/\n    turnPage\(\);\s*if \(game\.phase === 'shop'\)[^\n]*\n\s*else if \(playing\(\)\) relicKey\(game, relic, arg\);/);
   });
 });
