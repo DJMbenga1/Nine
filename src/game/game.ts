@@ -663,6 +663,8 @@ function hasActionWithCurrentModel(state: GameState): boolean {
   if (state.actions <= 0) {
     if ((state.memory.compassStone || state.memory.squareFree?.length) &&
         state.hand.some((_, i) => placementTargets(state, i).length > 0)) return true;
+    // Chalk needs no stone in hand for the placement The Carpenter's Square has left.
+    if (state.memory.squareFree?.length && chalkTargets(state).length) return true;
     if (hasVirtuePlacement(state)) return true;
     if ((state.memory.magnet?.whirlpool || state.memory.magnet?.wake) && pullTargets(state).length) return true;
     return state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
