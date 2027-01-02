@@ -312,6 +312,16 @@ describe('the Tab key and the controller under the open record and the open rule
     expect(fold.slice(0, fold.indexOf('\n  }\n'))).toMatch(/panel\.hidden = !open;\s*passCovered\(\);/);
     const drawn = view.slice(view.indexOf('host.innerHTML = denWaresMarkup(next, pick, rulesOpen);'));
     expect(drawn.slice(0, drawn.indexOf('standKey(host, again)?.focus('))).toContain('passCovered();');
+    // A ware pointed at beside them has its own Buy key drawn under them.
+    const picked = view.slice(view.indexOf('detail.outerHTML = detailFor(model, chosen);'));
+    expect(picked.slice(0, picked.indexOf('}'))).toContain('passCovered();');
+  });
+
+  it('give the focus back to the key that opened the rules, before they fold away with the one that had it', () => {
+    const fold = view.slice(view.indexOf('function foldRules(open: boolean) {'));
+    const back = fold.indexOf("if (!open && panel?.contains(document.activeElement)) notice?.querySelector<HTMLElement>('.notice-more')?.focus();");
+    expect(back).toBeGreaterThan(-1);
+    expect(back).toBeLessThan(fold.indexOf('panel.hidden = !open;'));
   });
 
   it('pass over the relics, the points and the stones the record covers, until it is folded or put away', () => {
@@ -319,6 +329,9 @@ describe('the Tab key and the controller under the open record and the open rule
     // Before the record put away returns early, or a relic would stay out of reach in the next Measure.
     const update = view.slice(view.indexOf('function updateRecord(next: Model) {'), view.indexOf('function passCovered() {'));
     expect(update).toMatch(/passCovered\(\);\s*if \(!record\) return;/);
+    // And again when the key of a Deeper Measure is set into the record, which makes it taller.
+    const main = source('main.ts');
+    expect(main.slice(main.indexOf('  deeperControls('))).toMatch(/^[^\n]+\n  if \(session\.record\) view\.passCovered\(\);\n/);
     // And once the table has its boxes back: on a narrow window it has none while the Workshop is in view.
     const swap = view.slice(view.indexOf('const swap = () => {'), view.indexOf('const settle = () => {'));
     expect(swap.indexOf('passCovered();')).toBeGreaterThan(swap.indexOf('world.dataset.at ='));

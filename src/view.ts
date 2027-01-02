@@ -669,6 +669,8 @@ export interface View {
   paint(model: Model): void;
   /** Gives the focus to the stand if nothing has it. */
   focusStand(): void;
+  /** Goes by the open record again: a key set into it after the view has drawn it makes it taller. */
+  passCovered(): void;
   /**
    * In the engraved edition, on the sheet: a key that reads a page down, given to the frame the text is
    * read through (the Codex's page, the case's list), since the window there never scrolls.
@@ -2409,6 +2411,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (detail && changed) {
       detail.outerHTML = detailFor(model, chosen);
       fitPanels();
+      passCovered();
     }
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (source === 'hover') return;
@@ -2477,6 +2480,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     notice?.classList.toggle('open', open);
     notice?.querySelector('.notice-more')?.setAttribute('aria-expanded', String(open));
     const panel = root.querySelector('#notice-rules') as HTMLElement | null;
+    // A key in them gives the focus back to the one that opened them.
+    if (!open && panel?.contains(document.activeElement)) notice?.querySelector<HTMLElement>('.notice-more')?.focus();
     if (panel) panel.hidden = !open;
     passCovered();
     hooks.cue('page');
@@ -5426,7 +5431,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
       return millSeal(root.querySelector('.face .floats')!, beat, prefersStill() ? 0 : motion, stage, level, points);
     },
-    cancelDrag, paint, focusStand, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, focusStand, passCovered, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
