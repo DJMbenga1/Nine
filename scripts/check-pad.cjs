@@ -31,13 +31,12 @@ const STAND = '.stand button';
         await debug(page, false);
       };
       const press = async (button, wait = 60) => {
-        for (const pressed of [true, false]) {
-          await page.evaluate(([i, on]) => new Promise(done => {
-            window.pad.buttons[i].pressed = on;
-            // One frame, or a slow machine would hold the button long enough to repeat it.
-            requestAnimationFrame(done);
-          }), [BUTTON[button], pressed]);
-        }
+        // Let go in the frame that saw it, or a slow machine would hold the button long enough to repeat it.
+        await page.evaluate(i => new Promise(done => {
+          const key = window.pad.buttons[i];
+          key.pressed = true;
+          requestAnimationFrame(() => { key.pressed = false; requestAnimationFrame(done); });
+        }), BUTTON[button]);
         await page.waitForTimeout(wait);
       };
       const focus = () => page.evaluate(() => document.activeElement.dataset?.act ?? document.activeElement.localName);
