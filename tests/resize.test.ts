@@ -142,6 +142,13 @@ describe('a coming Omen named on the next Measure’s strip', () => {
     expect(272.7 - field[0] - field[1] - 2 * field[2] - 0.4).toBeGreaterThanOrEqual(53.6);
   });
 
+  it('lets the icons go only for the lists that need their room', () => {
+    const lab = ':where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-icons';
+    expect(within(style, '(min-width: 1061px) and (max-width: 1559.98px)')).toContain(`${lab}:has(> :nth-child(4)) { display: none; }`);
+    expect(within(style, '(min-width: 1061px) and (max-width: 1439.98px)')).toContain(`${lab}:has(> :nth-child(3)) { display: none; }`);
+    expect(style).not.toContain(`${lab} { display: none; }`);
+  });
+
   it('takes the round ends off the strips that have them', () => {
     for (const room of ['orrery', 'seance']) {
       expect(within(rooms, tablet), room).toContain(`.den[data-theme="${room}"] .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { border-radius: 14px;`);

@@ -174,6 +174,26 @@ async function check(browser, edition) {
       assert.deepEqual(problems, [], edition + ' ' + room + ' ' + width + 'x' + height + ' ' + problems.join(', '));
     }
   }
+
+  // The lab's shorter lists keep their icons: of two rules at every width, of three from 1440px. Each is the longest of its kind.
+  if (edition === 'painted') for (const [rules, colors, from] of [[2, [], 1061], [3, ['blue', 'blue', 'green', 'green'], 1440]]) {
+    await page.evaluate((colors) => window.__ninefold.adopt((game) => ({ ...game, challenge: { ...game.challenge, upcoming: {
+      ...game.challenge.upcoming, afflictions: ['offering', colors.length ? 'stained' : 'sealed'],
+      sealed: colors.length ? [] : [5, 6, 7, 8, 9], stained: colors.map((color, index) => ({ pos: index + 5, color })),
+    } } })), colors);
+    for (const [width, height] of desks) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const shown = await page.evaluate(() => {
+        const den = document.querySelector('.den');
+        den.dataset.theme = 'lab';
+        den.classList.remove('staged');
+        const list = den.querySelector('.notice-head i');
+        return { icons: den.querySelector('.notice-icons').checkVisibility(), whole: list.scrollHeight <= list.clientHeight + 2, tall: den.querySelector('.notice-line').getBoundingClientRect().height };
+      });
+      assert.deepEqual(shown, { icons: width >= from, whole: true, tall: 62 }, rules + ' rules at ' + width + 'x' + height);
+    }
+  }
   assert.deepEqual(errors, []);
   await page.close();
   console.log(edition, sizes.length, 'Workshop sizes and', strips.length + desks.length, 'strips passed.');
