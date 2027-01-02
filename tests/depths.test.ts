@@ -13,7 +13,7 @@ import main from '../src/main.ts?raw';
 import { describe, expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
-import { chooseCopy, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
+import { chooseCopy, copySources, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState,
   drawChalk, editMeasure, hasLegalAction, pullStone, returnRelic, returnTreasure, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
@@ -710,6 +710,23 @@ it('lets go of a model chosen for a Doppelgänger engraving only when the board 
   const cut={...g,engravings:g.engravings.map((cuts,i)=>i===20?['doppelganger' as const]:cuts)};
   expect(discardStone(chooseCopy(cut,0),0).state.memory.copyFrom).toBeUndefined();
   expect(discardStone(chooseCopy(cut,12),0).state.memory.copyFrom).toBe(12);
+});
+
+it('drops the model chosen for a copy when the board takes its stone',()=>{
+  const crown={intrinsic:'crown' as const};
+  const third=(at:number)=>{
+    const g=laid(table('furnace'),{0:crown,20:blue});
+    const old={...g,relics:['the-doppelganger' as const],depths:{...g.depths!,turn:2},memory:{...g.memory,tenure:g.board.map((s,i)=>!s?0:i?1:9)}};
+    return discardStone(chooseCopy(old,at),0).state;
+  };
+  const burnt=third(0);
+  expect(burnt.board[0]).toBeNull();
+  expect(burnt.memory.copyFrom).toBeUndefined();
+  // The next stone stands on the old point as itself, and the Mask waits for another choice.
+  const played=play(burnt,0,5);
+  expect(played.board[5]).not.toHaveProperty('borrowed');
+  expect(copySources(played)).toContain(20);
+  expect(third(20).memory.copyFrom).toBe(20);
 });
 
 it('accepts any stone left on a pale point for the Chessboard slip, in an older save too',()=>{

@@ -5984,6 +5984,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     stay(1);
     g.memory = carryOffers(next, g, rings);
   }
+  // The board may have taken the stone chosen for a copy.
+  if (g.memory.copyFrom != null && !g.board[g.memory.copyFrom]) g.memory = { ...g.memory, copyFrom: undefined };
   if (bonus) {
     const total = exactAdd(g.scoreExact,bonus);
     g.score=total.n; g.scoreExact=total.exact;
