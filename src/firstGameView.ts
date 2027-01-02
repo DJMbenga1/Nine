@@ -38,15 +38,20 @@ export function gameTable(root: ParentNode = document): Document | null {
 }
 
 export function wireFirstGame(screen: HTMLElement, room: Room): void {
-  // The table is asked for afresh, since the frame can be reloaded without the room.
-  window.ninefoldFirstGame = { ...room, get saved() { return firstGame().table; }, save: keepTable, over: countGame };
   const frame = screen.querySelector('iframe');
+  window.ninefoldFirstGame = {
+    ...room,
+    // The page asks as it begins, and afresh when the frame is reloaded without the room. Its board answers to a
+    // press some time before it has loaded, so the guard is set here.
+    get saved() {
+      if (frame?.contentDocument) ignoreDoublePresses(frame.contentDocument, true);
+      return firstGame().table;
+    },
+    save: keepTable,
+    over: countGame,
+  };
   frame?.addEventListener('load', () => {
-    const table = gameTable(screen);
-    if (table) {
-      ignoreDoublePresses(table, true);
-      return frame.contentWindow?.focus();
-    }
+    if (gameTable(screen)) return frame.contentWindow?.focus();
     // The page did not come: the way out would have been on it.
     frame.parentElement!.innerHTML = `<section class="below-page" role="alert"><h2>The First Game</h2><p>The old board could not be brought out. Check the connection, reload Ninefold and try again. The game on the table is kept.</p><button type="button">Return to ${room.below() ? 'the Cold Floor' : 'the study'}</button></section>`;
     const back = screen.querySelector('button')!;

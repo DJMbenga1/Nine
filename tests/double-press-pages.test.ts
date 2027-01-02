@@ -192,20 +192,22 @@ describe('two quick presses are both answered', () => {
 describe('The First Game, which is a page in a frame', () => {
   const room = { leave: quiet, below: () => false, volume: () => 1, muted: () => false, toggleSound: quiet, still: () => true };
   /** Set the board out. Returns a press on it, which answers as the finger comes down, and a press on a key. Each says whether it was let through. */
-  const sit = () => {
+  const sit = (slept = 0) => {
     key('#screen').innerHTML = firstGameMarkup();
-    // Its page opened a little after the first press, and counts the time from then.
-    const timeOrigin = now + 100;
+    // Its page opened a little after the first press, and counts the time from then. Only the time of day tells of a sleep.
+    const opened = now + 100;
+    const performance = { now: () => globalThis.performance.now() - opened, timeOrigin: opened + slept };
     const first: [string, (event: object) => void][] = [];
     const frame = Object.assign(key('iframe'), {
       contentWindow: { focus: quiet },
       contentDocument: { querySelector: () => ({}), addEventListener: (type: string, run: (event: object) => void) => { first.push([type, run]); } },
     });
     wireFirstGame(key('#screen') as unknown as HTMLElement, room);
-    frame.fire('load', {}, false);
+    // The page asks for the table as it begins. From then on the board can answer, though the page has yet to load.
+    expect(window.ninefoldFirstGame!.saved).toBeNull();
     const hears = (type: string, detail: number, after: number, x: number, sheet: boolean) => {
       let stopped = false;
-      const event = { type, detail, timeStamp: now + after - timeOrigin, view: { performance: { timeOrigin } }, clientX: x, clientY: 400, target: { closest: () => (sheet ? frame : null) }, preventDefault: quiet, stopImmediatePropagation: () => { stopped = true; } };
+      const event = { type, detail, timeStamp: now + after - opened, view: { performance }, clientX: x, clientY: 400, target: { closest: (selector: string) => (sheet && selector.includes('dialog') ? frame : null) }, preventDefault: quiet, stopImmediatePropagation: () => { stopped = true; } };
       for (const [name, run] of first) if (name === type) run(event);
       return !stopped;
     };
@@ -215,14 +217,14 @@ describe('The First Game, which is a page in a frame', () => {
     };
   };
 
-  it('has no stone laid by the second press on his green stone', () => {
+  it.each([['', 0], [', though the computer slept an hour with the study open', 3_600_000]])('has no stone laid by the second press on his green stone%s', (_, slept) => {
     save(lit(9));
     resetStudy();
     studyLayout();
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     key('#screen').innerHTML = `<div class="screen study">${studyScene('astrolabe', 7, studyLayout())}</div>`;
     let board: ReturnType<typeof sit> | undefined;
-    wireStudy(key('#screen') as unknown as HTMLElement, quiet, () => { board = sit(); turnPage(); });
+    wireStudy(key('#screen') as unknown as HTMLElement, quiet, () => { board = sit(slept); turnPage(); });
     const stone = Object.assign(key('.study-stone.his'), { setPointerCapture: quiet });
     for (const [type, after] of [['pointerdown', -60], ['pointerup', 0]] as const) stone.fire(type, { button: 0, pointerId: 1, timeStamp: now + after, clientX: 200, clientY: 400 });
     expect(board!.point(250)).toBe(false);

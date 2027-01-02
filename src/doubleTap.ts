@@ -16,8 +16,9 @@ export function turnPage(): void {
   turned = true;
 }
 
-// A page in a frame counts its time from its own opening.
-const timeOf = (event: MouseEvent) => event.timeStamp + (event.view?.performance.timeOrigin ?? 0);
+// A page in a frame counts its time from its own opening. That is told from the two clocks as they run: the time
+// of day goes on while a computer sleeps, and they may not, so a frame opened after it would seem hours ahead.
+const timeOf = (event: MouseEvent) => event.timeStamp + (event.view ? performance.now() - event.view.performance.now() : 0);
 const pageOf = (event: MouseEvent) => (event.target as Element).closest(PAGES);
 
 /** The press that was answered last. What answers as the finger goes up, before any click, tells of its own. */
