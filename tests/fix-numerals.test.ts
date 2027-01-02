@@ -113,11 +113,12 @@ describe('the next Measure, in the Workshop', () => {
   });
 
   it("ends the Séance's notice above the board's numbers", () => {
-    const seance = '.den.staged[data-theme="seance"] .beyond';
     // Before the Ninth too, wherever a coming Omen is named.
-    expect(value('workshops.css', '.den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-line', 'flex-flow')).toBe('row wrap');
+    const seance = '.den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later))';
+    expect(value('workshops.css', `${seance} .notice-line`, 'flex-flow')).toBe('row wrap');
     expect(value('workshops.css', `${seance} .notice-head i`, '-webkit-line-clamp')).toBe('2');
-    expect(value('workshops.css', '.den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-icons', 'display')).toBe('none');
+    expect(value('workshops.css', `${seance} .notice-icons`, 'display')).toBe('none');
+    expect(value('workshops.css', '.den.staged[data-theme="automaton"] .beyond .notice-icons', 'display')).toBe('none');
   });
 
   it('sets the rules of a long Affliction list closer, so their leaf opens inside the window', () => {
@@ -139,7 +140,7 @@ describe('the next Measure, in the Workshop', () => {
   });
 
   it('gives a second line to the names of two Omens, so they leave room for the list and the Rules key', () => {
-    expect(value('workshops.css', '.den.staged[data-theme="seance"] .beyond .notice-later', 'max-width')).toBe('268px');
+    expect(value('workshops.css', '.den.staged[data-theme="seance"] .notice-later', 'max-width')).toBe('268px');
     expect(value('style.css', ':root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later', 'max-width')).toBe('250px');
   });
 

@@ -828,8 +828,8 @@
   .den[data-theme="automaton"] .notice-head i { color: var(--vellum); }
   .den[data-theme="automaton"] .notice-more { align-self: center; }
   /* Past the Ninth a Measure carries many Afflictions. The list says what the icons say, and Rules lists them all. */
-  .den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-icons { display: none; }
-  .den.staged:is([data-theme="automaton"], [data-theme="seance"]) .beyond .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .den.staged[data-theme="automaton"] .beyond .notice-icons { display: none; }
+  .den.staged[data-theme="automaton"] .beyond .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   .den[data-theme="automaton"] .notice-rules { left: calc(100% + 14px); top: 0; }
 
   /* The coin slots: the ware behind its glass, its number at the corner, its price on the dial. */
@@ -1030,13 +1030,14 @@
   .den[data-theme="seance"] .notice-head { justify-items: center; }
   .den[data-theme="seance"] .notice-head b { font-size: 18px; }
   .den[data-theme="seance"] .notice-more { align-self: center; margin-top: 4px; }
-  /* A coming Omen and the Rules key share a row, there and everywhere past the Ninth, so the notice ends above the board's numbers. */
+  /* A coming Omen and the Rules key share a row, there and everywhere past the Ninth, and the list goes without its icons, so the notice ends above the board's numbers. */
   .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-line { flex-flow: row wrap; justify-content: center; column-gap: 18px; }
   .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) :is(.notice-measure, .notice-target, .notice-summary) { flex-basis: 100%; }
-  .den.staged[data-theme="seance"] .beyond .notice-head i { -webkit-line-clamp: 2; }
+  .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-icons { display: none; }
+  .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   /* Two Omens' names run on to a second line, so that the key still stands beside them. */
   .den.staged[data-theme="seance"] .omen-notice:is(.beyond, :has(.notice-later)) { top: 470px; }
-  .den.staged[data-theme="seance"] .beyond .notice-later { max-width: 268px; }
+  .den.staged[data-theme="seance"] .notice-later { max-width: 268px; }
   .den[data-theme="seance"] .notice-rules { left: -130px; top: auto; bottom: calc(100% + 10px); text-align: left; }
   .den.staged[data-theme="seance"] .beyond .notice-rules { width: 720px; }
 

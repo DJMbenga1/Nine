@@ -414,7 +414,7 @@
     }
     :root.edition-engraved .den[data-theme="lab"] .notice-head :is(b, i) {
       left: calc(var(--head-start, 91.6) * var(--pu));
-      max-width: calc((var(--head-end, 216) - var(--head-start, 91.6)) * var(--pu));
+      max-width: calc((216 - var(--head-start, 91.6)) * var(--pu));
       overflow: hidden;
       text-overflow: ellipsis;
       line-height: 1.2;
@@ -425,13 +425,25 @@
     /* Two names share the line, so they are set smaller. */
     :root.edition-engraved .den[data-theme="lab"] .notice-sign:not(:has(> :only-child)) + .notice-head b { font-size: calc(5 * var(--pu)); }
 
-    /* Keep the revealed Omen on the same line as the next Measure while comparing wares. */
-    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) { --head-end: 146; }
+    /* Keep the revealed Omen on the same line as the next Measure while comparing wares. The list runs on to a second
+       line beside it, and the key to the rules is cut short for both. */
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head {
+      position: absolute;
+      left: calc(91.6 * var(--pu));
+      top: calc(9.2 * var(--pu));
+      width: calc(86 * var(--pu));
+      translate: 0 -50%;
+    }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head :is(b, i) { position: static; display: block; max-width: none; line-height: 1.05; translate: none; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: calc(0.5 * var(--pu)); white-space: normal; }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) > .notice-more { left: calc(237.2 * var(--pu)); width: calc(32 * var(--pu)); }
+    :root.edition-engraved .den[data-theme="lab"] .notice-line:has(.notice-later) .more-board { display: none; }
     :root.edition-engraved .den[data-theme="lab"] .notice-line > .notice-later {
       position: absolute;
-      inset: calc(1 * var(--pu)) calc(56 * var(--pu)) calc(1 * var(--pu)) calc(148 * var(--pu));
+      inset: calc(1 * var(--pu)) calc(36 * var(--pu)) calc(1 * var(--pu)) calc(178.5 * var(--pu));
       width: auto;
-      padding: 0 calc(2 * var(--pu));
+      max-width: none;
+      padding: 0 calc(1.5 * var(--pu));
       border-left: calc(0.4 * var(--pu)) solid var(--print);
       color: var(--print);
       font: 400 calc(4.6 * var(--pu)) / 1.05 var(--f-sc);

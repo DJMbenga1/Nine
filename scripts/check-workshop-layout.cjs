@@ -8,6 +8,10 @@ const sizes = [
   [768, 1024], [800, 600], [844, 390], [1024, 600], [1280, 720], [1440, 900],
 ];
 const strips = [[390, 844], [721, 1000], [744, 1133], [768, 1024], [820, 1180], [879, 620], [880, 620], [912, 1368], [960, 620], [999, 700], [1000, 700], [1024, 768], [1060, 1180]];
+const desks = [
+  [1061, 620], [1061, 900], [1100, 800], [1120, 1080], [1200, 720], [1259, 900], [1260, 1080], [1280, 660], [1280, 800], [1280, 1080],
+  [1366, 720], [1389, 620], [1390, 1120], [1439, 900], [1440, 900], [1536, 800], [1559, 900], [1560, 1280], [1920, 1080],
+];
 
 async function check(browser, edition) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
@@ -84,8 +88,8 @@ async function check(browser, edition) {
   }
 
   // The next Measure's strip with four Afflictions to name, and two coming Omens beside them. Measure VIII has the
-  // widest numeral before the Ninth. From 1061px on each room has a strip of its own. Up to there none may cut the
-  // heading or break the list inside a word, and from 880px, where a lying window holds the whole room, it stays one row.
+  // widest numeral before the Ninth. Up to 1060px none may cut the heading or break the list inside a word, and from
+  // 880px, where a lying window holds the whole room, it stays one row.
   await page.evaluate(async () => {
     const { leaveShop, setTarget } = await import('/src/game/game.ts');
     const { clearMeasure } = await import('/src/game/challenge.ts');
@@ -129,9 +133,70 @@ async function check(browser, edition) {
       assert.deepEqual(problems, [], edition + ' ' + room + ' ' + width + 'x' + height + ' ' + problems.join(', '));
     }
   }
+
+  // From 1061px on each room has a strip of its own. With the longest list of four and the longest names of two Omens
+  // every one shows them whole. The lab's stays as low as it is with nothing announced, since its wares fill the window,
+  // and the Seance's ends above the numbers of its board. The longest names come with an Omen asked to the Ninth, and
+  // which is the wider second depends on the type.
+  await page.evaluate((second) => window.__ninefold.adopt((game) => ({ ...game, challenge: {
+    ...game.challenge, schedule: [game.challenge.schedule[0], game.challenge.schedule[1], 'unfinished-figure'], second,
+    upcoming: {
+      ...game.challenge.upcoming, afflictions: ['offering', 'stained'], sealed: [], dormant: [], bound: [], insulated: [], offering: [1, 2, 3, 4],
+      stained: ['red', 'blue', 'blue', 'green', 'green'].map((color, index) => ({ pos: index + 5, color })),
+    },
+  } })), edition === 'painted' ? 'great-forgetting' : 'alchemists-folly');
+  for (const [width, height] of desks) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    for (const room of ['lab', 'orrery', 'automaton', 'seance', 'grimoire']) {
+      const problems = await page.evaluate((room) => {
+        const den = document.querySelector('.den');
+        den.dataset.theme = room;
+        den.classList.toggle('staged', room !== 'lab');
+        const notice = den.querySelector('.omen-notice');
+        const box = notice.getBoundingClientRect();
+        const problems = [];
+        for (const [name, selector] of [['heading', '.notice-head b'], ['list', '.notice-head i'], ['Omens', '.notice-later b']]) {
+          const field = notice.querySelector(selector);
+          const own = field.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(field);
+          const lines = [...range.getClientRects()];
+          const outside = (r, of) => r.left < of.left - 2 || r.right > of.right + 2 || r.top < of.top - r.height * 0.4 || r.bottom > of.bottom + r.height * 0.4;
+          if (!own.width || lines.some((r) => outside(r, own) || outside(r, box))) problems.push(name + ' cut');
+        }
+        const more = notice.querySelector('.notice-more').getBoundingClientRect();
+        if (more.right > box.right + 2) problems.push('Rules key outside');
+        if (room === 'lab' && !den.closest('.edition-engraved') && box.height > 62.5) problems.push('strip ' + box.height + ' tall');
+        if (room === 'seance' && notice.offsetTop + notice.offsetHeight > 680) problems.push('strip ends at ' + (notice.offsetTop + notice.offsetHeight));
+        return problems;
+      }, room);
+      assert.deepEqual(problems, [], edition + ' ' + room + ' ' + width + 'x' + height + ' ' + problems.join(', '));
+    }
+  }
+
+  // The lab's shorter lists keep their icons: of two rules at every width, of three from 1440px. Each is the longest of its kind.
+  if (edition === 'painted') for (const [rules, colors, from] of [[2, [], 1061], [3, ['blue', 'blue', 'green', 'green'], 1440]]) {
+    await page.evaluate((colors) => window.__ninefold.adopt((game) => ({ ...game, challenge: { ...game.challenge, upcoming: {
+      ...game.challenge.upcoming, afflictions: ['offering', colors.length ? 'stained' : 'sealed'],
+      sealed: colors.length ? [] : [5, 6, 7, 8, 9], stained: colors.map((color, index) => ({ pos: index + 5, color })),
+    } } })), colors);
+    for (const [width, height] of desks) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const shown = await page.evaluate(() => {
+        const den = document.querySelector('.den');
+        den.dataset.theme = 'lab';
+        den.classList.remove('staged');
+        const list = den.querySelector('.notice-head i');
+        return { icons: den.querySelector('.notice-icons').checkVisibility(), whole: list.scrollHeight <= list.clientHeight + 2, tall: den.querySelector('.notice-line').getBoundingClientRect().height };
+      });
+      assert.deepEqual(shown, { icons: width >= from, whole: true, tall: 62 }, rules + ' rules at ' + width + 'x' + height);
+    }
+  }
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(edition, sizes.length, 'Workshop sizes and', strips.length, 'strips passed.');
+  console.log(edition, sizes.length, 'Workshop sizes and', strips.length + desks.length, 'strips passed.');
 }
 
 (async () => {
