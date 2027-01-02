@@ -144,6 +144,24 @@ describe('the First Game, at the table', () => {
     expect(over).toHaveBeenCalledTimes(1);
   });
 
+  it('marks no word with the second press of a double click that opened its sheet', () => {
+    const { page } = sitDown();
+    const down = (target: object, detail: number) => {
+      const event = Object.assign(new Event('mousedown', { cancelable: true }), { detail });
+      Object.defineProperty(event, 'target', { value: target });
+      page.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const rules = { closest: () => ({}) }, title = { closest: () => null }, words = { closest: () => null };
+    // From the study, the first press never reached this page.
+    expect(down(title, 2)).toBe(true);
+    expect(down(rules, 1)).toBe(false);
+    expect(down(title, 2)).toBe(true);
+    // A word of the rules can still be picked out on purpose.
+    expect(down(words, 1)).toBe(false);
+    expect(down(words, 2)).toBe(false);
+  });
+
   it('names the room that its way out leads to', () => {
     for (const [below, word, title] of [[false, 'Study', 'Return to the study'], [true, 'Floor', 'Return to the Cold Floor']] as const) {
       const leave = sitDown({ below: () => below }).part('[data-action="leave"]');
