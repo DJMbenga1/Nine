@@ -2030,6 +2030,8 @@ function resetAfterRites() {
 function bringBack(next: GameState | null): void {
   if (!next) return;
   sound.setDown();
+  // With more to bring back, the case stays open and another relic's key can come up there.
+  turnPage();
   if (!loanOf(next)?.owed) session.caseOpen = false;
   adopt(next);
 }

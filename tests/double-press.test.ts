@@ -264,6 +264,10 @@ describe('the table and the Workshop', () => {
     expect(read('main.ts')).toMatch(/session\.restocking = true;\s*turnPage\(\);/);
   });
 
+  it('tell it of a relic brought back from loan, as the case stays open for the next', () => {
+    expect(read('main.ts')).toMatch(/function bringBack\([^}]*\n  turnPage\(\);/);
+  });
+
   it('tell it of every key of a relic, whose next question or the keys beside it come up there', () => {
     // All but those that turn the pages of one question: with another relic's question open there is no other sign.
     expect(read('main.ts')).toMatch(/if \(!\['prev', 'next', 'reverse'\]\.includes\(arg\)\) turnPage\(\);\s*if \(game\.phase === 'shop'\)[^\n]*\n\s*else if \(playing\(\)\) relicKey\(game, relic, arg\);/);
