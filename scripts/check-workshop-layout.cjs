@@ -7,6 +7,7 @@ const sizes = [
   [320, 600], [360, 740], [390, 844], [660, 820], [700, 900], [720, 900],
   [768, 1024], [800, 600], [844, 390], [1024, 600], [1280, 720], [1440, 900],
 ];
+const strips = [[390, 844], [721, 1000], [744, 1133], [768, 1024], [820, 1180], [900, 700], [912, 1368], [959, 620], [960, 620], [1024, 768], [1060, 1180]];
 
 async function check(browser, edition) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
@@ -81,9 +82,53 @@ async function check(browser, edition) {
     });
     assert.deepEqual(problems, [], edition + ' ' + width + 'x' + height + ' ' + problems.join(', '));
   }
+
+  // The next Measure's strip with four Afflictions to name, and two coming Omens beside them. From 1061px
+  // on each room has a strip of its own. Up to there none may cut the heading or break the list inside a word.
+  await page.evaluate(async () => {
+    const { leaveShop, setTarget } = await import('/src/game/game.ts');
+    const { clearMeasure } = await import('/src/game/challenge.ts');
+    window.__ninefold.adopt((game) => {
+      while (game.round < 6) game = setTarget(leaveShop(game), 0);
+      const { schedule } = game.challenge;
+      return { ...game, challenge: {
+        ...game.challenge, schedule: [schedule[0], schedule[1], 'alchemists-folly'], second: 'false-geometry',
+        upcoming: {
+          ...clearMeasure(7), kind: 'affliction', severity: 'final', afflictions: ['sealed', 'dormant', 'binding', 'insulated'],
+          sealed: [1, 2], dormant: [3, 4], bound: [5, 6], insulated: [7, 8],
+        },
+      } };
+    });
+  });
+  await page.evaluate(() => document.querySelector('[data-act="record-onward"]')?.click());
+  await page.locator('.den .notice-later').waitFor();
+  for (const [width, height] of strips) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    for (const room of ['lab', 'orrery', 'automaton', 'seance', 'grimoire']) {
+      const problems = await page.evaluate((room) => {
+        const den = document.querySelector('.den');
+        den.dataset.theme = room;
+        den.classList.toggle('staged', room !== 'lab');
+        const line = den.querySelector('.notice-line');
+        const heading = line.querySelector('.notice-head b');
+        const problems = [];
+        if (heading.scrollWidth > heading.clientWidth + 1 && getComputedStyle(heading).overflowX !== 'visible') problems.push('heading cut to ' + heading.clientWidth);
+        const list = line.querySelector('.notice-head i').firstChild;
+        for (const word of list.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(list, word.index);
+          range.setEnd(list, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) problems.push('broken ' + word[0]);
+        }
+        return problems;
+      }, room);
+      assert.deepEqual(problems, [], edition + ' ' + room + ' ' + width + 'x' + height + ' ' + problems.join(', '));
+    }
+  }
   assert.deepEqual(errors, []);
   await page.close();
-  console.log(edition, sizes.length, 'Workshop sizes passed.');
+  console.log(edition, sizes.length, 'Workshop sizes and', strips.length, 'strips passed.');
 }
 
 (async () => {
