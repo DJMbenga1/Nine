@@ -118,6 +118,8 @@ describe('a controller', () => {
     const record = [box(752, 792, 148, 37), box(1002, 790, 169, 37), box(934, 812, 52, 52)];
     expect(controlAhead(record, 0, 'right')).toBe(1);
     expect(controlAhead(record, 1, 'left')).toBe(0);
+    // The last Workshop in the settings, and a key under no more than its corner.
+    expect(controlAhead([box(511, 1013, 228, 96), box(306, 1150, 260, 41)], 0, 'down')).toBe(1);
     // A page that scrolls takes the focus too. The keys it holds are not before or behind it.
     const sheet = [box(300, 100, 600, 500), box(320, 120, 150, 40), box(320, 180, 150, 40), box(320, 240, 150, 40)];
     expect(controlAhead(sheet, 1, 'down')).toBe(2);

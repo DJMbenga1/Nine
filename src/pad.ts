@@ -56,18 +56,21 @@ type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 /**
  * The control to move to. One that the middle of the other faces lies straight ahead, however far off its own middle
  * is: a wide key and the two half as wide beneath it. Only the gap between such boxes counts as the way to it.
+ * Where there is none, one that lies ahead by a part of its width will do.
  */
 export function controlAhead(boxes: readonly Box[], at: number, way: Direction): number | null {
   const from = boxes[at];
   const x = (box: Box) => (box.left + box.right) / 2, y = (box: Box) => (box.top + box.bottom) / 2;
   const level = way === 'left' || way === 'right';
   const faces = (one: Box, other: Box) => (level ? y(one) > other.top && y(one) < other.bottom : x(one) > other.left && x(one) < other.right);
-  return directionalIndex(boxes.map((box) => {
+  const meets = (box: Box) => (level ? box.top < from.bottom && box.bottom > from.top : box.left < from.right && box.right > from.left);
+  const find = (ahead: (box: Box) => boolean) => directionalIndex(boxes.map((box) => {
     const gap = way === 'left' ? from.left - box.right : way === 'right' ? box.left - from.right : way === 'up' ? from.top - box.bottom : box.top - from.bottom;
-    if (gap < 0 || !(faces(box, from) || faces(from, box))) return { x: x(box), y: y(box) };
+    if (gap < 0 || !ahead(box)) return { x: x(box), y: y(box) };
     const to = Math.max(1, gap) * (way === 'left' || way === 'up' ? -1 : 1);
     return { x: x(from) + (level ? to : 0), y: y(from) + (level ? 0 : to) };
   }), at, way);
+  return find((box) => faces(box, from) || faces(from, box)) ?? find(meets);
 }
 
 let last: { x: number; y: number; page: Document } | null = null;
