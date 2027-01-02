@@ -199,8 +199,10 @@ describe('the relic tray while it asks for a choice', () => {
   });
 
   // scripts/check-relic-tray.cjs measures both in the browser.
-  it('is fitted again once the rest of the table stands, and when its type comes', () => {
+  it('is fitted again once the rest of the table stands, when the Workshop gives way to it, and when its type comes', () => {
     expect(view).toMatch(/updateInstrument\(next\);\s+(?:\/\/[^\n]+\s+)?if \(trayDrawn\) refitTray\(\);/);
+    const swap = view.slice(view.indexOf('const swap = () => {'), view.indexOf('const settle = () => {'));
+    expect(swap).toMatch(/world\.dataset\.at = inDen \? 'den' : 'table';[^]+if \(!inDen\) refitTray\(\);/);
     expect(view).toContain("document.fonts?.addEventListener('loadingdone', refitTray);");
     expect(view).toMatch(/passCovered\(\);\s+refitTray\(\);\s+\}\);/);
   });
