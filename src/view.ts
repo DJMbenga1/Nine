@@ -2497,9 +2497,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     };
     if (/^[1-9]$/.test(event.key)) choose(cards[Number(event.key) - 1]);
     else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && (event.target as HTMLElement | null)?.closest?.('.ware-pick')) {
-      const at = cards.findIndex((card) => card.classList.contains('picked'));
+      const at = cards.findIndex((card) => card.contains(event.target as Node));
       choose(cards[(at + (event.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length]);
     } else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {
+      // The Buy key is for the ware picked out, which the Tab key may have left behind.
+      const on = cards.find((card) => card.contains(document.activeElement));
+      if (!on?.classList.contains('picked')) choose(on);
       // A sold ware has no key to go to, and the controller finds its own way on.
       const buy = root.querySelector<HTMLElement>('#ware-detail .ware-buy');
       if (!buy) return;

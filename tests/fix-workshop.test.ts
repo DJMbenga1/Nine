@@ -96,6 +96,13 @@ describe('the focus in the Workshop', () => {
     expect(handed).toBeGreaterThan(removed);
   });
 
+  it('steps along the wares from the one it is on, picked out or not, and picks that one before its Buy key', () => {
+    expect(block(view, "else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')")).toContain('cards.findIndex((card) => card.contains(event.target as Node))');
+    const down = block(view, "} else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {");
+    expect(down).toMatch(/cards\.find\(\(card\) => card\.contains\(document\.activeElement\)\);\s+if \(!on\?\.classList\.contains\('picked'\)\) choose\(on\);/);
+    expect(down.indexOf('choose(on)')).toBeLessThan(down.indexOf("'#ware-detail .ware-buy'"));
+  });
+
   it('goes to whatever is left to buy', () => {
     const key = (name: string, more = '') => `<button type="button" class="${name}" ${more}></button>`;
     const ware = (buy: string, ...more: string[]) => `<div class="ware picked">${key('ware-pick', more[0])}</div>${buy}${key('restock-key', more[1])}${key('lever')}`;
