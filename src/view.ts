@@ -667,6 +667,8 @@ export interface View {
   millSeal(beat: MillBeat | FormationBeat, level: Level, motion: number, index?: number, count?: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
+  /** Gives the focus to the stand if nothing has it. */
+  focusStand(): void;
   /**
    * In the engraved edition, on the sheet: a key that reads a page down, given to the frame the text is
    * read through (the Codex's page, the case's list), since the window there never scrolls.
@@ -2681,9 +2683,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (!current()) return;
         // The key that brought you up is gone with the record: the focus goes to the stand rather than
         // falling to the top of the page, so the keyboard carries on where the eye is.
-        if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
-          (den.querySelector('.ware-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
-        }
+        if (inDen) focusStand();
         if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert) {
           // An open record has the only keys that answer. On a small screen the table is one long page: go to it.
           const key = table?.querySelector<HTMLElement>('#measure-record:not([hidden]) [data-act="record-onward"]') ?? table?.querySelector<HTMLElement>('#hand .card');
@@ -4320,6 +4320,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
+  /** With nothing focused in the Workshop, the keyboard and the controller carry on at the stand. */
+  function focusStand() {
+    const stand = root.querySelector<HTMLElement>('.den:not([inert]) #den-wares');
+    if (stand && (!document.activeElement || document.activeElement === document.body)) standKey(stand, null)?.focus({ preventScroll: true });
+  }
+
   /** Give the focus back to what had it, unless something else has taken it since. */
   function giveFocus(from: FocusHeld | null) {
     if (!from || (document.activeElement && document.activeElement !== document.body)) return;
@@ -5417,7 +5423,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
       return millSeal(root.querySelector('.face .floats')!, beat, prefersStill() ? 0 : motion, stage, level, points);
     },
-    cancelDrag, paint, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, focusStand, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
@@ -5993,11 +5999,13 @@ function keySelector(el: Element | null): string | null {
 
 /**
  * The key on the stand for the focus: the one asked for if it is there, or the next step of the same relic,
- * or else the key that buys, or else the ware picked out.
+ * or else the key that buys, or else the ware picked out, or else the key that restocks or the one that goes on.
  */
-function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
+export function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
   const relic = selector?.match(/\[data-relic="[^"]*"\]/)?.[0];
-  return ((selector ? host.querySelector(selector) : null) ?? (relic ? host.querySelector(relic) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
+  return ((selector ? host.querySelector(selector) : null) ?? (relic ? host.querySelector(relic) : null)
+    ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled):not([inert])') ?? host.querySelector('.ware.picked .ware-pick:not([inert])')
+    ?? host.querySelector('.restock-key:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.lever')) as HTMLElement | null;
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {

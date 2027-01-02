@@ -3746,6 +3746,8 @@ function paintLesson() {
       } else sound.page();
       session.game = next;
       paint();
+      // The next sheet takes the focus itself.
+      view.focusStand();
     });
   }
   const hint = g?.lesson && playing() ? lessonHint(g, session.selectedHand) : null;
