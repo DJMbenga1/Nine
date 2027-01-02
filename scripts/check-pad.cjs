@@ -19,7 +19,8 @@ const STAND = '.stand button';
       page.setDefaultTimeout(15000);
       await page.addInitScript(() => {
         localStorage.setItem('ninefold-opened', '1');
-        localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: true, tempo: 'immediate' }));
+        localStorage.setItem('ninefold-workshops', JSON.stringify(['lab', 'grimoire']));
+        localStorage.setItem('ninefold-settings', JSON.stringify({ music: 0, effects: 0, still: true, tempo: 'immediate', workshop: sessionStorage.getItem('room') ?? 'lab' }));
         const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
         window.pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons };
         navigator.getGamepads = () => [window.pad];
@@ -71,6 +72,13 @@ const STAND = '.stand button';
       await load();
       for (const way of ['down', 'down', 'up']) await press(way);
       assert.equal(await focus(), 'new-run', 'Up does not lead back to New Attempt at ' + size);
+      // Up the settings from their foot, the Workshops and the key above them are not passed over.
+      await page.locator('button[data-act="settings"]').first().press('Enter');
+      await page.waitForTimeout(900);
+      await page.locator('.settings [data-act="title"]').focus();
+      const passed = new Set();
+      for (let i = 0; i < 16; i++) { await press('up'); passed.add(await focus()); }
+      for (const act of ['set-workshop', 'set-still']) assert.ok(passed.has(act), `Up the settings passes over ${act} at ${size}`);
 
       await begin(page, 21, { board: 'classic', device: 'carillon' });
       await debug(page, false);
@@ -134,6 +142,14 @@ const STAND = '.stand button';
         assert.equal(await page.locator(rules).count(), 0, what);
         await free(STAND, rules, what);
       }
+      // A key in the rules gives the focus back to the one that opened them.
+      for (const close of [() => page.keyboard.press('Escape'), () => press('B')]) {
+        await open();
+        await page.locator('#notice-rules .notice-key').focus();
+        await close();
+        await page.waitForTimeout(300);
+        assert.equal(await focus(), 'den-rules', 'the focus is lost as the rules fold at ' + size);
+      }
       // The board they show is put away in three ways, and each leads back to them.
       await open();
       const inspect = page.locator('#notice-rules .notice-key');
@@ -146,16 +162,50 @@ const STAND = '.stand button';
         assert.ok(await inspect.evaluate(el => el === document.activeElement), 'the focus does not come back to the rules at ' + size);
       }
 
-      // The game opened again, and the next Measure.
+      // The game opened again in the grimoire room, where the rules cover the Buy key too. The pointer picks out
+      // another ware beside them (in Engraved), and the key for that one is covered as well.
+      await page.evaluate(() => sessionStorage.setItem('room', 'grimoire'));
       await load();
       await enter('continue-attempt', 1500);
       await free(STAND, rules, 'the Attempt continued');
+      await open();
+      for (const ware of await page.locator('#den-wares .ware:not(.picked)').all()) {
+        const { x, y } = await ware.boundingBox();
+        await page.mouse.move(x + 20, y + 20);
+        await page.mouse.move(x + 24, y + 24);
+        await page.waitForTimeout(300);
+        await covered(STAND, rules, 'the rules beside a ware pointed at');
+      }
+      await page.keyboard.press('Escape');
+
+      // The next Measure.
       await enter('leave', 2500);
       if (await page.locator('#omen-intro').isVisible()) await page.keyboard.press('Enter');
       await free(TABLE, sheet, 'the next Measure');
       await press('up');
       await press('up');
       assert.match(await focus(), /^(seat|piece)$/, 'the controller does not reach the board at ' + size);
+
+      // The record that offers a Deeper Measure is taller by the key that leads there.
+      await grant(page, game => {
+        let g = game.createRun('147', { degree: 5, instrument: 'carillon' });
+        while (g.round < 3) g = game.leaveShop(game.setTarget(g, 0));
+        return { ...game.setTarget(g, 5), pendingNatures: [] };
+      });
+      await page.waitForTimeout(900);
+      if (await page.locator('#omen-intro').isVisible()) await page.keyboard.press('Enter');
+      await page.waitForTimeout(900);
+      for (let i = 0; i < 16 && await page.evaluate(() => window.__ninefold.game().phase === 'playing'); i++) await step(page);
+      await page.locator('#dp-wager').waitFor();
+      await page.waitForTimeout(900);
+      for (const what of ['the record with a Deeper Measure', 'the same, unfolded']) {
+        const inert = await covered(TABLE, sheet, what);
+        // A resize measures it again, and must find nothing new.
+        await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+        assert.equal(await covered(TABLE, sheet, what), inert, `${what}: the key that leads down was not reckoned with at ${size}`);
+        await enter('record-fold', 700);
+        await enter('record-unfold', 700);
+      }
       assert.deepEqual(errors, []);
       await page.close();
       console.log(size + ': the controller and the Tab key reach what can be seen, and all of it again afterwards.');
