@@ -987,8 +987,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.dismissOmen();
       return;
     }
-    // The next Measure's rules, folded out over the stand, fold away at a click anywhere else.
-    if (atDen && rulesOpen && !target.closest('.omen-notice')) foldRules(false);
+    // The next Measure's rules, folded out over the stand, fold away at a click anywhere else but in a sheet opened from them.
+    if (atDen && rulesOpen && !target.closest('.omen-notice, #overlay')) foldRules(false);
     const actEl = target.closest('[data-act]') as HTMLElement | null;
     if (!actEl || !model) return;
     if ((actEl as HTMLButtonElement).disabled) return;

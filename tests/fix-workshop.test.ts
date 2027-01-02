@@ -134,6 +134,12 @@ describe('the focus in the Workshop', () => {
   });
 });
 
+describe('the next Measure\'s rules', () => {
+  it('stay open under the board they show, however it is put away', () => {
+    expect(view).toContain("if (atDen && rulesOpen && !target.closest('.omen-notice, #overlay')) foldRules(false);");
+  });
+});
+
 describe('the engraving tray', () => {
   it('gives the stencil no class that the sheet uses for something else', () => {
     const names = stencilPlate('royal').match(/^<svg class="([^"]+)"/)![1].split(' ');
