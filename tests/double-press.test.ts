@@ -1,0 +1,244 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deeperControls } from '../src/deeper';
+import { ignoreDoublePresses, turnPage } from '../src/doubleTap';
+import { DEPTHS } from '../src/game/depths';
+import { createRun, descend, grantRelic, setTarget } from '../src/game/game';
+import { halfKey } from '../src/game/receipts';
+import type { ActionResult, GameState } from '../src/game/types';
+import { chooseInvestment } from '../src/malachite';
+import { chooseOffering } from '../src/pyre';
+import { noteSecrets } from '../src/secrets';
+import { offerSpool } from '../src/spool';
+import { stone } from './helpers';
+import { tinyPage, type Tiny } from './tinyDom';
+
+const { readFileSync } = await import('node:fs' as string);
+const read = (path: string): string => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+
+// Each page below begins long after the last one ended.
+let now = 0;
+function open(markup = ''): Tiny {
+  now += 10_000;
+  const page = tinyPage(markup);
+  vi.stubGlobal('HTMLButtonElement', class {});
+  ignoreDoublePresses();
+  return page;
+}
+/** A press with a finger, in the middle of the window unless it says where. Returns whether the key heard it. */
+function tap(key: Tiny, after: number, { detail = 1, x = 200, y = 400 } = {}): boolean {
+  let heard = false;
+  key.addEventListener('click', () => { heard = true; });
+  key.fire('click', { detail, timeStamp: now + after, clientX: x, clientY: y });
+  return heard;
+}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const FLOORS = `<div class="table"><button id="seat"></button><button id="card"></button></div>
+  <div class="den"><button id="leave"></button><button id="buy"></button></div><div id="overlay"><button id="close"></button></div><div id="pause"></div>`;
+
+describe('the second half of a double press', () => {
+  it('answers nothing that the first half opened, closed or uncovered', () => {
+    const page = open(FLOORS);
+    const [close, leave, pause, seat] = ['#close', '#leave', '#pause', '#seat'].map((id) => page.querySelector(id)!);
+    expect(tap(close, 0)).toBe(true);
+    // The count does not matter: on a key that has just come up, browsers begin again at one.
+    expect([50, 150, 250, 499].map((at) => tap(leave, at))).toEqual([false, false, false, false]);
+    expect(tap(leave, 150, { detail: 2 })).toBe(false);
+    // A finger does not come down on the very same spot.
+    expect(tap(leave, 200, { x: 212, y: 391 })).toBe(false);
+    // Counted from the press that was answered.
+    expect(tap(leave, 500)).toBe(true);
+    expect(tap(pause, 1000)).toBe(true);
+    expect(tap(seat, 1200)).toBe(false);
+    expect(tap(seat, 1500)).toBe(true);
+  });
+
+  it('is known by the browser’s count where the player has set a longer time for it', () => {
+    const page = open(FLOORS);
+    const [buy, backdrop] = ['#buy', '#overlay'].map((id) => page.querySelector(id)!);
+    expect(tap(buy, 0)).toBe(true);
+    expect(tap(backdrop, 800, { detail: 2 })).toBe(false);
+    // The next one is a press of its own, though some browsers begin to count at the key that came up.
+    expect(tap(backdrop, 1300, { detail: 2 })).toBe(true);
+  });
+
+  it('is never looked for where nothing opened, closed or gave way', () => {
+    const page = open(FLOORS);
+    const [card, seat, buy] = ['#card', '#seat', '#buy'].map((id) => page.querySelector(id)!);
+    // A stone and its point, two wares.
+    expect([tap(card, 0), tap(seat, 60), tap(card, 120), tap(seat, 180)]).toEqual([true, true, true, true]);
+    expect([tap(buy, 1000), tap(buy, 1080), tap(buy, 1160)]).toEqual([true, true, true]);
+  });
+
+  it('is never found in a press somewhere else, or by a key or a controller', () => {
+    const page = open(FLOORS);
+    const [close, leave, seat] = ['#close', '#leave', '#seat'].map((id) => page.querySelector(id)!);
+    tap(close, 0);
+    expect(tap(leave, 100, { y: 460 })).toBe(true);
+    tap(close, 1000);
+    expect(tap(leave, 1100, { detail: 0 })).toBe(true);
+    // A page closed with Escape, or with a phone's way back from a dialog.
+    for (const [after, way] of [[2000, 'keydown'], [3000, 'cancel']] as const) {
+      tap(close, after);
+      page.fire(way);
+      expect(tap(seat, after + 100), way).toBe(true);
+    }
+  });
+
+  it('is looked for where the keys change on a page that stays', () => {
+    const buy = open(FLOORS).querySelector('#buy')!;
+    tap(buy, 0);
+    turnPage();
+    expect(tap(buy, 200)).toBe(false);
+    expect(tap(buy, 500)).toBe(true);
+    expect(tap(buy, 700)).toBe(true);
+  });
+});
+
+describe('a double press on the point that completes a mill', () => {
+  const won = (points: number, more: Partial<ActionResult> = {}) => ({ ok: true, score: { points }, ...more }) as ActionResult;
+
+  it('offers the Pyre no stone, and then only one for each press', () => {
+    const page = open(FLOORS);
+    const played: ActionResult[] = [];
+    const lines = [{ millId: 0, points: [0, 1, 2], factor: '3' }], stones = [stone({ id: 'a' }), stone({ id: 'b' })];
+    const last = won(81);
+    const second = won(27, { pyre: { lines, stones, sacrifice: () => last } });
+    const first = won(9, { pyre: { lines, stones, sacrifice: () => second } });
+    tap(page.querySelector('#seat')!, 0);
+    chooseOffering({ hand: stones } as GameState, first, (result) => played.push(result));
+    const offer = () => page.querySelector('.pyre-choice fieldset button')!;
+    tap(offer(), 150);
+    expect(page.querySelector('.pyre-choice')!.textContent).toContain('Keep my hand · +9');
+    tap(offer(), 900);
+    tap(offer(), 1050);
+    expect(page.querySelector('.pyre-choice')!.textContent).toContain('Keep my hand · +27');
+    expect(played).toEqual([]);
+    tap(offer(), 1400);
+    expect(played).toEqual([last]);
+  });
+
+  it('invests nothing in Malachite', () => {
+    const page = open(FLOORS);
+    const played: ActionResult[] = [];
+    const kept = won(40), bought = won(80);
+    tap(page.querySelector('#seat')!, 0);
+    chooseInvestment({ factor: 2, price: 5, money: 20, stones: [{ stone: stone({ id: 'm', intrinsic: 'malachite' }), position: 20 }], invest: () => bought }, kept, (result) => played.push(result));
+    tap(page.querySelector('.invest')!, 150);
+    tap(page.querySelector('.pass')!, 250);
+    expect(played).toEqual([]);
+    tap(page.querySelector('.invest')!, 600);
+    expect(played).toEqual([bought]);
+  });
+
+  it('leaves Ariadne’s Spool wound', () => {
+    const page = open(FLOORS);
+    const played: ActionResult[] = [];
+    const replay = won(90, { score: { points: 90, spool: [{}, {}] } as unknown as ActionResult['score'] });
+    const step = won(30, { spool: { size: 2, unwind: () => replay } });
+    tap(page.querySelector('#seat')!, 0);
+    offerSpool(step, (result) => played.push(result));
+    tap(page.querySelector('.unwind')!, 150);
+    expect(played).toEqual([]);
+    tap(page.querySelector('.unwind')!, 600);
+    expect(played).toEqual([replay]);
+  });
+});
+
+describe('a double press before a Deeper Measure', () => {
+  it('on another board’s name accepts no wager', () => {
+    let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
+    g = { ...g, round: 3, wager: { round: 3, id: 'hourglass' } };
+    noteSecrets(halfKey('hourglass'));
+    const page = open('<div class="kept-keys"></div>');
+    deeperControls(g, true, (next) => { g = next; });
+    page.querySelector('.kept-keys .dp-button')!.fire('click', { stopPropagation() {} });
+    const key = (deep: string) => page.querySelector(`.dp-wager [data-deep="${deep}"]`)!;
+    tap(key('choose-garden'), 0);
+    tap(key('descend'), 150);
+    expect([g.descent, page.querySelector('#dp-wager-name')!.textContent]).toEqual([undefined, DEPTHS.garden.name]);
+    tap(key('descend'), 700);
+    expect(g.descent).toBeTruthy();
+  });
+});
+
+describe('a double press in a Deeper Measure', () => {
+  function table() {
+    let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
+    g = descend({ ...grantRelic(g, 'the-silver-purse'), pendingNatures: [], money: 30, wager: { round: 1, id: 'hourglass' } });
+    const page = open();
+    deeperControls(g, false, (next) => { g = next; });
+    const key = (words: string) => page.querySelectorAll('.dp-table button').find((button) => button.textContent.includes(words))!;
+    return { page, key, purse: () => [g.descent!.money, g.descent!.actions], playing: () => !!g.descent };
+  }
+
+  it('buys one action of The Silver Purse, and two presses half a second apart buy two', () => {
+    const { key, purse } = table();
+    const [money, actions] = purse();
+    tap(key('Buy action $3'), 0);
+    tap(key('Buy action $6'), 150);
+    expect(purse()).toEqual([money - 3, actions + 1]);
+    tap(key('Buy action $6'), 500);
+    expect(purse()).toEqual([money - 9, actions + 2]);
+  });
+
+  it('on Discard buys no action, though that key comes up in its place', () => {
+    const { page, key, purse } = table();
+    const [money, actions] = purse();
+    tap(page.querySelector('.dp-hand button')!, 0);
+    tap(key('Discard'), 1000);
+    expect(key('Discard')).toBeUndefined();
+    tap(key('Buy action $3'), 1150);
+    expect(purse()).toEqual([money, actions - 1]);
+    tap(key('Buy action $3'), 1600);
+    expect(purse()).toEqual([money - 3, actions]);
+  });
+
+  it('never concedes', () => {
+    const { key, playing } = table();
+    tap(key('Concede…'), 0);
+    tap(key('Concede and end Attempt'), 150);
+    tap(key('Concede and end Attempt'), 450);
+    expect(playing()).toBe(true);
+    tap(key('Concede and end Attempt'), 700);
+    expect(playing()).toBe(false);
+  });
+});
+
+/** The view is drawn into a page this suite cannot hold: where it tells of a turned page is read from the source. */
+describe('the table and the Workshop', () => {
+  const view = read('view.ts');
+  function block(head: string): string {
+    const start = view.indexOf(head);
+    expect(start, head).toBeGreaterThanOrEqual(0);
+    return view.slice(start, view.indexOf('\n  }\n', start));
+  }
+
+  it('hear a press only after the guard, which knows every page that opens over them', () => {
+    expect(view.indexOf('  ignoreDoublePresses();')).toBeGreaterThan(0);
+    expect(view.indexOf('  ignoreDoublePresses();')).toBeLessThan(view.indexOf("root.addEventListener('click'"));
+    const pages = /const PAGES = '([^']+)'/.exec(read('doubleTap.ts'))![1].split(', ');
+    expect(pages).toContain('dialog');
+    for (const page of pages) if (page !== 'dialog') expect(view, page).toContain(page[0] === '#' ? `id="${page.slice(1)}"` : `class="${page.slice(1)}`);
+  });
+
+  it('tell it when the keys change on a page that stays', () => {
+    // A page of the Escape menu, among them the one that ends the Attempt.
+    expect(block('function updatePause(next: Model) {')).toMatch(/if \(samePage\)[^\n]*\n\s*else turnPage\(\);/);
+    const overlay = block('function updateOverlay(next: Model) {');
+    expect(overlay).toContain('if (overlay.className !== `overlay ${kind}`) turnPage();');
+    expect(overlay).toContain('if ((previous ?? null) !== next.picking.stoneId) turnPage();');
+    expect(block('function updateRecord(next: Model) {')).toContain('if (wasFolded !== !!record?.folded) turnPage();');
+    expect(block('function paint(next: Model) {')).toContain('if (fresh) turnPage();');
+    // A relic's key that asks a question: The Smaragdine Tablet answers it by turning the stones.
+    expect(block('function updateTray(next: Model) {')).toContain('if (tray?.prompt && !previousPrompt) turnPage();');
+  });
+
+  it('tell it of a fresh stand and of an action bought, which cost more the next time', () => {
+    expect(read('main.ts')).toMatch(/session\.restocking = true;\s*turnPage\(\);/);
+    expect(read('main.ts')).toMatch(/const result = buyAction\(game\);\s*if \(result\.ok\) \{[^}]*turnPage\(\);/);
+  });
+});

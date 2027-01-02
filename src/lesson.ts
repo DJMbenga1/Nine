@@ -7,7 +7,6 @@ import { createRun, grantEngraving, grantRelic, setSchedule, upgradeStone } from
 import { ENGRAVING_DEFS, RELIC_DEFS, STONE_DEFS } from './game/defs';
 import { natureName } from './game/intrinsic';
 import { lessonStep } from './game/lessonSteps';
-import { justOpened } from './doubleTap';
 import { fullPoints } from './game/points';
 import type { ActionResult, ActionScore, GameState, LessonEffects, RelicId } from './game/types';
 import type { Beat, Growth } from './reckoning';
@@ -349,11 +348,8 @@ export function workshopLesson(g: GameState, apply: (next: GameState) => void) {
       };
     }
   }
-  // The last page needs no choice, so its key already answers under the finger that pressed Engrave point.
   let answered = step === 'recap';
-  const fresh = justOpened();
-  confirm.onclick = e => {
-    if (step === 'recap' && fresh(e)) return;
+  confirm.onclick = () => {
     answered = true;
     dialog.close();
   };

@@ -197,6 +197,7 @@ import { watchPads } from './pad';
 import './pad.css';
 import { createPlaylog, notePurchase, observe, playlogText, wareLabel } from './playlog';
 import { drawnRarity, purchaseWork, slides } from './cues';
+import { turnPage } from './doubleTap';
 
 // A playtest chooses its balance preset in the address, e.g. ?balance=original. Without one, the default plays.
 const trial = (import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV && new URLSearchParams(switches()).get('showcase');
@@ -1136,6 +1137,7 @@ const view = createView(app, {
     if (!result.ok) return;
     // He lowers the case, turns to the shelves behind him, and sets it down again, filled.
     session.restocking = true;
+    turnPage();
     session.bagOpen = false;
     session.ledgerOpen = false;
     session.caseOpen = false;
@@ -4411,7 +4413,10 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
   switch (relic) {
     case 'the-silver-purse': {
       const result = buyAction(game);
-      if (result.ok) sound.coins(1);
+      if (result.ok) {
+        sound.coins(1);
+        turnPage();
+      }
       settle(result, 'The Silver Purse · +1 action');
       return;
     }

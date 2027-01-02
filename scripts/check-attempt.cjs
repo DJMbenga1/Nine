@@ -47,7 +47,7 @@ async function check(browser) {
   const act = name => click('[data-act="' + name + '"]');
   const press = key => page.keyboard.press(key);
   // The game drops the second half of a double press in the Workshop.
-  const settle = () => page.waitForTimeout(450);
+  const settle = () => page.waitForTimeout(600);
   const game = () => page.evaluate(() => window.__ninefold.game());
   assert.equal((await game()).degree, degree);
   let records = 0;

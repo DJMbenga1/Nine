@@ -4,7 +4,7 @@ import { omenSeal } from './art/omen-night';
 import { offerSpool } from './spool';
 import { chooseInvestment } from './malachite';
 import { chooseOffering } from './pyre';
-import { justOpened } from './doubleTap';
+import { turnPage } from './doubleTap';
 import { relicMedallion, stoneSvg } from './art';
 import { FINDS } from './game/unlocks';
 import { featWords } from './game/feats';
@@ -411,6 +411,8 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     const discoveryId=discovery(g,result);
     const fresh=discoveryId && noteSecrets(discoveryId);
     const next={...parent,descent:result.state};
+    // The keys are drawn anew, and another may come up where the one that was pressed stood.
+    turnPage();
     if (result.state.phase === 'defeat') {
       dismiss();
       update(rules.finishDescent(next));
@@ -425,16 +427,15 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     host.onpointerover=e=>{if (e.pointerType==='touch' || e.clientX!==mouse[0] || e.clientY!==mouse[1]) read.call(host,e);};
     animateTurn(g,result.state);
   }
-  let asked=(_:MouseEvent)=>false;
   host.onclick=e=>{
     const action=(e.target as Element).closest<HTMLElement>('[data-deep]')?.dataset.deep;
-    if (!action || action==='confirm' && asked(e)) return;
+    if (!action) return;
     if (action==='receipts') { readReceipts(); return; }
     if (action==='return' || action==='confirm') { dismiss();update(rules.finishDescent(parent,action==='confirm'));return; }
     if (finished) return;
     const [cmd,n]=action.split('-'), i=Number(n);
     if (action==='quit') {
-      asked=justOpened();
+      turnPage();
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
       host.querySelector<HTMLElement>('[data-deep="cancel"]')!.focus({preventScroll:true});
     } else if(action==='cancel') chamber(parent,update,selected,last);
@@ -478,6 +479,7 @@ function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
     }
     if (kind==='wager' && action.startsWith('choose-')) {
       const id=tablesFor(g,secrets()).find(id=>action==='choose-'+id);
+      turnPage();
       if (id && g.wager) ask({...g,wager:{ ...g.wager,id }},kind,update);
       host.scrollTop=0;
       return;

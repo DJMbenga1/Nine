@@ -11,7 +11,11 @@ async function check(browser, edition, width, height) {
   await page.addInitScript(() => localStorage.setItem('ninefold-settings',
     JSON.stringify({ still: true, music: 0, effects: 0, tempo: 'immediate' })));
   const key = name => page.locator('[data-act="' + name + '"]:visible').first();
-  const act = name => key(name).click();
+  const act = async name => {
+    // Two presses in one place within half a second count as a double press, whose second half some keys ignore.
+    await page.waitForTimeout(600);
+    await key(name).click();
+  };
   const save = () => page.evaluate(() => {
     const name = Object.keys(localStorage).find(k => k.startsWith('ninefold-attempt-'));
     return name && localStorage.getItem(name);
@@ -63,8 +67,6 @@ async function check(browser, edition, width, height) {
   assert.deepEqual(JSON.parse(await save()).attempt.game.lesson, {});
   await pause();
   await act('menu-leave');
-  // The confirming key does not answer a double tap, so wait as a player reading the question would.
-  await page.waitForTimeout(600);
   await act('menu-leave-confirm');
   await key('new-run').waitFor();
   assert.equal(await save(), undefined);
