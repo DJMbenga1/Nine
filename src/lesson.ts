@@ -131,7 +131,8 @@ export function lessonHint(g: GameState, selectedHand: number | null = null): Le
 function showLessonDialog(dialog: HTMLDialogElement, done?: () => void, answered = () => true) {
   dialog.onkeydown = e => e.stopPropagation();
   dialog.onkeyup = e => e.stopPropagation();
-  // Browsers close a dialog on repeated Escape even when its cancel event is refused.
+  dialog.toggleAttribute('data-locked', !answered());
+  // A phone's back gesture, done twice, closes a dialog even when its cancel event is refused.
   // A sheet still waiting for its answer opens again as it was.
   dialog.onclose = () => {
     if (!answered()) return dialog.showModal();

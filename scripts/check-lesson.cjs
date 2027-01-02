@@ -116,11 +116,14 @@ async function check(browser, gift) {
   assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);
   assert.ok(await confirm.isDisabled());
   await guide.getByText('Growth', { exact: true }).click();
-  // Browsers close a dialog on repeated Escape. Only the key may make the cut.
-  for (let i = 0; i < 8; i++) {
+  // Browsers close a dialog on repeated Escape. Only the key may make the cut, and no Escape may reach the
+  // Workshop behind the sheet and raise the menu there.
+  for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(i % 4 * 30);
   }
+  await page.waitForTimeout(300);
+  assert.ok(await page.locator('#pause').isHidden());
   assert.ok(await guide.isVisible());
   assert.ok(await confirm.isEnabled());
   assert.equal(await guide.locator('[aria-pressed="true"]').count(), 1);

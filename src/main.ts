@@ -7,6 +7,7 @@ import './ledgerPage.css';
 import { keptBook, saveBook, closeBook, inscribe, parting, greeting as keeperGreeting, encounter } from './keeperBook';
 import { showBook, preparations } from './keeperPages';
 import { lessonStep, studyFormation } from './game/lessonSteps';
+import { refusesEscape } from './lockedDialog';
 import { firstLesson, lessonEffects, showLessonEffects, lessonHint, lessonOffers, giftDialog, acceptGift, workshopLesson, workshopStep } from './lesson';
 import './lesson.css';
 import { noteAction } from './bestActions';
@@ -1449,6 +1450,11 @@ function closeSheets() {
 // A scoring choice can open while Enter is still held. Native dialogs stop
 // bubbling, so intercept repeats before they activate the newly focused button.
 window.addEventListener('keydown', event => {
+  if (refusesEscape(event)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
   if (!event.repeat || !['Enter', ' ', 'Escape'].includes(event.key)) return;
   if ((event.target as Element | null)?.closest?.('dialog[open] button')) event.preventDefault();
 }, true);

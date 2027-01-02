@@ -39,9 +39,11 @@ const { begin, debug, grant } = require('./press/screens.cjs');
     await page.locator('[data-deep="hand-0"]').click();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(i % 4 * 40);
       assert.ok(await table.isVisible(), 'the table closed at Escape ' + (i + 1));
     }
+    await page.waitForTimeout(300);
+    assert.ok(await page.locator('#pause').isHidden(), 'Escape raised the menu behind the table');
     const wager = () => page.evaluate(() => {
       const { phase, wager, descent } = window.__ninefold.game();
       return [phase, wager?.outcome, descent?.phase];

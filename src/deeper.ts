@@ -155,8 +155,9 @@ function open(content:string, kind='', locked=false) {
   host.setAttribute('aria-label',host.classList.contains('dp-table')?'Deeper Measure':'The Shopkeeper’s ledger');
   host.innerHTML=content+(document.querySelector('.dp-back')?'<a class="dp-trials" href="?showcase=all">← All trials</a>':'');
   const shown=host;
+  shown.toggleAttribute('data-locked',locked);
   shown.oncancel=event=>{if(locked) event.preventDefault();};
-  // Browsers close a dialog on repeated Escape even when its cancel event is refused.
+  // A phone's back gesture, done twice, closes a dialog even when its cancel event is refused.
   // A locked one opens again as it was. Dismissing takes it off the page first.
   shown.onclose=()=>{
     if (!locked) shown.remove();
