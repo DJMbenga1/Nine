@@ -8,6 +8,7 @@ import { keepFocus, openPage } from './bellView';
 import { bestActions } from './bestActions';
 import { paperBoard, plain, plainNumber, playTable, showBest, showBinding, showDisputes, showUnder, stepWords } from './copyistView';
 import { showChart } from './constellationView';
+import { turnPage } from './doubleTap';
 import { HAND, HANDS, copyFinds } from './copyists';
 import { showMeasures } from './automatonView';
 import { boardOf } from './game/board';
@@ -197,6 +198,8 @@ export function showTablet(play: Sound, enter: () => void): void {
         return draw(`[data-point="${point}"]`);
       }
       const what = key.dataset.do;
+      // The tablet is turned in quick succession. Any other key gives way to new ones.
+      if (what !== 'turn') turnPage();
       if (what === 'turn') { quarters = (quarters + 1) % 4; play('paper'); }
       else if (what === 'flip') { back = !back; play('grind'); }
       else if (what === 'sight') toggleSight(play);
@@ -323,9 +326,10 @@ export function showFires(play: Sound, from: number, after: () => void): void {
       });
       sheet.onclick = (event) => {
         const key = (event.target as Element).closest<HTMLElement>('button');
-        if (key?.dataset.next !== undefined) { at += 1; play('paper'); draw(); dialog.scrollTop = 0; index.querySelector<HTMLElement>(`[data-fire="${at}"]`)?.focus(); }
+        if (key?.dataset.next !== undefined) { turnPage(); at += 1; play('paper'); draw(); dialog.scrollTop = 0; index.querySelector<HTMLElement>(`[data-fire="${at}"]`)?.focus(); }
         else if (key?.dataset.last !== undefined) { dialog.close(); showSchoolEnding(play); }
         else if (key?.dataset.leave !== undefined) {
+          turnPage();
           const { steps, reply, good } = burns(at, line);
           const last = reply ?? steps[steps.length - 1];
           play(reply?.names.length ? 'mill' : 'set');
@@ -375,6 +379,7 @@ export function showSchoolEnding(play: Sound): void {
     };
     leaf.addEventListener('click', (event) => {
       if (!(event.target as Element).closest('[data-on]')) return;
+      turnPage();
       at += 1;
       play(at === 1 ? 'creak' : 'chime');
       if (at < ENDING.length) draw(); else dialog.close();
@@ -421,6 +426,7 @@ export function showArchive(play: Sound, openCode: (code: string) => void): void
       if (key?.dataset.shelf) { dialog.close(); shelves[Number(key.dataset.shelf)].go?.(); }
       else if (key?.dataset.code) { dialog.close(); openCode(key.dataset.code); }
       else if (key?.dataset.drop) {
+        turnPage();
         if (key.dataset.sure === undefined) { key.dataset.sure = ''; key.textContent = 'Throw it away?'; return; }
         const place = [...body.querySelectorAll('[data-drop]')].indexOf(key);
         dropCode(key.dataset.drop);

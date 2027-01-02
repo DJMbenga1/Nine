@@ -4,9 +4,10 @@ import { ignoreDoublePresses, turnPage } from '../src/doubleTap';
 import { DEPTHS } from '../src/game/depths';
 import { createRun, descend, grantRelic, setTarget } from '../src/game/game';
 import { halfKey } from '../src/game/receipts';
-import type { ActionResult, GameState } from '../src/game/types';
+import type { ActionResult, GameState, RelicId } from '../src/game/types';
 import { chooseInvestment } from '../src/malachite';
 import { chooseOffering } from '../src/pyre';
+import { relicTray, type RelicMode } from '../src/relictray';
 import { noteSecrets } from '../src/secrets';
 import { offerSpool } from '../src/spool';
 import { stone } from './helpers';
@@ -166,8 +167,9 @@ describe('a double press before a Deeper Measure', () => {
 });
 
 describe('a double press in a Deeper Measure', () => {
-  function table() {
+  function table(...relics: RelicId[]) {
     let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
+    for (const id of relics) g = grantRelic(g, id);
     g = descend({ ...grantRelic(g, 'the-silver-purse'), pendingNatures: [], money: 30, wager: { round: 1, id: 'hourglass' } });
     const page = open();
     deeperControls(g, false, (next) => { g = next; });
@@ -197,6 +199,28 @@ describe('a double press in a Deeper Measure', () => {
     expect(purse()).toEqual([money - 3, actions]);
   });
 
+  it('on a relic’s key, or on its Cancel, buys no action', () => {
+    const { page, key, purse } = table('last-tessera');
+    const before = purse();
+    tap(key('The Last Tessera'), 0);
+    tap(key('Buy action $3'), 150);
+    expect(key('The Last Tessera')).toBeUndefined();
+    tap(key('Cancel'), 1000);
+    tap(key('Buy action $3'), 1150);
+    expect(purse()).toEqual(before);
+    // Stones are still chosen as quickly as they are pressed.
+    const stones = page.querySelectorAll('.dp-hand button');
+    expect([tap(stones[0], 2000), tap(page.querySelectorAll('.dp-hand button')[1], 2100)]).toEqual([true, true]);
+  });
+
+  it('on Keep playing opens no second question', () => {
+    const { key } = table();
+    tap(key('Concede…'), 0);
+    tap(key('Keep playing'), 1000);
+    tap(key('Concede…'), 1150);
+    expect(key('Concede…')).toBeTruthy();
+  });
+
   it('never concedes', () => {
     const { key, playing } = table();
     tap(key('Concede…'), 0);
@@ -205,6 +229,65 @@ describe('a double press in a Deeper Measure', () => {
     expect(playing()).toBe(true);
     tap(key('Concede and end Attempt'), 700);
     expect(playing()).toBe(false);
+  });
+});
+
+describe('a second press on a relic’s keys at the table', () => {
+  /** The keys of a relic's question, drawn anew by every key that is heard. */
+  function table(relic: RelicId, more: Partial<GameState> = {}) {
+    const g = { ...grantRelic(setTarget(createRun(21, { degree: 0, keepsakes: false }), 9e6), relic), pendingNatures: [], ...more };
+    const host = open('<div class="table"></div>').querySelector('.table')!;
+    const ask = (mode: RelicMode) => {
+      const { keys, choices, pages } = relicTray(g, mode, null)!;
+      const args = [...keys, ...choices].filter((key) => key.relic === relic).map((key) => key.arg);
+      host.innerHTML = [...args, ...pages.map((_, i) => `page:${i}`)].map((arg) => `<button data-relic="${relic}" data-arg="${arg}"></button>`).join('');
+    };
+    /** Presses the key whose argument begins so, and then has the question asked that it leads to. */
+    const press = (arg: string, after: number, next?: RelicMode) => {
+      const heard = tap(host.querySelector(`[data-arg^="${arg}"]`)!, after);
+      if (heard) turnPage();
+      if (heard && next) ask(next);
+      return heard;
+    };
+    return { g, ask, press };
+  }
+  const five = (color: 'red' | 'blue' | 'green', i: number) => stone({ id: color + i, color });
+
+  it('takes no stone that a turned page brought there, and turns the pages as quickly as they are pressed', () => {
+    const { ask, press } = table('needle', { bag: Array.from({ length: 17 }, (_, i) => five('red', i)) });
+    const page = (n: number): RelicMode => ({ kind: 'needle', page: n });
+    ask(page(4));
+    expect([press('prev', 0, page(3)), press('draw:', 150), press('next', 200), press('draw:', 600)]).toEqual([true, false, false, true]);
+    expect([press('prev', 2000, page(2)), press('prev', 2150, page(1)), press('next', 3000, page(2)), press('next', 3150, page(3))]).toEqual([true, true, true, true]);
+  });
+
+  it('chooses another stone for Three Pockets, and discards none', () => {
+    const { ask, press } = table('three-pockets', { hand: [five('red', 0), five('blue', 1), five('green', 2)] });
+    const slots = (...all: number[]): RelicMode => ({ kind: 'pockets', slots: all, picks: [] });
+    ask(slots());
+    expect([press('slot:0', 0, slots(0)), press('slot:2', 200, slots(0, 2)), press('slot:1', 400, slots(0, 2, 1))]).toEqual([true, true, true]);
+    expect([press('confirm', 550), press('reset', 700), press('confirm', 950)]).toEqual([false, false, true]);
+  });
+
+  it('chooses the next page of The Cipher Manuscript', () => {
+    const { ask, press } = table('the-open-book');
+    ask({ kind: 'book', order: [] });
+    expect([press('page:1', 0, { kind: 'book', order: [1] }), press('page:0', 250)]).toEqual([true, true]);
+  });
+
+  it('tries the rings of Llull’s Wheels, and turns none', () => {
+    const board = createRun(21).board.map((_, i) => (i < 3 || i === 9 ? five('red', i) : null));
+    const { ask, press } = table('revolving-door', { board });
+    ask({ kind: 'wheel', turn: { ring: 0, direction: 1 } });
+    expect([press('next', 0), press('next', 150), press('reverse', 300), press('go', 450), press('go', 850)]).toEqual([true, true, true, false, true]);
+  });
+
+  it('chooses another mill for The Living Board', () => {
+    const den = open('<div class="den"><button data-relic="the-living-board" data-arg="0"></button><button data-relic="the-living-board" data-arg="none"></button></div>');
+    const [mill, none] = den.querySelectorAll('button');
+    tap(mill, 0);
+    turnPage();
+    expect(tap(none, 250)).toBe(true);
   });
 });
 
@@ -234,11 +317,19 @@ describe('the table and the Workshop', () => {
     expect(block('function updateRecord(next: Model) {')).toContain('if (wasFolded !== !!record?.folded) turnPage();');
     expect(block('function paint(next: Model) {')).toContain('if (fresh) turnPage();');
     // A relic's key that asks a question: The Smaragdine Tablet answers it by turning the stones.
-    expect(block('function updateTray(next: Model) {')).toContain('if (tray?.prompt && !previousPrompt) turnPage();');
+    expect(block('function updateTray(next: Model) {')).toContain('if (!!tray?.prompt !== !!previousPrompt) turnPage();');
   });
 
-  it('tell it of a fresh stand and of an action bought, which cost more the next time', () => {
+  it('tell it of a fresh stand, which costs more the next time', () => {
     expect(read('main.ts')).toMatch(/session\.restocking = true;\s*turnPage\(\);/);
-    expect(read('main.ts')).toMatch(/const result = buyAction\(game\);\s*if \(result\.ok\) \{[^}]*turnPage\(\);/);
+  });
+
+  it('tell it of a relic brought back from loan, as the case stays open for the next', () => {
+    expect(read('main.ts')).toMatch(/function bringBack\([^}]*\n  turnPage\(\);/);
+  });
+
+  it('tell it of every key of a relic, whose next question or the keys beside it come up there', () => {
+    // With another relic's question open there is no other sign.
+    expect(read('main.ts')).toMatch(/\n    turnPage\(\);\s*if \(game\.phase === 'shop'\)[^\n]*\n\s*else if \(playing\(\)\) relicKey\(game, relic, arg\);/);
   });
 });

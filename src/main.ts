@@ -891,6 +891,8 @@ const view = createView(app, {
       paint();
       return;
     }
+    // Its next question, or the keys beside it, can come up where the key was.
+    turnPage();
     if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
@@ -2028,6 +2030,8 @@ function resetAfterRites() {
 function bringBack(next: GameState | null): void {
   if (!next) return;
   sound.setDown();
+  // With more to bring back, the case stays open and another relic's key can come up there.
+  turnPage();
   if (!loanOf(next)?.owed) session.caseOpen = false;
   adopt(next);
 }
@@ -4416,10 +4420,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
   switch (relic) {
     case 'the-silver-purse': {
       const result = buyAction(game);
-      if (result.ok) {
-        sound.coins(1);
-        turnPage();
-      }
+      if (result.ok) sound.coins(1);
       settle(result, 'The Silver Purse · +1 action');
       return;
     }

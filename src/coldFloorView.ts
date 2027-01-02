@@ -2,6 +2,7 @@ import './coldFloor.css';
 import { relicMedallion } from './art';
 import { acrossTheBoard, coldFloorScene, hatch, lastNight } from './art/coldfloor';
 import { openPage } from './bellView';
+import { turnPage } from './doubleTap';
 import { concessionDue, firstGame, hasLamp, layLast, takeLamp } from './firstGame';
 import { RELIC_DEFS, relicPrice } from './game/defs';
 import { HIS_RELICS } from './game/relics';
@@ -59,6 +60,7 @@ export function showConcession(play: Sound, down: () => void, heard: () => void)
       const key = event.target as Element;
       if (key.closest('[data-down]')) { dialog.close(); return down(); }
       if (!key.closest('[data-on]')) return;
+      turnPage();
       at += 1;
       if (at === CONCESSION.length) takeLamp();
       play(at === CONCESSION.length ? 'chime' : 'leaf');
@@ -118,6 +120,7 @@ export function liftLastStone(screen: HTMLElement, play: Sound, still: () => boo
   const nav = screen.querySelector<HTMLElement>('.below-page nav')!;
   const line = screen.querySelector<HTMLElement>('.below-line')!;
   const words = screen.querySelector<HTMLElement>('.cold-words')!;
+  turnPage();
   play('lift');
   stage.innerHTML = coldFloorScene(false, false).replace('class="cold-stone"', 'class="cold-stone lifted"');
   line.textContent = 'He does not say anything. He is looking at the place.';
@@ -125,6 +128,7 @@ export function liftLastStone(screen: HTMLElement, play: Sound, still: () => boo
   nav.innerHTML = '<button type="button" data-lay>Lay it in the empty place</button><button type="button" data-give>Hold it out to him</button><button type="button" data-act="downstairs">Go back up</button>';
   nav.querySelector<HTMLElement>('[data-lay]')!.focus({ preventScroll: true });
   nav.querySelector('[data-lay]')!.addEventListener('click', () => {
+    turnPage();
     play('set');
     stage.innerHTML = coldFloorScene(true, false);
     line.textContent = 'Yes. That is where it goes.';
@@ -144,6 +148,7 @@ export function liftLastStone(screen: HTMLElement, play: Sound, still: () => boo
     screen.querySelector<HTMLElement>('#below-title')?.focus({ preventScroll: true });
     const lit = () => {
       if (!stage.isConnected) return;
+      turnPage();
       play('mill');
       stage.innerHTML = coldFloorScene(true, true);
       stage.parentElement!.dataset.laid = 'true';

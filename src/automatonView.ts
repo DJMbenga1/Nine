@@ -6,6 +6,7 @@ import {
 } from './automaton';
 import { keepFocus, openPage } from './bellView';
 import { paperBoard, plainNumber, pointName, stoneWords } from './copyistView';
+import { turnPage } from './doubleTap';
 import { boardOf } from './game/board';
 import { FORMATION_DEFS } from './game/defs';
 import { INSTRUMENT_DEFS } from './game/instruments';
@@ -179,6 +180,7 @@ export function showAutomaton(play: Play, hand: AtHand): void {
     body.addEventListener('click', (event) => {
       const pressed = (event.target as Element).closest<HTMLElement>('button');
       if (!pressed) return;
+      turnPage();
       if (pressed.dataset.turn !== undefined) {
         turnBlackKey();
         play('grind');

@@ -10,6 +10,7 @@ import { quillButton, studyHands } from './bellView';
 import { allLit, seeStars, skyFinds } from './constellation';
 import { portraitButton, pressPortrait } from './automatonView';
 import { showSky, skyNews, skyWords, turnSky } from './constellationView';
+import { notePress } from './doubleTap';
 import { DOOR, NINTH_STEP, bellFinds, ringBell, tryDoor, BELLS, type Bell } from './fourthBell';
 import { stoneOut } from './firstGame';
 import { motionStill } from './settings';
@@ -413,6 +414,7 @@ export function wireStudy(screen: HTMLElement, play: Play, sit?: () => void): vo
       // His stone opens the game. Should the sky still be turning, the first touch does that, and the second this.
       if (sit && c.from === kept.his && !c.turned) {
         setBack(c.el);
+        notePress(event);
         sit();
         return;
       }

@@ -28,6 +28,7 @@ function fits(el: Tiny, compound: string): boolean {
     if (part[0] === '.') return el.classList.contains(part.slice(1));
     if (part[0] === '#') return el.getAttribute('id') === part.slice(1);
     if (part === ':disabled') return CANNOT.includes(el.tag) && el.disabled;
+    if (part === ':enabled') return CANNOT.includes(el.tag) && !el.disabled;
     if (part[0] === ':') throw new Error(`no ${part} here`);
     if (part[0] !== '[') return part === '*' || el.tag === part;
     const [, name, begins, value] = part.match(/^\[([\w-]+)(?:(\^?)="?([^"]*)"?)?\]$/)!;
@@ -124,6 +125,7 @@ export class Tiny {
     else this.put(where === 'afterbegin' ? 0 : this.nodes.length, 0, markup);
   }
   append(...all: Tiny[]) { for (const el of all) { el.remove(); el.parentElement = this; this.nodes.push(el); } }
+  appendChild(el: Tiny) { this.append(el); }
   remove() { const up = this.parentElement; if (up) up.nodes.splice(up.nodes.indexOf(this), 1); this.parentElement = null; }
 
   all(): Tiny[] { return this.children.flatMap((child) => [child, ...child.all()]); }
@@ -169,6 +171,7 @@ export class Tiny {
     this.fire('click');
   }
   scrollIntoView() { this.shown += 1; }
+  select() {}
   toggleAttribute(name: string, on: boolean) { if (on) this.attrs.set(name, ''); else this.attrs.delete(name); }
   getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 }; }
   getScreenCTM() { return null; }

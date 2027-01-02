@@ -1,5 +1,6 @@
 import './firstGame.css';
 import page from '../concepts/the-first-game/index.html?url';
+import { ignoreDoublePresses } from './doubleTap';
 import { countGame, firstGame, keepTable } from './firstGame';
 
 /** What the game's own page asks of the room it is played in (concepts/the-first-game/source/app.js). */
@@ -37,9 +38,18 @@ export function gameTable(root: ParentNode = document): Document | null {
 }
 
 export function wireFirstGame(screen: HTMLElement, room: Room): void {
-  // The table is asked for afresh, since the frame can be reloaded without the room.
-  window.ninefoldFirstGame = { ...room, get saved() { return firstGame().table; }, save: keepTable, over: countGame };
   const frame = screen.querySelector('iframe');
+  window.ninefoldFirstGame = {
+    ...room,
+    // The page asks as it begins, and afresh when the frame is reloaded without the room. Its board answers to a
+    // press some time before it has loaded, so the guard is set here.
+    get saved() {
+      if (frame?.contentDocument) ignoreDoublePresses(frame.contentDocument, true);
+      return firstGame().table;
+    },
+    save: keepTable,
+    over: countGame,
+  };
   frame?.addEventListener('load', () => {
     if (gameTable(screen)) return frame.contentWindow?.focus();
     // The page did not come: the way out would have been on it.

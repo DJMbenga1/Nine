@@ -6,6 +6,7 @@ import {
   CIRCLES, POINTED, SKY_STONES, SKY_WAY, STARS, allLit, drawChart, hangStars, layChart, newStars, seeStars, skyFinds, touchStone,
   type SkyLine, type Turned,
 } from './constellation';
+import { turnPage } from './doubleTap';
 import { NINTH_STEP } from './fourthBell';
 import { FORMATION_DEFS } from './game/defs';
 import { motionStill } from './settings';
@@ -118,6 +119,7 @@ export function showSky(play: Play): void {
         showChart(play);
       } else if (key.dataset.hang !== undefined) {
         const on = !skyFinds().celestial;
+        turnPage();
         hangStars(on);
         play(on ? 'hum' : 'breath');
         refreshStudy();
@@ -178,6 +180,7 @@ export function showDisc(play: Play, then: () => void): void {
       } else if (key?.dataset.press !== undefined) {
         done = layChart(quarters);
         play(done ? 'stair' : 'refuse');
+        turnPage();
         draw(done ? 'Every star finds its pin. The panel behind the boards slides to the left. There is a seventh board in the wall.'
           : 'Three of the pins come up under bare paper, and the chart lifts off again.', done ? '[data-done]' : '[data-press]');
       } else if (key?.dataset.done !== undefined) dialog.close();

@@ -236,6 +236,11 @@ describe('the frame it is played in', () => {
     expect(window.ninefoldFirstGame!.saved).toBe('{"moves":[1,2]}');
   });
 
+  it('asks for the table before it hears a press: the guard against double presses goes in with the answer', () => {
+    expect(app).toContain('host.saved');
+    expect(app.indexOf('host.saved')).toBeLessThan(app.indexOf('addEventListener'));
+  });
+
   it('gives a way back when its page does not come', () => {
     for (const page of [null, { querySelector: () => null }]) {
       const { frame, parent } = set(page);
@@ -245,7 +250,7 @@ describe('the frame it is played in', () => {
       parent.querySelector('button')!.dispatchEvent(new Event('click'));
       expect(room.leave).toHaveBeenCalledTimes(1);
     }
-    const { frame, parent } = set({ querySelector: () => ({}) });
+    const { frame, parent } = set(Object.assign(new EventTarget(), { querySelector: () => ({}) }));
     frame.dispatchEvent(new Event('load'));
     expect(parent.innerHTML).toBe('');
     expect(frame.contentWindow.focus).toHaveBeenCalled();

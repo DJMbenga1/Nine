@@ -1,6 +1,7 @@
 import { ASH_NOTES } from './ashNotes';
 import { tenthFinds } from './tenthInk';
 import { rarityMark, roman } from './art';
+import { turnPage } from './doubleTap';
 import { egCodexFist } from './art/engraved/plates/codex';
 import { printerEye } from './art/binding';
 import { handMark } from './art/copywork';
@@ -311,6 +312,8 @@ export function openCodex(host: HTMLElement, met: readonly string[], sound: () =
     const el = (ev.target as Element).closest('button');
     if (!el || el.disabled || el.dataset.act) return;
     const d = el.dataset;
+    // Pages are turned, and marks pressed, in quick succession. Any other key gives way to new ones.
+    if (!d.turn && !d.find && !d.mark) turnPage();
     if (d.mark) return touch(d.mark);
     if (d.note) return note(d.note);
     marked = '';
