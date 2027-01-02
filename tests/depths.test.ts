@@ -1,7 +1,7 @@
 import { loadAttempt, resumable, saveAttempt } from '../src/attempt';
 import { createPlaylog } from '../src/playlog';
 import { omenSeal } from '../src/art/omen-night';
-import { powersMarkup, wagerMarkup } from '../src/deeper';
+import { deeperControls, powersMarkup, wagerMarkup } from '../src/deeper';
 import { catalog } from '../src/folios';
 import { loanOf } from '../src/game/ash';
 import { measuresKept, tallyOf } from '../src/game/feats';
@@ -9,6 +9,7 @@ import type { ActionResult, Color, GameState, IntrinsicId, StoneType } from '../
 import { caseMarkup, recordMarkup, tipHtml, type Model, type RunStats } from '../src/view';
 import { NO_CHALLENGE } from '../src/omenview';
 import main from '../src/main.ts?raw';
+import { tinyPage } from './tinyDom';
 
 import { describe, expect, it, vi } from 'vitest';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
@@ -720,6 +721,26 @@ it('shows the ink to come on the board of a Deeper Measure',()=>{
   expect(sheet.match(/class="ink-mark/g)).toHaveLength(2);
   expect(sheet).toContain('aria-label="Point 5 · red ink returns here with the second placement or slide from now"');
   expect(wagerMarkup({...g,instrumentId:'prism'})).not.toContain('ink-mark');
+});
+
+it('opens the table of a Deeper Measure an earlier version saved with empty marks in its ink',()=>{
+  let saved='';
+  const page=tinyPage();
+  vi.stubGlobal('localStorage',{getItem:()=>saved,setItem:(_:string,v:string)=>saved=v});
+  try {
+    const g=descend({...shop(3),instrumentId:'scribe',strip:{marks:[],chosen:[]},wager:{round:3,id:'hourglass'}});
+    // Of placements at 9, 17 and 1, the second lies off The Hourglass. The save wrote null for it.
+    const ink=[{pos:9,color:'red' as const},undefined!,{pos:1,color:'blue' as const}];
+    for (const strokes of [0,3]) {
+      const instrument={...g.descent!.instrument,ink,strokes};
+      expect(saveAttempt({game:{...g,descent:{...g.descent!,instrument}},playlog:createPlaylog(),actionCount:4,chain:0,chainHeld:false,bestChain:0,purchases:0})).toBe(true);
+      expect(saved).toContain('null,{"pos":1,"color":"blue"}');
+      deeperControls(loadAttempt()!.game,true,()=>{});
+      const table=page.querySelector('dialog.dp-table')!;
+      expect(table.querySelectorAll('.ink-mark').map(mark=>[mark.dataset.pos,mark.textContent.trim()])).toEqual(strokes ? [['1','3']] : [['9','2'],['1','6']]);
+      table.remove();
+    }
+  } finally { vi.unstubAllGlobals();vi.useRealTimers(); }
 });
 
 it('keeps a full board open while the free turn of The Ninth Planet is unused',()=>{
