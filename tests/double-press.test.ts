@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deeperControls } from '../src/deeper';
 import { ignoreDoublePresses, turnPage } from '../src/doubleTap';
+import { DEPTHS } from '../src/game/depths';
 import { createRun, descend, grantRelic, setTarget } from '../src/game/game';
+import { halfKey } from '../src/game/receipts';
 import type { ActionResult, GameState } from '../src/game/types';
 import { chooseInvestment } from '../src/malachite';
 import { chooseOffering } from '../src/pyre';
+import { noteSecrets } from '../src/secrets';
 import { offerSpool } from '../src/spool';
 import { stone } from './helpers';
 import { tinyPage, type Tiny } from './tinyDom';
@@ -136,6 +139,23 @@ describe('a double press on the point that completes a mill', () => {
   });
 });
 
+describe('a double press before a Deeper Measure', () => {
+  it('on another board’s name accepts no wager', () => {
+    let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
+    g = { ...g, round: 3, wager: { round: 3, id: 'hourglass' } };
+    noteSecrets(halfKey('hourglass'));
+    const page = open('<div class="kept-keys"></div>');
+    deeperControls(g, true, (next) => { g = next; });
+    page.querySelector('.kept-keys .dp-button')!.fire('click', { stopPropagation() {} });
+    const key = (deep: string) => page.querySelector(`.dp-wager [data-deep="${deep}"]`)!;
+    tap(key('choose-garden'), 0);
+    tap(key('descend'), 150);
+    expect([g.descent, page.querySelector('#dp-wager-name')!.textContent]).toEqual([undefined, DEPTHS.garden.name]);
+    tap(key('descend'), 700);
+    expect(g.descent).toBeTruthy();
+  });
+});
+
 describe('a double press in a Deeper Measure', () => {
   function table() {
     let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
@@ -191,6 +211,8 @@ describe('the table and the Workshop', () => {
     expect(overlay).toContain('if ((previous ?? null) !== next.picking.stoneId) turnPage();');
     expect(block('function updateRecord(next: Model) {')).toContain('if (wasFolded !== !!record?.folded) turnPage();');
     expect(block('function paint(next: Model) {')).toContain('if (fresh) turnPage();');
+    // A relic's key that asks a question: The Smaragdine Tablet answers it by turning the stones.
+    expect(block('function updateTray(next: Model) {')).toContain('if (tray?.prompt && !previousPrompt) turnPage();');
   });
 
   it('tell it of a fresh stand and of an action bought, which cost more the next time', () => {

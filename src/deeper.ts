@@ -451,6 +451,7 @@ function ask(g:GameState, kind:'wager'|'deal'|'powers', update:Update) {
     }
     if (kind==='wager' && action.startsWith('choose-')) {
       const id=tablesFor(g,secrets()).find(id=>action==='choose-'+id);
+      turnPage();
       if (id && g.wager) ask({...g,wager:{ ...g.wager,id }},kind,update);
       host.scrollTop=0;
       return;

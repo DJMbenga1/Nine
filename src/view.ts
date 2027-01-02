@@ -3738,6 +3738,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const focused = host.contains(document.activeElement) ? (document.activeElement as HTMLButtonElement) : null;
     const scroll = host.scrollTop;
     const previousPrompt = host.querySelector('.tray-prompt')?.textContent;
+    // Its first answer comes up where the relic's own key was.
+    if (tray?.prompt && !previousPrompt) turnPage();
     setHidden(host, !tray);
     const picking = !!tray?.choices.some(key => key.relic === 'three-pockets' || key.relic === 'needle');
     host.classList.toggle('stone-picker', picking);
