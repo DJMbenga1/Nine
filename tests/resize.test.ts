@@ -117,6 +117,20 @@ describe('a coming Omen named on the next Measure’s strip', () => {
     expect(within(style, '(min-width: 721px) and (max-width: 1060.98px)')).toContain('.den .beyond .notice-later { max-width: 250px; }');
   });
 
+  it('shares the height of the lab’s strip from 1061px, where the strip stands beside him and a taller one would make the stand scroll', () => {
+    // Before, two Omens' names left the heading 0 to 125px of it up to 1440 wide, and the list fewer than it needs up to 1536.
+    const lab = ':where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later))';
+    const desk = within(style, '(min-width: 1061px)');
+    expect(desk).toContain(`${lab} .notice-line { padding-block: 1px; }`);
+    expect(desk).toMatch(/\.notice-head i \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal; \}/);
+    expect(desk).toContain(':where(.den:not(.staged) .omen-notice:not(.beyond)) .notice-later { max-width: 212px; }');
+    expect(within(style, '(min-width: 1061px) and (max-width: 1239.98px)')).toContain(`${lab} .notice-target { grid-row: 2; }`);
+    // The engraved plate has its own: a second line for the list, and room for both beside a shorter key.
+    const plate = source('engraved/workshop-sheet.css');
+    expect(plate).toMatch(/\.notice-line:has\(\.notice-later\) \.notice-head i \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal; \}/);
+    expect(plate).toMatch(/\.notice-line:has\(\.notice-later\) \.more-board \{ display: none; \}/);
+  });
+
   it('takes the round ends off the strips that have them', () => {
     for (const room of ['orrery', 'seance']) {
       expect(within(rooms, tablet), room).toContain(`.den[data-theme="${room}"] .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { border-radius: 14px;`);
