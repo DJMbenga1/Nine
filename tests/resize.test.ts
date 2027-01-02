@@ -123,12 +123,23 @@ describe('a coming Omen named on the next Measure’s strip', () => {
     const desk = within(style, '(min-width: 1061px)');
     expect(desk).toContain(`${lab} .notice-line { padding-block: 1px; }`);
     expect(desk).toMatch(/\.notice-head i \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal; \}/);
-    expect(desk).toContain(':where(.den:not(.staged) .omen-notice:not(.beyond)) .notice-later { max-width: 212px; }');
-    expect(within(style, '(min-width: 1061px) and (max-width: 1239.98px)')).toContain(`${lab} .notice-target { grid-row: 2; }`);
+    expect(within(style, '(min-width: 1061px) and (max-width: 1259.98px)')).toContain(`${lab} .notice-target { grid-row: 2; }`);
     // The engraved plate has its own: a second line for the list, and room for both beside a shorter key.
     const plate = source('engraved/workshop-sheet.css');
     expect(plate).toMatch(/\.notice-line:has\(\.notice-later\) \.notice-head i \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal; \}/);
     expect(plate).toMatch(/\.notice-line:has\(\.notice-later\) \.more-board \{ display: none; \}/);
+  });
+
+  it('holds the longest names, those of an Omen asked to the Ninth at Degree XVIII, in two lines', () => {
+    // "and The Great Forgetting" is 173px wide, 162px in the narrowest strip, and the sign and the space beside it take 49px, or 12px without the sign.
+    // A third line made the strip 77px tall, and ran through the frame of the engraved plate.
+    const limit = (query: string) => Number(within(style, query).match(/:where\(\.den:not\(\.staged\) \.omen-notice:not\(\.beyond\)\) \.notice-later \{ max-width: (\d+)px;/)![1]);
+    expect(limit('(min-width: 1061px)')).toBeGreaterThanOrEqual(173 + 49);
+    expect(limit('(min-width: 1061px) and (max-width: 1389.98px)')).toBeGreaterThanOrEqual(173 + 12);
+    expect(limit('(min-width: 1061px) and (max-width: 1259.98px)')).toBeGreaterThanOrEqual(162 + 12);
+    // There "and The Alchemist's Folly" is the widest, 53.6 units of the plate. The strip is 272.7 across, inside its frame.
+    const field = source('engraved/workshop-sheet.css').match(/\.notice-line > \.notice-later \{[^}]*inset: calc\(1 \* var\(--pu\)\) calc\(([\d.]+) \* var\(--pu\)\) calc\(1 \* var\(--pu\)\) calc\(([\d.]+) \* var\(--pu\)\);[^}]*padding: 0 calc\(([\d.]+) \* var\(--pu\)\);/)!.slice(1).map(Number);
+    expect(272.7 - field[0] - field[1] - 2 * field[2] - 0.4).toBeGreaterThanOrEqual(53.6);
   });
 
   it('takes the round ends off the strips that have them', () => {

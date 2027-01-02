@@ -9,8 +9,8 @@ const sizes = [
 ];
 const strips = [[390, 844], [721, 1000], [744, 1133], [768, 1024], [820, 1180], [879, 620], [880, 620], [912, 1368], [960, 620], [999, 700], [1000, 700], [1024, 768], [1060, 1180]];
 const desks = [
-  [1061, 620], [1061, 900], [1100, 800], [1120, 1080], [1200, 720], [1239, 900], [1240, 1080], [1250, 800], [1280, 800], [1280, 1080],
-  [1366, 720], [1379, 620], [1380, 1120], [1440, 900], [1536, 800], [1559, 900], [1560, 1280], [1920, 1080],
+  [1061, 620], [1061, 900], [1100, 800], [1120, 1080], [1200, 720], [1259, 900], [1260, 1080], [1280, 660], [1280, 800], [1280, 1080],
+  [1366, 720], [1389, 620], [1390, 1120], [1439, 900], [1440, 900], [1536, 800], [1559, 900], [1560, 1280], [1920, 1080],
 ];
 
 async function check(browser, edition) {
@@ -136,14 +136,15 @@ async function check(browser, edition) {
 
   // From 1061px on each room has a strip of its own. With the longest list of four and the longest names of two Omens
   // every one shows them whole. The lab's stays as low as it is with nothing announced, since its wares fill the window,
-  // and the Seance's ends above the numbers of its board.
-  await page.evaluate(() => window.__ninefold.adopt((game) => ({ ...game, challenge: {
-    ...game.challenge, second: 'great-silence',
+  // and the Seance's ends above the numbers of its board. The longest names come with an Omen asked to the Ninth, and
+  // which is the wider second depends on the type.
+  await page.evaluate((second) => window.__ninefold.adopt((game) => ({ ...game, challenge: {
+    ...game.challenge, schedule: [game.challenge.schedule[0], game.challenge.schedule[1], 'unfinished-figure'], second,
     upcoming: {
       ...game.challenge.upcoming, afflictions: ['offering', 'stained'], sealed: [], dormant: [], bound: [], insulated: [], offering: [1, 2, 3, 4],
       stained: ['red', 'blue', 'blue', 'green', 'green'].map((color, index) => ({ pos: index + 5, color })),
     },
-  } })));
+  } })), edition === 'painted' ? 'great-forgetting' : 'alchemists-folly');
   for (const [width, height] of desks) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(250);
