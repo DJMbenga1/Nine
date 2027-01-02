@@ -21,7 +21,7 @@ const { bestMark } = await import('../src/degrees');
 const { emptyBook, greeting } = await import('../src/keeperBook');
 const { boardOf } = await import('../src/game/board');
 const { INK_STROKES } = await import('../src/game/instruments');
-const { createRun, discardStone, moveStone, placeStone } = await import('../src/game/game');
+const { buyAction, createRun, debugLayout, discardStone, leaveShop, moveStone, placeStone, setTarget } = await import('../src/game/game');
 const { arrange, asOrdinary, stone } = await import('./helpers');
 import type { ActionResult, Color, GameState, InkMark } from '../src/game/types';
 
@@ -250,6 +250,37 @@ describe('Measures on paper', () => {
     noteMeasure(state, placeStone(state, 0, 0));
     whole(state.seed);
     expect(measureSheets()[0].steps).toHaveLength(3);
+  });
+
+  it('keep what was written before The Silver Purse bought an action at no points', () => {
+    solve();
+    let state: GameState = { ...table(['blue', 'green', 'red', 'red', 'red'], 'prism', 20), relics: ['the-silver-purse'], money: 9 };
+    const place = (id: string, pos: number) => {
+      const result = placeStone(state, state.hand.findIndex((held) => held.id === id), pos);
+      noteMeasure(state, result);
+      state = result.state;
+    };
+    place('h0', 10);
+    place('h1', 20);
+    state = buyAction(state).state;
+    expect(state).toMatchObject({ actions: 11, scoreExact: '0' });
+    place('h2', 0);
+    place('h3', 1);
+    place('h4', 2);
+    expect(state.phase).toBe('shop');
+    expect(measureSheets()[0].steps).toHaveLength(5);
+  });
+
+  it('measure a win by the target it met, when the winning action also broke a Seal', () => {
+    solve();
+    let state = createRun(7, { board: 'classic', degree: 3, challenges: false, keepsakes: false });
+    while (state.round < 3) state = leaveShop(setTarget(state, 0));
+    const ready = { ...debugLayout(state, 'simple'), score: 1137, scoreExact: '1137' };
+    expect(ready.targetExact).toBe('1366');
+    const result = placeStone(ready, 0, boardOf('classic').mills[0][2]);
+    expect(result.state).toMatchObject({ phase: 'shop', targetExact: '1138' });
+    noteMeasure(ready, result);
+    expect(measureSheets()[0]).toMatchObject({ round: 3, target: '1138' });
   });
 
   it('hold the latest nine, and nine more that are asked for', () => {
