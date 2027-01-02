@@ -4,7 +4,7 @@ import { ignoreDoublePresses, turnPage } from '../src/doubleTap';
 import { DEPTHS } from '../src/game/depths';
 import { createRun, descend, grantRelic, setTarget } from '../src/game/game';
 import { halfKey } from '../src/game/receipts';
-import type { ActionResult, GameState } from '../src/game/types';
+import type { ActionResult, GameState, RelicId } from '../src/game/types';
 import { chooseInvestment } from '../src/malachite';
 import { chooseOffering } from '../src/pyre';
 import { noteSecrets } from '../src/secrets';
@@ -166,8 +166,9 @@ describe('a double press before a Deeper Measure', () => {
 });
 
 describe('a double press in a Deeper Measure', () => {
-  function table() {
+  function table(...relics: RelicId[]) {
     let g = setTarget(createRun(21, { degree: 5, instrument: 'carillon', keepsakes: false }), 0);
+    for (const id of relics) g = grantRelic(g, id);
     g = descend({ ...grantRelic(g, 'the-silver-purse'), pendingNatures: [], money: 30, wager: { round: 1, id: 'hourglass' } });
     const page = open();
     deeperControls(g, false, (next) => { g = next; });
@@ -195,6 +196,28 @@ describe('a double press in a Deeper Measure', () => {
     expect(purse()).toEqual([money, actions - 1]);
     tap(key('Buy action $3'), 1600);
     expect(purse()).toEqual([money - 3, actions]);
+  });
+
+  it('on a relic’s key, or on its Cancel, buys no action', () => {
+    const { page, key, purse } = table('last-tessera');
+    const before = purse();
+    tap(key('The Last Tessera'), 0);
+    tap(key('Buy action $3'), 150);
+    expect(key('The Last Tessera')).toBeUndefined();
+    tap(key('Cancel'), 1000);
+    tap(key('Buy action $3'), 1150);
+    expect(purse()).toEqual(before);
+    // Stones are still chosen as quickly as they are pressed.
+    const stones = page.querySelectorAll('.dp-hand button');
+    expect([tap(stones[0], 2000), tap(page.querySelectorAll('.dp-hand button')[1], 2100)]).toEqual([true, true]);
+  });
+
+  it('on Keep playing opens no second question', () => {
+    const { key } = table();
+    tap(key('Concede…'), 0);
+    tap(key('Keep playing'), 1000);
+    tap(key('Concede…'), 1150);
+    expect(key('Concede…')).toBeTruthy();
   });
 
   it('never concedes', () => {
@@ -234,11 +257,15 @@ describe('the table and the Workshop', () => {
     expect(block('function updateRecord(next: Model) {')).toContain('if (wasFolded !== !!record?.folded) turnPage();');
     expect(block('function paint(next: Model) {')).toContain('if (fresh) turnPage();');
     // A relic's key that asks a question: The Smaragdine Tablet answers it by turning the stones.
-    expect(block('function updateTray(next: Model) {')).toContain('if (tray?.prompt && !previousPrompt) turnPage();');
+    expect(block('function updateTray(next: Model) {')).toContain('if (!!tray?.prompt !== !!previousPrompt) turnPage();');
   });
 
-  it('tell it of a fresh stand and of an action bought, which cost more the next time', () => {
+  it('tell it of a fresh stand, which costs more the next time', () => {
     expect(read('main.ts')).toMatch(/session\.restocking = true;\s*turnPage\(\);/);
-    expect(read('main.ts')).toMatch(/const result = buyAction\(game\);\s*if \(result\.ok\) \{[^}]*turnPage\(\);/);
+  });
+
+  it('tell it of every key of a relic, whose next question or the keys beside it come up there', () => {
+    // All but those that turn the pages of one question: with another relic's question open there is no other sign.
+    expect(read('main.ts')).toMatch(/if \(!\['prev', 'next', 'reverse'\]\.includes\(arg\)\) turnPage\(\);\s*if \(game\.phase === 'shop'\)[^\n]*\n\s*else if \(playing\(\)\) relicKey\(game, relic, arg\);/);
   });
 });

@@ -434,8 +434,9 @@ function chamber(parent:GameState, update:Update, selected:Picked=null, last='',
     if (action==='return' || action==='confirm') { dismiss();update(rules.finishDescent(parent,action==='confirm'));return; }
     if (finished) return;
     const [cmd,n]=action.split('-'), i=Number(n);
+    // Stones and points are pressed in quick succession. Any other key gives way to new ones.
+    if (cmd!=='hand' && cmd!=='seat') turnPage();
     if (action==='quit') {
-      turnPage();
       host.querySelector('footer')!.innerHTML=key('cancel','Keep playing')+key('confirm','Concede and end Attempt');
       host.querySelector<HTMLElement>('[data-deep="cancel"]')!.focus({preventScroll:true});
     } else if(action==='cancel') chamber(parent,update,selected,last);

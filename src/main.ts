@@ -891,6 +891,8 @@ const view = createView(app, {
       paint();
       return;
     }
+    // A question's pages are turned in quick succession. Any other key gives way to new ones.
+    if (!['prev', 'next', 'reverse'].includes(arg)) turnPage();
     if (game.phase === 'shop') { if (relic !== 'magnetic' && relic !== 'cut') workshopRelic(game, relic, arg); }
     else if (playing()) relicKey(game, relic, arg);
   },
@@ -4416,10 +4418,7 @@ function relicKey(game: GameState, relic: TraySource, arg: string) {
   switch (relic) {
     case 'the-silver-purse': {
       const result = buyAction(game);
-      if (result.ok) {
-        sound.coins(1);
-        turnPage();
-      }
+      if (result.ok) sound.coins(1);
       settle(result, 'The Silver Purse · +1 action');
       return;
     }
