@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRun, keyTargets } from '../src/game/game';
 import type { RelicId } from '../src/game/types';
 import { relicTray, type RelicMode } from '../src/relictray';
+import { coveredShare } from '../src/view';
 
 // The sources as written: Vitest hands a stylesheet import over empty, and the project carries no Node types.
 const { readFileSync } = await import('node:fs' as string);
@@ -288,14 +289,54 @@ describe('a double click on a key that opens a page', () => {
   });
 });
 
-describe('the Tab key under the open record', () => {
-  it('passes over the relics it covers, until it is folded or put away', () => {
-    const pass = view.slice(view.indexOf('function passCovered() {'), view.indexOf('function showRecord() {'));
-    expect(pass).toContain("'#measure-record:not([hidden], .folded) .kept-sheet'");
-    expect(pass).toMatch(/medal\.inert = !!sheet && /);
+// scripts/check-pad.cjs walks both in the browser, and closes them in every way.
+describe('the Tab key and the controller under the open record and the open rules', () => {
+  const pass = view.slice(view.indexOf('function passCovered() {'), view.indexOf('function showRecord() {'));
+
+  it('pass over what lies under them, all but an edge', () => {
+    const sheet = { left: 200, top: 100, right: 700, bottom: 500 };
+    const stone = (left: number, top: number) => coveredShare({ left, top, right: left + 58, bottom: top + 58 }, sheet);
+    expect(stone(400, 300)).toBe(1);
+    expect(stone(194, 300)).toBeGreaterThan(0.8);
+    expect(stone(185, 300)).toBeLessThan(0.8);
+    expect(stone(192, 92)).toBeLessThan(0.8);
+    expect(stone(100, 300)).toBe(0);
+    expect(coveredShare({ left: 300, top: 200, right: 430, bottom: 200 }, sheet)).toBe(0);
+    expect(pass).toContain('key.inert = !!over && !sheet!.contains(key) && coveredShare(key.getBoundingClientRect(), over) > 0.8;');
+  });
+
+  it('go by the rules as they open and close, and as the stand is drawn again', () => {
+    expect(pass).toContain("under('.stand button', root.querySelector('#notice-rules:not([hidden])'));");
+    // The till stays over them at the foot of a narrow window.
+    const markup = view.slice(view.indexOf('function denWaresMarkup('), view.indexOf('function denWaresMarkup(') + 3000);
+    expect(markup.indexOf('</section>')).toBeLessThan(markup.indexOf('tillMarkup('));
+    const fold = view.slice(view.indexOf('function foldRules(open: boolean) {'));
+    expect(fold.slice(0, fold.indexOf('\n  }\n'))).toMatch(/panel\.hidden = !open;\s*passCovered\(\);/);
+    const drawn = view.slice(view.indexOf('host.innerHTML = denWaresMarkup(next, pick, rulesOpen);'));
+    expect(drawn.slice(0, drawn.indexOf('standKey(host, again)?.focus('))).toContain('passCovered();');
+    // A ware pointed at beside them has its own Buy key drawn under them.
+    const picked = view.slice(view.indexOf('detail.outerHTML = detailFor(model, chosen);'));
+    expect(picked.slice(0, picked.indexOf('}'))).toContain('passCovered();');
+  });
+
+  it('give the focus back to the key that opened the rules, before they fold away with the one that had it', () => {
+    const fold = view.slice(view.indexOf('function foldRules(open: boolean) {'));
+    const back = fold.indexOf("if (!open && panel?.contains(document.activeElement)) notice?.querySelector<HTMLElement>('.notice-more')?.focus();");
+    expect(back).toBeGreaterThan(-1);
+    expect(back).toBeLessThan(fold.indexOf('panel.hidden = !open;'));
+  });
+
+  it('pass over the relics, the points and the stones the record covers, until it is folded or put away', () => {
+    expect(pass).toContain("under('#relics .medal, .face :is(.seat, .piece)', root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet'));");
     // Before the record put away returns early, or a relic would stay out of reach in the next Measure.
     const update = view.slice(view.indexOf('function updateRecord(next: Model) {'), view.indexOf('function passCovered() {'));
     expect(update).toMatch(/passCovered\(\);\s*if \(!record\) return;/);
+    // And again when the key of a Deeper Measure is set into the record, which makes it taller.
+    const main = source('main.ts');
+    expect(main.slice(main.indexOf('  deeperControls('))).toMatch(/^[^\n]+\n  if \(session\.record\) view\.passCovered\(\);\n/);
+    // And once the table has its boxes back: on a narrow window it has none while the Workshop is in view.
+    const swap = view.slice(view.indexOf('const swap = () => {'), view.indexOf('const settle = () => {'));
+    expect(swap.indexOf('passCovered();')).toBeGreaterThan(swap.indexOf('world.dataset.at ='));
     const resize = view.slice(view.indexOf("window.addEventListener('resize', () => {"));
     expect(resize.slice(0, resize.indexOf('\n  });'))).toContain('passCovered();');
   });

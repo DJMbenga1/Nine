@@ -667,6 +667,10 @@ export interface View {
   millSeal(beat: MillBeat | FormationBeat, level: Level, motion: number, index?: number, count?: number): ReturnType<typeof millSeal>;
   cancelDrag(): boolean;
   paint(model: Model): void;
+  /** Gives the focus to the stand if nothing has it. */
+  focusStand(): void;
+  /** Goes by the open record again: a key set into it after the view has drawn it makes it taller. */
+  passCovered(): void;
   /**
    * In the engraved edition, on the sheet: a key that reads a page down, given to the frame the text is
    * read through (the Codex's page, the case's list), since the window there never scrolls.
@@ -976,8 +980,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       hooks.dismissOmen();
       return;
     }
-    // The next Measure's rules, folded out over the stand, fold away at a click anywhere else.
-    if (atDen && rulesOpen && !target.closest('.omen-notice')) foldRules(false);
+    // The next Measure's rules, folded out over the stand, fold away at a click anywhere else but in a sheet opened from them.
+    if (atDen && rulesOpen && !target.closest('.omen-notice, #overlay')) foldRules(false);
     const actEl = target.closest('[data-act]') as HTMLElement | null;
     if (!actEl || !model) return;
     if ((actEl as HTMLButtonElement).disabled) return;
@@ -2341,13 +2345,16 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     });
   }
 
-  /** The Tab key passes over the relics that lie under the open record, all but an edge, where no one would see the focus. */
+  /** The Tab key and the controller pass over what lies under the open record or the open rules, all but an edge, where no one would see the focus. */
   function passCovered() {
-    const sheet = root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet')?.getBoundingClientRect();
-    root.querySelectorAll<HTMLElement>('#relics .medal').forEach((medal) => {
-      const { left, right, top, bottom } = medal.getBoundingClientRect();
-      medal.inert = !!sheet && left > sheet.left - 9 && right < sheet.right + 9 && top > sheet.top - 9 && bottom < sheet.bottom + 9;
-    });
+    const under = (keys: string, sheet: Element | null) => {
+      const over = sheet?.getBoundingClientRect();
+      root.querySelectorAll<HTMLElement>(keys).forEach((key) => {
+        key.inert = !!over && !sheet!.contains(key) && coveredShare(key.getBoundingClientRect(), over) > 0.8;
+      });
+    };
+    under('#relics .medal, .face :is(.seat, .piece)', root.querySelector('#measure-record:not([hidden], .folded) .kept-sheet'));
+    under('.stand button', root.querySelector('#notice-rules:not([hidden])'));
   }
 
   /** Where the table scrolls with the page, the record is brought into the window; one already in sight stays put. */
@@ -2391,6 +2398,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     if (detail && changed) {
       detail.outerHTML = detailFor(model, chosen);
       fitPanels();
+      passCovered();
     }
     if (changed) regard(host.querySelector('.ware.picked') as HTMLElement | null);
     if (source === 'hover') return;
@@ -2459,7 +2467,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     notice?.classList.toggle('open', open);
     notice?.querySelector('.notice-more')?.setAttribute('aria-expanded', String(open));
     const panel = root.querySelector('#notice-rules') as HTMLElement | null;
+    // A key in them gives the focus back to the one that opened them.
+    if (!open && panel?.contains(document.activeElement)) notice?.querySelector<HTMLElement>('.notice-more')?.focus();
     if (panel) panel.hidden = !open;
+    passCovered();
     hooks.cue('page');
   }
 
@@ -2494,8 +2505,11 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const at = cards.findIndex((card) => card.classList.contains('picked'));
       choose(cards[(at + (event.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length]);
     } else if (event.key === 'ArrowDown' && document.activeElement?.matches('.ware-pick')) {
+      // A sold ware has no key to go to, and the controller finds its own way on.
+      const buy = root.querySelector<HTMLElement>('#ware-detail .ware-buy');
+      if (!buy) return;
       event.preventDefault();
-      root.querySelector<HTMLElement>('#ware-detail .ware-buy')?.focus();
+      buy.focus();
     } else if (event.key === 'ArrowUp' && document.activeElement?.matches('.ware-buy')) {
       event.preventDefault();
       root.querySelector<HTMLElement>('.ware.picked .ware-pick')?.focus();
@@ -2577,6 +2591,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         host.innerHTML = denWaresMarkup(next, pick, rulesOpen);
         for (const [panel, top] of scrolled) if (top) host.querySelector(panel)?.scrollTo({ top, behavior: 'instant' });
         fitPanels();
+        passCovered();
         const restocked = visit === denVisit && restocks > denRestocks;
         if (ENGRAVED && (justSold || restocked) && !prefersStill()) {
           const room = host.closest('.den');
@@ -2653,6 +2668,8 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         world.dataset.at = inDen ? 'den' : 'table';
         // The storey left behind is not drawn at all: no layers, no tiles, no paint.
         (inDen ? table : den)?.classList.add('offstage');
+        // On a narrow window the storey out of view has no boxes to go by.
+        passCovered();
         releaseLoops(inDen ? 'den' : 'table');
         // Out of view, the relic tray was not fitted to the window.
         if (!inDen) refitTray();
@@ -2663,9 +2680,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         if (!current()) return;
         // The key that brought you up is gone with the record: the focus goes to the stand rather than
         // falling to the top of the page, so the keyboard carries on where the eye is.
-        if (inDen && den && (!document.activeElement || document.activeElement === document.body)) {
-          (den.querySelector('.ware-buy:not([aria-disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
-        }
+        if (inDen) focusStand();
         if (!inDen && root.classList.contains('using-keys') && document.activeElement === document.body && !world.inert) {
           // An open record has the only keys that answer. On a small screen the table is one long page: go to it.
           const key = table?.querySelector<HTMLElement>('#measure-record:not([hidden]) [data-act="record-onward"]') ?? table?.querySelector<HTMLElement>('#hand .card');
@@ -4304,6 +4319,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
   }
 
+  /** With nothing focused in the Workshop, the keyboard and the controller carry on at the stand. */
+  function focusStand() {
+    const stand = root.querySelector<HTMLElement>('.den:not([inert]) #den-wares');
+    if (stand && (!document.activeElement || document.activeElement === document.body)) standKey(stand, null)?.focus({ preventScroll: true });
+  }
+
   /** Give the focus back to what had it, unless something else has taken it since. */
   function giveFocus(from: FocusHeld | null) {
     if (!from || (document.activeElement && document.activeElement !== document.body)) return;
@@ -5399,7 +5420,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       const points = positions ? geometry.points.filter(p => positions.has(p.id)) : [];
       return millSeal(root.querySelector('.face .floats')!, beat, prefersStill() ? 0 : motion, stage, level, points);
     },
-    cancelDrag, paint, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
+    cancelDrag, paint, focusStand, passCovered, readOn, roll, glowIncome, floatAt, fade, notes, jolt, spin, popRivet, flareBag, snatch, say, gaze, engraveCut, crescendo, slack,
     hold, resolveChain, deliver, receive, tally, tether, pin, crossTarget, culminate, touchLines, forming, invert, figure, learned,
   };
 }
@@ -5975,11 +5996,13 @@ function keySelector(el: Element | null): string | null {
 
 /**
  * The key on the stand for the focus: the one asked for if it is there, or the next step of the same relic,
- * or else the key that buys, or else the ware picked out.
+ * or else the key that buys, or else the ware picked out, or else the key that restocks or the one that goes on.
  */
-function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
+export function standKey(host: HTMLElement, selector: string | null): HTMLElement | null {
   const relic = selector?.match(/\[data-relic="[^"]*"\]/)?.[0];
-  return ((selector ? host.querySelector(selector) : null) ?? (relic ? host.querySelector(relic) : null) ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.ware.picked .ware-pick')) as HTMLElement | null;
+  return ((selector ? host.querySelector(selector) : null) ?? (relic ? host.querySelector(relic) : null)
+    ?? host.querySelector('.ware-buy:not([aria-disabled]):not(:disabled):not([inert])') ?? host.querySelector('.ware.picked .ware-pick:not([inert])')
+    ?? host.querySelector('.restock-key:not([aria-disabled]):not(:disabled)') ?? host.querySelector('.lever')) as HTMLElement | null;
 }
 
 function pickingKey(picking: NonNullable<Model['picking']>): string {
@@ -8081,6 +8104,14 @@ export function headsFor(from: { x: number; y: number }, by: { x: number; y: num
     far = Math.min(far, Math.max(...ends));
   }
   return near <= far && far < Infinity;
+}
+
+interface Box { left: number; top: number; right: number; bottom: number }
+
+/** How much of a box lies under another, from 0 to 1. */
+export function coveredShare(box: Box, by: Box): number {
+  const width = Math.min(box.right, by.right) - Math.max(box.left, by.left), height = Math.min(box.bottom, by.bottom) - Math.max(box.top, by.top);
+  return width > 0 && height > 0 ? (width * height) / ((box.right - box.left) * (box.bottom - box.top)) : 0;
 }
 
 /** What is picked out when a stand is first seen: the first ware that can be bought, else the first unsold. */

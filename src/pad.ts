@@ -52,6 +52,31 @@ function controls(): HTMLElement[] {
     && el.checkVisibility({ visibilityProperty: true }) && el.getClientRects().length > 0);
 }
 
+type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+/**
+ * The control to move to. One that the middle of the other faces lies straight ahead, however far off its own middle
+ * is: a wide key and the two half as wide beneath it. Only the gap between such boxes counts as the way to it.
+ * Where there is none, one that lies ahead by a part of its width will do. Up or down a page, none such is passed over.
+ */
+export function controlAhead(boxes: readonly Box[], at: number, way: Direction): number | null {
+  const from = boxes[at];
+  const x = (box: Box) => (box.left + box.right) / 2, y = (box: Box) => (box.top + box.bottom) / 2;
+  const level = way === 'left' || way === 'right';
+  const faces = (one: Box, other: Box) => (level ? y(one) > other.top && y(one) < other.bottom : x(one) > other.left && x(one) < other.right);
+  const meets = (box: Box) => (level ? box.top < from.bottom && box.bottom > from.top : box.left < from.right && box.right > from.left);
+  const gap = (one: Box, other: Box) => (way === 'left' ? one.left - other.right : way === 'right' ? other.left - one.right : way === 'up' ? one.top - other.bottom : other.top - one.bottom);
+  const find = (ahead: (box: Box) => boolean) => directionalIndex(boxes.map((box) => {
+    if (gap(from, box) < 0 || !ahead(box)) return { x: x(box), y: y(box) };
+    const to = Math.max(1, gap(from, box)) * (way === 'left' || way === 'up' ? -1 : 1);
+    return { x: x(from) + (level ? to : 0), y: y(from) + (level ? 0 : to) };
+  }), at, way);
+  let next = find((box) => faces(box, from) || faces(from, box)) ?? find(meets);
+  if (!level) boxes.forEach((box, i) => {
+    if (next != null && i !== at && meets(box) && gap(from, box) >= 0 && gap(box, boxes[next]) >= 0) next = i;
+  });
+  return next;
+}
+
 let last: { x: number; y: number; page: Document } | null = null;
 const middle = (el: HTMLElement) => {
   const box = el.getBoundingClientRect();
@@ -91,7 +116,7 @@ function move(way: Direction): void {
     at.dispatchEvent(new Event('change', { bubbles: true }));
     return;
   }
-  const next = directionalIndex(all.map(middle), all.indexOf(at), way);
+  const next = controlAhead(all.map((el) => el.getBoundingClientRect()), all.indexOf(at), way);
   if (next != null) focus(all[next]);
 }
 

@@ -360,7 +360,7 @@ describe('a controller at the First Game', () => {
     const all = controls.map(({ name, is, x, takes }) => {
       const el = Object.assign(new El(), {
         matches: (selector: string) => selector.split(', ').includes(is), closest: () => null, checkVisibility: () => true, getClientRects: () => [1],
-        getBoundingClientRect: () => ({ left: x, top: 0, width: 0, height: 0 }), focus: () => { page.activeElement = el; }, scrollIntoView: () => {},
+        getBoundingClientRect: () => ({ left: x, right: x, top: 0, bottom: 0, width: 0, height: 0 }), focus: () => { page.activeElement = el; }, scrollIntoView: () => {},
         // A point on the board is a drawing, and has no click of its own.
         ...(is === '.site' ? {} : { click: () => pressed.push(name) }),
       });

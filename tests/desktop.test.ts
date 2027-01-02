@@ -4,7 +4,7 @@ import { ACHIEVEMENTS, MYSTERIES, earnedIds } from '../src/achievements';
 import { isRelease, switches } from '../src/desktop';
 import { cabinetIds } from '../src/found';
 import { FINDS } from '../src/game/unlocks';
-import { heading, repeats } from '../src/pad';
+import { controlAhead, heading, repeats } from '../src/pad';
 import { saveProfile } from '../src/profile';
 
 const all = [...ACHIEVEMENTS, ...MYSTERIES];
@@ -103,5 +103,36 @@ describe('a controller', () => {
     expect(repeats(400, 1)).toBe(true);
     expect(repeats(450, 2)).toBe(false);
     expect(repeats(510, 2)).toBe(true);
+  });
+  it('goes to a key that lies straight ahead, however far to the side its middle is', () => {
+    const box = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height });
+    // New Attempt, the Codex, Settings and the large bell, in the painted study at 1280 by 800.
+    const study = [box(437, 198, 407, 79), box(437, 290, 197, 63), box(646, 290, 197, 63), box(553, 827, 174, 40), box(534, 1000, 253, 40)];
+    expect(controlAhead(study, 0, 'down')).toBe(1);
+    expect(controlAhead(study, 1, 'up')).toBe(0);
+    expect(controlAhead(study, 2, 'up')).toBe(0);
+    expect(controlAhead(study, 1, 'right')).toBe(2);
+    expect(controlAhead(study, 1, 'down')).toBe(3);
+    expect(controlAhead(study, 2, 'down')).toBe(3);
+    expect(controlAhead(study, 3, 'up')).toBe(1);
+    expect(controlAhead(study, 3, 'down')).toBe(4);
+    expect(controlAhead(study, 4, 'down')).toBeNull();
+    // The two keys of the record, and the point of the board that looks out under its foot between them, at 1920 by 1080.
+    const record = [box(752, 792, 148, 37), box(1002, 790, 169, 37), box(934, 812, 52, 52)];
+    expect(controlAhead(record, 0, 'right')).toBe(1);
+    expect(controlAhead(record, 1, 'left')).toBe(0);
+    // The painted settings at 1280 by 800: a tempo, the last Workshop, the key to the other edition, and the one back to the
+    // study, which meets the two above it by no more than a corner and has the middle of the tempo half a pixel within its edge.
+    const settings = [box(511, 571, 109, 35), box(511, 1013, 228, 96), box(511, 1158, 242, 35), box(306, 1252, 260, 41)];
+    expect(controlAhead(settings, 3, 'up')).toBe(2);
+    expect(controlAhead(settings, 2, 'up')).toBe(1);
+    expect(controlAhead(settings, 1, 'up')).toBe(0);
+    expect(controlAhead(settings, 0, 'down')).toBe(1);
+    expect(controlAhead(settings, 2, 'down')).toBe(3);
+    // A page that scrolls takes the focus too. The keys it holds are not before or behind it.
+    const sheet = [box(300, 100, 600, 500), box(320, 120, 150, 40), box(320, 180, 150, 40), box(320, 240, 150, 40)];
+    expect(controlAhead(sheet, 1, 'down')).toBe(2);
+    expect(controlAhead(sheet, 2, 'down')).toBe(3);
+    expect(controlAhead(sheet, 2, 'up')).toBe(1);
   });
 });
