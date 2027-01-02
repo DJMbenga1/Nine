@@ -13,8 +13,8 @@ const state = () => ev(`JSON.stringify({ full: ninefoldDesktop.isFullscreen(), i
 await zz(8000);
 for (let i = 0; i < 6 && !await ev(`!!document.querySelector('[data-act="set-fullscreen"]')`); i++) { // past the opening film, to where the key is
   console.log('keys:', await ev(`[...document.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.dataset.act || b.innerText.trim()).join(' ')`));
-  await ev(`(document.querySelector('[data-act="skip-film"],[data-act="skip"],[data-act="menu-settings"],[data-act="settings"]') || document.body).click()`);
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await zz(2500);
+  await ev(`document.querySelector('button[data-act="settings"]')?.click()`);
+  await zz(2500);
 }
 const shot = n => { try { execSync(`screencapture -x ${n}.png`); } catch (e) { console.log('no picture', String(e).slice(0, 80)); } };
 const press = () => ev(`(() => { const k = document.querySelector('[data-act="set-fullscreen"]'); if (k) k.click(); else ninefoldDesktop.setFullscreen(!ninefoldDesktop.isFullscreen()); return k ? 'by the key' : 'by the bridge'; })()`);
