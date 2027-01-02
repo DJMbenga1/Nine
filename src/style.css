@@ -6045,6 +6045,17 @@ button.book-page:hover:not(:disabled) { filter: drop-shadow(0 0 4px var(--gilt))
 .sigil-point.from { box-shadow: 0 0 0 2.5px var(--oxblood); }
 button.sigil-point { width: 14px; height: 14px; cursor: pointer; border-color: var(--oxblood); }
 button.sigil-point:hover, button.sigil-point:focus-visible { background: var(--oxblood); outline: none; transform: translate(-50%, -50%) scale(1.25); }
+/*
+ * A fingertip needs more room than a pointer. On a wide screen the tray is a small window of its own, so there
+ * only The Labyrinth's map grows, whose points would lie across each other.
+ */
+@media (hover: none) {
+  .sigil-map.board-labyrinth { width: min(100%, 368px, 80svh); }
+  button.sigil-point { width: max(14px, 6.5%); height: max(14px, 6.5%); }
+}
+@media (hover: none) and ((max-width: 879.98px) or (max-height: 560.98px)) {
+  .sigil-map { width: min(100%, 368px, 80svh); }
+}
 .den-relic .tray-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .den-relic .tray-key { white-space: normal; }
 .crucible-pick { margin: 8px 0; }
