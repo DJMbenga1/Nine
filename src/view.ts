@@ -3678,10 +3678,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
    * The relic tray hangs below the board; on a short window it rises over the board's foot instead of
    * leaving the screen, but never over a point (trayFit). What still does not fit scrolls within the
    * tray, unless the table scrolls with the page (a narrow window), where the page brings the rest into view.
+   * Over the frame's foot it takes the Crescendo plate's place, and the plate hangs elsewhere (.tray-lifted).
    */
   function fitTray(host: HTMLElement) {
     host.style.removeProperty('--tray-lift');
     host.classList.remove('cramped');
+    host.parentElement!.classList.remove('tray-lifted');
     if (host.hidden || ENGRAVED) return;
     const box = host.getBoundingClientRect();
     let foot = -Infinity;
@@ -3699,6 +3701,9 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       host.style.setProperty('--tray-room', `${host.clientHeight}px`);
       host.classList.add('cramped');
     }
+    const tray = host.getBoundingClientRect();
+    const frame = root.querySelector('.frame')!.getBoundingClientRect();
+    host.parentElement!.classList.toggle('tray-lifted', tray.top < frame.bottom + 7 && tray.left < frame.right);
   }
 
   function updateLines(next: Model) {

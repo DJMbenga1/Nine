@@ -141,6 +141,9 @@
       :root.edition-engraved #world .measure-record.folded .kept-slip { transform: translateY(14px); }
     }
     #world .instrument .bridge { transform: none; translate: -50% 0; scale: .84; transform-origin: 50% 100%; }
+    /* At the upper corner (style.css) it keeps inside the window. There is no room beside it for an Omen's sign, and the Omen is named next to the board. */
+    #world .instrument .tray-lifted .bridge { top: -2px; }
+    #world .tray-lifted .board-omen:has(~ .bridge:not([hidden])) { visibility: hidden; }
     :root.edition-engraved #world .instrument .bridge { bottom: -24px; }
     #world .instrument .flank.right {
       grid-area: 3/2;

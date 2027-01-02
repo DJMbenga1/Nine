@@ -198,10 +198,19 @@ describe('the relic tray while it asks for a choice', () => {
     expect(find(style, '.relic-tray.cramped.asking > :is(.choices, .book-pages)', '')[0].body).toContain('grid-column: 1 / -1');
   });
 
+  // scripts/check-relic-tray.cjs measures both in the browser.
   it('is fitted again once the rest of the table stands, and when its type comes', () => {
     expect(view).toMatch(/updateInstrument\(next\);\s+(?:\/\/[^\n]+\s+)?if \(trayDrawn\) refitTray\(\);/);
     expect(view).toContain("document.fonts?.addEventListener('loadingdone', refitTray);");
     expect(view).toMatch(/passCovered\(\);\s+refitTray\(\);\s+\}\);/);
+  });
+
+  it('leaves the Crescendo its plate when it rises over the frame, and the Omen\'s sign makes room', () => {
+    expect(view).toContain("classList.toggle('tray-lifted', tray.top < frame.bottom + 7 && tray.left < frame.right)");
+    expect(find(style, '#world .instrument .tray-lifted .bridge', '')[0].body).toMatch(/bottom: auto; top: -\d+px;/);
+    expect(find(compact, '#world .instrument .tray-lifted .bridge')[0].body).toBe('top: -2px;');
+    expect(find(style, '.tray-lifted .board-omen', '')[0].body).toContain('max-width: calc(100% - var(--plate-room))');
+    expect(find(compact, '.tray-lifted .board-omen')[0].body).toBe('visibility: hidden;');
   });
 });
 
