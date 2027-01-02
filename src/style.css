@@ -2214,6 +2214,33 @@ svg.tally { height: 20px; }
   .omen-notice:not(.beyond) > .notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }
   .omen-notice:not(.beyond) > .notice-line > .notice-later b { display: inline; }
 }
+/* From 1061px the lab's strip stands beside him, narrower again, over wares that fill the window. It grows no taller: the list
+   and the names of two Omens run on to a second line, and what the strip says twice gives way until both are whole.
+   The selectors carry no weight, so the engraved plate's own rules stand. */
+@media (min-width: 1061px) {
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-line { padding-block: 1px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond)) .notice-later { max-width: 212px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-head { gap: 0; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-head i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: 2px; line-height: 1.1; white-space: normal; }
+}
+@media (min-width: 1061px) and (max-width: 1559.98px) {
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-icons { display: none; }
+}
+@media (min-width: 1061px) and (max-width: 1379.98px) {
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) :is(.more-board, .notice-later .omen-sign) { display: none; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond)) .notice-later { max-width: 174px; }
+}
+/* At its narrowest the target stands under the number. */
+@media (min-width: 1061px) and (max-width: 1239.98px) {
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: 4px; align-content: center; padding-inline: 10px 8px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) :is(.notice-measure, .notice-target) { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 7px; padding: 0 12px 0 0; border: 0; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-target { grid-row: 2; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) :is(.notice-summary, .notice-later, .notice-more) { grid-row: 1 / 3; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-summary { padding-inline: 12px 10px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-measure b { font-size: 20px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond):has(.notice-later)) .notice-head i { font-size: 14px; }
+  :where(.den:not(.staged) .omen-notice:not(.beyond)) .notice-later { max-width: 162px; font-size: 14px; }
+}
 .notice-later .omen-sign { width: 28px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
 .notice-later b { font-family: var(--label); font-weight: 400; color: var(--bone); }
 .notice-later:hover b, .notice-later:focus-visible b { color: var(--gilt); }
