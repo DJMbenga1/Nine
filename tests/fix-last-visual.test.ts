@@ -4,7 +4,7 @@ import { INK } from '../src/art/palette';
 import { schoolScene } from '../src/art/school';
 import { ashMarks } from '../src/ashTable';
 import { BELLS } from '../src/fourthBell';
-import { boardOf } from '../src/game/board';
+import { boardOf, withCrooked } from '../src/game/board';
 
 // The suite runs without a page: what the sheets say is read from their source.
 const { readFileSync } = await import('node:fs' as string);
@@ -129,6 +129,19 @@ describe('The Firmament under the Omens nobody counts', () => {
     const at = board.points[board.mills[arc][0]];
     expect(Math.hypot(left - 50, top - 50)).toBeCloseTo(Math.hypot(at.x - 50, at.y - 50), 6);
   });
+});
+
+it('writes what The Afterimage holds on a crooked line too, and shows every sum where lines share a place', () => {
+  for (const id of ['classic', 'firmament'] as const) {
+    const board = boardOf(id);
+    const crooked = withCrooked(board);
+    const held = Object.fromEntries(crooked.mills.map((_, line) => [line, String(1000 + line)]));
+    const marks = ashMarks(undefined, held, board);
+    expect(marks.match(/class="ash-sum"/g)).toHaveLength(crooked.mills.length);
+    const places = [...marks.matchAll(/class="ash-sums[^"]*" style="([^"]+)"/g)].map((found) => found[1]);
+    expect(places.length).toBeLessThan(crooked.mills.length);
+    expect(new Set(places).size).toBe(places.length);
+  }
 });
 
 describe('what ran over what', () => {
