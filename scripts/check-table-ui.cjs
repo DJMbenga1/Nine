@@ -37,6 +37,7 @@ async function check(browser) {
   for (const [width, height] of [[1366, 768], [1024, 600], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
+    // One move is enough after a new window size, because the game knows where the mouse was.
     await page.mouse.move(...await centre(dial));
     await read(1);
     for (let i = 0; i < 9; ++i) {
@@ -57,6 +58,8 @@ async function check(browser) {
       await read(4);
       await page.touchscreen.tap(1, 1);
       assert.ok(await tip.isHidden());
+      // A tap makes the game forget where the mouse was, so show it again before the next size.
+      await page.mouse.move(1, 1);
     }
   }
   await page.setViewportSize({ width: 1366, height: 768 });

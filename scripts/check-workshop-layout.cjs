@@ -51,10 +51,16 @@ async function check(browser, edition) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(250); // allow the responsive Workshop to remount
     const problems = await page.evaluate(async () => {
-      const speech = document.querySelector('#speech');
-      speech.hidden = false;
-      speech.textContent = 'This far Beyond the Ninth. Very well: I shall show you the book. You will find it in Settings. Read it twice.';
+      function speak() {
+        const speech = document.querySelector('#speech');
+        speech.textContent = 'This far Beyond the Ninth. Very well: I shall show you the book. You will find it in Settings. Read it twice.';
+        speech.hidden = false;
+        return speech;
+      }
+      speak();
       await document.fonts.ready;
+      // His own greeting can end during that wait and take the slip with it, so show it again and measure at once.
+      const speech = speak();
       const slip = speech.getBoundingClientRect();
       const problems = [];
       if (!slip.width || !slip.height || slip.left < -1 || slip.right > innerWidth + 1) problems.push('speech outside');
