@@ -1,0 +1,24 @@
+name: Temporary probe
+on:
+  push:
+    branches: ['claude/resize-probe']
+permissions:
+  contents: read
+concurrency: { group: probe, cancel-in-progress: true }
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          curl -sSL -f -o n.zip https://github.com/DJMbenga1/Nine/releases/download/downloads/Ninefold-macOS-x64.zip
+          ditto -x -k n.zip . && ls
+          xattr -dr com.apple.quarantine . || true
+          node "$GITHUB_WORKSPACE/probe/mac.mjs" "$PWD/Ninefold.app/Contents/MacOS/Ninefold"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac, path: '${{ runner.temp }}/app/*.png' }
