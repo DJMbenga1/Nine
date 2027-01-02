@@ -2173,6 +2173,9 @@ svg.tally { height: 20px; }
 @media (max-width: 1060.98px) { .den .beyond .notice-icons { display: none; } }
 /* And the names of two Omens beyond it run on to a second line, before they crowd the list out. */
 @media (min-width: 721px) and (max-width: 1060.98px) { .den .beyond .notice-later { max-width: 250px; } }
+/* Before it, a coming Omen crowds the heading too: its name has less, and the narrower of these strips goes without the icons. */
+@media (min-width: 880px) and (max-width: 1060.98px) { .den .omen-notice:not(.beyond) .notice-later { max-width: 230px; } }
+@media (min-width: 880px) and (max-width: 999.98px) { .den .omen-notice:not(.beyond):has(.notice-later) .notice-icons { display: none; } }
 @media (min-width: 1061px) { :root:not(.edition-engraved) .den:not(.staged) .beyond .notice-later { max-width: 250px; } }
 .notice-head { display: grid; gap: 2px; min-width: 0; line-height: 1.15; }
 .notice-head b { font-family: var(--ornate); font-weight: var(--ornate-weight); font-size: 21px; color: var(--gilt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2203,6 +2206,13 @@ svg.tally { height: 20px; }
 @media (max-width: 720.98px) {
   .notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }
   .notice-line > .notice-later b { display: inline; }
+}
+/* So it has on a tablet before the Ninth, where the strip is too narrow for its name and the next Measure's words. */
+@media (min-width: 721px) and (max-width: 879.98px) {
+  .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { flex-wrap: wrap; }
+  .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) > .notice-summary { flex-basis: 0; }
+  .omen-notice:not(.beyond) > .notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }
+  .omen-notice:not(.beyond) > .notice-line > .notice-later b { display: inline; }
 }
 .notice-later .omen-sign { width: 28px; flex: none; padding: 3px; background-color: var(--lacquer); box-shadow: inset 0 0 0 1px var(--ash); }
 .notice-later b { font-family: var(--label); font-weight: 400; color: var(--bone); }

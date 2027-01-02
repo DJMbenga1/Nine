@@ -115,6 +115,9 @@
   @media (max-width: 720.98px) {
     .den[data-theme="orrery"] .notice-line { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade); }
   }
+  @media (min-width: 721px) and (max-width: 879.98px) {
+    .den[data-theme="orrery"] .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--brass), 4px 5px 0 var(--shade); }
+  }
   /* The ware picked out, on a star chart. */
   .den[data-theme="orrery"] .ware-detail {
     position: relative;
@@ -360,6 +363,10 @@
   /* On a phone it is as tall as the Orrery's, and it lies over the board's letters. */
   @media (max-width: 720.98px) {
     .den[data-theme="seance"] .notice-line { border-radius: 14px; background-color: var(--lacquer); }
+  }
+  /* Nor do two rows have room for its round ends. */
+  @media (min-width: 721px) and (max-width: 879.98px) {
+    .den[data-theme="seance"] .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { border-radius: 14px; }
   }
   .den[data-theme="seance"] .ware-detail { border-radius: 16px; }
   .den[data-theme="seance"] .till { background-color: var(--oxblood); background-image: var(--tex-velvet); box-shadow: inset 0 3px 0 var(--gilt), inset 0 5px 0 var(--lacquer), 0 -3px 0 var(--lacquer); }

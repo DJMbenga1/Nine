@@ -88,6 +88,42 @@ describe('the record of a Measure on a small Painted board', () => {
   });
 });
 
+describe('a coming Omen named on the next Measure’s strip', () => {
+  const style = source('style.css');
+  const rooms = source('workshops.css');
+  /** What the blocks for exactly these windows say, from a sheet as it is written. */
+  const within = (sheet: string, query: string): string =>
+    [...sheet.matchAll(/@media ([^{]+) \{((?:[^{}]|\{[^{}]*\})*)\}/g)].filter((found) => found[1] === query).map((found) => found[2]).join('');
+  const tablet = '(min-width: 721px) and (max-width: 879.98px)';
+
+  it('has a line of its own on a tablet, so the heading and the Afflictions keep theirs', () => {
+    // Before, its name took the strip's width on any window over 720: at 744 wide the heading had 1px of it, and the list broke inside its words.
+    expect(within(style, tablet)).toContain('.notice-line > .notice-later { order: 4; flex-basis: 100%; padding: 4px 0; }');
+    expect(within(style, tablet)).toContain('.notice-line:has(> .notice-later) { flex-wrap: wrap; }');
+    // The words take what the first line has left, and run on to a second line in it rather than move down whole.
+    expect(within(style, tablet)).toContain('.notice-line:has(> .notice-later) > .notice-summary { flex-basis: 0; }');
+  });
+
+  it('stays beside them from 880px, where the window holds the whole room and a second row would make it scroll', () => {
+    expect(within(style, '(min-width: 880px) and (max-width: 1060.98px)')).toContain('.den .omen-notice:not(.beyond) .notice-later { max-width: 230px; }');
+    // With the icons and "Measure VIII" the heading was still cut up to 976px.
+    expect(within(style, '(min-width: 880px) and (max-width: 999.98px)')).toContain('.den .omen-notice:not(.beyond):has(.notice-later) .notice-icons { display: none; }');
+  });
+
+  it('keeps to one row beyond the Ninth, where the icons are gone already', () => {
+    const rules = within(style, tablet).split('\n').filter((line) => line.includes('.notice-line'));
+    expect(rules).toHaveLength(4);
+    for (const rule of rules) expect(rule).toContain('.omen-notice:not(.beyond) > .notice-line');
+    expect(within(style, '(min-width: 721px) and (max-width: 1060.98px)')).toContain('.den .beyond .notice-later { max-width: 250px; }');
+  });
+
+  it('takes the round ends off the strips that have them', () => {
+    for (const room of ['orrery', 'seance']) {
+      expect(within(rooms, tablet), room).toContain(`.den[data-theme="${room}"] .omen-notice:not(.beyond) > .notice-line:has(> .notice-later) { border-radius: 14px;`);
+    }
+  });
+});
+
 describe('a mouse that has not moved', () => {
   it('neither picks out the ware nor opens the tip that a new window size puts under it', () => {
     const view = source('view.ts');
