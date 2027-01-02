@@ -663,6 +663,8 @@ function hasActionWithCurrentModel(state: GameState): boolean {
   if (state.actions <= 0) {
     if ((state.memory.compassStone || state.memory.squareFree?.length) &&
         state.hand.some((_, i) => placementTargets(state, i).length > 0)) return true;
+    // Chalk needs no stone in hand for the placement The Carpenter's Square has left.
+    if (state.memory.squareFree?.length && chalkTargets(state).length) return true;
     if (hasVirtuePlacement(state)) return true;
     if ((state.memory.magnet?.whirlpool || state.memory.magnet?.wake) && pullTargets(state).length) return true;
     return state.board.some((stone, from) => stone && moveTargets(state, from).length > 0);
@@ -1270,6 +1272,13 @@ export function placeVirtue(state: GameState, pick: VirtuePick, pos: number): Ac
 /** The Still Point: a substitution, not a placement. Neither the clock nor the rings turn. */
 function substituted({ game, index }: NonNullable<ReturnType<typeof virtuePlan>>, pos: number) {
   const { board, hand, incoming, outgoing } = exchanged(game, index, pos);
+  // A grant ends when its stone leaves the hand, and before the lines are read again.
+  const kept = (id: string) => id !== incoming.id;
+  game = {
+    ...game,
+    memory: { ...game.memory, brushed: game.memory.brushed?.filter(kept) },
+    instrument: { ...game.instrument, wilds: game.instrument.wilds.filter(kept) },
+  };
   board[pos] = arrival(game, incoming, pos);
   const tenure = game.memory.tenure.slice();
   tenure[pos] = 1;
@@ -2605,8 +2614,8 @@ function openingVeil(relics: readonly RelicId[], everything: readonly Stone[]): 
   return counts.filter(row => row.n).sort((a, b) => a.n - b.n)[0]?.color;
 }
 
-function beginRound(state: GameState, dividend = dividendActions(state), again = 0): GameState {
-  if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
+/** The Measure drawn for this round as it will open: with its bargain, and with the Seals that start open. */
+function openingMeasure(state: GameState): MeasureChallenge {
   let prepared = state.challenge.upcoming?.round === state.round
     ? state.challenge.upcoming
     : challengeFor(state, state.round);
@@ -2620,6 +2629,12 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
   if (prepared.seals.some(s => s.kind === 'resonant') && suppressionFor(prepared).resonance) {
     prepared = { ...prepared, seals: prepared.seals.map(s => s.kind === 'resonant' ? { ...s, open: true } : s) };
   }
+  return prepared;
+}
+
+function beginRound(state: GameState, dividend = dividendActions(state), again = 0): GameState {
+  if (state.challenge.upcoming?.round !== state.round) state = lockOmen(state, state.round);
+  let prepared = openingMeasure(state);
   // A second deal of the same Measure (Last Rites or a restart) owes no second lesson.
   if (state.phase === 'shop' && state.relics.includes('next-pupil') && !openingRules(prepared).relics) {
     const stones = allStones(state);
@@ -2629,10 +2644,10 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
       state = remap(state, s => s.id === pupil.id ? { ...s, baseValue: limitInventory(s.baseValue + gift) } : s);
     }
   }
-  state = disguise(state);
+  state = disguise(state, !openingRules(prepared).relics);
   const geometry = boardNow(state);
   const everything = allStones(state);
-  const living = livingStart(state, everything);
+  const living = livingStart(state, everything, prepared);
   // The Living Board's stones open the Measure on their points, not in the bag.
   const pool = living ? everything.filter((stone) => !living.ids.includes(stone.id)) : everything;
   // Last Rites begins the Measure again with a deal of its own.
@@ -2754,12 +2769,11 @@ function beginRound(state: GameState, dividend = dividendActions(state), again =
  * kept, its three stones still in the collection, its points open and its stones allowed on them under
  * this Measure's Afflictions. Under The Hollow it answers nothing and the stones stay in the bag.
  */
-function livingStart(state: GameState, everything: readonly Stone[]): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
+function livingStart(state: GameState, everything: readonly Stone[], prepared: MeasureChallenge): { option: NonNullable<GameState['living']>['options'][number]; stones: Stone[]; ids: string[] } | null {
   const plan = state.living;
   if (!plan || plan.chosen == null || plan.round !== state.round - 1 || !state.relics.includes('the-living-board')) return null;
   const option = plan.options[plan.chosen];
   if (!option) return null;
-  const prepared = state.challenge.upcoming?.round === state.round ? state.challenge.upcoming : challengeFor(state, state.round);
   const rules = openingRules(prepared);
   if (rules.relics) return null;
   const stones = option.stoneIds.map((id) => everything.find((stone) => stone.id === id));
@@ -2782,7 +2796,9 @@ function livingStart(state: GameState, everything: readonly Stone[]): { option: 
 
 /** Whether a mill The Living Board offers may stand in the next Measure, as the Workshop has drawn it. */
 export function livingStands(state: GameState, index: number): boolean {
-  return !!state.living && !!livingStart({ ...state, round: state.round + 1, living: { ...state.living, chosen: index } }, allStones(state));
+  if (!state.living) return false;
+  const next = { ...state, round: state.round + 1, living: { ...state.living, chosen: index } };
+  return !!livingStart(next, allStones(state), openingMeasure(next));
 }
 
 /** The mill chosen until the practitioner chooses: the strongest that may stand, or the strongest if none may. */
@@ -2826,8 +2842,8 @@ export function openingReserved(state: GameState): Stone[] {
   if (!reserved.length && !everything.some(s => hasEnhancement(s, 'jasper'))) return [];
   const round = state.round + 1;
   const next = { ...state, round, endless: state.endless || round > 9 };
-  const living = state.phase === 'shop' ? livingStart(next, everything) : null;
-  const prepared = state.challenge.upcoming?.round === round ? state.challenge.upcoming : challengeFor(next, round);
+  const prepared = openingMeasure(next);
+  const living = state.phase === 'shop' ? livingStart(next, everything, prepared) : null;
   const rules = openingRules(prepared);
   reserved.push(...jasperIds(everything, rules));
   const available = everything.filter(s => reserved.includes(s.id) && !living?.ids.includes(s.id));
@@ -3704,9 +3720,9 @@ function crackGeodes(state: GameState, score: ActionScore): { state: GameState; 
 }
 
 /** Chimera. Each one takes its nature as the Measure begins, and sheds it when the stones go back to the bag. */
-function disguise(state: GameState): GameState {
+function disguise(state: GameState, relics: boolean): GameState {
   if (!allStones(state).some(stone => stone.chimera || intrinsicOf(stone) === 'chimera')) return state;
-  const bestiary = state.relics.includes('the-bestiary');
+  const bestiary = relics && state.relics.includes('the-bestiary');
   return remap(state, stone => stone.chimera || intrinsicOf(stone) === 'chimera'
     ? { ...stone, chimera: true, intrinsic: chimeraNature(state.seed, stone.id, state.round, bestiary) } : stone);
 }
@@ -5812,8 +5828,13 @@ function carryOffers(before: GameState, g: GameState, rings: readonly number[]):
   const at = new Map(g.board.flatMap((stone, pos) => stone ? [[stone.id, pos] as const] : []));
   const carried = (points: readonly number[]) => points.flatMap(pos => at.get(before.board[pos]?.id ?? '') ?? []);
   const memory = { ...g.memory };
-  const { spring, transmute, magnet } = memory;
+  const { spring, transmute, magnet, copyFrom } = memory;
   if (spring) memory.spring = carried(spring);
+  if (copyFrom != null) {
+    // As after any other action, the Mask follows a model that has moved and an engraving lets it go.
+    const [to] = carried([copyFrom]);
+    if (to !== copyFrom) memory.copyFrom = relicReady(g, 'the-doppelganger') ? to : undefined;
+  }
   if (transmute?.length) memory.transmute = transmute.flatMap(offer => {
     const open = transmuteTargets(g, offer.millId, offer.color);
     const targets = carried(offer.targets).filter(pos => open.includes(pos));

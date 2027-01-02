@@ -4,7 +4,7 @@ import { completeMillIds, boardOf } from '../src/game/board';
 import { canOwn, RELIC_DEFS, relicPrice } from '../src/game/defs';
 import { tallyOf } from '../src/game/feats';
 import {
-  allStones, buyRelic, chooseNature, createRun, forceChallenge, grantRelic, leaveShop, moveStone, placeStone, placeVirtue,
+  allStones, buyRelic, chalkTargets, chooseNature, createRun, drawChalk, forceChallenge, grantRelic, leaveShop, moveStone, placeStone, placeVirtue,
   previewMove, previewPlace, setActions, setTarget, virtueStones, virtueTargets, type VirtuePick,
 } from '../src/game/game';
 import { geodeNature, ROD_GIFTS, rodNature, WONDERS } from '../src/game/intrinsic';
@@ -56,6 +56,25 @@ describe('placements on the rings and spokes', () => {
     expect(corner.memory.squareFree).toEqual([1]);
     expect(tallyOf(corner).corner).toBe(1);
     expect(corner.actions).toBe(next.actions);
+  });
+
+  it('leaves the free placement to Chalk when the hand and the bag are empty', () => {
+    const last = (...relics: RelicId[]) => {
+      const g = { ...setActions(table([0,1,3],'carpenters-square',...relics),1), bag: [] };
+      return { ...g, hand: g.hand.slice(0,1) };
+    };
+    expect(placeStone(last(),0,2)).toMatchObject({ outcome:'lose', state:{ phase:'defeat' } });
+    const open = placeStone(last('chalk'),0,2).state;
+    expect(open).toMatchObject({ phase:'playing', actions:0, hand:[] });
+    expect(chalkTargets(open)).toEqual([4,5,6,7]);
+    // Chalk is its only action, and the Measure ends with it.
+    expect(drawChalk(open,6)).toMatchObject({ outcome:'lose', state:{ phase:'defeat' } });
+    const near = placeStone(setTarget(last('chalk'),open.score+1),0,2).state;
+    expect(drawChalk(near,4)).toMatchObject({ outcome:'win', state:{ phase:'shop' } });
+    // On a ring without a free placement there is nothing left to draw on.
+    const away = last('chalk');
+    away.board[0] = null;
+    expect(placeStone(away,0,2)).toMatchObject({ outcome:'lose', state:{ phase:'defeat' } });
   });
 
   it('recognizes a seven-stone ring before the Tessera is owned, then restores its color at banking', () => {
