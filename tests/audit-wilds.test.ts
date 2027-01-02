@@ -8,6 +8,7 @@ import {
   processionMove, setTarget, standingLineColors, turnWheel,
   discardStone,
   placeStone,
+  placeVirtue,
   sacrificeStone,
   temporaryWilds,
   transmuteStone,
@@ -190,6 +191,52 @@ describe('A stone given up at The Sacrificial Altar', () => {
     expect(given.state.discard.map((stone) => stone.id)).toContain('x');
     expect(given.state.memory.brushed).toEqual([]);
     expect(temporaryWilds(given.state)).not.toContain('x');
+  });
+});
+
+describe('An Eternal put on the board by The Still Point', () => {
+  const swap = (state: GameState, pos = 2) => ok(placeVirtue(state, { relic: 'still-point', stoneId: 'e' }, pos)).state;
+  /** The swapped stone stands red on point 2, so the blue line 2, 3, 4 must not count it. */
+  const standsRed = (state: GameState) => {
+    expect(state.board[2]).toMatchObject({ id: 'e', color: 'red' });
+    expect(temporaryWilds(state)).not.toContain('e');
+    expect(state.completedMills).toEqual([0]);
+    expect(standingLineColors(state)).toEqual([{ millId: 0, color: 'red' }]);
+  };
+
+  it('loses the Prism’s grant, and no blue mill forms with it', () => {
+    let state = table({
+      instrument: 'prism',
+      relics: ['still-point'],
+      hand: [s('r3'), s('e', 'blue', { intrinsic: 'eternal' })],
+      bag: [s('b1', 'blue'), s('b2', 'blue'), s('b3', 'blue')],
+      board: { 0: s('r1'), 1: s('r2') },
+    });
+    state = ok(placeStone(state, 0, 2)).state;
+    for (const wilds of [['e'], ['e', 'b1']]) {
+      const swapped = swap({ ...state, instrument: { ...state.instrument, wilds } });
+      standsRed(swapped);
+      expect(swapped.instrument.wilds).toEqual(wilds.slice(1));
+    }
+    state = swap({ ...state, instrument: { ...state.instrument, wilds: ['e'] } });
+    for (const pos of [3, 4]) {
+      const placed = ok(placeStone(state, state.hand.findIndex((stone) => stone.color === 'blue'), pos));
+      expect(placed.score!.mills).toEqual([]);
+      state = placed.state;
+    }
+  });
+
+  it('loses the Brush’s wildness before the lines are read again', () => {
+    const state = ok(discardStone(table({
+      relics: ['still-point', 'the-limners-brush'],
+      hand: [s('d', 'green'), s('y', 'green')],
+      bag: [s('e', 'blue', { intrinsic: 'eternal' }), s('z', 'green')],
+      board: { 0: s('r1'), 1: s('r2'), 2: s('r3'), 3: s('b1', 'blue'), 4: s('b2', 'blue') },
+    }), 0)).state;
+    expect(state.memory.brushed).toEqual(['e']);
+    const swapped = swap(state);
+    standsRed(swapped);
+    expect(swapped.memory.brushed).toEqual([]);
   });
 });
 

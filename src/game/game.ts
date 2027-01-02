@@ -1270,6 +1270,13 @@ export function placeVirtue(state: GameState, pick: VirtuePick, pos: number): Ac
 /** The Still Point: a substitution, not a placement. Neither the clock nor the rings turn. */
 function substituted({ game, index }: NonNullable<ReturnType<typeof virtuePlan>>, pos: number) {
   const { board, hand, incoming, outgoing } = exchanged(game, index, pos);
+  // A grant ends when its stone leaves the hand, and before the lines are read again.
+  const kept = (id: string) => id !== incoming.id;
+  game = {
+    ...game,
+    memory: { ...game.memory, brushed: game.memory.brushed?.filter(kept) },
+    instrument: { ...game.instrument, wilds: game.instrument.wilds.filter(kept) },
+  };
   board[pos] = arrival(game, incoming, pos);
   const tenure = game.memory.tenure.slice();
   tenure[pos] = 1;
