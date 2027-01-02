@@ -387,13 +387,13 @@ describe('the case and the relics of the Deeper Measures', () => {
   it('offers each of them for return under The Borrowed Shelf', () => {
     expect(entries({ loan: { back: [], owed: 1 } })).toMatchObject({ keys: ['chess', 'garden'], notes: ['Out on loan.', 'Out on loan.', 'Out on loan.'] });
     const one = entries({ loan: { back: [], treasures: ['chess'], owed: 0 } });
-    expect(one).toMatchObject({ keys: [], notes: ['', 'Out on loan.', 'Out on loan.'] });
+    expect(one).toMatchObject({ keys: [], notes: ['Out on loan.', '', 'Out on loan.'] });
     expect(one.page).toContain('2 relics are out on loan.');
     expect(entries({ loan: { back: ['apprentice'], treasures: ['chess', 'garden'], owed: 0 } }).page).toContain('Every relic is back.');
   });
 
   it('says which has answered under The Closed Eye', () => {
-    expect(entries({ treasuresSpent: ['garden'] }).notes).toEqual(['', 'Trigger spent for this Measure.', '']);
+    expect(entries({ treasuresSpent: ['garden'] }).notes).toEqual(['', '', 'Trigger spent for this Measure.']);
   });
 });
 
