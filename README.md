@@ -49,6 +49,7 @@ node scripts/check-placements.cjs   # check placement cues in Chromium with Play
 node scripts/check-lesson-restart.cjs # check save, restart, abandon and skip in both editions
 node scripts/check-lesson.cjs       # play the First Lesson through the Workshop at phone, tablet and desktop sizes
 node scripts/check-touch.cjs        # double taps, turning the phone and scrolling with a finger at the table
+node scripts/check-pad.cjs          # a controller and the Tab key, under the record and the rules and after them
 node scripts/resize/check.cjs chromium saves.json looked   # change the window's size under every screen of both editions (docs/resize-audit-2027-01-01.md)
 NINEFOLD_SURVEY=1 npx vitest run tests/attempts.test.ts   # the longer survey of whole Attempts
 npm run balance   # the balance lab: scripted Attempts with and without the Workshop (npm run balance -- --help)
