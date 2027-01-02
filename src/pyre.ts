@@ -1,5 +1,6 @@
 import { roman, stoneSvg } from './art';
 import { engravingMark } from './art/sigils';
+import { turnPage } from './doubleTap';
 import { stoneTitle } from './game/defs';
 import { natureName } from './game/intrinsic';
 import { formatPoints } from './game/points';
@@ -42,6 +43,7 @@ export function chooseOffering(game: GameState, initial: ActionResult, play: (re
           <small>${slot ? `Hand ${slot}` : 'Returned stone'} · ${stoneTitle(stone)}</small></span><strong>+${points(next)}</strong>`;
         button.onclick = () => {
           current = next;
+          turnPage();
           show();
         };
         group.append(button);

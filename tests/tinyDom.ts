@@ -16,6 +16,8 @@ const plain = (text: string) => text.replace(/&#(\d+);/g, (_, code) => String.fr
 let active: Tiny;
 let modals: Tiny[] = [];
 let body: Tiny;
+/** What the document hears before the page does. */
+let first = new Map<string, Listener['run'][]>();
 
 /** One compound such as `button.key[data-a="b"]:not(:disabled)`. */
 function fits(el: Tiny, compound: string): boolean {
@@ -135,7 +137,10 @@ export class Tiny {
   addEventListener(type: string, run: Listener['run'], { once = false }: { once?: boolean } = {}) { this.heard.set(type, [...(this.heard.get(type) ?? []), { run, once }]); }
   removeEventListener() {}
   fire(type: string, more: object = {}, bubbles = true) {
-    const event = { type, target: this as Tiny, currentTarget: this as Tiny, preventDefault() {}, ...more };
+    let stopped = false;
+    const event = { type, target: this as Tiny, currentTarget: this as Tiny, preventDefault() {}, stopImmediatePropagation() { stopped = true; }, ...more };
+    for (const run of first.get(type) ?? []) run(event);
+    if (stopped) return;
     let path: Tiny[] = [this];
     for (let at = this.parentElement; bubbles && at; at = at.parentElement) path = [...path, at];
     for (const el of path) {
@@ -186,11 +191,13 @@ export function tinyPage(markup = ''): Tiny {
   vi.useFakeTimers();
   body = active = new Tiny('body');
   modals = [];
+  first = new Map();
   body.innerHTML = markup;
   const document = {
     body, documentElement: Object.assign(new Tiny('html'), {}), createElement: (tag: string) => new Tiny(tag),
     querySelector: (selector: string) => body.querySelector(selector), querySelectorAll: (selector: string) => body.querySelectorAll(selector),
-    addEventListener() {}, removeEventListener() {},
+    addEventListener(type: string, run: Listener['run'], capture?: unknown) { if (capture === true) first.set(type, [...(first.get(type) ?? []), run]); },
+    removeEventListener() {},
   };
   Object.defineProperty(document, 'activeElement', { get: focused });
   vi.stubGlobal('document', document);

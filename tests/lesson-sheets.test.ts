@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ignoreDoublePresses } from '../src/doubleTap';
 import { firstLesson, workshopLesson, workshopStep } from '../src/lesson';
 import type { GameState } from '../src/game/types';
 import { tinyPage, type Tiny } from './tinyDom';
@@ -30,9 +31,11 @@ function choose(button: number) {
   radio.onchange();
   sheet().querySelectorAll('button[aria-pressed]')[button].press();
 }
-function confirm() {
+/** A press with a finger. Every key pressed here lies in the same place. */
+const tap = (timeStamp: number) => key().fire('click', { detail: 1, timeStamp, clientX: 180, clientY: 600 });
+function confirm(at = 0) {
   const dialog = sheet();
-  key().fire('click', { detail: 1, timeStamp: performance.now() + 2000 });
+  tap(at);
   dialog.onclose();
 }
 
@@ -60,15 +63,16 @@ it('cuts nothing when the browser closes a sheet, and opens it again as it was',
 });
 
 it('keeps the page about both marks open through the second tap on Engrave point', () => {
-  for (let i = 0; i < 2; i++) {
+  ignoreDoublePresses();
+  for (const at of [1000, 2000]) {
     ask();
     choose(0);
-    confirm();
+    confirm(at);
   }
   ask();
   expect(workshopStep(game)).toBe('recap');
-  key().fire('click', { detail: 1, timeStamp: performance.now() + 150 });
+  tap(2150);
   expect(sheet().open).toBe(true);
-  key().fire('click', { detail: 1, timeStamp: performance.now() + 900 });
+  tap(2900);
   expect(sheet().open).toBe(false);
 });

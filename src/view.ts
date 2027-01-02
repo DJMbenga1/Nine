@@ -88,7 +88,7 @@ import { nineLamp } from './art/secretArt';
 import { showLeaves } from './secretView';
 import { showCredits } from './creditsView';
 import { desktop } from './desktop';
-import { justOpened } from './doubleTap';
+import { ignoreDoublePresses, turnPage } from './doubleTap';
 import { updateGame, updateSettings, watchUpdates } from './updates';
 import type { Opened } from './game/unlocks';
 import type { Reservation, InkMark, LedgerEntry, NatureGift } from './game/types';
@@ -813,8 +813,6 @@ const LIFT_MS = 460;
 const PAN_MS = DIM_MS + DARK_MS + LIFT_MS;
 /** How long the pointer rests on a ware it crosses toward the panel before that ware is picked out. */
 const HOVER_REST_MS = 120;
-/** A second press this soon after the first is the other half of a double press. */
-const DOUBLE_PRESS_MS = 400;
 /** The parts of the stand that may scroll. */
 const DEN_PANELS = '.stand, .den-bonus, .den-relics, .ware-detail, .detail-words';
 const passageScale = (next: Model) => prefersStill() ? 0 : next.settings.quickAttempts ? .24 : 1;
@@ -874,8 +872,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   let overlayKey = '';
   let recordKey = '';
   let pauseKey = '';
-  /** Tells the second tap of the double tap that opened the Escape menu's page in view. */
-  let pauseFresh = (_: MouseEvent) => false;
   let socketStamp = '';
   let plateStamp = '';
   let layerStamp = '';
@@ -937,8 +933,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const ringPaths = Array.from({ length: 8 }, (_, i) => new Path2D(roughCircle(0, 0, 47, rand(900 + i), 1.4, 28)));
   let speechTimer = 0;
   let lastAct = '';
-  /** When a sheet last opened or closed, a dialog was last pressed or the stand last restocked: other keys lie under the pointer since. */
-  let uncovered = -Infinity;
   let gazeTimer = 0;
   let gazeUntil = 0;
   /** Bumped by every change of his face, so an older one does not clear a newer. */
@@ -952,10 +946,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   const strings: Wire[] = [];
   const pieces = new Map<string, HTMLButtonElement>();
 
-  // A dialog lies outside the root, and the press that closes it takes it off the page: it is read on the way down.
-  document.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('dialog')) uncovered = event.timeStamp;
-  }, true);
+  ignoreDoublePresses();
   // Where words can be selected, the second press of a double click must not mark one on the page the first one opened. The dialogs stand outside the root.
   let pressed: EventTarget | null = null;
   document.addEventListener('mousedown', (event) => {
@@ -966,8 +957,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     if (target.closest('[inert]')) return;
-    // The second click of a double-click lands on whatever the first one opened, and must not close it.
-    if (event.detail > 1 && /^(pause-)?backdrop$/.test(target.dataset.act ?? '')) return;
     if (target.dataset.act === 'pause-backdrop') {
       hooks.menu(null);
       return;
@@ -997,8 +986,6 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
       return;
     }
     const act = actEl.dataset.act;
-    if (strayPress(act, event.timeStamp, uncovered)) return;
-    if (act === 'restock') uncovered = event.timeStamp;
     lastAct = act ?? '';
     if (act === 'sheet') return;
     if ((act === 'degrees' || act === 'mastery') && model.degrees) {
@@ -1092,9 +1079,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     else if (act === 'menu-main' || act === 'pause') hooks.menu('main');
     else if (act === 'menu-settings') hooks.menu('settings');
     else if (act === 'menu-leave') hooks.menu('leave');
-    else if (act === 'menu-leave-confirm') {
-      if (!pauseFresh(event)) hooks.abandon();
-    }
+    else if (act === 'menu-leave-confirm') hooks.abandon();
     else if (act === 'mute' || act === 'set-mute') hooks.toggleMute();
     else if (act === 'pace') hooks.togglePace();
     else if (act === 'set-tempo') hooks.setTempo((actEl.dataset.tempo ?? 'measured') as Tempo);
@@ -1848,6 +1833,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         document.body.classList.remove('at-den');
       }
       const fresh = mounted !== next.screen;
+      if (fresh) turnPage();
       const from = focusHeld();
       arriving = fresh && !!from;
       if (mounted === 'title') ledAway = from?.selector ?? null;
@@ -2332,6 +2318,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     const wasFolded = recordKey.split(':')[2] === 'true';
     const opened = !recordKey && !!record;
     recordKey = key;
+    if (wasFolded !== !!record?.folded) turnPage();
     host.hidden = !record;
     host.classList.toggle('folded', !!record?.folded);
     host.classList.toggle('arriving', opened && !prefersStill());
@@ -4351,10 +4338,10 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     }
     const show = (kind: string, html: string) => {
       if (overlay.hidden) {
-        uncovered = performance.now();
         hideTip();
         opener = overlay.contains(document.activeElement) ? null : focusHeld();
       }
+      if (overlay.className !== `overlay ${kind}`) turnPage();
       overlay.hidden = false;
       overlay.className = `overlay ${kind}`;
       overlay.innerHTML = html;
@@ -4434,14 +4421,12 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
         ?? overlay.querySelector<HTMLElement>('#service-title');
       if (grid && active.act === 'crucible-heir') grid.scrollTop = scroll;
       if (previous !== next.picking.stoneId) overlay.scrollTop = 0;
+      if ((previous ?? null) !== next.picking.stoneId) turnPage();
       focus?.focus({ preventScroll: true });
       if (returning) focus?.scrollIntoView({ block: 'nearest' });
       return;
     }
-    if (!overlay.hidden) {
-      reopen = true;
-      uncovered = performance.now();
-    }
+    if (!overlay.hidden) reopen = true;
     overlay.hidden = true;
     overlay.className = 'overlay';
     overlay.innerHTML = '';
@@ -4464,7 +4449,7 @@ export function createView(root: HTMLElement, hooks: Hooks): View {
     pause.hidden = false;
     pause.innerHTML = pauseMarkup(next);
     if (samePage) pause.querySelector('.page')?.classList.add('steady');
-    else pauseFresh = justOpened();
+    else turnPage();
     const pressed = samePage ? pause.querySelector<HTMLElement>(pressedSelector(lastAct, next)) : null;
     (pressed ?? pause.querySelector<HTMLElement>('.key, input, .toggle'))?.focus();
   }
@@ -8076,14 +8061,6 @@ function standWares(model: Model): { bays: WareFacts[]; bonus: WareFacts[] } {
     facts.lot = lot;
   }
   return { bays, bonus };
-}
-
-/**
- * Whether a press is the second half of a double press and would buy with a key that the first half
- * uncovered: a stone on the tray it opened, a ware under the tray it closed, or a fresh stand.
- */
-export function strayPress(act: string | undefined, at: number, uncovered: number): boolean {
-  return at - uncovered < DOUBLE_PRESS_MS && (act === 'buy-ware' || act === 'choose-stone' || act === 'restock');
 }
 
 /** Whether a pointer going from one point through another, and straight on, comes to the box. */

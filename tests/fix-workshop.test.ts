@@ -76,44 +76,6 @@ describe('the ware picked out, as the pointer goes to its Buy key', () => {
   });
 });
 
-describe('a double-click on a key that opens a tray', () => {
-  it('does not close the tray with its second click', () => {
-    const guard = view.indexOf("if (event.detail > 1 && /^(pause-)?backdrop$/.test(target.dataset.act ?? '')) return;");
-    expect(guard).toBeGreaterThan(0);
-    expect(guard).toBeLessThan(view.indexOf("target.dataset.act === 'pause-backdrop'"));
-    expect(guard).toBeLessThan(view.indexOf("target.dataset.act === 'backdrop'"));
-  });
-
-  it('buys nothing with a key that the first click uncovered', () => {
-    for (const act of ['choose-stone', 'buy-ware', 'restock']) {
-      expect(viewModule.strayPress(act, 1160, 1000), act).toBe(true);
-      expect(viewModule.strayPress(act, 1600, 1000), `${act}, later`).toBe(false);
-      expect(viewModule.strayPress(act, 1160, -Infinity), `${act}, nothing uncovered`).toBe(false);
-    }
-    for (const act of ['service-stone', 'cancel-pick', 'pick-ware', 'leave', undefined]) {
-      expect(viewModule.strayPress(act, 1160, 1000), act).toBe(false);
-    }
-    // It is asked before any key is answered.
-    const guard = view.indexOf('if (strayPress(act, event.timeStamp, uncovered)) return;');
-    expect(guard).toBeGreaterThan(0);
-    for (const act of ['choose-stone', 'buy-ware', 'restock']) expect(guard).toBeLessThan(view.indexOf(`else if (act === '${act}')`));
-  });
-
-  it('counts from a press in a dialog, which may be the one that closes it', () => {
-    const dialogs = view.indexOf("document.addEventListener('click', (event) => {");
-    expect(dialogs).toBeGreaterThan(0);
-    // Before the dialog's own key answers and takes it off the page.
-    expect(view.slice(dialogs)).toMatch(/^[^\n]+\n\s+if \(\(event\.target as Element\)\.closest\('dialog'\)\) uncovered = event\.timeStamp;\n\s+\}, true\);/);
-  });
-
-  it('counts from a tray that opens, a tray that closes and a stand that is restocked', () => {
-    const overlay = block(view, 'function updateOverlay(next: Model) {');
-    expect(overlay).toMatch(/if \(overlay\.hidden\) \{\s+uncovered = performance\.now\(\);/);
-    expect(overlay).toMatch(/if \(!overlay\.hidden\) \{\s+reopen = true;\s+uncovered = performance\.now\(\);/);
-    expect(view).toContain("if (act === 'restock') uncovered = event.timeStamp;");
-  });
-});
-
 describe('the focus in the Workshop', () => {
   it('shows on a ware that is not picked out, in the painted laboratory as elsewhere', () => {
     // The mount lies over a line drawn inside the card.
