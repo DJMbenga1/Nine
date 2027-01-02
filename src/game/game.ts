@@ -1283,6 +1283,8 @@ function substituted({ game, index }: NonNullable<ReturnType<typeof virtuePlan>>
   const tenure = game.memory.tenure.slice();
   tenure[pos] = 1;
   const memory = { ...game.memory, tenure };
+  // As after any other action, the choice for a copy goes with its model, or once it has been used.
+  if (memory.copyFrom === pos || board[pos]?.borrowed) memory.copyFrom = undefined;
   const next = checkAxle(spendRelicTriggers({ ...game, hand, board, memory, completedMills: standing(game, board) }, ['still-point']));
   return { next, incoming, outgoing };
 }
@@ -5982,6 +5984,8 @@ function afterDepthAction(before: GameState, next: GameState, score: ActionScore
     stay(1);
     g.memory = carryOffers(next, g, rings);
   }
+  // The board may have taken the stone chosen for a copy.
+  if (g.memory.copyFrom != null && !g.board[g.memory.copyFrom]) g.memory = { ...g.memory, copyFrom: undefined };
   if (bonus) {
     const total = exactAdd(g.scoreExact,bonus);
     g.score=total.n; g.scoreExact=total.exact;

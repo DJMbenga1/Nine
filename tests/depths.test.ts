@@ -12,9 +12,10 @@ import main from '../src/main.ts?raw';
 import { tinyPage } from './tinyDom';
 
 import { describe, expect, it, vi } from 'vitest';
+import { tinyPage } from './tinyDom';
 import { account, discovery, fitsPress, halfKey, HINTS, paidKey, pocket, pressKey, RECEIPTS, tablesFor, type Half } from '../src/game/receipts';
 import { ALL_DEPTH_IDS, DEPTH_IDS, descentEnding, depthBoard, DEPTHS, cathedral, depthFactor, remainingGoal, type DepthId } from '../src/game/depths';
-import { chooseCopy, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
+import { chooseCopy, copySources, createRun, leaveShop, setTarget, descend, finishDescent, answerProposition,
   mirrorBoard, turnPlanet, planetTurns, feedFurnace, handSize, restartRound,
   placeStone, moveStone, placementTargets, moveTargets, discardStone, restockShop, allStones, grantRelic, upgradeStone, suppressionOfState,
   drawChalk, editMeasure, hasLegalAction, pullStone, returnRelic, returnTreasure, pullTargets, springStone, springTargets, transmuteStone } from '../src/game/game';
@@ -711,6 +712,44 @@ it('lets go of a model chosen for a Doppelgänger engraving only when the board 
   const cut={...g,engravings:g.engravings.map((cuts,i)=>i===20?['doppelganger' as const]:cuts)};
   expect(discardStone(chooseCopy(cut,0),0).state.memory.copyFrom).toBeUndefined();
   expect(discardStone(chooseCopy(cut,12),0).state.memory.copyFrom).toBe(12);
+});
+
+it('drops the model chosen for a copy when the board takes its stone',()=>{
+  const crown={intrinsic:'crown' as const};
+  const third=(at:number)=>{
+    const g=laid(table('furnace'),{0:crown,20:blue});
+    const old={...g,relics:['the-doppelganger' as const],depths:{...g.depths!,turn:2},memory:{...g.memory,tenure:g.board.map((s,i)=>!s?0:i?1:9)}};
+    return discardStone(chooseCopy(old,at),0).state;
+  };
+  const burnt=third(0);
+  expect(burnt.board[0]).toBeNull();
+  expect(burnt.memory.copyFrom).toBeUndefined();
+  // The next stone stands on the old point as itself, and the Mask waits for another choice.
+  const played=play(burnt,0,5);
+  expect(played.board[5]).not.toHaveProperty('borrowed');
+  expect(copySources(played)).toContain(20);
+  expect(third(20).memory.copyFrom).toBe(20);
+});
+
+it('points to Chalk when nothing else is left to play',()=>{
+  const g=laid(table('flood'),{8:red,9:red});
+  const last:GameState={...g,hand:g.hand.slice(0,1),bag:[],actions:1,relics:['chalk','carpenters-square']};
+  const placed=play(last,10);
+  expect(placed).toMatchObject({phase:'playing',actions:0,hand:[]});
+  const shown=(descent:GameState)=>{
+    const page=tinyPage();
+    deeperControls({...shop(),descent},false,()=>{});
+    const fold=page.querySelectorAll('details').find(el=>el.textContent.includes('Use a relic'))!;
+    return [page.querySelector('.dp-note')!.textContent,fold.hasAttribute('open')];
+  };
+  try {
+    expect(shown(placed)).toEqual(['Chalk can still be drawn for free.',true]);
+    expect(shown({...placed,memory:{...placed.memory,freeSlides:1}})).toEqual(['Choose a stone on the board to slide.',false]);
+    expect(shown(last)).toEqual(['Choose a stone from your hand or the board.',false]);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
 
 it('accepts any stone left on a pale point for the Chessboard slip, in an older save too',()=>{
